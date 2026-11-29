@@ -2,6 +2,67 @@
 
 Research method note (read first): the session's network blocked direct page fetches for warcraft.wiki.gg and news.blizzard.com, and the one Wowhead page fetched returned only navigation. Every finding below therefore comes from web search result summaries of the linked pages, not from reading the full pages. Blizzard primary sources were found (URLs below) but could not be opened. Many details rest on third-party guide sites (several are boosting-service blogs) that disagree with each other; conflicts are flagged per item. Nothing here is carried over from Classic Era unless labeled "Classic assumption".
 
+Scope note: the addon targets level 60 characters only. The first section below is the priority one and consolidates everything a level 60 character can do; the later sections keep the full profile, where leveling content (zones 1-59, low-level dungeons, mount at 40, Skyborne start) is background only.
+
+## What can a level 60 character do in WoW Forever right now? (priority scope)
+
+### Takeaway
+As of November 29, 2026 the level 60 game is pre-raid: eleven-ish level 60 dungeons (classic set plus two new ones), dungeon set farming, the Onyxia attunement, reputations, the 14-rank PvP system with four battlegrounds and weekly PvP quests, one weekly gold quest, gold farming/gathering, and account-wide Legacy challenges. Raids start December 9, 2026. No daily quests were found in any source.
+
+### Cited Findings
+
+Level 60 dungeons (live)
+- Level 60 pool: Blackrock Depths, Lower and Upper Blackrock Spire, Scholomance, Stratholme (both sides), Dire Maul (three wings), plus new Blackmaw Hold (55-60) and The Shaper's Terrace (58-60) — [MMOGAH gearing guide](https://www.mmogah.com/news/wow-forever/wow-forever-level-60-gearing-guide-best-dungeons-boss-drops-pre-raid-gear); [GameTyrant](https://gametyrant.com/news/wow-forever-pre-raid-dungeon-gear-what-to-farm-first)
+- Blackmaw Hold connects to tunnels leading to an entrance of the Barrow Deeps raid — [ConquestCapped gearing](https://conquestcapped.com/guides/wow-forever/wow-forever-gearing-progression/) (attribution among gearing guides approximate)
+- Dire Maul level range given as 54-60 by one guide and 58-60 by another; Scholomance 58-60 — [Overgear pre-raid](https://overgear.com/guides/wow-forever/pre-raid-bis/)
+- Group size: Blackrock Depths and Stratholme reported as 5-player caps while most dungeons allow up to 10 — [Warcraft Wiki](https://warcraft.wiki.gg/wiki/WoW_Forever); another table lists Blackrock Spire as 10-player and most others 5 — [wowforeverguides.com](https://wowforeverguides.com/dungeons) (conflict)
+- Dungeon Set 1 (Tier 0): eight pieces per class from the level 60 dungeons; Darkmaster Gandling (Scholomance) drops every helmet, Baron Rivendare (Stratholme) every legs, General Drakkisath (UBRS) every chest — [ConquestCapped dungeon sets](https://conquestcapped.com/guides/wow-forever/wow-forever-dungeon-sets/)
+- Dungeon Set 2 is earned in four stages: bracers; belt and gloves; boots, legs and shoulders; helm and chest. New sets and set bonuses exist — [ConquestCapped dungeon sets](https://conquestcapped.com/guides/wow-forever/wow-forever-dungeon-sets/)
+- Named pre-raid targets: Scholomance (Loomguard Armbraces, Bonecreeper Stylus, Alanna's Embrace); Blackmaw Hold (Robes of Dark Summons, Behemoth Bones); Shaper's Terrace (Nanaya's staff, with faction quests offering a weapon choice) — [MMOGAH](https://www.mmogah.com/news/wow-forever/wow-forever-level-60-gearing-guide-best-dungeons-boss-drops-pre-raid-gear); [wow4ever.quest pre-raid BiS](https://wow4ever.quest/en/articles/pre-bis-nivel-60-wow-forever)
+- Pre-raid BiS lists are stable until raids open December 9 — [LFCarry BiS lists](https://lfcarry.com/guides/wow-forever-bis-lists)
+- Legacy points: three points come from clearing the final boss of each dungeon tier (account-wide, one-time) — [LFCarry Legacy](https://lfcarry.com/guides/wow-forever-legacy-system)
+- Missed dungeon loot is mailed back by the Steamwheedle Lost and Found — [AI Exodus QoL](https://ai-exodus.com/companion/wowforever/news/quality-of-life/)
+
+Raids (NOT LIVE until December 9, 2026)
+- Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20 players, 13 bosses), Onyxia's Lair (40 players); all require level 60; weekly reset planned (one guide says Onyxia 5-day) — [LFCarry raids](https://lfcarry.com/guides/wow-forever-raids); [wowforever.vi.ki](https://wowforever.vi.ki/raids)
+- 2027 (announced): Spring two new raids (10 and 20); Summer a revamped iconic raid plus a new raid — [Gamingcy](https://gamingcy.com/blog/wow-forever-roadmap)
+
+Attunements
+- Onyxia's Lair needs the Drakefire Amulet, which only has to be in your bags — [bald.gg](https://bald.gg/wow-forever/blog/wow-forever-onyxia-attunement-guide); [Method](https://www.method.gg/wow-forever/onyxias-lair-attunement-in-wow-forever-how-to-get-the-drakefire-amulet)
+- Alliance chain: starts with "Dragonkin Menace" from Helendis Riverhorn (level 48+), runs through Burning Steppes, Blackrock Depths, Stormwind, Winterspring, ends with General Drakkisath in UBRS, turn in to Haleh in Winterspring; about 3 dungeon runs — [Zockify](https://www.zockify.com/forever/raids/onyxia-attunement/); [xboosty](https://xboosty.com/blog/wow-forever/wow-forever-onyxia-attunement-every-step-before-the-december-9-raids-93)
+- Horde chain: starts with "Blood and Thunder" from Warlord Goretooth in Kargath (level 55), then Eitrigg and Thrall, "Warlord's Command" (LBRS), "For The Horde!" (Rend Blackhand, UBRS), Emberstrife in Dustwallow Marsh, Rexxar in Desolace, Drakkisath, turn in to Rexxar; more travel and dungeon steps than Alliance — [xboosty](https://xboosty.com/blog/wow-forever/wow-forever-onyxia-attunement-every-step-before-the-december-9-raids-93); [allthings.how](https://allthings.how/wow-forever-onyxia-attunement/)
+- An Upper Blackrock Spire attunement is listed in level 60 checklists — [ConquestCapped](https://conquestcapped.com/guides/wow-forever/wow-forever-what-to-do-at-60/)
+
+Weekly and repeatable content
+- Weekly gold quest "In Demand: Ancient Elven Curiosities" (Pix Xizzix, Booty Bay): clear all three Dire Maul wings for 10-100 gold, once per level 60 character per week — [Wowhead](https://www.wowhead.com/forever/news/new-max-level-weekly-quest-rewards-up-to-100-gold-in-wow-forever-383846); [ConquestCapped](https://conquestcapped.com/guides/wow-forever/wow-forever-weekly-quest/)
+- Weekly PvP Season Journey quest (Wizzik Dustfizz, Gadgetzan; level 60; catch-up allowed) — [Warcraft Tavern](https://www.warcrafttavern.com/forever/guides/pvp-ranks-honor/)
+- Weekly battleground Call to Arms with bonus Honor and Rank Points (Arathi Basin Nov 24-Dec 1, then Warsong Gulch, then Darkspear Islands) — [Wowhead PvP overview](https://www.wowhead.com/forever/guide/pvp-overview-ranking-rewards)
+- Reputations: Argent Dawn, Timbermaw Hold, Guardians of Hyjal, Barkskin Burrow (Hyjal furbolgs; Barkskin Satchel at Honored), Darkspear Islands battleground reputations — [ConquestCapped](https://conquestcapped.com/guides/wow-forever/wow-forever-what-to-do-at-60/); [misti.services](https://misti.services/blog/wow-forever-level-60-endgame-checklist)
+- Journeyman Riding (1,000 gold at 60) is a level 60 gold goal — [Timesaver](https://timesaver.gg/blog/wow-forever-mount-cost-gold-to-save)
+
+Gold and solo activities at 60
+- No XP-to-gold conversion at 60; on November 10 Blizzard added gold to most quests of level 48 and up, so leftover quests still pay — [wowforevergoldguide.com](https://wowforevergoldguide.com/guides/wow-forever-level-60-gold-farming); [theclick.gg](https://www.theclick.gg/wow-forever-level-60-gold-farming/)
+- Solo no-dungeon loops (about 45 minutes): Felwood, or Twilight camps in Silithus when Felwood is crowded or risky on PvP rulesets; kill single mobs, gather, skin — [wowforevergoldguide.com](https://wowforevergoldguide.com/guides/wow-forever-level-60-gold-farming)
+- Eastern Plaguelands is the most cited farm (Fungal Vale about 33 gold/hour on EU PvP Horde per one guide; 40 to 70-100 gold/hour with Mining per another); figures are guide estimates, partly beta-era — [wowgoldfarms.com](https://wowgoldfarms.com/farm/level-60/); [warcraftmaps.com](https://warcraftmaps.com/gold)
+- Solo dungeon farm example: Warrior solo clear of Krol'dok Stronghold, 45-55 gold/hour — [ConquestCapped](https://conquestcapped.com/guides/wow-forever/warrior-gold-farm/)
+- Gathering professions and fishing are recommended level 60 income; recipe materials can be tracked on screen — [Leprestore](https://leprestore.com/guides/world-of-warcraft-forever/wow-forever-gold-farming-guide/); [Wowhead](https://www.wowhead.com/forever/news/profession-quality-of-life-improvements-in-wow-forever-383084)
+
+PvP at 60: see the PvP section below (14 ranks, Honor gear currency, four battlegrounds, queue at capital battlemasters or entrance portals).
+
+### Inferences
+- Suggested mapping to session length (my synthesis, not from a source): 15-30 min: one battleground, a gathering/farming loop, an attunement or reputation quest step, auction house, Season Journey progress. 45-90 min: one level 60 dungeon or one Dire Maul wing, a Felwood/Silithus/EPL farming loop, several battlegrounds. 2-3 hours: all three Dire Maul wings for the weekly, UBRS/attunement dungeon steps, multiple dungeons for set pieces; from December 9, a raid.
+- Useful per-character weekly state for the addon: Dire Maul weekly done, Season Journey quest done, current Call to Arms battleground, raid lockouts (after December 9), Drakefire Amulet in bags.
+- Dungeon run durations are not stated in any source; with no teleport and reportedly no summoning stones, add travel time.
+
+### Gaps
+- Daily quests at 60: none found in any source.
+- Dungeon run lengths, dungeon lockouts or instance caps: not found.
+- UBRS attunement/key steps in Forever: not retrieved.
+- Barrow Deeps and Hyjal Summit attunements (if any): not found.
+- Reputation reward lists and repeatable turn-ins for Argent Dawn and Guardians of Hyjal: not found.
+- How Dungeon Set 2 stages are earned (quests, currency, time-gating): not found.
+- Whether Molten Core and other vanilla raids or world bosses exist on live: not found.
+
 ## What exactly is WoW Forever? When was it announced and launched, by whom, and how does it differ from Classic Era, Season of Discovery, Classic Anniversary, and Hardcore?
 
 ### Takeaway
