@@ -9,6 +9,62 @@ Research date: 29 November 2026.
 - Where a summary did not say exactly which page a fragment came from, I say "attribution uncertain".
 - No Reddit evidence (r/classicwow, r/wow, r/daddit, r/MMORPG) and no MMO-Champion evidence was obtained. That is a gap, not a finding that such threads don't exist.
 
+**Scope change during research.** The coordinator narrowed the addon to **level 60 characters only**. Section 0 below was added for that and is the most relevant section. In sections 1-7, anything about leveling, rested XP and inn-parked alts is now background only; the material on group forming, hard stops, interruptibility, session data, existing addons and other games' designs applies unchanged at 60.
+
+---
+
+## 0. Level 60 focus: what time-limited max-level players do, how they handle raids and dungeons with a hard stop, and how they prepare
+
+### Takeaway
+At 60 the time problem shifts from "a dungeon doesn't fit" to "raiding has a large fixed cost outside the raid itself": the first hour of a raid night goes on organising, and consumables, world buffs and repairs cost gold that itself takes hours to farm (one Classic-era estimate: about 400 gold per raid night at about 50 gold per hour). WoW Forever's own level 60 loop, per third-party guides, is dungeons for pre-raid gear, a once-a-week dungeon quest, reputation, honor, professions and gold, with three weekly-lockout raids due on 9 December 2026. None of this could be read in full, and WoW Forever details are from guides that disagree with each other.
+
+### Cited Findings
+What level 60 players do (Classic-era forum anecdote):
+- [ANECDOTE] A 2019 Blizzard EU thread, "For those already 60: How are you spending your endgame?", lists typical goals: pre-raid best-in-slot gear, phase 1 raid gear, all alchemy recipes, the epic mount, Hydraxian Waterlords reputation; the poster raided Molten Core and Onyxia weekly and did PvP in downtime — [Blizzard EU forums](https://eu.forums.blizzard.com/en/wow/t/for-those-already-60-how-are-you-spending-your-endgame/92134)
+- [ANECDOTE] Other things 60s say they do: farm gold, level professions and alts, world PvP — [AnandTech: What are you doing in End game?](https://forums.anandtech.com/threads/yawt-what-are-you-doing-in-end-game.1613765/post-16026442); [AnandTech: WoW LVL 60s](https://forums.anandtech.com/threads/wow-lvl-60s.1497446)
+- [ANECDOTE] Complaint that post-60 content does not fit short sessions: raiding described as "5 hours dedication per session" and a "waiting game"; another says endgame instances are hard to get into without a guild ("you better be a good hunter in a big guild, or its hard to find groups that'll take you"). Original-vanilla-era posts — [AnandTech forums](https://forums.anandtech.com/threads/wow-lvl-60s.1497446) (attribution among the AnandTech threads uncertain)
+
+Raiding with a hard stop:
+- [ANECDOTE] A Classic forum thread on two-night guilds calls two nights a week the casual/semi-hardcore norm and says one night suits only very laid-back guilds; it also says "the first hour of any play night is going to be organizing the raid and getting everyone there" — [Blizzard forums: 2 night guild viability](https://us.forums.blizzard.com/en/wow/t/2-night-guild-viability/246564)
+- [ANECDOTE] Tight schedules do work in practice elsewhere: a retail recruitment post claims Ahead of the Curve on 2 hours of raiding a week — [Blizzard forums: Looking for casual raiding](https://us.forums.blizzard.com/en/wow/t/looking-for-casual-raiding/2285521)
+- [ANECDOTE] A Classic player describes a guild running Temple of Ahn'Qiraj one night a week — [Steve Rousseau, Substack](https://steverousseau.substack.com/p/people-are-cruel-in-world-of-warcraft) (attribution between this and his "Power Creep" post uncertain)
+- [ANECDOTE] The "gotta go put kids to bed" departure three hours into a raid night (see section 1) — [AnandTech forums](https://forums.anandtech.com/threads/thinking-about-playing-wow-again.2090390/latest)
+
+Preparation cost (consumables, world buffs, gold):
+- [ANECDOTE] One Classic raider's weekly ritual of buying potions and food before raid night came to roughly 400 gold per night once world buff costs (about 25 gold) and repairs (10-20 gold) were added; the guild expected members to arrive with numerous consumables — [Steve Rousseau, Substack: Power Creep](https://steverousseau.substack.com/p/power-creep)
+- [ANECDOTE] A decent gold-farming rate was put at roughly 50 gold per hour, with a Flask of the Titans around 100 gold. 2019-2020 Classic economy; will not match WoW Forever prices — [Tony Sheng, Substack](https://tonysheng.substack.com/p/some-games-need-closed-ecosystems)
+- [ANECDOTE] World buffs are a route-planning chore: several buffs from different zones, each expiring within one to two hours, collected in order before raid time — [Steve Rousseau, Substack: Power Creep](https://steverousseau.substack.com/p/power-creep) (attribution uncertain between the Substack pieces)
+- [ANECDOTE, WoW Forever, recent] A thread in the official **WoW Forever** forum, "Consumables in raids - please keep it low", about six weeks old at research time, argues the allowed amount of consumables "makes raid prep quite the chore" and that removing world buffs would shrink prep time; the poster says a top vanilla guild cleared most content without stacking world buffs or alchemy buffs — [Blizzard forums, WoW Forever General](https://us.forums.blizzard.com/en/wow/t/consumables-in-raids-please-keep-it-low/2386135)
+
+WoW Forever at 60 (third-party guides, search summaries only; guides disagree on details):
+- [GUIDE] Three level 60 raids are due to open together on 9 December 2026: Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20 players, 13 bosses) and Onyxia's Lair (40 players). Resets are "currently planned" as weekly; loot tables were not published at research time — [GameRant](https://gamerant.com/world-of-warcraft-forever-raids-release-december-9); [Timesaver.gg](https://timesaver.gg/blog/wow-forever-raids-dec-9-prep-checklist)
+- [GUIDE] A weekly quest from Pix Xizzix in Booty Bay sends the player into endgame dungeons for three items; the reward is an Undermine Satchel worth roughly 10-100 gold. It rotates among four "In Demand" versions and each level 60 character can do it once a week — [ConquestCapped: weekly quest](https://conquestcapped.com/guides/wow-forever/wow-forever-weekly-quest/)
+- [GUIDE] Other listed level 60 activities: dungeons for pre-raid gear and Tier 0.5, Onyxia attunement (one guide rates it high priority), professions, PvP ranks and honor (weekly capped), Legacy Points, reputation including Cargo Label deliveries and a Dire Maul-related weekly, and gold for mounts — [ConquestCapped: what to do at 60](https://conquestcapped.com/guides/wow-forever/wow-forever-what-to-do-at-60/); [World of Matticus](https://worldofmatticus.com/what-to-do-at-level-60-in-wow-forever/); [Overgear](https://overgear.com/guides/wow-forever/what-to-do-at-level-60/); [misti.services](https://misti.services/blog/wow-forever-level-60-endgame-checklist)
+- [GUIDE] An article titled "What to Do at Level 60 in WoW Forever: Is an OSRS Slayer System the Answer" (URL slug "level-60-casual-players") suggests there is live discussion of casual players lacking things to do at 60; content not readable — [ezg.com](https://www.ezg.com/blog/wow-forever-level-60-casual-players)
+- Several of these sites (Overgear, ConquestCapped, misti.services, ezg, Timesaver) sell boosting or gold; treat their priorities as commercially coloured.
+
+### Inferences
+(My synthesis; not sourced recommendations.)
+- At 60, activities fall into three kinds the recommender should treat differently: **scheduled group commitments** (raids: fixed start, weekly lockout, others depend on you), **ad hoc group runs** (dungeons, weekly dungeon quest: variable forming time, hard to leave), and **solo upkeep** (gold, consumables, reputation, professions, auction house: fully pausable). A time-limited player's week is mostly the third kind in service of the first.
+- A plausible mapping for a level 60 character, to be checked against the duration research:
+  - 15 min: auction house and mail, craft or buy consumables, cooldown crafts, repair, bank tidy, check what the weekly needs.
+  - 30 min: a short gold or materials loop, a reputation hand-in run, restock for raid.
+  - 60 min: a solid farming session, or a dungeon only with a ready-made group.
+  - 120 min: a pick-up dungeon including forming, or the weekly dungeon quest; a 10-player raid may fit if the group is organised (unverified).
+  - 180 min: a raid night, or two dungeons.
+- **Work backwards from the raid.** Because prep has a known cost (consumables, gold, attunement, buffs with one-to-two-hour timers), the highest-value suggestion in a short session before raid day is "you are short N of X for Tuesday". The addon can know the raid day, the lockout state and (via Stash) what is in bags and bank. This is a concrete form of the "falling behind" worry.
+- **Weekly deadlines change priority.** Anything with a weekly reset (raids, the Pix Xizzix quest, honor cap, the Dire Maul weekly) should rise in rank as reset approaches and disappear once done. This is what checklist addons already do; adding a time budget is the new part.
+- **Hard-stop handling for raids.** The addon cannot make a raid shorter, but it can show whether the stated budget covers "organising hour plus run", and suggest the smaller raid sizes or a dungeon instead when it does not. The first-hour-is-organising observation means a 2-hour budget is realistically one hour of bosses.
+- **World buffs as a timed route.** If WoW Forever has world buffs, their one-to-two-hour expiry makes buff collection a last-session-before-raid activity with a fixed order, not something to do the night before. Whether WoW Forever has them, and whether they persist through logout, is unconfirmed.
+- **Gold as the convertible currency of time.** With prep priced in gold and farming priced in gold per hour, the addon can express a raid night's prep as minutes of farming, which tells a time-limited player whether to farm or buy.
+
+### Gaps
+- No evidence from time-limited level 60 players themselves about how they split 15-180 minute sessions; the mapping above is inference.
+- No sourced data on how common hard-stop raid schedules are in Classic guilds, or on how pick-up raids handle people leaving.
+- WoW Forever specifics are unverified and partly contradictory across guides: raid reset schedule, weekly quest dungeon list, Legacy Points rules, whether world buffs exist, consumable limits, raid durations.
+- The raids were not yet live at research time (opening 9 December 2026), so there is no player experience of raid length or prep on WoW Forever.
+- Gold figures are from the 2019-2020 Classic economy and should not be reused as numbers.
+
 ---
 
 ## 1. What do time-limited WoW players say they struggle with?
