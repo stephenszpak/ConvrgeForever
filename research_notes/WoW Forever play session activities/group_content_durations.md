@@ -1,216 +1,236 @@
-# Group content durations in Classic-style WoW (levels 1-60) and WoW Forever
+# Group content durations in Classic-style WoW and WoW Forever (focus: level 60 characters)
 
 Research date: 29 November 2026.
 
-Method note for the report writer: page fetching was blocked in this session (us.forums.blizzard.com, eu.forums.blizzard.com, warcrafttavern.com all failed to resolve), so every finding below comes from search-result extracts, not from reading the full pages. Quotes are as the search tool returned them. Almost all duration data that exists publicly is anecdotal forum posts; no measured, aggregated dataset of dungeon run durations was found. Where a number in a table is my own estimate rather than a sourced figure, it sits under "Inferences" and is labelled as such.
+Scope note: per a mid-task scope update, the addon targets level 60 characters. These notes go deep on what a level 60 runs (level 55-60 dungeons and their partial runs, level 60 farm runs of lower dungeons, raids, world bosses, battlegrounds at 60) and keep low-level dungeons to one line each.
 
-## 1. Typical run time for each Classic dungeon
+Method note for the report writer: page fetching was blocked in this session (us.forums.blizzard.com, eu.forums.blizzard.com and warcrafttavern.com failed to resolve), so every finding comes from search-result extracts, not from reading full pages. Quotes are as the search tool returned them. Almost all public duration data is anecdotal (forum posts, guide-site estimates, boosting-shop blogs); no measured, aggregated dataset of run durations was found. Any number that is my own estimate rather than a sourced figure sits under "Inferences" and is labelled.
+
+## 1. Typical run time for each dungeon a level 60 runs (and one line per low-level dungeon)
 
 ### Takeaway
-Sourced figures exist for roughly half the dungeons and are single-player anecdotes: low-level dungeons run about 30-90 minutes in a pickup group, level-60 dungeons 1-3 hours for a full clear, and Sunken Temple and full Blackrock Depths are the outliers at 3 hours or more. A common forum rule of thumb is "1-2 hours is the average pug dungeon run", and one level-60 tank advised doubling his own figures for a conservative plan.
+Sourced figures for level 60 dungeons disagree by a factor of two to three: an experienced tank quotes about 1 hour for a Stratholme side, 1.5 hours for Scholomance and 1.25 hours for UBRS, while 2019 launch-era pickup players quote 2-3 hours for the same runs. WoW Forever's two new level 60 dungeons have the best current data: Blackmaw Hold 50-70 minutes and Shaper's Terrace about an hour on first runs.
 
 ### Cited Findings
 
-Low and mid level (one level-26 priest's own log, 2019 Classic launch, EU forum thread):
-- Ragefire Chasm about 30 minutes; Deadmines about 60; Shadowfang Keep about 45; Blackfathom Deeps about 60; Stockade about 60; Wailing Caverns about 75; Gnomeregan about 90. The poster adds it "always depends on your group". — [EU Blizzard forum: "How much time should I calculate for X"](https://eu.forums.blizzard.com/en/wow/t/wow-classic-dungeons-how-much-time-should-i-calculate-for-x/82677)
-- Same thread: another poster's Wailing Caverns run took 90 minutes "due wipe"; another group "did 5 stockades under 1 hour" (about 12 minutes each, a farm group); another says "1-2 hours is average of a pug dungeon run"; one jokes that if Sunken Temple "is not taking you five hour then you're classicing wrong". — [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/wow-classic-dungeons-how-much-time-should-i-calculate-for-x/82677)
-- Stockade "is usually like 8-10 minutes" (a later-version/fast-group figure; conflicts with the 60-minute figure above). — [US Blizzard forum: "How long do dungeons take?"](https://us.forums.blizzard.com/en/wow/t/how-long-do-dungeons-take/1025793)
-- Wailing Caverns is described as "long and quite very tedious, especially towards its end". — [Warcraft Tavern dungeon leveling guide](https://warcrafttavern.com/wow-classic/guides/dungeon-leveling-guide-wow-classic)
-- Scarlet Monastery: the Armory wing "can be finished in under 30 minutes" with a level 36-38 group. — [Icy Veins SM Armory guide](https://www.icy-veins.com/wow-classic/scarlet-monastery-armory-dungeon-guide)
-- Scarlet Monastery: "between 30 and 45 min to complete each instance" (wing). — [wowisclassic.com SM guide](https://www.wowisclassic.com/en/dungeon-guide/scarlet-monastery/)
-- Scarlet Monastery: 30-60 minutes per wing (private-server guide, lower reliability). — [wowx5.ru SM guide](https://wowx5.ru/en/guides/scarlet-monastery-guide)
-- Zul'Farrak: full clear "about 45 to 75 minutes for a normal level 44-54 group"; a well-geared party skipping optional bosses 30-40 minutes. Commercial boosting-site blog, no methodology. — [pewpewshop blog](https://pewpewshop.chatium.ai/wow-boost/blog~how-long-does-zulfarrak-take-in-wow-classic)
-- Sunken Temple: "I'm sure you'll spend 3-4 hours clearing it." — [Wowhead Sunken Temple strategy guide](https://www.wowhead.com/classic/guide/temple-of-atalhakkar-sunken-temple-dungeon-strategy-wow-classic)
-- Uldaman: an original-vanilla-era poster did "a lot of corpse runs" and never completed it with a pickup group (qualitative evidence that it is long and failure-prone). — [AnandTech forum thread](https://forums.anandtech.com/threads/wow-uldaman-and-zulfarak-instances.1535522/post-14690488)
+Blackrock Depths and partial runs:
+- "Arena only: <10min run"; lava run 30 minutes; "Angerforge -> 7D -> Emp: 1hr" (a tank's averages from a private server, who advised "if you want a conservative estimate double these to be safe"). — [US Blizzard forum: "How much time to allot to conservatively complete level 60 dungeons"](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- Contradicting posters in the same thread: "Domicile, Emperor or Jailbreak. Each could take 2-3 hours alone"; BRD "can vary 1-5 hours". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
 
-Level 60 dungeons (US forum thread from the 2019 Classic launch; several posters, figures disagree widely):
-- Blackrock Depths: "Arena only: <10min run"; lava run 30 minutes; "Angerforge -> 7D -> Emp: 1hr". Another poster: "Domicile, Emperor or Jailbreak. Each could take 2-3 hours alone." Another: BRD "can vary 1-5 hours". — [US Blizzard forum: "How much time to allot to conservatively complete level 60 dungeons"](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Stratholme: "Dead maybe an hour to an hour and a half, Live two hours"; another: "1-2 hours mostly, depending on gear and side". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Scholomance: 1:30 in the tank's breakdown; "about an hour if your group is good and got decent CC or geared"; another says "probably 2-3 hours". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Lower Blackrock Spire: "3 hours"; another: a full run that does not skip the first ogre boss and the two troll bosses is "probably 2-3 hours". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Upper Blackrock Spire: "Jed & Rend: 35min, Drakk: 1:15" (tank's breakdown); another: "1.5 hrs to 2 hrs with an organised 10 man and a Hunter who can kite". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- The per-section breakdown came from a tank quoting private-server averages, who advised: "if you want a conservative estimate double these to be safe". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Dire Maul North tribute run (solo/duo hunter farm, not a five-player clear): "around 10 minutes to get to the boss and another 10 minutes to kill the boss". — [Barrens Chat thread](https://barrens.chat/viewtopic.php?t=1085&start=25)
-- Dire Maul tribute: a clean farm run is about 10-15 minutes; a safe run pulling every pack one by one takes 30 minutes or more. — [ConquestCapped WoW Forever hunter tribute guide](https://conquestcapped.com/guides/wow-forever/hunter-tribute-run/) (third-party commercial guide; the search extract was ambiguous about whether it describes the Blizzard game or a private server)
-- Dire Maul guide with per-wing information exists but its times were not surfaced. — [wowx5.ru Dire Maul guide](https://wowx5.ru/en/guides/dire-maul-guide)
+Blackrock Spire:
+- LBRS: "3 hours"; a full run not skipping the first ogre boss and two troll bosses "probably 2-3 hours". — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- UBRS: "Jed & Rend: 35min, Drakk: 1:15" (experienced tank); "1.5 hrs to 2 hrs with an organised 10 man and a Hunter who can kite". — [same thread](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- Well-organised LBRS 45-70 minutes, UBRS 60-90 minutes "depending on objectives" (boosting-shop marketing page, lower reliability). — [boostmatch.gg Blackrock Spire](https://boostmatch.gg/wow-classic-era/blackrock-spire)
 
-Level ranges confirmed in search extracts:
-- Ragefire Chasm 13-18, Shadowfang Keep 22-30, Blackfathom Deeps 24-32, Stockade 24-32 ("ranges vary by source"). — [PC Gamer dungeon levels](https://www.pcgamer.com/wow-classic-dungeon-instance-levels/)
+Dire Maul:
+- East jump run "takes around 8 minutes to do the run, so you might hit the instance lockout timer". — [Wowhead: Dire Maul East jump run farming guide](https://www.wowhead.com/classic/news/dire-maul-east-jump-run-farming-guide-295736)
+- East quick farm clear "usually lasts between 6 to 8 minutes" (item-shop site). — [u4gm](https://www.u4gm.com/wow/wow-classic-dire-maul-east-entrance)
+- East with trash: "the east wing takes me 20-30 minutes" (original-era player). — [GameFAQs: Length of Dire Maul & Blackrock Depths](https://gamefaqs.gamespot.com/boards/534914-world-of-warcraft/48059414)
+- Any wing: 40-90 minutes per wing (private-server guide; no West/North split). West and North need the Crescent Key from Pusillin in East. — [wowx5.ru Dire Maul guide](https://wowx5.ru/en/guides/dire-maul-guide)
+- North tribute, solo/duo hunter farm: "around 10 minutes to get to the boss and another 10 minutes to kill the boss". — [Barrens Chat](https://barrens.chat/viewtopic.php?t=1085&start=25)
+- North tribute in WoW Forever: a clean farm run about 10-15 minutes; pulling every pack safely 30 minutes or more. Confirms tribute runs exist in WoW Forever. — [ConquestCapped: WoW Forever hunter tribute run](https://conquestcapped.com/guides/wow-forever/hunter-tribute-run/)
+
+Scholomance:
+- 1:30 (experienced tank); "about an hour if your group is good and got decent CC or geared"; another poster "probably 2-3 hours". — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+
+Stratholme:
+- "Dead maybe an hour to an hour and a half, Live two hours"; "1-2 hours mostly, depending on gear and side"; about 1 hour per side from the experienced tank. — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- Undead-side "45-minute Baron run" (Strat 45, quest Dead Man's Plea): the group must reach and engage Baron Rivendare within 45 minutes, not kill him. — [Engadget WoW Archivist: Strat 45](https://www.engadget.com/2012/07/27/wow-archivist-strat-45-the-original-challenge-mode/)
+
+WoW Forever's new level 60 dungeons:
+- Blackmaw Hold (55-60, Azshara): full clear "about 50 to 70 minutes"; seven bosses, up to four rares, eight quests. — [Method: Blackmaw Hold](https://www.method.gg/wow-forever/dungeons/blackmaw-hold)
+- Blackmaw Hold: a recorded first run of about 48 minutes killed six of seven bosses and two rares. Shaper's Terrace (58-60, north Un'Goro): a first run "takes about an hour"; one streamer's first clear with nine bosses lasted 53 minutes. — [wowforever.vi.ki: Shaper's Terrace](https://wowforever.vi.ki/shapers-terrace)
+- Boss counts for Shaper's Terrace conflict (four in client data, nine in a video, ten in a guide title). — [wowforeverguides](https://wowforeverguides.com/dungeons/the-shapers-terrace), [lfcarry](https://lfcarry.com/guides/wow-forever-shapers-terrace)
+- A forum thread calls both dungeons "terribly balanced"; commenters describe bosses as fairly easy. — [US Blizzard forum, WoW Forever](https://us.forums.blizzard.com/en/wow/t/blackmaw-hold-and-shapers-are-terribly-balanced/2414644)
+- WoW Forever has 28 dungeons in total on one fan chart (the original set plus nine new ones). — [foreverwow.com dungeons by level](https://foreverwow.com/guides/wow-forever-dungeons-by-level/)
+
+Lower dungeons a level 60 farms:
+- Maraudon Princess run: with the Scepter of Celebras 30-45 minutes, versus 1:15-1:45 for a full outer-wing clear. — [MMONerds: Maraudon Princess run guide](https://mmonerds.com/guides/maraudon-princess-run-guide-wow-classic/)
+- Maraudon Princess solo farm at 60: about 10 minutes for a hunter who knows the route, "10 minutes, 15 tops"; aim for 5 runs per hour. — [Wowhead: Maraudon gold farming](https://www.wowhead.com/classic/guide/maraudon-gold-farming-classic-wow)
+- Zul'Farrak: full clear "about 45 to 75 minutes for a normal level 44-54 group"; well-geared party skipping optional bosses 30-40 minutes (boosting-shop blog). — [pewpewshop blog](https://pewpewshop.chatium.ai/wow-boost/blog~how-long-does-zulfarrak-take-in-wow-classic)
+- Sunken Temple: "I'm sure you'll spend 3-4 hours clearing it" (level-appropriate group). — [Wowhead Sunken Temple guide](https://www.wowhead.com/classic/guide/temple-of-atalhakkar-sunken-temple-dungeon-strategy-wow-classic)
+
+Low-level dungeons, one line each (one level-26 priest's 2019 log unless noted; level-appropriate pickup groups):
+- Ragefire Chasm ~30 min; Deadmines ~60; Shadowfang Keep ~45; Blackfathom Deeps ~60; Stockade ~60 (but 8-12 min for quick groups); Wailing Caverns 75-90; Gnomeregan ~90. "1-2 hours is average of a pug dungeon run." — [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/wow-classic-dungeons-how-much-time-should-i-calculate-for-x/82677), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-long-do-dungeons-take/1025793)
+- Scarlet Monastery: 30-45 minutes per wing; Armory under 30; Graveyard under 10 for a good group; Cathedral 10-20 minutes at farm pace. — [wowisclassic.com](https://www.wowisclassic.com/en/dungeon-guide/scarlet-monastery/), [Icy Veins](https://www.icy-veins.com/wow-classic/scarlet-monastery-armory-dungeon-guide), [Barrens Chat](https://barrens.chat/viewtopic.php?t=2497)
+- Uldaman: reported as often never completed with pickup groups in original WoW. — [AnandTech forum](https://forums.anandtech.com/threads/wow-uldaman-and-zulfarak-instances.1535522/post-14690488)
 
 ### Inferences
 
-Planning table. "Sourced" repeats the cited figures above. "Estimate" is my own planning number built from the sourced figures, the "1-2 hours average pug" rule and the "double it to be conservative" advice; it is NOT from a source and should be presented as an estimate. Level ranges other than the four confirmed above are the commonly quoted Classic ranges from my background knowledge and were not verified this session.
+Planning table for level 60. "Sourced low" is the experienced/fast figure, "Sourced high" the slow pickup figure, both from the findings above. "Planning estimate" is my own number (roughly: experienced figure to about double it) and is NOT from a source. Hard-stop risk is my judgement.
 
-| Dungeon | Levels (approx.) | Sourced pickup-group time | Sourced fast time | Estimate for planning (in-instance) | Parts possible? | Hard-stop risk (inference) |
+| Activity | Players | Sourced low (experienced) | Sourced high (pickup) | Planning estimate, in-instance | Done in parts? | Hard-stop risk |
 |---|---|---|---|---|---|---|
-| Ragefire Chasm | 13-18 | ~30 min | none found | 25-45 min | No need | Low |
-| Deadmines | 17-26 | ~60 min | none found | 50-90 min | No | Medium |
-| Wailing Caverns | 17-24 | 75-90 min | none found | 75-120 min | Poorly (maze, escort at end) | High |
-| Shadowfang Keep | 22-30 | ~45 min | none found | 40-70 min | No | Medium |
-| Blackfathom Deeps | 24-32 | ~60 min | none found | 50-90 min | No | Medium |
-| Stockade | 24-32 | ~60 min (leveling pug) | 8-12 min (farm group) | 20-45 min | Easy to leave early | Low |
-| Gnomeregan | 29-38 | ~90 min | none found | 90-150 min | Back-door partial runs exist (unsourced) | High |
-| Razorfen Kraul | 29-38 | none found | none found | 45-75 min | No | Medium |
-| SM Graveyard | 28-38 | "less than 10 min" (good farm group) | <10 min | 15-25 min | Wing is the part | Low |
-| SM Library | 32-40 | 30-45 min per wing | none found | 25-40 min | Wing | Low |
-| SM Armory | 35-42 | "under 30 min" | 10 min farm pace seen for Cathedral | 25-40 min | Wing | Low |
-| SM Cathedral | 36-45 | 30-45 min per wing; 15-20 min for 80-90% of trash when cleaving | ~10 min farm runs | 25-40 min | Wing | Low |
-| Razorfen Downs | 37-46 | none found | none found | 45-75 min | No | Medium |
-| Uldaman | 41-51 | none (reported as often not completed in pugs) | none found | 75-120 min | Back-door boss runs (unsourced) | High |
-| Zul'Farrak | 44-54 | 45-75 min | 30-40 min | 45-75 min | Graveyard/stairs farm | Medium |
-| Maraudon (full) | 46-55 | none found | none found | 90-150 min | Yes: Orange, Purple, Inner/Princess | High for full, medium per wing |
-| Maraudon Princess run | 48-55 | none found | none found | 30-50 min | It is the part | Medium |
-| Sunken Temple | 50-56 | 3-4 hours | none found | 120-240 min | Poorly | Very high |
-| Blackrock Depths (full) | 52-60 | 1-5 hours; segments 2-3 hours each by one account | none found | 180-300 min | Yes, almost always run in parts | Very high for full |
-| BRD arena | 52-60 | <10 min | <10 min | 10-20 min | Part | Low |
-| BRD jailbreak | 54-60 | "2-3 hours" by one poster (disputed) | none found | 45-90 min | Part | Medium |
-| BRD lava run | 56-60 | 30 min | 30 min | 30-60 min | Part | Medium |
-| BRD Angerforge to Emperor | 56-60 | 1 hour (fast tank), 2-3 hours (other poster) | 1 hour | 60-120 min | Part | High |
-| Lower Blackrock Spire | 55-60 | 2-3 hours | none found | 90-180 min | Bosses can be skipped | High |
-| Upper Blackrock Spire (10 players) | 58-60 | 1.25-2 hours; Jed/Rend only 35 min | 1:15 | 75-120 min | Jed/Rend run | High (10 people, key needed) |
-| Dire Maul East | 55-60 | none found | none found | 30-60 min; jump/lasher runs shorter | Yes | Low-medium |
-| Dire Maul West | 57-60 | none found | none found | 45-75 min | Limited | Medium |
-| Dire Maul North (full/tribute, five players) | 57-60 | 20-30+ min for hunter farm runs only | 10-15 min farm | 45-75 min | King-only tribute | Medium |
-| Scholomance | 58-60 | 1-3 hours | ~1 hour | 75-120 min | Limited | High |
-| Stratholme live | 58-60 | ~2 hours | none found | 60-120 min | Yes (side) | Medium-high |
-| Stratholme undead | 58-60 | 1-1.5 hours | 45 min (timed Baron run) | 45-90 min | Yes (side) | Medium |
+| BRD arena run | 5 | <10 min | none | 10-20 min | It is a part | Low |
+| BRD lava run | 5 | 30 min | none | 30-60 min | Part | Medium |
+| BRD jailbreak | 5 | none | 2-3 h (one poster) | 45-90 min | Part | Medium |
+| BRD Angerforge to Emperor | 5 | 1 h | 2-3 h | 60-120 min | Part | High |
+| BRD full clear | 5 | none | 1-5 h | 180-300 min | Normally split | Very high |
+| Lower Blackrock Spire | 5 | 45-70 min (boost site) | 2-3 h | 60-150 min | Bosses skippable | High |
+| UBRS full | 10 | 1:15 | 1.5-2 h | 75-120 min | Jed/Rend run 35 min | High (10 people, key) |
+| Dire Maul East jump run | 1-5 | 6-8 min | none | 10-15 min | Part | Low |
+| Dire Maul East full | 5 | 20-30 min | 40-90 min | 30-60 min | Yes | Low-medium |
+| Dire Maul West | 5 | none | 40-90 min | 45-90 min | Limited | Medium |
+| Dire Maul North full/tribute (5 players) | 5 | 10-20 min (hunter farm only) | 40-90 min | 40-75 min | King-only tribute | Medium |
+| Scholomance | 5 | 1-1.5 h | 2-3 h | 75-120 min | Limited | High |
+| Stratholme live | 5 | ~1 h | 2 h | 60-120 min | Side is the part | Medium-high |
+| Stratholme undead | 5 | 45 min (timed) to 1 h | 1.5 h | 45-90 min | Side is the part | Medium |
+| Blackmaw Hold (WoW Forever) | 5 | ~48 min | 50-70 min | 50-75 min | Unknown | Medium |
+| Shaper's Terrace (WoW Forever) | 5 | 53 min | ~1 h | 55-80 min | Unknown | Medium |
+| Maraudon Princess run | 1-5 | 10-15 min solo at 60 | 30-45 min group | 15-45 min | Part | Low |
+| Zul'Farrak | 5 | 30-40 min | 45-75 min | 25-45 min at 60 | Stairs/graveyard farm | Low |
+| Sunken Temple | 5 | none | 3-4 h at level | 60-120 min at 60 | Poorly | Medium-high |
 
-- Sources disagree by a factor of two to three on the same dungeon (BRD Emperor 1 hour vs 2-3 hours; Scholomance 1 hour vs 2-3 hours; Stockade 10 minutes vs 60 minutes). The lower figures come from experienced tanks or farm groups; the higher from first-time 2019 leveling groups. An addon should store a low and a high bound and pick by context rather than a single number.
-- Figures from 2019 launch-week groups are probably pessimistic for 2026 players who know the dungeons; figures from private-server tanks are optimistic for random groups.
+- The low/high spread is mostly experience: an addon should keep both bounds per activity and let the player (or their own recorded history) pick which applies.
+- At level 60 the lower dungeons (Zul'Farrak, Maraudon, Sunken Temple) are faster than the at-level figures; no source quantifies this, so the 60 estimates above are guesses.
+- Level ranges not confirmed in extracts (BRD, LBRS, UBRS, Dire Maul, Scholomance, Stratholme as 55-60 content) are the commonly quoted Classic ranges from background knowledge.
 
 ### Gaps
-- No sourced pickup-group time was found for Razorfen Kraul, Razorfen Downs, Maraudon (any wing), Dire Maul East, Dire Maul West, or a five-player Dire Maul North run.
-- No sourced time for Gnomeregan or Uldaman partial (back-door) runs.
-- The full text of the two key forum threads could not be read (host blocked), so further per-dungeon figures in them may have been missed.
-- Reddit r/classicwow threads did not surface in search results at all; none could be cited.
-- WoW Forever's nine new dungeons (Hall of Thanes 13-18, Ruins of Lordaeron 15-20, Excavation Site 24-29 or 26-31, the Drowned City 35-40 or wider, Krol'dok Stronghold 40-45 or 40-55, Blackmaw Hold and Shaper's Terrace 58-60, plus others) have no published run durations; only boss counts for two (Hall of Thanes 4, Ruins of Lordaeron 6). — [Wowhead Forever dungeons overview](https://www.wowhead.com/forever/guide/dungeons-overview-locations-details), [outputlag list](https://outputlag.com/guides/wow-forever-dungeons-and-raids-list/), [games.gg guide](https://games.gg/world-of-warcraft/guides/wow-forever-dungeons-guide/)
+- No sourced five-player time for Dire Maul West or a five-player Dire Maul North run, and no sourced pickup time for BRD jailbreak other than one disputed "2-3 hours".
+- No sourced time for level 60 groups in Zul'Farrak or Sunken Temple.
+- Whether the original level 60 dungeons are tuned identically in WoW Forever is unknown; durations there may differ.
+- No times found for WoW Forever's other new dungeons (Hall of Thanes 13-18, Ruins of Lordaeron 15-20, Excavation Site, Drowned City, Krol'dok Stronghold and others). — [Wowhead Forever dungeons overview](https://www.wowhead.com/forever/guide/dungeons-overview-locations-details)
+- Reddit r/classicwow threads did not surface in search and could not be cited; full forum threads could not be read.
 
-## 2. Short versus long dungeons, and popular short farm runs
+## 2. Short versus long, and popular short farm runs at level 60
 
 ### Takeaway
-Short (under about 30 minutes): Ragefire Chasm, Stockade, each Scarlet Monastery wing, BRD arena, BRD lava run and Dire Maul tribute farm runs. Long (over 90 minutes): Gnomeregan, Sunken Temple, full Blackrock Depths, Lower Blackrock Spire, and often Wailing Caverns, Scholomance and Stratholme live. Farm runs of 10 minutes hit the five-instances-per-hour cap.
+Short at 60 (under about 30 minutes in the instance): BRD arena, BRD lava run, Dire Maul East jump runs, Dire Maul tribute farm runs, Maraudon Princess solo runs, UBRS Jed/Rend, and a practised Stratholme undead run comes close at 45 minutes. Long (over 90 minutes for a pickup group): BRD Emperor or full runs, LBRS, Scholomance, Stratholme live, and Sunken Temple.
 
 ### Cited Findings
-- Stratholme undead "45-minute Baron run" ("Strat 45", quest Dead Man's Plea) is a timed run from original WoW; the group only has to reach and engage Baron Rivendare within 45 minutes, not kill him. — [Engadget WoW Archivist: Strat 45](https://www.engadget.com/2012/07/27/wow-archivist-strat-45-the-original-challenge-mode/)
-- SM Cathedral farm: sample runs of about 10 minutes, capped at "5 runs per hour"; optimised spellcleave gives 60-80k XP/hour. Posted in the WoW Forever general forum, so it reflects WoW Forever play. — [US Blizzard forum, WoW Forever: "Let's End this Dungeon XP Argument with Real Numbers"](https://us.forums.blizzard.com/en/wow/t/lets-end-this-dungeon-xp-argument-with-real-numbers-updates-and-evidences/2379420)
-- SM Cathedral: "clear about 80-90% of the trash within 15-20 mins if you are cleaving well", five runs per hour, 55-65k XP/hour. SM Graveyard: a good group takes "less than 10 mins per run". — [Barrens Chat: Farming Scarlet Monastery 30-40](https://barrens.chat/viewtopic.php?t=2497)
-- BRD arena-only run under 10 minutes; BRD lava run 30 minutes; UBRS Jed and Rend only 35 minutes. — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
-- Stockade 8-10 minutes for a quick group; five Stockade runs in under an hour. — [US forum](https://us.forums.blizzard.com/en/wow/t/how-long-do-dungeons-take/1025793), [EU forum](https://eu.forums.blizzard.com/en/wow/t/wow-classic-dungeons-how-much-time-should-i-calculate-for-x/82677)
-- Dire Maul tribute farm 10-20 minutes for practised solo/duo players. — [Barrens Chat](https://barrens.chat/viewtopic.php?t=1085&start=25)
-- Zul'Farrak: spellcleave groups repeatedly farm the waves at the stairs. — [Wowhead spellcleave guide](https://www.wowhead.com/classic/guide/spellcleave-dungeon-leveling-classic-wow)
-- Melee-cleave leveling groups "rarely killed bosses", farming trash for XP per hour, so their run times are not full-clear times. — [Wowhead spellcleave guide](https://www.wowhead.com/classic/guide/spellcleave-dungeon-leveling-classic-wow)
-- Sunken Temple 3-4 hours; LBRS 2-3 hours; BRD segments 2-3 hours each by one account. — [Wowhead](https://www.wowhead.com/classic/guide/temple-of-atalhakkar-sunken-temple-dungeon-strategy-wow-classic), [US forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- Dire Maul East jump run about 8 minutes, short enough to "hit the instance lockout timer". — [Wowhead](https://www.wowhead.com/classic/news/dire-maul-east-jump-run-farming-guide-295736)
+- "You can only run 5 runs per hour" (instance cap, stated in a WoW Forever forum post about 10-minute SM Cathedral runs). — [US Blizzard forum, WoW Forever](https://us.forums.blizzard.com/en/wow/t/lets-end-this-dungeon-xp-argument-with-real-numbers-updates-and-evidences/2379420)
+- Maraudon Princess: 10-15 minutes solo, 5 runs per hour target. — [Wowhead Maraudon gold farming](https://www.wowhead.com/classic/guide/maraudon-gold-farming-classic-wow)
+- BRD arena under 10 minutes; lava run 30; UBRS Jed and Rend 35. — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479)
+- Dire Maul tribute farm 10-20 minutes solo/duo. — [Barrens Chat](https://barrens.chat/viewtopic.php?t=1085&start=25), [ConquestCapped](https://conquestcapped.com/guides/wow-forever/hunter-tribute-run/)
+- Stratholme undead timed run: 45 minutes to reach Baron. — [Engadget](https://www.engadget.com/2012/07/27/wow-archivist-strat-45-the-original-challenge-mode/)
+- Zul'Farrak: groups repeatedly farm the stair waves. — [Wowhead spellcleave guide](https://www.wowhead.com/classic/guide/spellcleave-dungeon-leveling-classic-wow)
+- Long: LBRS 2-3 hours, Scholomance up to 2-3 hours, Stratholme live 2 hours, BRD segments 2-3 hours, Sunken Temple 3-4 hours. — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/how-much-time-to-allot-to-conservatively-complete-level-60-dungeons/202479), [Wowhead](https://www.wowhead.com/classic/guide/temple-of-atalhakkar-sunken-temple-dungeon-strategy-wow-classic)
 
 ### Inferences
-- Fit by session length including overhead (see question 5): 15 minutes fits no pickup dungeon; 30 minutes fits only an already-formed farm group (Stockade, SM wing, BRD arena); 60 minutes fits Ragefire Chasm, an SM wing, Stockade, Shadowfang Keep at a push, BRD arena/lava, a Dire Maul East or tribute run; 90-120 minutes fits most mid-level dungeons, Zul'Farrak, one Stratholme side, Scholomance, UBRS; 180 minutes is needed for Sunken Temple, LBRS, full Maraudon, Gnomeregan with a new group, and BRD Emperor runs.
-- The five-instances-per-hour limit means 10-minute farm runs cannot be chained faster than 12 minutes apart on average.
+Fit by session length for a level 60, including overhead from question 5 (my estimates):
+- 15 minutes: only solo or already-formed farm runs (one Dire Maul East jump run, one Maraudon Princess solo, a tribute run for a practised hunter) or one battleground if the queue pops at once.
+- 30 minutes: two or three farm runs; BRD arena if the group already exists; one Warsong Gulch or Arathi Basin.
+- 60 minutes: BRD lava run, UBRS Jed/Rend, Dire Maul East full, Princess run in a group, a practised Stratholme undead run, Blackmaw Hold or Shaper's Terrace if the group is ready, Onyxia with an organised raid.
+- 90-120 minutes: Scholomance, either Stratholme side, UBRS, Dire Maul West/North, BRD Emperor with an experienced group, LBRS with an experienced group, Zul'Gurub or AQ20 with an organised group.
+- 180 minutes: pickup LBRS, pickup BRD Emperor, Molten Core or Blackwing Lair with a guild, pickup Zul'Gurub; still not enough for full BRD, pickup 40-player raids or Naxxramas.
+- Solo/duo farm runs carry no group-forming overhead and no social cost for leaving, so they are the only truly safe recommendations under 30 minutes.
 
 ### Gaps
-- No sourced time for Dire Maul East jump runs or Maraudon Princess runs was found.
-- No published "dungeon tier list by time" was found.
+- No sourced times for Dire Maul lasher runs or other level 60 solo farms beyond those above.
+- No published "dungeon tier list by time".
 
 ## 3. Raids and world bosses: clear times and lockouts
 
 ### Takeaway
-Organised guilds on farm clear Molten Core and Blackwing Lair in about an hour or two and Naxxramas in a few hours; pickup or learning groups should expect 2-6 hours for Molten Core and 45 minutes to 3 hours for Zul'Gurub. Lockouts are 7 days for 40-player raids, 5 days for Onyxia and 3 days for the 20-player raids in Classic; WoW Forever's first raids open 9 December 2026 and are reported to reset weekly.
+Guilds on farm clear Molten Core and Blackwing Lair in roughly one to two hours; pickup raids take about 3 hours for Blackwing Lair, 2-6 hours for Molten Core and 45 minutes to 3 hours for Zul'Gurub. In WoW Forever no raid is open yet: Barrow Deeps (10 players, 8 bosses), Hyjal Summit (20 players, 13 bosses) and Onyxia's Lair (40 players) open on 9 December 2026, reportedly with weekly lockouts, and no duration data exists for the two new ones.
 
 ### Cited Findings
-- Molten Core: an organised, pre-raid-geared group going in for the first time takes "2-3 hours assuming no big roadblocks", "4-6 hours if you're learning or struggling on a boss"; a mixed-gear pickup raid is "hard to say", potentially a whole afternoon. — [US Blizzard forum: "how many hours will it take to clear MC"](https://us.forums.blizzard.com/en/wow/t/ok-so-how-many-hours-will-it-take-to-clear-mc/187559)
-- Molten Core novelty clears: 40 paladins just over 2 hours without a wipe; 40 mages 3.5 hours. — [Wowhead: 40 paladins](https://www.wowhead.com/tbc/it/news/40-paladins-clear-molten-core-on-the-classic-test-realm-316552), [Wowhead: 40 mages](https://classic.wowhead.com/news=319117.2/classic-molten-core-full-clear-with-40-mages)
-- Blackwing Lair: cleared in under an hour on its Classic release day by a top guild (record-level, not typical). — [Icy Veins](https://www.icy-veins.com/forums/topic/48404-blackwing-lair-cleared-in-under-an-hour-world-first-videos/)
-- Naxxramas: world-first Classic clear in about 90 minutes (top guild); a normal guild's first full clear "probably 4-ish hours"; strong guilds in early weeks about 3-4 hours. — [mein-mmo](https://mein-mmo.de/en/wow-classic-uff-last-raid-naxxramas-after-90-minutes-clear,626520), [US Blizzard forum: Difficulty of Naxxramas](https://us.forums.blizzard.com/en/wow/t/difficulty-of-naxxramas/515176?page=18)
-- Zul'Gurub pickup raids (self-reported, original-era thread): about 45 minutes for a group that knew the fights, about 2 hours and 2.5 hours for others, about 3 hours for a learning group. — [MMO-Champion: "How long did it take you to clear ZG with a pug?"](https://www.mmo-champion.com/threads/894256-How-long-did-it-take-you-to-clear-ZG-with-a-pug)
-- Ruins of Ahn'Qiraj: "a quick raid" once mechanics are understood, "very similar to Zul'Gurub" in size and difficulty ("fairly easy"). No time given. — [Warcraft Tavern AQ20 guide](https://www.warcrafttavern.com/guides/wow-classic-ruins-of-ahnqiraj-aq20-guide/)
-- Lockouts: Onyxia's Lair every 5 days; Zul'Gurub and Ruins of Ahn'Qiraj every 3 days (72 hours); 40-player raids weekly. On Anniversary realms all raid resets are aligned. — [Zockify raid reset calendar](https://www.zockify.com/classic/calendar/), [Icy Veins: ZG resets every 72 hours](https://www.icy-veins.com/forums/topic/49115-zulgurub-will-reset-every-72-hours/)
-- Raid speed rankings are published on Classic Warcraft Logs, where most guilds upload logs. — [Wowhead: Speedrunning raids in Classic](https://cn.classic.wowhead.com/news/speedrunning-raids-in-classic-wow-316253)
-- World bosses: Lord Kazzak has a quick enrage, so the fight is short; Azuregos has no quick enrage and fights can be long. Respawns are random over days (emerald dragons 2-4 days in one source, 3-7 in another; Kazzak within 120 hours of a kill in Season of Discovery). — [Warcraft Tavern Azuregos guide](https://warcrafttavern.com/wow-classic/guides/azuregos), [Warcraft Wiki: World boss](https://warcraft.wiki.gg/wiki/World_bosses)
-- WoW Forever: first three raids open 9 December 2026: Barrow Deeps (10 players), Hyjal Summit (20 players) and Onyxia's Lair (40 players); all require level 60 and reportedly reset every week; one difficulty, no flex raiding. Third-party guides. — [senseos.gg](https://senseos.gg/guides/wow-forever/dungeons-and-raids/), [gamingcy](https://gamingcy.com/blog/wow-forever-raids-and-dungeons), [ConquestCapped roadmap](https://conquestcapped.com/guides/wow-forever/wow-forever-roadmap/)
+- Molten Core: organised, pre-raid-geared first-time group "2-3 hours assuming no big roadblocks", "4-6 hours if you're learning or struggling on a boss"; a mixed-gear pickup raid potentially a whole afternoon. — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/ok-so-how-many-hours-will-it-take-to-clear-mc/187559)
+- Molten Core novelty clears: 40 paladins just over 2 hours without a wipe; 40 mages 3.5 hours. — [Wowhead](https://www.wowhead.com/tbc/it/news/40-paladins-clear-molten-core-on-the-classic-test-realm-316552), [Wowhead](https://classic.wowhead.com/news=319117.2/classic-molten-core-full-clear-with-40-mages)
+- Blackwing Lair: Anniversary pickup raids described as "3 hour clears" (one complaint post, early 2025). — [US Blizzard forum: BWL pugs (anniversary)](https://us.forums.blizzard.com/en/wow/t/bwl-pugs-anniversary/2082359)
+- Blackwing Lair: under an hour by a top guild on Classic release day (record-level). — [Icy Veins](https://www.icy-veins.com/forums/topic/48404-blackwing-lair-cleared-in-under-an-hour-world-first-videos/)
+- Onyxia: a guild reported "less than 20 minutes from zone in" (original era, guild not pickup); record kill 45 seconds by an EU pickup speed group. — [AnandTech forum](https://forums.anandtech.com/threads/onyxia-yells-ding.1781791/post-18770833), [Icy Veins](https://www.icy-veins.com/forums/topic/57794-worlds-fastest-onyxia-speed-kill-in-wow-classic/)
+- Temple of Ahn'Qiraj: the first Classic clear took about 3 hours 30 minutes (1 hour 40 to C'Thun) by a world-first-level guild. — [MMO-Champion thread](https://www.mmo-champion.com/threads/2561806-How-long-will-it-take-for-the-first-AQ40-clear/page3?p=52548509)
+- Naxxramas: first Classic clear about 90 minutes (top guild); a normal guild's first full clear "probably 4-ish hours"; strong guilds early on 3-4 hours. — [mein-mmo](https://mein-mmo.de/en/wow-classic-uff-last-raid-naxxramas-after-90-minutes-clear,626520), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/difficulty-of-naxxramas/515176?page=18)
+- Zul'Gurub pickup raids (self-reported, original era): 45 minutes when everyone knew the fights; about 2 hours, 2.5 hours and 3 hours for less experienced groups. — [MMO-Champion](https://www.mmo-champion.com/threads/894256-How-long-did-it-take-you-to-clear-ZG-with-a-pug)
+- Ruins of Ahn'Qiraj: "a quick raid" once understood, "very similar to Zul'Gurub" in size and difficulty. No time given. — [Warcraft Tavern AQ20 guide](https://www.warcrafttavern.com/guides/wow-classic-ruins-of-ahnqiraj-aq20-guide/)
+- Classic lockouts: 40-player raids weekly; Onyxia 5 days; Zul'Gurub and AQ20 3 days; on Anniversary realms resets are aligned. — [Zockify raid reset calendar](https://www.zockify.com/classic/calendar/), [Icy Veins](https://www.icy-veins.com/forums/topic/49115-zulgurub-will-reset-every-72-hours/)
+- WoW Forever raids, opening 9 December 2026: Barrow Deeps, 10 players, 8 bosses, entrances in Mount Hyjal, Winterspring and Blackmaw Hold; Hyjal Summit, 20 players, 13 bosses, "the largest raid in Forever"; Onyxia's Lair, 40 players. — [Method: WoW Forever raids](https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair), [GameRant](https://gamerant.com/world-of-warcraft-forever-raids-release-december-9/)
+- WoW Forever lockouts: some guides say weekly for all three, others say the rules (including any shared lockout between Hyjal Summit and Barrow Deeps) are unpublished. One difficulty, no flex raiding. — [lfcarry raids guide](https://lfcarry.com/guides/wow-forever-raids), [senseos.gg](https://senseos.gg/guides/wow-forever/dungeons-and-raids/), [metammo](https://metammo.com/wow-forever/raids)
+- World bosses: Lord Kazzak has a quick enrage so the fight is short; Azuregos has none and can run long. Respawns are random over days (emerald dragons 2-4 days in one source, 3-7 in another). — [Warcraft Tavern Azuregos guide](https://warcrafttavern.com/wow-classic/guides/azuregos), [Warcraft Wiki: World boss](https://warcraft.wiki.gg/wiki/World_bosses)
+- Raid speed rankings (records, not averages) are on Classic Warcraft Logs. — [Wowhead](https://cn.classic.wowhead.com/news/speedrunning-raids-in-classic-wow-316253)
 
 ### Inferences
-- Planning ranges (estimates, not sourced unless stated above): Onyxia 20-45 minutes in the instance but 40 players to gather; Zul'Gurub and AQ20 1-3 hours pickup, about 45-60 minutes organised; Molten Core 2-4 hours pickup, 1-2 hours guild; Blackwing Lair 2-4 hours pickup, 1-2 hours guild; Temple of Ahn'Qiraj 3-5 hours and Naxxramas 4+ hours, often split over two nights.
-- No raid fits a session under about 90 minutes once forming is included, except Onyxia and world bosses with an organised group. Raids are the worst fit for a hard stop: leaving mid-raid costs the lockout and lets down 19-39 others.
-- World bosses cannot be scheduled: they depend on a random spawn, so an addon should not recommend them for a fixed session.
-- As of 29 November 2026, WoW Forever has no raids open, so raid recommendations do not apply yet; Molten Core, BWL, ZG, AQ and Naxxramas were not found on any WoW Forever schedule in this research.
+
+Raid planning table (estimates are mine except where a sourced figure is repeated):
+
+| Raid | Size | Organised guild | Pickup raid | Classic lockout | Fits a hard stop? |
+|---|---|---|---|---|---|
+| Onyxia's Lair | 40 | under 20 min from zone-in (sourced) | 30-60 min estimate | 5 days (weekly reported for WoW Forever) | Yes, once the raid is formed |
+| Zul'Gurub | 20 | ~45 min (sourced) | 2-3 h (sourced) | 3 days | Only with a known group |
+| Ruins of Ahn'Qiraj | 20 | similar to ZG (estimate) | 1.5-3 h estimate | 3 days | Only with a known group |
+| Molten Core | 40 | 1-2 h estimate; 2-3 h first time (sourced) | 3-6 h (sourced range 2-6) | 7 days | No |
+| Blackwing Lair | 40 | 1-2 h estimate | ~3 h (sourced) | 7 days | No |
+| Temple of Ahn'Qiraj | 40 | 2-4 h estimate (3.5 h first clear sourced) | 4 h+ estimate | 7 days | No |
+| Naxxramas | 40 | 3-4 h (sourced) | rarely done | 7 days | No |
+| Barrow Deeps (WoW Forever) | 10 | unknown, 8 bosses | unknown | weekly, unconfirmed | Unknown |
+| Hyjal Summit (WoW Forever) | 20 | unknown, 13 bosses | unknown | weekly, unconfirmed | Unknown |
+
+- Add 20-60 minutes of forming and travel for any raid. Leaving mid-raid costs the lockout and affects 9-39 others, so raids are the worst fit for a hard stop; the addon should recommend them only when the session comfortably exceeds the high estimate.
+- By boss count alone, Barrow Deeps (8 bosses, 10 players) is comparable to a 20-player Classic raid evening and Hyjal Summit (13 bosses) to a full 40-player raid night; this is speculation until data exists after 9 December 2026.
+- World bosses cannot be scheduled (random spawn), so they should be treated as opportunistic: recommend only if the addon can tell one is up.
+- As of 29 November 2026, raid recommendations do not apply in WoW Forever. Molten Core, Blackwing Lair, Zul'Gurub, the Ahn'Qiraj raids and Naxxramas were not found on any WoW Forever schedule.
 
 ### Gaps
-- No sourced clear time for Onyxia, AQ20, Temple of Ahn'Qiraj, or typical pickup BWL.
-- No sourced kill duration for any world boss.
-- WoW Forever lockout rules are from third-party sites; Blizzard's own statement was not seen. Whether Onyxia keeps a 5-day lockout in WoW Forever is unconfirmed (one source says all raids reset weekly).
-- Whether Classic world bosses exist in WoW Forever was not found.
+- No sourced pickup clear time for Onyxia, AQ20 or Temple of Ahn'Qiraj; no typical guild farm time for Molten Core or Blackwing Lair (only first-time and record figures).
+- No sourced kill duration for any world boss; whether Classic world bosses exist in WoW Forever was not found.
+- WoW Forever lockout rules are unconfirmed and from third-party sites.
 
-## 4. Battlegrounds: match length and queue times
+## 4. Battlegrounds at level 60: match length and queue times
 
 ### Takeaway
-No reliable average match-length data exists; rough community figures are Warsong Gulch 10-25 minutes (no timer in original Classic, so it can run much longer), Arathi Basin 20-30 minutes, and Alterac Valley from about 11-30 minutes for rush games to hours for turtles. Queue times are entirely population-dependent, and in WoW Forever reports of whether queues even pop are contradictory.
+No measured match-length data exists. Community figures: Warsong Gulch 10-25 minutes (no timer in original Classic, so stalemates run longer), Arathi Basin 20-30 minutes, Alterac Valley 11-30 minutes for rush games up to hours for defensive ones. Queues depend wholly on population; Anniversary realms reported under a minute at peak, and WoW Forever reports conflict on whether queues pop at all.
 
 ### Cited Findings
-- Arathi Basin: "I'd imagine 25-30 minutes on the higher end" (a forum poster's guess). — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/damn-these-battleground-que-times/511401)
-- Private-server guide: WSG 10-20 minutes, AB 20-30 minutes, AV 30 minutes to 3 hours with rush games 20-30 minutes; it also says WSG ends at 3 captures or 25 minutes (that server's rule). — [wowx5.ru battleground guide](https://wowx5.ru/en/guides/battleground-guide)
-- Warsong Gulch "has no time limit in classic". — [MMO-Champion thread](https://www.mmo-champion.com/threads/2488741-Warsong-Gulch-vs-Arathi-Basin-vs-Alterac-Valley)
-- Alterac Valley in 2019 Classic: "4 min in queue 11 min full game" for about 12k honor per hour (single anecdote from the rush era). — [EU Blizzard forum: Huge honor inflation due to AV](https://eu.forums.blizzard.com/en/wow/t/huge-honor-inflation-due-to-av/112834)
-- Arathi Basin win target: 2,000 resources per most sources; Icy Veins says 1,600 (conflict). AV is won only by killing the enemy general. — [Wowhead battlegrounds overview](https://www.wowhead.com/classic/guide/battlegrounds-pvp-wow-classic), [Icy Veins battlegrounds overview](https://www.icy-veins.com/wow-classic/overview-of-battlegrounds-in-wow-classic)
-- Queue time depends on who is queuing; too few players on one faction lengthens it significantly. — [Blizzard support](https://us.battle.net/support/en/article/12603)
-- Anecdotal queues: Horde about 6-7 minutes and Alliance 10-12 minutes at max level in one thread; Classic Era AV "usually no more than a few minutes". — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/classic-era-bg-queue-times-question/1561921)
-- WoW Forever: four battlegrounds (Warsong Gulch from level 10, 10v10; Arathi Basin from 20, 15v15; new Darkspear Islands from 30, 15v15; Alterac Valley 51-60, 40v40); ten-level brackets with level 60 separate. One datamining-based site says only WSG, AB and Darkspear Islands are in the random queue and AV is unconfirmed. — [Icy Veins WoW Forever PvP overview](https://www.icy-veins.com/wow-forever/pvp-overview), [wowforevertierlist battlegrounds](https://wowforevertierlist.com/pvp/battlegrounds), [wowforeverguides](https://wowforeverguides.com/pvp/battlegrounds)
-- WoW Forever: Normal, PvP and RP rulesets mix in battlegrounds, Hardcore does not; you cannot group and queue together with players from other rulesets. — [classicwow.gg servers guide](https://classicwow.gg/forever/guides/servers), [loreforeverwow](https://loreforeverwow.com/guides/wow-forever-how-to-queue-for-battlegrounds-as-a-group)
-- WoW Forever: no match timer announced for Warsong Gulch (win at three captures); no queue-time data published; one report says that from launch to 25 November EU solo queues "showed no wait time and never popped". Another site says all four battlegrounds have been open since launch. Contradictory. — [ConquestCapped WSG overview](https://conquestcapped.com/guides/wow-forever/wow-forever-warsong-gulch-battleground/), [wowforevertierlist battleground leveling](https://wowforevertierlist.com/leveling/battleground-leveling)
+- Arathi Basin "25-30 minutes on the higher end" (a poster's guess). — [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/damn-these-battleground-que-times/511401)
+- WSG 10-20 minutes, AB 20-30, AV 30 minutes to 3 hours with rush games 20-30 (private-server guide, whose WSG has a 25-minute cap). — [wowx5.ru](https://wowx5.ru/en/guides/battleground-guide)
+- Warsong Gulch "has no time limit in classic". — [MMO-Champion](https://www.mmo-champion.com/threads/2488741-Warsong-Gulch-vs-Arathi-Basin-vs-Alterac-Valley)
+- Alterac Valley, 2019 Classic: "4 min in queue 11 min full game" (rush era, one anecdote). — [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/huge-honor-inflation-due-to-av/112834)
+- Arathi Basin is won at 2,000 resources per most sources (Icy Veins says 1,600); AV only by killing the enemy general. — [Wowhead](https://www.wowhead.com/classic/guide/battlegrounds-pvp-wow-classic), [Icy Veins](https://www.icy-veins.com/wow-classic/overview-of-battlegrounds-in-wow-classic)
+- Queues: Anniversary "<1 min queues" (February 2025); Horde 6-7 and Alliance 10-12 minutes at max level in another thread; Classic Era AV "no more than a few minutes"; off-peak 25-30 minutes reported in another Classic version. — [US Blizzard forum: PVP Queues](https://us.forums.blizzard.com/en/wow/t/pvp-queues/2062500), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/classic-era-bg-queue-times-question/1561921), [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/why-are-the-queue-times-so-long-for-battlegrounds/593546)
+- Queue time depends on who is queuing; faction imbalance lengthens it. — [Blizzard support](https://us.battle.net/support/en/article/12603)
+- WoW Forever: Warsong Gulch (10v10), Arathi Basin (15v15), new Darkspear Islands (15v15, from level 30) and Alterac Valley (40v40, 51-60); level 60 is its own bracket. One datamining-based site says AV is not in the random queue and is unconfirmed. — [Icy Veins WoW Forever PvP overview](https://www.icy-veins.com/wow-forever/pvp-overview), [wowforevertierlist](https://wowforevertierlist.com/pvp/battlegrounds), [wowforeverguides](https://wowforeverguides.com/pvp/battlegrounds)
+- WoW Forever: Normal, PvP and RP rulesets mix in battlegrounds (not Hardcore), but you cannot queue as a group with players from other rulesets. — [classicwow.gg](https://classicwow.gg/forever/guides/servers), [loreforeverwow](https://loreforeverwow.com/guides/wow-forever-how-to-queue-for-battlegrounds-as-a-group)
+- WoW Forever: no Warsong Gulch timer announced; no queue data published; one report says EU solo queues from launch to 25 November "showed no wait time and never popped", another says all four have been open since launch. — [ConquestCapped](https://conquestcapped.com/guides/wow-forever/wow-forever-warsong-gulch-battleground/), [wowforevertierlist](https://wowforevertierlist.com/leveling/battleground-leveling)
 
 ### Inferences
-- 15-minute window: no battleground is safe; a queue plus one WSG could fit only by luck. 30-minute window: one WSG or one AB if the queue is under 5 minutes. 60-minute window: two to three WSG/AB games or one AV. These are estimates from the ranges above.
-- Battlegrounds are the most hard-stop-friendly group activity: leaving costs only a deserter debuff and the team is refilled, unlike a dungeon group.
-- Warsong Gulch without a timer has an unbounded tail (flag stand-offs), so it is riskier than Arathi Basin, which always ends as resources tick.
-- The addon should read the client's own estimated wait rather than assume a queue time, and should treat WoW Forever battleground queues as unproven until they are seen to pop.
+- Fit (estimates): 15 minutes is too short to rely on; 30 minutes fits one Warsong Gulch or Arathi Basin with a queue under 5 minutes; 60 minutes fits two or three of those or one Alterac Valley.
+- Battlegrounds are the most hard-stop-friendly group activity: leaving costs a deserter debuff and the slot is refilled.
+- Arathi Basin has a bounded length (resources always tick); Warsong Gulch without a timer and Alterac Valley have long tails.
+- The addon should read the client's estimated wait rather than assume a queue time.
 
 ### Gaps
-- No measured average match length for any battleground in any Classic version.
-- No duration information at all for Darkspear Islands.
-- Whether WoW Forever battleground queues work as of late November 2026 is unresolved.
+- No measured average match length in any Classic version; nothing at all on Darkspear Islands' length.
+- Whether WoW Forever battleground queues pop reliably at 60 in late November 2026 is unresolved.
 
-## 5. Time to form a pickup group and reach the dungeon, by role; WoW Forever's Group Finder
+## 5. Time to form a pickup group and travel, by role; WoW Forever's Group Finder
 
 ### Takeaway
-No measured data on Classic group-forming time was found; anecdotes range from "instant as a tank" to one or two hours as a damage dealer for unpopular dungeons. WoW Forever does not shorten this: it has only the Classic-style listing tool, with no automatic matchmaking, no teleports and no summoning stones, so groups travel on foot or use a warlock.
+No measured data exists; anecdotes run from "instant as a tank" to two hours as a damage dealer for an unpopular dungeon. WoW Forever does not shorten this mechanically: its Group Finder is the Classic-style listing tool with no matchmaking, no teleports and no summoning stones, and dungeon groups form within one ruleset and faction.
 
 ### Cited Findings
-- WoW Forever has no modern group finder: "no automated matchmaking, no teleports, and no summoning stones either". It uses the Looking for Group listing tool from Classic Fresh and Season of Discovery. — [Icy Veins: No Dungeon Finder in WoW Forever](https://www.icy-veins.com/wow-forever/news/no-dungeon-finder-in-wow-forever/), [Warcraft Tavern: No Group Finder or Summoning Stones](https://www.warcrafttavern.com/forever/news/no-group-finder-or-summoning-stones-in-wow-forever/)
-- Attributed to Lead Designer Tim Jones and Lead Encounter Designer Mike Nuthals (via a Kotaku BlizzCon 2026 interview; secondhand, not verified here). — [timesaver.gg](https://timesaver.gg/blog/wow-forever-lfg-tool-dungeon-finder)
-- Meeting stones stand outside dungeons but do not summon; one site claims they open the Looking for Group listing feature (unconfirmed elsewhere). A warlock's Ritual of Summoning (level 20, needs two other group members) is the only summon. — [vaultalts](https://vaultalts.com/wow-forever/guides/what-is-not-in-wow-forever), [playnews.gg](https://www.playnews.gg/en/guides/entering-a-dungeon-and-finding-a-group-in-wow-forever-how-do-you-do-it)
-- "You must form your group, physically reach the dungeon entrance, and pass through the door together." — [playnews.gg](https://www.playnews.gg/en/guides/entering-a-dungeon-and-finding-a-group-in-wow-forever-how-do-you-do-it)
-- WoW Forever has no realm list; one large world per region per ruleset. Dungeons and raids group only within the same ruleset and faction. — [classicwow.gg servers guide](https://classicwow.gg/forever/guides/servers), [afktimes rulesets guide](https://afktimes.com/en/wow-forever/guides/servers-rulesets/)
-- Wowhead's WoW Forever dungeon guide lists "LFD" level brackets (for example Hall of Thanes "LFD: 13-20"), i.e. the listing tool has per-dungeon level brackets. — [Wowhead Forever dungeons overview](https://www.wowhead.com/forever/guide/dungeons-overview-locations-details)
-- Role anecdotes from Classic versions: "As a tank it is instant for me" in a thread titled "1 hour wait time for an Uldaman dungeon"; a damage dealer "waiting 2 hours for a Dire Maul West group and counting"; "only 2 tanks and 2 healers listed in LFG at primetime". — [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/1-hour-wait-time-for-an-uldaman-dungeon/402339?page=2), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/waiting-2-hours-for-a-dire-maul-west-group-and-counting/979422), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/only-2-tanks-and-2-healers-listed-in-lfg-at-primetime-on-grobb/1604566)
-- Instance cap evidence: "you can only run 5 runs per hour". — [US Blizzard forum, WoW Forever](https://us.forums.blizzard.com/en/wow/t/lets-end-this-dungeon-xp-argument-with-real-numbers-updates-and-evidences/2379420)
+- WoW Forever: "no automated matchmaking, no teleports, and no summoning stones either"; it uses the Looking for Group tool from Classic Fresh and Season of Discovery. — [Icy Veins](https://www.icy-veins.com/wow-forever/news/no-dungeon-finder-in-wow-forever/), [Warcraft Tavern](https://www.warcrafttavern.com/forever/news/no-group-finder-or-summoning-stones-in-wow-forever/)
+- Attributed to Lead Designer Tim Jones and Lead Encounter Designer Mike Nuthals via a Kotaku BlizzCon 2026 interview (secondhand). — [timesaver.gg](https://timesaver.gg/blog/wow-forever-lfg-tool-dungeon-finder)
+- Meeting stones do not summon; a warlock's Ritual of Summoning (two helpers needed) is the only summon. One site claims stones open the listing tool (unconfirmed). — [vaultalts](https://vaultalts.com/wow-forever/guides/what-is-not-in-wow-forever), [playnews.gg](https://www.playnews.gg/en/guides/entering-a-dungeon-and-finding-a-group-in-wow-forever-how-do-you-do-it)
+- No realm list; one world per region per ruleset; dungeons and raids group only within the same ruleset and faction. — [classicwow.gg](https://classicwow.gg/forever/guides/servers), [afktimes](https://afktimes.com/en/wow-forever/guides/servers-rulesets/)
+- Role anecdotes from Classic versions: "As a tank it is instant for me"; a damage dealer "waiting 2 hours for a Dire Maul West group and counting"; "only 2 tanks and 2 healers listed in LFG at primetime". — [EU Blizzard forum](https://eu.forums.blizzard.com/en/wow/t/1-hour-wait-time-for-an-uldaman-dungeon/402339?page=2), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/waiting-2-hours-for-a-dire-maul-west-group-and-counting/979422), [US Blizzard forum](https://us.forums.blizzard.com/en/wow/t/only-2-tanks-and-2-healers-listed-in-lfg-at-primetime-on-grobb/1604566)
+- Barrow Deeps can be entered through Blackmaw Hold as well as Mount Hyjal and Winterspring. — [Method](https://www.method.gg/wow-forever/wow-forever-raids-a-look-at-barrow-deeps-hyjal-summit-and-onyxias-lair)
 
 ### Inferences
-- Overhead estimates for planning (my estimates, not sourced): forming a group as tank 0-10 minutes, healer 5-15 minutes, damage dealer 15-45 minutes for popular dungeons and an hour or more for unpopular ones; travel 5-20 minutes depending on the dungeon (city dungeons such as Ragefire Chasm and Stockade near zero; Maraudon, Sunken Temple, Uldaman, Dire Maul and Blackrock Mountain at the long end); total overhead 15-45 minutes for a typical pickup run, and 30-60 minutes for a raid.
-- WoW Forever's ruleset-wide population (no small realms) should make groups faster to fill than on a low-population Classic realm, but there is no data confirming this.
-- Because overhead is as large as many short dungeons, the addon should weigh "already in a group" and "already near the entrance" heavily, and use the player's role when estimating.
-- Raids open 9 December 2026, so through November 2026 level-60 players only have dungeons and battlegrounds for group content.
+- Overhead estimates for a level 60 (mine, not sourced): forming as tank 0-10 minutes, healer 5-15, damage dealer 15-45 for popular runs and an hour or more for unpopular ones (Dire Maul West is the sourced example); travel 5-15 minutes with an epic mount and flight paths (Blackrock Mountain, Plaguelands, Feralas, Un'Goro, Azshara); 10-player UBRS and raids add 15-30 minutes of filling and waiting. Typical total: 15-45 minutes for a dungeon, 30-60 for a raid.
+- A ruleset-wide population should fill groups faster than a small Classic realm, but nothing confirms it.
+- Overhead rivals the length of the short runs, so the addon should weigh "already grouped", "already at the entrance" and the player's role, and prefer solo farms or battlegrounds when the session is under about 45 minutes.
 
 ### Gaps
-- No measured group-forming or travel times exist for any Classic version or for WoW Forever.
-- Whether WoW Forever allows cross-ruleset dungeon groups: sources say no (same ruleset and faction only), but this is from third-party guides.
-- The Kotaku interview and Blizzard's own posts could not be read directly.
+- No measured forming or travel times for any version, including WoW Forever.
+- Blizzard's own statements and the Kotaku interview were not read directly.
 
 ## 6. Published or community-compiled data on actual run durations
 
 ### Takeaway
-No community dataset of typical dungeon run durations was found. What exists is record-oriented (Warcraft Logs raid speed rankings, speedrun.com boards, news coverage of record clears) plus scattered forum anecdotes; none describes an average pickup group.
+None was found for typical groups. Available data is record-oriented (Warcraft Logs raid speed rankings, speedrun.com, news of record clears) or one-off anecdotes; the only WoW Forever figures are first-run times for Blackmaw Hold and Shaper's Terrace and a 10-minute SM Cathedral farm run.
 
 ### Cited Findings
-- Classic Warcraft Logs lists fastest raid clear times; most guilds upload logs there. Covers raids, not five-player dungeons. — [Wowhead: Speedrunning raids in Classic](https://cn.classic.wowhead.com/news/speedrunning-raids-in-classic-wow-316253)
-- speedrun.com has a WoW dungeons and raids board, but it is dominated by solo runs of old content by over-levelled characters and has been reorganised/archived. — [speedrun.com intro guide](https://www.speedrun.com/wowdungeonraids/guides/koqym), [speedrun.com news](https://www.speedrun.com/wow/news)
-- A Wowhead guide lists in-and-out times for a level 110 rogue soloing old dungeons (Uldaman 6 minutes, Gnomeregan 11, Wailing Caverns 9, Maraudon 15, Sunken Temple 3); useless for level-appropriate groups except as a relative size hint. — [Wowhead dungeon objective experience guide](https://www.wowhead.com/guide/dungeon-objective-experience-guide-5856)
-- Record clears: Stockade 3 minutes 24 seconds; solo Dire Maul tribute 5 minutes 13 seconds. — [Icy Veins: Stockades speed clear](https://www.icy-veins.com/forums/topic/52767-worlds-fastest-stockades-speed-clear-in-wow-classic/?tab=comments), [Icy Veins: DM tribute](https://www.icy-veins.com/forums/topic/52812-fastest-solo-dire-maul-tribute-run-5-minutes-13-seconds/)
-- A "Dungeon Timer" addon exists that times runs from first pull to last boss kill (per-player, not aggregated). — [CurseForge: Dungeon Timer](https://www.curseforge.com/wow/addons/dungeon-timer)
-- A Warcraft Tavern "Dungeon Speed Run" page for Classic exists; contents not readable in this session. — [Warcraft Tavern](https://www.warcrafttavern.com/wow-classic/dungeon-speed-run)
+- Classic Warcraft Logs lists fastest raid clears; raids only. — [Wowhead](https://cn.classic.wowhead.com/news/speedrunning-raids-in-classic-wow-316253)
+- speedrun.com's WoW dungeon and raid boards are mostly solo runs of old content and have been reorganised into an archive. — [speedrun.com guide](https://www.speedrun.com/wowdungeonraids/guides/koqym), [speedrun.com news](https://www.speedrun.com/wow/news)
+- Record clears: Stockade 3:24; solo Dire Maul tribute 5:13; Onyxia 45 seconds. — [Icy Veins](https://www.icy-veins.com/forums/topic/52767-worlds-fastest-stockades-speed-clear-in-wow-classic/?tab=comments), [Icy Veins](https://www.icy-veins.com/forums/topic/52812-fastest-solo-dire-maul-tribute-run-5-minutes-13-seconds/), [Icy Veins](https://www.icy-veins.com/forums/topic/57794-worlds-fastest-onyxia-speed-kill-in-wow-classic/)
+- A "Dungeon Timer" addon times runs from first pull to last boss kill, per player only. — [CurseForge](https://www.curseforge.com/wow/addons/dungeon-timer)
+- A Warcraft Tavern Classic "Dungeon Speed Run" page exists; not readable this session. — [Warcraft Tavern](https://www.warcrafttavern.com/wow-classic/dungeon-speed-run)
 
 ### Inferences
-- Since no aggregate data exists, the most reliable source for this addon is the player's own history: record instance enter and leave times per dungeon in saved variables and blend them with the default estimates over time.
-- Relative sizes from the solo-speedrun list (Maraudon and Gnomeregan largest, Sunken Temple small when only the end boss is needed) show that walking distance is not what makes Sunken Temple slow; mechanics and trash density are.
+- With no aggregate data, the addon's best source is the player's own history: record enter and leave times per instance in saved variables and blend them with the default low/high bounds.
 
 ### Gaps
-- Nothing was found on Nova Instance Tracker publishing aggregated durations; it appears to track only locally.
-- No Warcraft Logs five-player dungeon speed rankings for Classic-era content were found.
-- No community spreadsheet of dungeon durations was found.
-- Nothing WoW Forever-specific on measured run durations exists as of 29 November 2026, beyond the single forum post giving 10-minute SM Cathedral farm runs.
+- Nothing found showing Nova Instance Tracker or any addon publishes aggregated durations.
+- No Warcraft Logs five-player speed rankings for Classic-era dungeons, and no community spreadsheet of durations, were found.
