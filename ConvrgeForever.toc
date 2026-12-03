@@ -5,7 +5,7 @@
 ## Version: 1.0.0
 ## SavedVariables: ConvrgeForeverDB
 ## SavedVariablesPerCharacter: ConvrgeForeverCharDB
-## OptionalDeps: EllesmereUI, StashCount, FishFriend
+## OptionalDeps: EllesmereUI, NaowhForever, StashCount, FishFriend
 ## IconTexture: Interface\AddOns\ConvrgeForever\Media\Icon
 ## AddonCompartmentFunc: ConvrgeForever_Toggle
 

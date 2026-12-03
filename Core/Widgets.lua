@@ -41,6 +41,16 @@ local function FontPath()
     return FALLBACK_FONT, ""
 end
 
+function W.FontPath() return FontPath() end
+
+-- Things drawn outside the window (bars, HUD frames) restyle themselves through this
+-- when EllesmereUI hands us its skin or its looks change live.
+local skinHooks = {}
+function W.OnSkinChanged(fn) skinHooks[#skinHooks + 1] = fn end
+function W.FireSkinChanged()
+    for _, fn in ipairs(skinHooks) do pcall(fn) end
+end
+
 function W.ApplyAccent()
     local r, g, b = W.Accent()
     for _, t in ipairs(accentTextures) do t:SetColorTexture(r, g, b) end

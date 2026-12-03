@@ -22,6 +22,7 @@ local M = CF:NewModule("bg", {
     title = "BG Timers",
     description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers.",
     defaults = {
+        style = "auto",   -- "auto" | "eui" | "naowh" | "plain"
         width = 220,
         height = 18,
         growUp = false,
@@ -400,7 +401,6 @@ flagFrame:SetMovable(true)
 flagFrame:SetClampedToScreen(true)
 flagFrame:RegisterForDrag("LeftButton")
 flagFrame:Hide()
-W.Flat(flagFrame, 0, 0, 0, 0.5, 0, 0, 0, 0.8)
 flagFrame:SetScript("OnDragStart", function(self)
     if unlocked and not InCombatLockdown() then self:StartMoving() end
 end)
@@ -476,7 +476,10 @@ local function UpdateSecure()
 end
 
 local function UpdateFlagText()
+    local look = B.Look()
+    B.Paint(flagFrame, look)
     for _, row in ipairs(flagRows) do
+        B.SetFont(row.text, look, math.max(9, math.min(16, db.height - 6)))
         local flag = row.flag
         local title = flag == "alliance" and T.allianceFlag or T.hordeFlag
         local name = carriers[flag]
@@ -668,6 +671,7 @@ function M:OnLogin()
     On("PLAYER_ENTERING_WORLD", CheckZone)
     On("ZONE_CHANGED_NEW_AREA", CheckZone)
     On("PLAYER_REGEN_ENABLED", function() if pendingSecure then UpdateSecure() end end)
+    W.OnSkinChanged(ApplyLook)   -- EllesmereUI's skin arrives at login and can change live
     CheckZone()
 end
 
@@ -722,11 +726,17 @@ local function BuildPage(p)
     Add(W.Swatch(p, "Horde", hg, hs, look), 90, -136)
     Add(W.Swatch(p, "Other", og, os, look), 180, -136)
 
+    Add(W.Choice(p, "Style", { { "auto", "Auto" }, { "eui", "EUI" }, { "naowh", "Naowh" }, { "plain", "Plain" } },
+        function() return db.style end, function(v) db.style = v end, look), 0, -164)
+    p.styleNote = W.Text(p, 11, 0.55, 0.55, 0.55)
+    p.styleNote:SetPoint("TOPLEFT", 0, -190)
+    p.styleNote:SetWidth(300)
+
     p.move = W.Button(p, "Unlock to move", 130, 24, function()
         M.SetUnlocked(not unlocked)
         CF.RefreshCurrent()
     end)
-    p.move:SetPoint("TOPLEFT", 0, -170)
+    p.move:SetPoint("TOPLEFT", 0, -214)
     W.Tooltip(p.move, "Shows test bars and the flag carrier frame. Drag the blue handle "
         .. "(and the flag frame) where you want them, then lock again.")
     local reset = W.Button(p, "Reset position", 120, 24, function() M.ResetPosition() end)
@@ -750,14 +760,14 @@ local function BuildPage(p)
     Feature("Flag respawn timer", "respawn", "After a flag capture, counts down until the flags are back.", -146)
 
     -- Status
-    W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -224)
+    W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -256)
     p.status = W.Text(p, 12)
-    p.status:SetPoint("TOPLEFT", 0, -250)
+    p.status:SetPoint("TOPLEFT", 0, -282)
     p.status:SetWidth(540)
     p.status:SetJustifyH("LEFT")
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", 0, -284)
+    note:SetPoint("TOPLEFT", 0, -316)
     note:SetWidth(540)
     note:SetWordWrap(true)
     note:SetText("Bars show up on their own in battlegrounds and go away when you leave. "
@@ -769,6 +779,13 @@ end
 local function RefreshPage(p)
     for _, w in ipairs(p.items) do w.Refresh() end
     p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
+    local names = { eui = "EllesmereUI", naowh = "NaowhForever", plain = "ConvrgeForever's own look" }
+    local using = B.StyleInUse()
+    local text = "Using " .. names[using] .. "."
+    if db.style ~= "auto" and db.style ~= using then
+        text = C(YELLOW, names[db.style] .. " isn't running (or its skinning is off for ConvrgeForever). ") .. text
+    end
+    p.styleNote:SetText(text)
     if zone then
         local name = GetInstanceInfo() or "a battleground"
         p.status:SetText(C(GREEN, "In " .. name) .. C(GREY, ("   ·   %d bar%s"):format(B.Count(), B.Count() == 1 and "" or "s")))
