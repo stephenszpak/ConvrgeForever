@@ -6,6 +6,8 @@
 --   AV NPC buffs    20-minute WoW Forever buff timer, with stacks = enemy towers still up
 --   AV boss health  Drek'Thar, Vanndar and lieutenants, read from any unit that can see them
 --                   and shared with other ConvrgeForever users in the battleground
+--   Queues          estimated wait per queue (then time waited past it), time left to enter
+--                   once it pops, and the countdown before the gates open
 --   Flag carriers   who holds each flag in Warsong Gulch (click to target), plus the
 --                   flag respawn timer after a capture
 --
@@ -31,6 +33,7 @@ local M = CF:NewModule("bg", {
             alliance = { 0.15, 0.40, 1.00 },
             horde    = { 0.90, 0.15, 0.15 },
             other    = { 1.00, 0.75, 0.15 },
+            queue    = { 0.60, 0.60, 0.60 },
         },
         -- point = { p, rp, x, y }, flagPoint = { p, rp, x, y }
         nodes = true,
@@ -39,6 +42,9 @@ local M = CF:NewModule("bg", {
         bosses = true,
         flags = true,
         respawn = true,
+        queue = true,
+        start = true,
+        hideGameStart = false,
     },
 })
 
@@ -558,6 +564,84 @@ local function StartFlags()
 end
 
 ---------------------------------------------------------------------------
+-- Queues and the start countdown (these run everywhere, not only in battlegrounds)
+---------------------------------------------------------------------------
+local queueIcons   -- [battleground name] = icon, built on first use
+
+local function QueueIcon(name)
+    if not queueIcons then
+        queueIcons = {}
+        for id, icon in pairs(D.QUEUE_ICONS) do
+            local zoneName = GetRealZoneText and Plain(GetRealZoneText(id))
+            if zoneName and zoneName ~= "" then queueIcons[zoneName] = icon end
+        end
+        local get = C_PvP and C_PvP.GetBattlegroundInfo
+        for i = 1, (get and GetNumBattlegroundTypes and GetNumBattlegroundTypes() or 0) do
+            local ok, info = pcall(get, i)
+            local n, icon = ok and info and Plain(info.name), ok and info and Plain(info.icon)
+            if n and icon and icon ~= 0 then queueIcons[n] = icon end
+        end
+    end
+    return queueIcons[name] or D.QUEUE_ICON_DEFAULT
+end
+
+local function QueueName(i)
+    local status, name, _, _, _, queueType, gameType = GetBattlefieldStatus(i)
+    status, name, queueType, gameType = Plain(status), Plain(name), Plain(queueType), Plain(gameType)
+    if queueType == "ARENASKIRMISH" then name = format("%s (%d)", ARENA or "Arena", i) end
+    return status, name or gameType or T.random
+end
+
+local function UpdateQueue(i)
+    local key = "queue:" .. i
+    local status, name = QueueName(i)
+    if status == "confirm" then
+        local left = Plain(GetBattlefieldPortExpiration(i))
+        if type(left) == "number" and left > 0 then
+            B.Start(key, format(T.enter, name), left, D.PORT_ICON, "other")
+        end
+    elseif status == "queued" and db.queue then
+        local est = floor((Plain(GetBattlefieldEstimatedWaitTime(i)) or 0) / 1000)
+        local waited = floor((Plain(GetBattlefieldTimeWaited(i)) or 0) / 1000)
+        local left = est - waited
+        local bar = B.Get(key)
+        local icon = QueueIcon(name)
+        if est > 0 and left > 1 then
+            -- Only restart for real changes; the estimate wobbles a few seconds on every update.
+            if not bar or not bar.expires or bar.labelText ~= name or abs(B.Remaining(bar) - left) > 10 then
+                B.Start(key, name, left, icon, "queue", est, function(b)
+                    B.Elapsed(key, name, b.expires - est, icon, "queue")   -- past the estimate: time waited
+                end)
+            end
+        elseif not bar or not bar.since or bar.labelText ~= name then
+            B.Elapsed(key, name, GetTime() - waited, icon, "queue")   -- no estimate (paused) or past it: time waited
+        end
+    else   -- "none", "active", "error"
+        B.Stop(key)
+    end
+end
+
+local function UpdateQueues()
+    for i = 1, (GetMaxBattlefieldID and GetMaxBattlefieldID() or 3) do UpdateQueue(i) end
+end
+
+local function OnStartTimer(timerType, seconds, total)
+    timerType, seconds, total = Plain(timerType), Plain(seconds), Plain(total)
+    if timerType ~= D.PVP_START_TIMER or type(seconds) ~= "number" then return end
+    if db.hideGameStart and TimerTracker and TimerTracker.timerList then
+        for _, timer in ipairs(TimerTracker.timerList) do
+            if timer.type == D.PVP_START_TIMER and timer.bar then timer.bar:Hide() end
+        end
+    end
+    if not db.start then return end
+    if seconds <= 0 then B.Stop("start"); return end
+    local bar = B.Get("start")
+    if not bar or abs(B.Remaining(bar) - seconds) > 1 then
+        B.Start("start", T.battleBegins, seconds, D.START_ICON, "other", total)
+    end
+end
+
+---------------------------------------------------------------------------
 -- Zones
 ---------------------------------------------------------------------------
 local ZONE_EVENTS = {
@@ -572,7 +656,7 @@ local function LeaveZone()
     for _, e in ipairs(ZONE_EVENTS) do Off(e) end
     StopBosses()
     carriers = {}
-    B.StopAll()
+    B.StopAllExcept("queue:")
     UpdateSecure()
 end
 
@@ -607,6 +691,7 @@ end
 
 -- Turns features on or off mid-battleground after a settings change.
 local function Restart()
+    UpdateQueues()
     if zone then
         local id = zone
         LeaveZone()
@@ -623,6 +708,7 @@ function M.ShowTest()
     B.Start("test:2", "Gold Mine", 18, PoiIcon(19), "horde", cap)
     B.Start("test:3", format(T.finalScore, 2000, 1430), 185, 132486, "alliance")
     B.Start("test:4", T.flagRespawn, 9, PoiIcon(D.FLAG_POI), "other", 12)
+    B.Start("test:6", "Warsong Gulch", 95, D.QUEUE_ICONS[489], "queue", 180)
     B.Static("test:5", "Drek'Thar", 64.5, 236452, "horde")
     carriers = { alliance = UnitName("player"), horde = nil }
     UpdateFlagText()
@@ -671,6 +757,12 @@ function M:OnLogin()
     On("PLAYER_ENTERING_WORLD", CheckZone)
     On("ZONE_CHANGED_NEW_AREA", CheckZone)
     On("PLAYER_REGEN_ENABLED", function() if pendingSecure then UpdateSecure() end end)
+    On("UPDATE_BATTLEFIELD_STATUS", function(i)
+        i = Plain(i)
+        if i then UpdateQueue(i) else UpdateQueues() end
+    end)
+    On("START_TIMER", OnStartTimer)
+    UpdateQueues()   -- queues survive a /reload
     W.OnSkinChanged(ApplyLook)   -- EllesmereUI's skin arrives at login and can change live
     CheckZone()
 end
@@ -722,9 +814,11 @@ local function BuildPage(p)
     local ag, as = Color("alliance")
     local hg, hs = Color("horde")
     local og, os = Color("other")
+    local qg, qs = Color("queue")
     Add(W.Swatch(p, "Alliance", ag, as, look), 0, -136)
-    Add(W.Swatch(p, "Horde", hg, hs, look), 90, -136)
-    Add(W.Swatch(p, "Other", og, os, look), 180, -136)
+    Add(W.Swatch(p, "Horde", hg, hs, look), 78, -136)
+    Add(W.Swatch(p, "Other", og, os, look), 156, -136)
+    Add(W.Swatch(p, "Queue", qg, qs, look), 234, -136)
 
     Add(W.Choice(p, "Style", { { "auto", "Auto" }, { "eui", "EUI" }, { "naowh", "Naowh" }, { "plain", "Plain" } },
         function() return db.style end, function(v) db.style = v end, look), 0, -164)
@@ -758,6 +852,11 @@ local function BuildPage(p)
     Feature("Warsong Gulch: flag carriers", "flags", "Who holds each flag. Click a name to target that player "
         .. "(the click updates out of combat).", -122)
     Feature("Flag respawn timer", "respawn", "After a flag capture, counts down until the flags are back.", -146)
+    Feature("Queue timers", "queue", "A bar per battleground queue: the estimated wait, then how long you've "
+        .. "waited once you're past it. When the queue pops, a bar for the time left to enter.", -170)
+    Feature("Battle start countdown", "start", "Counts down until the gates open.", -194)
+    Feature("Hide the game's start countdown", "hideGameStart", "Hides the big countdown in the middle of the "
+        .. "screen before the gates open, so only the bar shows.", -218)
 
     -- Status
     W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -256)

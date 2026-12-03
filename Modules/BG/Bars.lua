@@ -4,6 +4,8 @@
 --   B.Static(key, label, percent, icon, side)              bar that shows a percentage (boss health)
 --   B.Get(key), B.Stop(key), B.StopMatching(prefix), B.StopAll()
 --   B.Apply()                                              re-read size, colors, position from settings
+--   B.Elapsed(key, label, since, icon, side)               bar that counts up from GetTime() value `since`
+-- B.Start's optional 7th argument onDone(bar) runs instead of removing the bar when it runs out.
 -- icon is a file ID/path, or { file, left, right, top, bottom } for a cropped texture.
 
 local _, CF = ...
@@ -145,7 +147,9 @@ end
 local function OnUpdate(bar)
     local left = bar.expires - GetTime()
     if left <= 0 then
-        B.Stop(bar.key)
+        local done = bar.onDone
+        bar.onDone = nil
+        if done then done(bar) else B.Stop(bar.key) end
         return
     end
     bar.sb:SetValue(left)
@@ -240,9 +244,18 @@ local function Acquire(key, label, icon, side)
     return bar
 end
 
-function B.Start(key, label, seconds, icon, side, maxSeconds)
+local function OnElapsed(bar)
+    local t = floor(GetTime() - bar.since)
+    if t ~= bar.shownSecond then
+        bar.shownSecond = t
+        bar.time:SetText(format("+%d:%02d", floor(t / 60), t % 60))
+    end
+end
+
+function B.Start(key, label, seconds, icon, side, maxSeconds, onDone)
     if not db or not seconds or seconds <= 0 then return end
     local bar = Acquire(key, label, icon, side)
+    bar.onDone, bar.since = onDone, nil
     bar.expires = GetTime() + seconds
     bar.sb:SetMinMaxValues(0, math.max(maxSeconds or seconds, seconds))
     bar.sb:SetValue(seconds)
@@ -256,12 +269,24 @@ function B.Static(key, label, percent, icon, side)
     if not db then return end
     local isNew = not active[key]
     local bar = Acquire(key, label, icon, side)
-    bar.expires = nil
+    bar.expires, bar.onDone, bar.since = nil, nil, nil
     bar:SetScript("OnUpdate", nil)
     bar.sb:SetMinMaxValues(0, 100)
     bar.sb:SetValue(percent)
     bar.time:SetText(format("%.1f%%", percent))
     if isNew then Layout() end
+    return bar
+end
+
+function B.Elapsed(key, label, since, icon, side)
+    if not db then return end
+    local bar = Acquire(key, label, icon, side)
+    bar.expires, bar.onDone, bar.since, bar.shownSecond = nil, nil, since, nil
+    bar.sb:SetMinMaxValues(0, 1)
+    bar.sb:SetValue(1)
+    bar:SetScript("OnUpdate", OnElapsed)
+    OnElapsed(bar)
+    Layout()
     return bar
 end
 
@@ -290,6 +315,12 @@ end
 
 function B.StopAll()
     for key in pairs(active) do B.Stop(key) end
+end
+
+function B.StopAllExcept(prefix)
+    for key in pairs(active) do
+        if key:sub(1, #prefix) ~= prefix then B.Stop(key) end
+    end
 end
 
 function B.Count()

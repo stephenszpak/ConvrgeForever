@@ -12,7 +12,22 @@ D.TEXT = {
     allianceFlag = "Alliance flag",
     hordeFlag    = "Horde flag",
     atBase       = "at base",
+    battleBegins = "Battle begins",
+    enter        = "%s: enter",
+    random       = "Random battleground",
 }
+
+-- Queue bars. The game has no icon for some WoW Forever battlegrounds, so these fill in.
+D.QUEUE_ICONS = {
+    [489]  = 134420,   -- Warsong Gulch (inv_misc_rune_07)
+    [529]  = 133282,   -- Arathi Basin (inv_jewelry_amulet_07)
+    [30]   = 133308,   -- Alterac Valley (inv_jewelry_necklace_21)
+    [2997] = 237427,   -- Darkspear Islands (inv_misc_rune_14)
+}
+D.QUEUE_ICON_DEFAULT = 134400   -- question mark
+D.PORT_ICON = 132327            -- Ability_TownWatch: the queue popped
+D.START_ICON = 618859           -- achievement_challengemode_platinum
+D.PVP_START_TIMER = 0           -- Enum.StartTimerType.PvPBeginTimer
 
 -- Battlegrounds by instance ID.
 D.AV  = { [30] = true, [2197] = true }                         -- Alterac Valley, Korrak's Revenge

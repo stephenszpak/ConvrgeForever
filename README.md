@@ -89,6 +89,7 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Final score**: who will win, when, and the losing side's final score
 - **Alterac Valley**: the 20-minute NPC buff timer (the number is how many enemy towers still stand) and boss/lieutenant health while someone can see them. Health is shared with other ConvrgeForever users in the battleground.
 - **Warsong Gulch**: who carries each flag (click a name to target them) and the flag respawn timer
+- **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
 The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or NaowhForever's theme and gradient bars, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto tries EllesmereUI, then NaowhForever). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
 
