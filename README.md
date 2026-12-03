@@ -93,6 +93,20 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 
 The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or NaowhForever's theme and gradient bars, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto tries EllesmereUI, then NaowhForever). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
 
+### Consumables
+A raid kit for each character: what your spec brings to a raid and how many to carry.
+
+- **Raid kit page**: flask, elixirs, food, weapon oils/stones/poisons/scrolls, potions, runes and reagents, grouped by type. Each row shows what's in your bags and bank (plus alts and the Warband bank, from Stash) and a status. Buffs show **Active** with time left, weapon enchants **On**, and anything else **OK** or **Short N**.
+- The list starts from your spec's default (picked from your spec, or chosen with the **List** buttons) and is yours to change. Use **-**/**+** to set how many to carry and **x** to remove a row. To add an item, shift-click it into the box (or type its ID) and click **Add to kit**. **Reset to default** puts the spec's list back.
+- **Raid extras**: Onyxia's Lair adds the Drakefire Amulet and Greater Fire Protection Potions. Hyjal Summit and the Barrow Deeps start empty until their bosses are known; add your own. **Raid: Auto** shows the extras for the raid you're in.
+- **Shopping page**: everything you're short of after bags and bank (optionally alts). With the auction house open, **Price at auction house** looks up the cheapest listing for each and totals the cost.
+- **Ready check**: prints the buffs and weapon enchants you're missing. `/cf consumes check` does the same any time.
+- Item tooltips say how many of an item your kit carries.
+
+Buffs are only read out of combat (the game hides them from addons in combat and during encounters). In that case a row shows the last thing seen, or **?**, never "Missing". The defaults come from guides written before the first raids opened, so expect to adjust them.
+
+Commands: `/cf consumes` opens the page; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
+
 ## Notes
 
 - WoW Forever has rulesets instead of realms; anything that says "ruleset" means the PvP, Normal, RP etc. server you're on.

@@ -27,7 +27,6 @@ local M = CF:NewModule("consumes", {
     description = "A raid kit per spec: what to bring, what's in your bags and bank, which buffs are up, and a shopping list priced at the auction house.",
     defaults = {
         readyCheck = true,     -- print missing buffs on a ready check
-        countBank = true,      -- bank counts toward what you have
         countAlts = false,     -- alts' bags and banks (from Stash) count toward the shopping list
         tooltip = true,        -- "Raid kit: carry N" line in item tooltips
         prices = {},           -- [itemID] = { unit = copper, t = time() }
@@ -138,17 +137,23 @@ local function PlayerSpec()
     return index, name, role
 end
 
--- Default preset: one that names the spec, else one listing its tree index,
--- else the first with the same role, else the class's first.
+-- Default preset: one that names the spec (with the same role first, so a
+-- Feral tank gets the bear list), else one listing its tree index, else the
+-- first with the same role, else the class's first.
 local function DefaultPreset()
     local list = Presets()
     local index, name, role = PlayerSpec()
     if name then
+        local byName
         for _, p in ipairs(list) do
             for _, n in ipairs(p.match or {}) do
-                if n == name then return p end
+                if n == name then
+                    if not role or p.role == role then return p end
+                    byName = byName or p
+                end
             end
         end
+        if byName then return byName end
     end
     if index then
         for _, p in ipairs(list) do
@@ -442,10 +447,6 @@ local function Duration(sec)
     return ("%ds"):format(math.max(0, math.floor(sec)))
 end
 
-local function Have(s)
-    return s.bags + (db.countBank and s.bank or 0)
-end
-
 local function StatusText(s)
     local want = s.entry.want or 0
     if s.kind == "aura" or s.kind == "weapon" then
@@ -581,7 +582,7 @@ local function ShoppingList()
         local want = s.entry.want or 0
         local have = s.bags + s.bank + (db.countAlts and s.alts or 0)
         local id = s.item
-        if want > have and not seen[id] then
+        if want > have and not seen[id] and not Info(id).noBuy then
             seen[id] = true
             list[#list + 1] = { s = s, id = id, need = want - have }
         end
@@ -743,8 +744,8 @@ local function BuildPage(p)
     p.opts = {
         W.Check(c, "Ready check reminder", function() return db.readyCheck end,
             function(v) db.readyCheck = v end, "On a ready check, print the buffs and weapon enchants you're missing."),
-        W.Check(c, "Bank counts as carried", function() return db.countBank end,
-            function(v) db.countBank = v end, "Count your bank toward what you carry (off: only bags count).", changed),
+        W.Check(c, "Item tooltip line", function() return db.tooltip end,
+            function(v) db.tooltip = v end, "Item tooltips say how many of the item your kit carries."),
     }
 
     -- Spec list buttons, from this class's presets
@@ -978,8 +979,13 @@ local function RefreshShop(p)
         .. "Prices are the cheapest listing, saved from your last search.")
     p.alts.Refresh()
     p.list:SetData(data, "You have everything on your list.")
-    p.total:SetText(#data > 0 and ("Total: %s%s"):format(Money(total),
-        unknown > 0 and C(GREY, (" (%d not priced)"):format(unknown)) or "") or "")
+    local totalText = ""
+    if #data > 0 and unknown == #data then
+        totalText = C(GREY, "Not priced yet.")
+    elseif #data > 0 then
+        totalText = ("Total: %s%s"):format(Money(total), unknown > 0 and C(GREY, (" (%d not priced)"):format(unknown)) or "")
+    end
+    p.total:SetText(totalText)
     p.price:SetEnabled(ah.open)
     p.price:SetAlpha(ah.open and 1 or 0.5)
     p.status:SetText(ah.open and ah.status or "Open the auction house to update prices.")
