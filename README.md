@@ -82,6 +82,16 @@ A movable widget with gold earned this session and gold per hour. Earnings are b
 ### LFG
 Find a group for your elite and dungeon quests. The LFG page lists your group quests; click one to search the Group Finder for its zone or dungeon. There's also an eye button next to group quests in the quest log. Open it with `/cf lfg`.
 
+### BG Timers
+Timer bars in battlegrounds, blue for Alliance and red for Horde:
+
+- **Node captures**: a bar for every graveyard, tower or base being assaulted, until it changes hands
+- **Final score**: who will win, when, and the losing side's final score
+- **Alterac Valley**: the 20-minute NPC buff timer (the number is how many enemy towers still stand) and boss/lieutenant health while someone can see them. Health is shared with other ConvrgeForever users in the battleground.
+- **Warsong Gulch**: who carries each flag (click a name to target them) and the flag respawn timer
+
+The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or NaowhForever's theme and gradient bars, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto tries EllesmereUI, then NaowhForever). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+
 ## Notes
 
 - WoW Forever has rulesets instead of realms; anything that says "ruleset" means the PvP, Normal, RP etc. server you're on.

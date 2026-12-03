@@ -445,7 +445,10 @@ end
 if EllesmereUI and EllesmereUI.RegisterSkin then
     EllesmereUI.RegisterSkin("ConvrgeForever", function(S)
         W.skin = S
-        if S.OnLooksChanged then S.OnLooksChanged(W.ApplyAccent) end
+        if S.OnLooksChanged then
+            S.OnLooksChanged(function() W.ApplyAccent(); W.FireSkinChanged() end)
+        end
         if frame then W.ApplySkin(frame) end
+        W.FireSkinChanged()
     end)
 end
