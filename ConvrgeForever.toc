@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: ConvrgeForever
-## Notes: Lightweight modules for WoW Forever: Stash, Fishing, Carrot (mount trinket swap), Gear (situational gear sets), Gold tracking, LFG for group quests and battleground timers.
+## Notes: Lightweight modules for WoW Forever: Stash, Fishing, Carrot (mount trinket swap), Gear (situational gear sets), Gold tracking, LFG for group quests, battleground timers and a raid consumables kit.
 ## Author: You
 ## Version: 1.0.0
 ## SavedVariables: ConvrgeForeverDB
@@ -35,6 +35,9 @@ Modules\LFG\LFG.lua
 Modules\BG\Data.lua
 Modules\BG\Bars.lua
 Modules\BG\BG.lua
+
+Modules\Consumes\Data.lua
+Modules\Consumes\Consumes.lua
 
 # Sixty is hidden for now (code kept in Modules\Sixty). Uncomment to bring it back.
 # Modules\Sixty\Data.lua
