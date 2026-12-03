@@ -236,6 +236,73 @@ function W.EditBox(parent, width, placeholder, onChange)
     return e
 end
 
+-- Number stepper: [label] [-] value [+]. Shift-click steps by bigStep.
+function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(260, 22)
+    local l = W.Text(f, 12)
+    l:SetPoint("LEFT")
+    l:SetWidth(90)
+    l:SetText(label)
+    local value = W.Text(f, 12, 1, 1, 1)
+    local function Bump(dir)
+        local n = get() + dir * (IsShiftKeyDown() and bigStep or step)
+        n = math.max(min, math.min(max, n))
+        set(n)
+        f.Refresh()
+        if onChange then onChange() end
+    end
+    local minus = W.Button(f, "-", 22, 20, function() Bump(-1) end)
+    minus:SetPoint("LEFT", l, "RIGHT", 4, 0)
+    value:SetPoint("LEFT", minus, "RIGHT", 4, 0)
+    value:SetWidth(40)
+    value:SetJustifyH("CENTER")
+    local plus = W.Button(f, "+", 22, 20, function() Bump(1) end)
+    plus:SetPoint("LEFT", value, "RIGHT", 4, 0)
+    W.Tooltip(minus, "Shift-click for steps of " .. bigStep .. ".")
+    W.Tooltip(plus, "Shift-click for steps of " .. bigStep .. ".")
+    f.Refresh = function() value:SetText(tostring(get())) end
+    f.Refresh()
+    return f
+end
+
+-- Color swatch: get() returns r, g, b; set(r, g, b) stores it. Click opens the color picker.
+function W.Swatch(parent, label, get, set, onChange)
+    local f = CreateFrame("Button", nil, parent)
+    f:SetSize(120, 20)
+    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    box:SetSize(18, 18)
+    box:SetPoint("LEFT")
+    W.Flat(box, 1, 1, 1, 1, 0, 0, 0, 1)
+    local l = W.Text(f, 12)
+    l:SetPoint("LEFT", box, "RIGHT", 6, 0)
+    l:SetText(label)
+    f.Refresh = function() box:SetBackdropColor(get()) end
+    local function Apply(r, g, b)
+        set(r, g, b)
+        f.Refresh()
+        if onChange then onChange() end
+    end
+    f:SetScript("OnClick", function()
+        local CPF = ColorPickerFrame
+        if not CPF then return end
+        local r, g, b = get()
+        local function Picked() Apply(CPF:GetColorRGB()) end
+        local function Cancel() Apply(r, g, b) end
+        if CPF.SetupColorPickerAndShow then
+            CPF:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false,
+                swatchFunc = Picked, cancelFunc = Cancel })
+        else
+            CPF.hasOpacity, CPF.func, CPF.cancelFunc = false, Picked, Cancel
+            CPF:SetColorRGB(r, g, b)
+            CPF:Hide()
+            CPF:Show()
+        end
+    end)
+    f.Refresh()
+    return f
+end
+
 ---------------------------------------------------------------------------
 -- Scrolling list with columns. columns = { { width, justify }, ... }
 -- Items: { cols = { ... }, r, g, b, mark = bool, onClick = fn, itemID = n, tip = fn(tooltip) }
