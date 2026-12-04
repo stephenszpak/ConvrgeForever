@@ -514,28 +514,29 @@ local HOW = { taught = "taught", type = "creature type", name = "name" }
 local function BuildSlayer(p)
     W.Header(p, "Slayer sets"):SetPoint("TOPLEFT", 0, 0)
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
-    hint:SetPoint("TOPLEFT", 0, -18)
-    hint:SetWidth(520)
+    W.Span(hint, p, 0, 18, nil, 10)
     hint:SetText("Items with extra damage against a mob type, read from their tooltips. Pick a type, then Build set.")
 
-    local cols = { { 110 }, { 230 }, { 130 } }
+    -- Laid out from the bottom up: options, your target, buttons, then the
+    -- selected type's items under the list. The list takes what's left.
+    local cols = { { 110 }, { 230, flex = true }, { 130 } }
     local head = W.ListHeader(p, cols, { "Mob type", "Items", "Set" })
-    head:SetPoint("TOPLEFT", 0, -38)
-    head:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    head:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -6)
+    head:SetPoint("TOPRIGHT", hint, "BOTTOMRIGHT", 10, -6)
     p.list = W.List(p, cols, 20, 10)
-    p.list:SetPoint("TOPLEFT", 0, -58)
-    p.list:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    p.list:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -2)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 196)
 
     p.detail = W.Text(p, 12)
-    p.detail:SetPoint("TOPLEFT", 0, -266)
-    p.detail:SetWidth(520)
+    p.detail:SetPoint("TOPLEFT", p.list, "BOTTOMLEFT", 0, -8)
+    p.detail:SetPoint("TOPRIGHT", p.list, "BOTTOMRIGHT", -10, -8)
     p.detail:SetWordWrap(true)
     p.detail:SetJustifyV("TOP")
 
     p.build = W.Button(p, "Build set", 110, 22, function()
         if selType then BuildSet(selType) end
     end)
-    p.build:SetPoint("TOPLEFT", 0, -366)
+    p.build:SetPoint("BOTTOMLEFT", 0, 78)
     W.Tooltip(p.build, "Makes (or remakes) the slayer set from the items on this character, biggest bonus first per slot.")
 
     p.wear = W.Button(p, "Put on", 90, 22, function()
@@ -544,7 +545,7 @@ local function BuildSlayer(p)
     end)
     p.wear:SetPoint("LEFT", p.build, "RIGHT", 4, 0)
 
-    p.teach = W.Button(p, "Teach target", 150, 22, function()
+    p.teach = W.Button(p, "Teach target", 160, 22, function()
         if selType then M.Teach(selType) end
     end)
     p.teach:SetPoint("LEFT", p.wear, "RIGHT", 4, 0)
@@ -554,8 +555,8 @@ local function BuildSlayer(p)
     W.Tooltip(p.forget, "Forgets what you taught your target is.")
 
     p.target = W.Text(p, 12)
-    p.target:SetPoint("TOPLEFT", 0, -400)
-    p.target:SetWidth(520)
+    p.target:SetPoint("BOTTOMLEFT", 0, 56)
+    p.target:SetPoint("BOTTOMRIGHT", -10, 56)
 
     p.opts = {
         W.Check(p, "Chat message when you loot a new slayer item", function() return db.slayerLootAlert end,
@@ -563,10 +564,8 @@ local function BuildSlayer(p)
         W.Check(p, "Bar glows when your target matches a slayer set", function() return db.slayerGlow end,
             function(v) db.slayerGlow = v end, nil, function() if M.RefreshBar then M.RefreshBar() end end),
     }
-    p.opts[1]:SetPoint("TOPLEFT", 0, -422)
-    p.opts[1]:SetWidth(300)
-    p.opts[2]:SetPoint("TOPLEFT", 300, -422)
-    p.opts[2]:SetWidth(320)
+    p.opts[1]:SetPoint("BOTTOMLEFT", 0, 24)
+    p.opts[2]:SetPoint("BOTTOMLEFT", 0, 0)
 end
 
 local function RefreshSlayer(p)
@@ -612,7 +611,8 @@ local function RefreshSlayer(p)
     p.build:SetEnabled(list ~= nil)
     p.wear:SetShown(s ~= nil)
     if s then p.wear.text:SetText((M.IsWorn(s) or M.IsActive(s)) and "Take off" or "Put on") end
-    p.teach.text:SetText(selType and ("Target is a " .. selType) or "Teach target")
+    p.teach.text:SetText(selType and ("Target is " .. (selType:find("^[AEIOUaeiou]") and "an " or "a ") .. selType)
+        or "Teach target")
 
     -- Your target
     local exists, isPlayer = Plain(UnitExists("target")), Plain(UnitIsPlayer("target"))

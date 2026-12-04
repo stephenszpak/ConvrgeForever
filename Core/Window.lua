@@ -20,7 +20,11 @@ local function BuildGeneral(p)
     W.Header(p, "Modules"):SetPoint("TOPLEFT", 0, -y)
     y = y + 24
 
+    -- Rows are chained under each other, so a description that wraps onto a
+    -- second line (narrow window) pushes the rest of the page down.
     p.moduleRows = {}
+    local above
+    local descs = {}
     for _, key in ipairs(CF.moduleOrder) do
         local m = CF.modules[key]
         local check = W.Check(p, m.title,
@@ -28,38 +32,58 @@ local function BuildGeneral(p)
             function(v) db.modules[key] = v end,
             nil,
             function() CF.RefreshCurrent() end)
-        check:SetPoint("TOPLEFT", 0, -y)
+        if above then
+            check:SetPoint("TOPLEFT", above, "BOTTOMLEFT", -22, -8)
+        else
+            check:SetPoint("TOPLEFT", 0, -y)
+        end
         local desc = W.Text(p, 11, 0.55, 0.55, 0.55)
-        desc:SetPoint("TOPLEFT", 22, -y - 20)
-        desc:SetWidth(500)
+        desc:SetPoint("TOPLEFT", check, "BOTTOMLEFT", 22, 0)
+        desc:SetWordWrap(true)
+        descs[#descs + 1] = desc
+        desc:SetJustifyV("TOP")
         desc:SetText(m.description or "")
         local status = W.Text(p, 11)
         status:SetPoint("LEFT", check.label, "RIGHT", 10, 0)
         p.moduleRows[#p.moduleRows + 1] = { key = key, check = check, status = status }
-        y = y + 40
+        above = desc
     end
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", 0, -y)
+    note:SetPoint("TOPLEFT", above, "BOTTOMLEFT", -22, -14)
     note:SetText("Turning a module on or off takes effect after a reload.")
     local reload = W.Button(p, "Reload UI", 100, 22, function() ReloadUI() end)
     reload:SetPoint("LEFT", note, "RIGHT", 12, 0)
-    y = y + 40
 
-    W.Header(p, "Appearance"):SetPoint("TOPLEFT", 0, -y)
+    local function FitDescs()
+        local w = p:GetWidth()
+        if w and w > 0 then
+            for _, d in ipairs(descs) do d:SetWidth(w - 34) end
+        end
+    end
+    p:HookScript("OnSizeChanged", FitDescs)
+    FitDescs()
+
+    -- The rest of the page hangs off the note, through an invisible spacer.
+    local rest = CreateFrame("Frame", nil, p)
+    rest:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -22)
+    rest:SetSize(400, 200)
+    y = 0
+
+    W.Header(rest, "Appearance"):SetPoint("TOPLEFT", 0, -y)
     y = y + 24
-    p.minimapCheck = W.Check(p, "Show minimap button",
+    p.minimapCheck = W.Check(rest, "Show minimap button",
         function() return not db.general.minimap.hide end,
         function(v) db.general.minimap.hide = not v end,
         nil, function() CF.UpdateMinimapButton() end)
     p.minimapCheck:SetPoint("TOPLEFT", 0, -y)
     y = y + 28
 
-    p.accentLabel = W.Text(p, 12)
+    p.accentLabel = W.Text(rest, 12)
     p.accentLabel:SetPoint("TOPLEFT", 0, -y - 3)
     p.swatches = {}
     for i, c in ipairs(W.ACCENT_PRESETS) do
-        local s = CreateFrame("Button", nil, p, "BackdropTemplate")
+        local s = CreateFrame("Button", nil, rest, "BackdropTemplate")
         s:SetSize(18, 18)
         s:SetPoint("TOPLEFT", 100 + (i - 1) * 24, -y)
         W.Flat(s, c[1], c[2], c[3], 1, 0, 0, 0, 1)
@@ -71,8 +95,8 @@ local function BuildGeneral(p)
     end
     y = y + 40
 
-    W.Header(p, "About"):SetPoint("TOPLEFT", 0, -y)
-    local about = W.Text(p, 12, 0.7, 0.7, 0.7)
+    W.Header(rest, "About"):SetPoint("TOPLEFT", 0, -y)
+    local about = W.Text(rest, 12, 0.7, 0.7, 0.7)
     about:SetPoint("TOPLEFT", 0, -y - 24)
     about:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help for commands")
 end
@@ -173,9 +197,7 @@ local function BuildSection(key, title, defs, offMessage)
 
     if offMessage then
         sec.off = W.Text(host, 13, 0.6, 0.6, 0.6)
-        sec.off:SetPoint("TOPLEFT", 0, -top)
-        sec.off:SetWidth(520)
-        sec.off:SetWordWrap(true)
+        W.Span(sec.off, host, 0, top, nil, 10)
     end
     sections[key] = sec
     sectionOrder[#sectionOrder + 1] = key
@@ -231,9 +253,68 @@ end
 ---------------------------------------------------------------------------
 -- Main window
 ---------------------------------------------------------------------------
+local MIN_W, MIN_H = 730, 540
+local DEFAULT_W, DEFAULT_H = 800, 600
+
+-- Saved size, clamped to the minimum and to the screen.
+local function SavedSize()
+    local s = CF.db.general.window or {}
+    local maxW, maxH = UIParent:GetWidth() - 20, UIParent:GetHeight() - 20
+    local w = math.max(MIN_W, math.min(maxW, s.w or DEFAULT_W))
+    local h = math.max(MIN_H, math.min(maxH, s.h or DEFAULT_H))
+    return w, h
+end
+
+-- Bottom-right grip: drag to resize, double-click to go back to the default size.
+local function AddResizeGrip(f)
+    f:SetResizable(true)
+    local maxW, maxH = math.max(MIN_W, UIParent:GetWidth()), math.max(MIN_H, UIParent:GetHeight())
+    if f.SetResizeBounds then
+        f:SetResizeBounds(MIN_W, MIN_H, maxW, maxH)
+    else
+        f:SetMinResize(MIN_W, MIN_H)
+        f:SetMaxResize(maxW, maxH)
+    end
+
+    local grip = CreateFrame("Button", nil, f)
+    grip:SetSize(16, 16)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel(f:GetFrameLevel() + 20)
+    grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+    grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+    grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+
+    local function Save()
+        CF.db.general.window = CF.db.general.window or {}
+        CF.db.general.window.w = math.floor(f:GetWidth() + 0.5)
+        CF.db.general.window.h = math.floor(f:GetHeight() + 0.5)
+    end
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button == "LeftButton" then f:StartSizing("BOTTOMRIGHT") end
+    end)
+    grip:SetScript("OnMouseUp", function()
+        f:StopMovingOrSizing()
+        Save()
+        CF.RefreshCurrent()
+    end)
+    grip:SetScript("OnDoubleClick", function()
+        f:SetSize(DEFAULT_W, DEFAULT_H)
+        Save()
+        CF.RefreshCurrent()
+    end)
+    grip:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText("Drag to resize", 1, 1, 1)
+        GameTooltip:AddLine("Double-click: default size", 0.8, 0.8, 0.8)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", GameTooltip_Hide)
+    f.grip = grip
+end
+
 local function CreateWindow()
     local f = CreateFrame("Frame", "ConvrgeForeverFrame", UIParent, "BackdropTemplate")
-    f:SetSize(730, 540)
+    f:SetSize(SavedSize())
     f:SetPoint("CENTER")
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
@@ -243,6 +324,7 @@ local function CreateWindow()
     W.Flat(f, 0.067, 0.067, 0.067, 0.94, 0.18, 0.18, 0.18, 1)
     tinsert(UISpecialFrames, "ConvrgeForeverFrame")   -- Escape closes it
     frame = f
+    AddResizeGrip(f)
 
     local title = CreateFrame("Frame", nil, f, "BackdropTemplate")
     title:SetPoint("TOPLEFT", 1, -1)
@@ -319,9 +401,16 @@ local function CreateWindow()
     end
 
     -- Live refresh for pages marked live
-    local elapsed = 0
+    -- (and a quicker one while the window is being resized, for pages laid out in refresh)
+    local elapsed, sized = 0, false
+    f:SetScript("OnSizeChanged", function() sized = true end)
     f:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + dt
+        if sized and elapsed >= 0.15 then
+            sized, elapsed = false, 0
+            CF.RefreshCurrent()
+            return
+        end
         if elapsed < 1 then return end
         elapsed = 0
         local sec = currentSection and sections[currentSection]

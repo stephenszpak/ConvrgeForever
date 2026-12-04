@@ -39,7 +39,7 @@ local function BuildOverview(p)
     for i = 1, 7 do
         local fs = W.Text(p, 12)
         fs:SetPoint("TOPLEFT", 330, -6 - i * 20)
-        fs:SetWidth(210)
+        fs:SetPoint("TOPRIGHT", -10, -6 - i * 20)
         p.gear[i] = fs
     end
 
@@ -58,9 +58,7 @@ local function BuildOverview(p)
     spots:SetPoint("LEFT", where, "RIGHT", 8, 0)
 
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
-    hint:SetPoint("TOPLEFT", 0, -238)
-    hint:SetWidth(540)
-    hint:SetWordWrap(true)
+    W.Span(hint, p, 0, 238, nil, 10)
     hint:SetText("Double right-click the water to cast; a lure is applied first if your pole has none. "
         .. "Keybinds for cast and swap: Options > Keybindings > AddOns > FishFriend.")
 
@@ -141,25 +139,23 @@ local ZONE_COLS = { { 190 }, { 70, "CENTER" }, { 60, "CENTER" }, { 170 } }
 local function BuildZones(p)
     p.summary = W.Text(p, 12)
     p.summary:SetPoint("TOPLEFT", 0, 0)
-    p.summary:SetWidth(540)
+    p.summary:SetPoint("TOPRIGHT", -10, 0)
 
     local db = M.db
     local f1 = Check(p, "Show other faction", function() return db.zonesAllFactions end,
         function(v) db.zonesAllFactions = v end)
     f1:SetPoint("TOPLEFT", 0, -22)
-    f1:SetWidth(160)
     local f2 = Check(p, "Show dungeons", function() return db.zonesDungeons ~= false end,
         function(v) db.zonesDungeons = v end)
-    f2:SetPoint("LEFT", f1, "RIGHT", 10, 0)
-    f2:SetWidth(140)
+    f2:SetPoint("LEFT", f1, "RIGHT", 16, 0)
     p.checks = { f1, f2 }
 
     local hdr = W.ListHeader(p, ZONE_COLS, { "Zone", "Levels", "Need", "For you" })
     hdr:SetPoint("TOPLEFT", 0, -48)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPRIGHT", 0, -48)
     p.list = W.List(p, ZONE_COLS, 20, 13)
     p.list:SetPoint("TOPLEFT", 0, -68)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 0)
 end
 
 local function RefreshZones(p)
@@ -217,14 +213,15 @@ local function BuildSpots(p)
     hdrL:SetWidth(190)
     p.zones = W.List(p, ZONELIST_COLS, 20, 15)
     p.zones:SetPoint("TOPLEFT", 0, -20)
+    p.zones:SetPoint("BOTTOMLEFT", 0, 0)
     p.zones:SetWidth(190)
 
     local hdrR = W.ListHeader(p, SPOT_COLS, { "Spot", "Fish", "Lost", "Top catches" })
     hdrR:SetPoint("TOPLEFT", 200, 0)
-    hdrR:SetPoint("RIGHT")
+    hdrR:SetPoint("TOPRIGHT", 0, 0)
     p.spots = W.List(p, SPOT_COLS, 20, 15)
     p.spots:SetPoint("TOPLEFT", 200, -20)
-    p.spots:SetPoint("RIGHT")
+    p.spots:SetPoint("BOTTOMRIGHT", 0, 0)
 end
 
 local function RefreshSpots(p)
@@ -289,16 +286,17 @@ local function BuildSession(p)
         t.label:SetText(n)
         p.tiles[i] = t
     end
+    W.StretchTiles(p, p.tiles)
 
     p.detail = W.Text(p, 12)
     p.detail:SetPoint("TOPLEFT", 0, -72)
-    p.detail:SetWidth(540)
+    p.detail:SetPoint("TOPRIGHT", -10, -72)
 
     local h = W.Header(p, "Top catches")
     h:SetPoint("TOPLEFT", 0, -100)
     p.list = W.List(p, TOP_COLS, 20, 9)
     p.list:SetPoint("TOPLEFT", 0, -120)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 34)
 
     local reset = W.Button(p, "Reset session", 120, 24, function()
         M.NewSession()
@@ -371,9 +369,7 @@ local function BuildSettings(p)
     local h = W.Header(p, "Keybinds")
     h:SetPoint("TOPLEFT", 330, 0)
     local kb = W.Text(p, 12, 0.7, 0.7, 0.7)
-    kb:SetPoint("TOPLEFT", 330, -24)
-    kb:SetWidth(210)
-    kb:SetWordWrap(true)
+    W.Span(kb, p, 330, 24, nil, 10)
     kb:SetText("Options > Keybindings > AddOns > ConvrgeForever:\n\n"
         .. "|cffffffffSwap fishing pole / weapons|r\nworks in combat when going back to weapons.\n\n"
         .. "|cffffffffCast|r\nsame as double-click, lure included.\n\n"

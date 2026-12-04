@@ -637,10 +637,10 @@ local function BuildSearch(p)
 
     local hdr = W.ListHeader(p, SEARCH_COLS, { "Item", "Total", "Where" })
     hdr:SetPoint("TOPLEFT", 0, -34)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPRIGHT", 0, -34)
     p.list = W.List(p, SEARCH_COLS, 20, 13)
     p.list:SetPoint("TOPLEFT", 0, -54)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 22)
 
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     hint:SetPoint("BOTTOMLEFT", 0, 0)
@@ -684,10 +684,10 @@ local function BuildChars(p)
     p.title:SetPoint("TOPLEFT", 0, 0)
     local hdr = W.ListHeader(p, CHAR_COLS, { "Character", "Bags", "Bank", "Status" })
     hdr:SetPoint("TOPLEFT", 0, -22)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPRIGHT", 0, -22)
     p.list = W.List(p, CHAR_COLS, 20, 12)
     p.list:SetPoint("TOPLEFT", 0, -42)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 34)
 
     p.forget = W.Button(p, "Forget selected", 140, 24, function()
         local s = p.selected
@@ -758,9 +758,7 @@ local function BuildSettings(p)
 
     W.Header(p, "How it works"):SetPoint("TOPLEFT", 0, -144)
     local t = W.Text(p, 12, 0.7, 0.7, 0.7)
-    t:SetPoint("TOPLEFT", 0, -168)
-    t:SetWidth(520)
-    t:SetWordWrap(true)
+    W.Span(t, p, 0, 168, nil, 10)
     t:SetText("Log into each character once to record its bags, and open a banker once to record its bank. "
         .. "Characters on another ruleset show it in brackets, e.g. (PvP), and other-faction characters show [A] or [H]. "
         .. "Data saves on logout or /reload.")

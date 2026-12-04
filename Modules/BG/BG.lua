@@ -824,7 +824,7 @@ local function BuildPage(p)
         function() return db.style end, function(v) db.style = v end, look), 0, -164)
     p.styleNote = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.styleNote:SetPoint("TOPLEFT", 0, -190)
-    p.styleNote:SetWidth(300)
+    p.styleNote:SetWidth(310)
 
     p.move = W.Button(p, "Unlock to move", 130, 24, function()
         M.SetUnlocked(not unlocked)
@@ -855,20 +855,21 @@ local function BuildPage(p)
     Feature("Queue timers", "queue", "A bar per battleground queue: the estimated wait, then how long you've "
         .. "waited once you're past it. When the queue pops, a bar for the time left to enter.", -170)
     Feature("Battle start countdown", "start", "Counts down until the gates open.", -194)
-    Feature("Hide the game's start countdown", "hideGameStart", "Hides the big countdown in the middle of the "
+    Feature("Hide the game's countdown", "hideGameStart", "Hides the big countdown in the middle of the "
         .. "screen before the gates open, so only the bar shows.", -218)
 
     -- Status
     W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -256)
     p.status = W.Text(p, 12)
-    p.status:SetPoint("TOPLEFT", 0, -282)
-    p.status:SetWidth(540)
+    W.Span(p.status, p, 0, 282, nil, 10)
     p.status:SetJustifyH("LEFT")
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", 0, -316)
-    note:SetWidth(540)
+    -- Follows the status line down if that wraps.
+    note:SetPoint("TOPLEFT", p.status, "BOTTOMLEFT", 0, -12)
+    note:SetPoint("TOPRIGHT", p.status, "BOTTOMRIGHT", 0, -12)
     note:SetWordWrap(true)
+    note:SetJustifyV("TOP")
     note:SetText("Bars show up on their own in battlegrounds and go away when you leave. "
         .. "Alliance timers use the Alliance color, Horde timers the Horde color, everything else Other. "
         .. "Boss health only appears while someone can see the boss. "
