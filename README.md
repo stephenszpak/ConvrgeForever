@@ -24,6 +24,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 - `/cf` (or `/convrge`) opens the window. The minimap button and the AddOn compartment menu open it too.
 - Each module has its own section in the window. Turn modules on or off on the **General** page.
+- Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
 - **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color on the General page.
 
 ## Modules

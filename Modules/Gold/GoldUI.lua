@@ -151,17 +151,19 @@ local function BuildSession(p)
         t.label:SetText(n)
         p.tiles[i] = t
     end
+    W.StretchTiles(p, p.tiles)
 
     W.Header(p, "By source"):SetPoint("TOPLEFT", 0, -72)
     local hdr = W.ListHeader(p, SRC_COLS, { "Source", "Earned", "Spent" })
     hdr:SetPoint("TOPLEFT", 0, -92)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPRIGHT", 0, -92)
     p.list = W.List(p, SRC_COLS, 20, 8)
     p.list:SetPoint("TOPLEFT", 0, -112)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 34)
 
     p.started = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.started:SetPoint("BOTTOMLEFT", 0, 4)
+    p.started:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -130, 4)
     local reset = W.Button(p, "Reset session", 120, 24, function()
         M.ResetSession()
         M.UpdateWidget()
@@ -204,15 +206,17 @@ local function BuildZones(p)
     choice:SetPoint("TOPLEFT", 0, 0)
     p.choice = choice
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.note:SetPoint("TOPLEFT", 0, -28)
-    p.note:SetWidth(530)
+    W.Span(p.note, p, 0, 28, nil, 10)
+    p.note:SetText("Gold counts mobs, chests, lockboxes and quests in that zone. Item value is what your drops "
+        .. "sell to a vendor for. Best per hour first; under a minute shows -.")
 
+    -- The header follows the note down when it wraps onto more lines.
     local hdr = W.ListHeader(p, ZONE_COLS, { "Zone", "Time", "Gold", "Item value", "Per hour" })
-    hdr:SetPoint("TOPLEFT", 0, -48)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPLEFT", p.note, "BOTTOMLEFT", 0, -8)
+    hdr:SetPoint("TOPRIGHT", p.note, "BOTTOMRIGHT", 10, -8)
     p.list = W.List(p, ZONE_COLS, 20, 12)
-    p.list:SetPoint("TOPLEFT", 0, -68)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("TOPLEFT", hdr, "BOTTOMLEFT", 0, -2)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 0)
 end
 
 local function RefreshZones(p)
@@ -235,8 +239,6 @@ local function RefreshZones(p)
         return a.t > b.t
     end)
     p.list:SetData(rows, "No zone data yet: go farm!")
-    p.note:SetText("Gold counts mobs, chests, lockboxes and quests in that zone. Item value is what your drops "
-        .. "sell to a vendor for. Best per hour first; under a minute shows -.")
 end
 
 ---------------------------------------------------------------------------
@@ -247,14 +249,15 @@ local HIST_COLS = { { 100 }, { 120 }, { 60, "RIGHT" }, { 100, "RIGHT" }, { 100, 
 local function BuildHistory(p)
     local hdr = W.ListHeader(p, HIST_COLS, { "Date", "Character", "Time", "Net", "Per hour" })
     hdr:SetPoint("TOPLEFT", 0, 0)
-    hdr:SetPoint("RIGHT")
+    hdr:SetPoint("TOPRIGHT", 0, 0)
+    -- The list takes the height left over after the detail lines and the buttons.
     p.list = W.List(p, HIST_COLS, 20, 9)
     p.list:SetPoint("TOPLEFT", 0, -20)
-    p.list:SetPoint("RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 104)
 
     p.detail = W.Text(p, 12, 0.8, 0.8, 0.8)
-    p.detail:SetPoint("TOPLEFT", 0, -208)
-    p.detail:SetWidth(530)
+    p.detail:SetPoint("TOPLEFT", p.list, "BOTTOMLEFT", 0, -10)
+    p.detail:SetPoint("TOPRIGHT", p.list, "BOTTOMRIGHT", -10, -10)
     p.detail:SetWordWrap(true)
     p.detail:SetJustifyV("TOP")
 
@@ -347,9 +350,7 @@ local function BuildSettings(p)
     p.items[#p.items + 1] = v
 
     local t = W.Text(p, 11, 0.55, 0.55, 0.55)
-    t:SetPoint("TOPLEFT", 0, -200)
-    t:SetWidth(530)
-    t:SetWordWrap(true)
+    W.Span(t, p, 0, 200, nil, 10)
     t:SetText("A session runs from login to logout (it survives /reload) and is saved to History when you log out "
         .. "or press Reset session. Time while AFK isn't counted. /gold opens this page, /gold reset starts a new session.")
 end

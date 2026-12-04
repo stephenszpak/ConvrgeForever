@@ -508,16 +508,16 @@ local function BuildPage(p)
     W.Header(p, "Your group quests"):SetPoint("TOPLEFT", 0, 0)
     local qh = W.ListHeader(p, QUEST_COLS, { "Quest", "Type", "Searches" })
     qh:SetPoint("TOPLEFT", 0, -18)
-    qh:SetPoint("RIGHT")
+    qh:SetPoint("TOPRIGHT", 0, -18)
     p.quests = W.List(p, QUEST_COLS, 20, 5)
     p.quests:SetPoint("TOPLEFT", 0, -36)
-    p.quests:SetPoint("RIGHT")
+    p.quests:SetPoint("TOPRIGHT", 0, -36)
 
     p.groupsHeader = W.Header(p, "Groups")
     p.groupsHeader:SetPoint("TOPLEFT", 0, -148)
     p.status = W.Text(p, 11)
     p.status:SetPoint("TOPLEFT", 0, -166)
-    p.status:SetWidth(330)
+    p.status:SetPoint("TOPRIGHT", -10, -166)
 
     p.again = W.Button(p, "Search again", 100, 20, function() if target then DoSearch(TargetFor(target.quest)) end end)
     p.again:SetPoint("TOPRIGHT", 0, -146)
@@ -529,18 +529,17 @@ local function BuildPage(p)
 
     local gh = W.ListHeader(p, GROUP_COLS, { "Leader", "Size", "Where", "Note", "Age" })
     gh:SetPoint("TOPLEFT", 0, -184)
-    gh:SetPoint("RIGHT")
+    gh:SetPoint("TOPRIGHT", 0, -184)
     p.groups = W.List(p, GROUP_COLS, 20, 6)
     p.groups:SetPoint("TOPLEFT", 0, -202)
-    p.groups:SetPoint("RIGHT")
+    p.groups:SetPoint("BOTTOMRIGHT", 0, 30)
 
     p.eyeCheck = W.Check(p, "Eye button on group quests in the quest log", function() return db.questLogButtons end,
         function(v) db.questLogButtons = v end, nil, UpdateEyes)
     p.eyeCheck:SetPoint("BOTTOMLEFT", 0, 0)
-    p.eyeCheck:SetWidth(280)
     p.whisperCheck = W.Check(p, "Prefill a whisper when I click a group", function() return db.whisper end,
         function(v) db.whisper = v end)
-    p.whisperCheck:SetPoint("BOTTOMLEFT", 290, 0)
+    p.whisperCheck:SetPoint("LEFT", p.eyeCheck, "RIGHT", 16, 0)
 end
 
 local function RefreshPage(p)

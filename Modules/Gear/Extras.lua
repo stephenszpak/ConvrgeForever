@@ -260,10 +260,8 @@ local function BuildExtras(p)
     p.checks[1]:SetPoint("TOPLEFT", 0, -22)
     W.Header(p, "Slayer"):SetPoint("TOPLEFT", 0, -54)
     p.checks[2]:SetPoint("TOPLEFT", 0, -76)
-    p.checks[2]:SetWidth(420)
     W.Header(p, "Group roles"):SetPoint("TOPLEFT", 0, -108)
     p.checks[3]:SetPoint("TOPLEFT", 0, -130)
-    p.checks[3]:SetWidth(420)
 
     p.roles = {}
     for i, r in ipairs(ROLES) do
@@ -295,8 +293,6 @@ local function BuildExtras(p)
         p.imbueRows[i] = row
     end
     p.imbueNote = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.imbueNote:SetWidth(520)
-    p.imbueNote:SetWordWrap(true)
 end
 
 local function RefreshExtras(p)
@@ -315,8 +311,7 @@ local function RefreshExtras(p)
             row.button.Refresh()
         end
     end
-    p.imbueNote:ClearAllPoints()
-    p.imbueNote:SetPoint("TOPLEFT", 0, -262 - math.min(#sets, MAX_MAIN) * 24)
+    W.Span(p.imbueNote, p, 0, 262 + math.min(#sets, MAX_MAIN) * 24, nil, 10)
     p.imbueNote:SetShown(shaman)
     p.imbueNote:SetText(#sets == 0 and "Save sets in the game's equipment manager to give them an imbue."
         or "Sets you make here pick their imbue in the set editor. The bar's imbue button glows when your weapon is missing it.")

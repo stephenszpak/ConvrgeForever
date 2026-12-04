@@ -607,7 +607,14 @@ end
 -- Kit page
 ---------------------------------------------------------------------------
 local ROW_H = 22
-local COL = { item = 190, bags = 40, bank = 56, want = 74, status = 130 }
+local COL = { item = 190, bags = 40, bank = 56, want = 74, status = 140 }
+local DEL_W = 24   -- the remove button at the right end of a row
+
+-- Width of the item column in a row this wide (the header lines up with it).
+local function ItemColWidth(rowWidth)
+    local fixed = 8 + COL.bags + COL.bank + COL.want + COL.status + 6 * 5 + DEL_W
+    return math.max(80, (rowWidth or 0) - fixed)
+end
 
 local function Place(w, parent, x, y)
     w:ClearAllPoints()
@@ -631,29 +638,38 @@ local function MakeRow(p, i)
     local hl = row:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.06)
-    local x = 8
-    local function Col(w, justify)
+    local function Col(justify)
         local fs = W.Text(row, 12)
-        fs:SetPoint("LEFT", x, 0)
-        fs:SetWidth(w)
         fs:SetJustifyH(justify or "LEFT")
-        x = x + w + 6
         return fs
     end
-    row.item = Col(COL.item)
-    row.bags = Col(COL.bags, "RIGHT")
-    row.bank = Col(COL.bank, "RIGHT")
-    local wx = x
+    row.item = Col()
+    row.bags = Col("RIGHT")
+    row.bank = Col("RIGHT")
     row.minus = W.Button(row, "-", 18, 18, function() row.Bump(-1) end)
-    row.minus:SetPoint("LEFT", wx, 0)
     row.want = W.Text(row, 12, 1, 1, 1)
-    row.want:SetPoint("LEFT", wx + 20, 0)
     row.want:SetWidth(30)
     row.want:SetJustifyH("CENTER")
     row.plus = W.Button(row, "+", 18, 18, function() row.Bump(1) end)
-    row.plus:SetPoint("LEFT", wx + 52, 0)
-    x = wx + COL.want + 6
-    row.status = Col(COL.status)
+    row.status = Col()
+    -- The item column takes whatever width the fixed columns leave.
+    row.Layout = function(width)
+        local x = 8
+        local function Put(fs, w)
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", x, 0)
+            fs:SetWidth(w)
+            x = x + w + 6
+        end
+        Put(row.item, ItemColWidth(width))
+        Put(row.bags, COL.bags)
+        Put(row.bank, COL.bank)
+        row.minus:SetPoint("LEFT", x, 0)
+        row.want:SetPoint("LEFT", x + 20, 0)
+        row.plus:SetPoint("LEFT", x + 52, 0)
+        x = x + COL.want + 6
+        Put(row.status, COL.status)
+    end
     row.del = W.Button(row, "x", 18, 18, function()
         if row.list and row.entry then RemoveEntry(row.list, row.entry) end
         RefreshNow()
@@ -672,6 +688,10 @@ local function MakeRow(p, i)
         if not self.s then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.s.item)
+        if self.status:IsTruncated() then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(self.status:GetText(), 1, 1, 1, true)
+        end
         local e = self.s.entry
         if #e.ids > 1 then
             GameTooltip:AddLine(" ")
@@ -838,8 +858,10 @@ local function RefreshPage(p)
     p.kitSub:ClearAllPoints()
     p.kitSub:SetPoint("LEFT", p.hKit, "RIGHT", 10, 0)
     y = y + 22
+    -- The header is shorter by the remove button, so its stretching Item column
+    -- comes out the same width as the rows' (see ItemColWidth).
     Place(p.hdr, c, 0, y)
-    p.hdr:SetPoint("RIGHT", c, "RIGHT")
+    p.hdr:SetPoint("TOPRIGHT", c, "TOPRIGHT", -(DEL_W - 8), -y)
     y = y + 22
 
     for _, r in ipairs(p.rows) do r:Hide() end
@@ -880,7 +902,8 @@ local function RefreshPage(p)
             row.want:SetText(tostring(s.entry.want or 0))
             row.status:SetText(StatusText(s))
             Place(row, c, 0, y)
-            row:SetPoint("RIGHT", c, "RIGHT")
+            row:SetPoint("TOPRIGHT", c, "TOPRIGHT", 0, -y)
+            row.Layout(width)
             y = y + ROW_H
         end
         if #sorted == 0 then
@@ -943,19 +966,17 @@ local SHOP_COLS = { { 190 }, { 40, "RIGHT" }, { 50, "RIGHT" }, { 50, "RIGHT" }, 
 local function BuildShop(p)
     shopPage = p
     p.sub = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.sub:SetPoint("TOPLEFT", 0, 0)
-    p.sub:SetPoint("RIGHT", -10, 0)
-    p.sub:SetWordWrap(true)
+    W.Span(p.sub, p, 0, 0, nil, 10)
     p.alts = W.Check(p, "Count alts and Warband bank", function() return db.countAlts end,
         function(v) db.countAlts = v end, "Items on your other characters (from Stash) count as owned.",
         function() CF.RefreshCurrent() end)
     p.alts:SetPoint("TOPLEFT", 0, -34)
     p.hdr = W.ListHeader(p, SHOP_COLS, { "Item", "Carry", "Owned", "Buy", "Cost" })
     p.hdr:SetPoint("TOPLEFT", 0, -62)
-    p.hdr:SetPoint("RIGHT", p, "RIGHT")
+    p.hdr:SetPoint("TOPRIGHT", 0, -62)
     p.list = W.List(p, SHOP_COLS, 20, 14)
     p.list:SetPoint("TOPLEFT", 0, -82)
-    p.list:SetPoint("RIGHT", p, "RIGHT")
+    p.list:SetPoint("BOTTOMRIGHT", 0, 64)
     p.total = W.Text(p, 12, 1, 1, 1)
     p.total:SetPoint("TOPLEFT", p.list, "BOTTOMLEFT", 8, -8)
     p.price = W.Button(p, "Price at auction house", 170, 22, PriceAll)

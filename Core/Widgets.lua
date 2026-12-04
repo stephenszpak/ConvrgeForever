@@ -122,6 +122,55 @@ function W.Divider(parent)
     return t
 end
 
+-- Paragraph that spans from x to the parent's right edge and wraps, so it
+-- grows with the window. anchor is "TOP" (default, y down from the top) or
+-- "BOTTOM" (y up from the bottom).
+function W.Span(fs, parent, x, y, anchor, rightInset)
+    fs:ClearAllPoints()
+    if anchor == "BOTTOM" then
+        fs:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x or 0, y or 0)
+        fs:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -(rightInset or 0), y or 0)
+    else
+        fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x or 0, -(y or 0))
+        fs:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -(rightInset or 0), -(y or 0))
+    end
+    fs:SetWordWrap(true)
+    fs:SetJustifyV("TOP")
+    return fs
+end
+
+-- Spreads summary tiles evenly across the parent's width, keeping them in a row.
+function W.StretchTiles(parent, tiles, gap)
+    gap = gap or 9
+    local function Layout()
+        local w = parent:GetWidth()
+        if not w or w <= 0 then return end
+        local tw = math.floor((w - gap * (#tiles - 1)) / #tiles)
+        for i, t in ipairs(tiles) do
+            t:SetWidth(tw)
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", parent, "TOPLEFT", (i - 1) * (tw + gap), 0)
+        end
+    end
+    parent:HookScript("OnSizeChanged", Layout)
+    Layout()
+end
+
+-- Shows the full text of any cut-off font strings in a tooltip. Returns true if it showed one.
+function W.ShowTruncated(owner, strings)
+    local lines = {}
+    for _, fs in ipairs(strings) do
+        if fs:IsShown() and fs:IsTruncated() then lines[#lines + 1] = fs:GetText() end
+    end
+    if #lines == 0 then return false end
+    GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
+    for i, line in ipairs(lines) do
+        if i == 1 then GameTooltip:SetText(line, 1, 1, 1, 1, true) else GameTooltip:AddLine(line, 1, 1, 1, true) end
+    end
+    GameTooltip:Show()
+    return true
+end
+
 function W.Tooltip(widget, text)
     widget:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -178,7 +227,11 @@ function W.Check(parent, label, get, set, tip, onChange)
     hl:SetPoint("TOPLEFT", box, "TOPLEFT")
     hl:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
     hl:SetColorTexture(1, 1, 1, 0.1)
-    c.Refresh = function() mark:SetShown(get() and true or false) end
+    -- The clickable area follows the label, so neighbouring widgets never overlap it.
+    c.Refresh = function()
+        mark:SetShown(get() and true or false)
+        c:SetWidth(22 + math.ceil(c.label:GetStringWidth()))
+    end
     c:SetScript("OnClick", function()
         set(not get())
         c.Refresh()
@@ -314,20 +367,56 @@ function W.Swatch(parent, label, get, set, onChange)
 end
 
 ---------------------------------------------------------------------------
--- Scrolling list with columns. columns = { { width, justify }, ... }
+-- Scrolling list with columns. columns = { { width, justify, flex = bool }, ... }
 -- Items: { cols = { ... }, r, g, b, mark = bool, onClick = fn, itemID = n, tip = fn(tooltip) }
--- Rows with itemID show the item tooltip on hover; rows with tip fill the tooltip themselves.
+-- Rows with itemID show the item tooltip on hover; rows with tip fill the tooltip themselves;
+-- other rows show the full text of any cell that's cut off.
+--
+-- One column stretches to take the width the others leave (the one marked flex,
+-- else the widest left-aligned one), so lists grow with the window. nRows is the
+-- starting height: anchor the list's bottom too and it shows as many rows as fit.
 ---------------------------------------------------------------------------
+local LIST_PAD, COL_GAP, ROW_INSET = 8, 6, 8
+
+local function FlexColumn(columns)
+    local best
+    for i, col in ipairs(columns) do
+        if col.flex then return i end
+        if (col[2] or "LEFT") == "LEFT" and (not best or col[1] >= columns[best][1]) then best = i end
+    end
+    return best
+end
+
+-- Positions one row's cells for a row of the given width.
+local function LayoutCells(cells, columns, flex, width)
+    local fixed = LIST_PAD
+    for i, col in ipairs(columns) do
+        if i ~= flex then fixed = fixed + col[1] end
+        fixed = fixed + COL_GAP
+    end
+    local x = LIST_PAD
+    for i, col in ipairs(columns) do
+        local w = col[1]
+        if i == flex and width and width > 0 then w = math.max(40, width - fixed) end
+        local fs = cells[i]
+        fs:ClearAllPoints()
+        fs:SetPoint("LEFT", x, 0)
+        fs:SetWidth(w)
+        x = x + w + COL_GAP
+    end
+end
+
 function W.List(parent, columns, rowH, nRows)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(rowH * nRows)
-    f.rows, f.data, f.offset = {}, {}, 0
+    f.rows, f.data, f.offset, f.visible = {}, {}, 0, nRows
+    local flex = FlexColumn(columns)
 
-    for i = 1, nRows do
+    local function MakeRow(i)
         local row = CreateFrame("Button", nil, f)
         row:SetHeight(rowH)
         row:SetPoint("TOPLEFT", 0, -(i - 1) * rowH)
-        row:SetPoint("RIGHT", f, "RIGHT", -8, 0)
+        row:SetPoint("TOPRIGHT", -ROW_INSET, -(i - 1) * rowH)
         local stripe = row:CreateTexture(nil, "BACKGROUND")
         stripe:SetAllPoints()
         stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.025 or 0)
@@ -342,15 +431,12 @@ function W.List(parent, columns, rowH, nRows)
         hl:SetAllPoints()
         hl:SetColorTexture(1, 1, 1, 0.06)
         row.cols = {}
-        local x = 8
         for c, col in ipairs(columns) do
             local fs = W.Text(row, 12)
-            fs:SetPoint("LEFT", x, 0)
-            fs:SetWidth(col[1])
             fs:SetJustifyH(col[2] or "LEFT")
             row.cols[c] = fs
-            x = x + col[1] + 6
         end
+        LayoutCells(row.cols, columns, flex, f:GetWidth() - ROW_INSET)
         row:SetScript("OnClick", function(self)
             if self.item and self.item.onClick then self.item.onClick() end
         end)
@@ -363,11 +449,15 @@ function W.List(parent, columns, rowH, nRows)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 self.item.tip(GameTooltip)
                 GameTooltip:Show()
+            elseif self.item then
+                W.ShowTruncated(self, self.cols)
             end
         end)
         row:SetScript("OnLeave", GameTooltip_Hide)
         f.rows[i] = row
+        return row
     end
+    for i = 1, nRows do MakeRow(i) end
 
     local track = f:CreateTexture(nil, "ARTWORK")
     track:SetPoint("TOPRIGHT")
@@ -379,13 +469,19 @@ function W.List(parent, columns, rowH, nRows)
     thumb:SetColorTexture(1, 1, 1, 0.45)
 
     f.empty = W.Text(f, 12, 0.55, 0.55, 0.55)
-    f.empty:SetPoint("TOP", 0, -20)
+    f.empty:SetPoint("TOPLEFT", LIST_PAD, -20)
+    f.empty:SetPoint("TOPRIGHT", -LIST_PAD, -20)
+    f.empty:SetJustifyH("CENTER")
+    f.empty:SetWordWrap(true)
+
+    local function MaxOffset() return math.max(0, #f.data - f.visible) end
 
     function f:Refresh()
         local n = #self.data
+        self.offset = math.max(0, math.min(self.offset, MaxOffset()))
         for i, row in ipairs(self.rows) do
-            local item = self.data[i + self.offset]
-            row.item = item
+            local item = i <= self.visible and self.data[i + self.offset]
+            row.item = item or nil
             if item then
                 for c, fs in ipairs(row.cols) do
                     fs:SetText(item.cols[c] or "")
@@ -398,13 +494,12 @@ function W.List(parent, columns, rowH, nRows)
                 row:Hide()
             end
         end
-        local visible = #self.rows
-        if n > visible then
-            local h = self:GetHeight()
-            local th = math.max(16, h * visible / n)
+        if n > self.visible then
+            local h = self.visible * rowH
+            local th = math.max(16, h * self.visible / n)
             thumb:SetHeight(th)
             thumb:ClearAllPoints()
-            thumb:SetPoint("TOPRIGHT", 0, -(h - th) * self.offset / (n - visible))
+            thumb:SetPoint("TOPRIGHT", 0, -(h - th) * self.offset / (n - self.visible))
             thumb:Show(); track:Show()
         else
             thumb:Hide(); track:Hide()
@@ -414,32 +509,48 @@ function W.List(parent, columns, rowH, nRows)
 
     function f:SetData(data, emptyText)
         self.data = data
-        self.offset = math.max(0, math.min(self.offset, #data - #self.rows))
         self.empty:SetText(emptyText or "")
         self:Refresh()
     end
 
+    f:SetScript("OnSizeChanged", function(self, w, h)
+        local want = math.max(1, math.floor((h or 0) / rowH + 0.01))
+        if want ~= self.visible then
+            local made = #self.rows
+            for i = made + 1, want do MakeRow(i) end
+            if want > made then W.ApplySkin() end   -- new rows' fonts follow the EUI theme
+            self.visible = want
+        end
+        if w and w > 0 then
+            for _, row in ipairs(self.rows) do LayoutCells(row.cols, columns, flex, w - ROW_INSET) end
+        end
+        self:Refresh()
+    end)
+
     f:EnableMouseWheel(true)
     f:SetScript("OnMouseWheel", function(self, delta)
-        local maxOff = math.max(0, #self.data - #self.rows)
-        self.offset = math.max(0, math.min(maxOff, self.offset - delta * 3))
+        self.offset = math.max(0, math.min(MaxOffset(), self.offset - delta * 3))
         self:Refresh()
     end)
     return f
 end
 
+-- Column titles for a W.List. Anchor it with the same left and right edges as the list.
 function W.ListHeader(parent, columns, labels)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(18)
-    local x = 8
+    local flex = FlexColumn(columns)
+    local cells = {}
     for c, col in ipairs(columns) do
         local fs = W.Text(f, 11, 0.55, 0.55, 0.55)
-        fs:SetPoint("LEFT", x, 0)
-        fs:SetWidth(col[1])
         fs:SetJustifyH(col[2] or "LEFT")
         fs:SetText(labels[c])
-        x = x + col[1] + 6
+        cells[c] = fs
     end
+    LayoutCells(cells, columns, flex, nil)
+    f:SetScript("OnSizeChanged", function(_, w)
+        if w and w > 0 then LayoutCells(cells, columns, flex, w - ROW_INSET) end
+    end)
     local line = W.Divider(f)
     line:SetPoint("BOTTOMLEFT")
     line:SetPoint("BOTTOMRIGHT")

@@ -279,7 +279,7 @@ local function BuildPage(p)
         k:SetText(l)
         local v = W.Text(p, 12)
         v:SetPoint("TOPLEFT", 110, -92 - i * 20)
-        v:SetWidth(420)
+        v:SetPoint("TOPRIGHT", -10, -92 - i * 20)
         p.vals[i] = v
     end
 
@@ -291,9 +291,7 @@ local function BuildPage(p)
     W.Tooltip(p.restore, "Swaps the carrot out for your saved trinket (or the last trinket you wore up top). Use it if the carrot ever gets stuck on.")
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", 0, -238)
-    note:SetWidth(520)
-    note:SetWordWrap(true)
+    W.Span(note, p, 0, 238, nil, 10)
     note:SetText("The carrot never goes on in dungeons, raids, battlegrounds or arenas. "
         .. "Gear can't be changed in combat or while casting (opening a chest, gathering...), so a swap waits "
         .. "until you're free and only counts once the trinket is actually on. If you change your top trinket "

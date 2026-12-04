@@ -690,13 +690,14 @@ local function BuildSets(p)
     local cols = { { 150 } }
     p.list = W.List(p, cols, 22, 14)
     p.list:SetPoint("TOPLEFT", 0, -22)
+    p.list:SetPoint("BOTTOMLEFT", 0, 56)
     p.list:SetWidth(170)
     p.new = W.Button(p, "New set", 80, 22, function()
         selected = NewSet()
         deleteArmed = nil
         Changed()
     end)
-    p.new:SetPoint("TOPLEFT", 0, -338)
+    p.new:SetPoint("BOTTOMLEFT", 0, 24)
     p.offAll = W.Button(p, "Take off all", 86, 22, function() TakeOffAll() end)
     p.offAll:SetPoint("LEFT", p.new, "RIGHT", 4, 0)
     W.Tooltip(p.offAll, "Puts back everything any set covered.")
@@ -835,8 +836,7 @@ local function BuildSets(p)
     p.info:SetJustifyV("TOP")
 
     p.status = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.status:SetPoint("BOTTOMLEFT", 0, 0)
-    p.status:SetWidth(520)
+    W.Span(p.status, p, 0, 0, "BOTTOM", 10)
 
     p.empty = W.Text(ed, 12, 0.55, 0.55, 0.55)
     p.empty:SetPoint("TOPLEFT", 0, 0)
@@ -951,9 +951,7 @@ local function BuildOptions(p)
     for i, w in ipairs(p.alerts) do w:SetPoint("TOPLEFT", 0, -144 - (i - 1) * 24) end
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", 0, -250)
-    note:SetWidth(520)
-    note:SetWordWrap(true)
+    W.Span(note, p, 0, 250, nil, 10)
     note:SetText("Bar: hover a button to pick a set. On-use button: click to put the set on, click again to use it "
         .. "(works in combat), Shift-click to take it off. A freshly equipped trinket can't be used for about 30 seconds; "
         .. "the button shows that countdown.\n\nKeybind: Options > Keybindings > AddOns > ConvrgeForever > "
