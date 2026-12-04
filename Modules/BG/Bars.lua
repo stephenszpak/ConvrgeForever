@@ -46,8 +46,8 @@ end
 
 local function Call(fn, ...)
     if type(fn) ~= "function" then return end
-    local ok, a, b = pcall(fn, ...)
-    if ok then return a, b end
+    local res = { pcall(fn, ...) }
+    if res[1] then return unpack(res, 2, 5) end   -- colors come back as r, g, b, a
 end
 
 -- { style, font, flags, bg = {r,g,b,a}, border = {r,g,b,a}, accent = {r,g,b}, text = {r,g,b}, texture }
@@ -58,7 +58,7 @@ function B.Look()
         local S = W.skin
         look.font, look.flags = Call(S.GetFont)
         local r, g, b, a = Call(S.GetPanelColor)
-        if r then look.bg = { r, g, b, math.min(a or 1, 0.85) } end
+        if r and g and b then look.bg = { r, g, b, math.min(a or 1, 0.85) } end
         look.accent = { Call(S.GetAccentColor) }
     elseif style == "naowh" then
         local ns = Naowh()
@@ -73,7 +73,7 @@ function B.Look()
     look.font = look.font or W.FontPath() or STANDARD_TEXT_FONT
     look.flags = look.flags or ""
     look.bg = look.bg or { 0.04, 0.04, 0.04, 0.75 }
-    if not look.accent or not look.accent[1] then look.accent = { W.Accent() } end
+    if not look.accent or not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = { W.Accent() } end
     return look
 end
 
