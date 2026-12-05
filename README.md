@@ -108,6 +108,20 @@ Buffs are only read out of combat (the game hides them from addons in combat and
 
 Commands: `/cf consumes` opens the page; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
 
+### Class
+A section named after your class with quality-of-life tools for it. It only shows up for classes that have something so far.
+
+**Shaman: totem range.** A small movable frame with a row per totem you have down:
+
+- How far you are from it, with a bar that empties as you walk away: green inside the totem's range, yellow near the edge, red outside it.
+- An arrow pointing at the totem, and the time it has left.
+- Optional sound when you walk out of a buff totem's range.
+- Totems that hit enemies (Searing, Magma, Earthbind...) show the distance in their element's color, never as a warning.
+
+The game doesn't say where a totem is, so the distance is measured from where you stood when you put it down. Inside dungeons and raids the game hides your position from addons: buff totems then show whether their buff is on you (out of combat only), and the rest show **?**. Ranges are Classic's and may differ on WoW Forever.
+
+Commands: `/cf class` opens the section; `/cf class totems unlock` shows sample rows so you can drag the frame (`lock` when done, `reset` to put it back in the middle).
+
 ## Notes
 
 - WoW Forever has rulesets instead of realms; anything that says "ruleset" means the PvP, Normal, RP etc. server you're on.
