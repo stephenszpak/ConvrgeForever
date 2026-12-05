@@ -49,7 +49,7 @@ local function BuildOverview(p)
 
     local swap = W.Button(p, "Swap pole & gear", 150, 26, function() M.SwapNow() end)
     swap:SetPoint("TOPLEFT", 0, -196)
-    W.Tooltip(swap, "Out of combat only. Bind a key in Options > Keybindings > AddOns > FishFriend to swap in combat too.")
+    W.Tooltip(swap, "Out of combat only. Bind a key in Options > Keybindings > AddOns > ConvrgeForever to swap in combat too.")
 
     local where = W.Button(p, "Where should I fish?", 150, 26, function() CF.Open("fishing", "zones") end)
     where:SetPoint("LEFT", swap, "RIGHT", 8, 0)
@@ -59,8 +59,9 @@ local function BuildOverview(p)
 
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(hint, p, 0, 238, nil, 10)
-    hint:SetText("Double right-click the water to cast; a lure is applied first if your pole has none. "
-        .. "Keybinds for cast and swap: Options > Keybindings > AddOns > FishFriend.")
+    hint:SetText("Double right-click the water to cast, or set a one-button fishing key on the Settings tab "
+        .. "(press it to cast, press it again to reel in). A lure is applied first if your pole has none. "
+        .. "Keybinds for cast and swap: Options > Keybindings > AddOns > ConvrgeForever.")
 
     p.gearTick = 0
     p.live = true
@@ -333,6 +334,69 @@ end
 ---------------------------------------------------------------------------
 -- Page: Settings
 ---------------------------------------------------------------------------
+local MODIFIER_KEYS = {
+    LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
+    LMETA = true, RMETA = true, UNKNOWN = true,
+}
+local MOUSE_KEYS = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
+
+local function WithModifiers(key)
+    return (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+        .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
+end
+
+-- Button that shows the one-button key; click it, then press a key (or middle/side mouse button).
+-- Escape cancels, right-click clears.
+local function KeyCapture(p)
+    local b = W.Button(p, "", 150, 24)
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    local capturing = false
+    local function Show()
+        if capturing then
+            b.text:SetText(C(YELLOW, "Press a key..."))
+        else
+            b.text:SetText(M.db.oneKey and (GetBindingText and GetBindingText(M.db.oneKey) or M.db.oneKey) or C(GREY, "Not set"))
+        end
+    end
+    local function Stop(key)
+        capturing = false
+        b:EnableKeyboard(false)
+        if key then
+            M.SetOneKey(key)
+            M.Print("one-button key: " .. key)
+        end
+        Show()
+    end
+    b:SetScript("OnClick", function(_, button)
+        if InCombatLockdown() then M.Print("can't change keys in combat.") return end
+        if capturing then Stop() return end
+        if button == "RightButton" then
+            M.SetOneKey(nil)
+            Show()
+            return
+        end
+        capturing = true
+        b:EnableKeyboard(true)
+        b:SetPropagateKeyboardInput(false)
+        Show()
+    end)
+    b:SetScript("OnKeyDown", function(_, key)
+        if not capturing or MODIFIER_KEYS[key] then return end
+        if key == "ESCAPE" or InCombatLockdown() then Stop() return end
+        Stop(WithModifiers(key))
+    end)
+    b:SetScript("OnMouseDown", function(_, button)
+        if capturing and MOUSE_KEYS[button] then Stop(WithModifiers(MOUSE_KEYS[button])) end
+    end)
+    b:SetScript("OnHide", function() if capturing then Stop() end end)
+    W.Tooltip(b, "Click, then press a key (modifiers and middle/side mouse buttons work). "
+        .. "Right-click to clear, Escape to cancel.\n\nThe key only casts while a fishing pole is equipped "
+        .. "and you're out of combat; otherwise it keeps its normal binding.")
+    b.Refresh = Show
+    Show()
+    return b
+end
+
 local function BuildSettings(p)
     local db = M.db
     local y = 0
@@ -345,6 +409,20 @@ local function BuildSettings(p)
     p.items = {}
     local function add(w, gap) place(w, gap); p.items[#p.items + 1] = w end
 
+    local keyLabel = W.Text(p, 12)
+    keyLabel:SetText("One-button fishing key")
+    place(keyLabel, 0)
+    local keyBtn = KeyCapture(p)
+    keyBtn:SetPoint("LEFT", keyLabel, "LEFT", 160, 0)
+    p.items[#p.items + 1] = keyBtn
+    y = y + 30
+    add(Check(p, "Same key reels in the bobber", function() return db.oneKeyReel end,
+        function(v)
+            db.oneKeyReel = v
+            if v then M.EnsureSoftInteract() end
+            M.ApplyOneKey()
+        end, "While you fish, the key acts as the game's Interact key, which targets your bobber. "
+        .. "Turns on soft-target interact if it's off. Also applies to a key bound to \"Fishing: cast / reel in\"."))
     add(Check(p, "Double right-click to cast", function() return db.doubleClick end,
         function(v) db.doubleClick = v end, "Only with a fishing pole equipped, out of combat, not mounted."))
     add(Check(p, "Apply a lure automatically", function() return db.autoLure end,
@@ -372,7 +450,9 @@ local function BuildSettings(p)
     W.Span(kb, p, 330, 24, nil, 10)
     kb:SetText("Options > Keybindings > AddOns > ConvrgeForever:\n\n"
         .. "|cffffffffSwap fishing pole / weapons|r\nworks in combat when going back to weapons.\n\n"
-        .. "|cffffffffCast|r\nsame as double-click, lure included.\n\n"
+        .. "|cffffffffCast / reel in|r\nsame as double-click, lure included; while you fish it reels in the bobber.\n\n"
+        .. "Or set a |cffffffffone-button key|r on the left: it casts only while your pole is out, "
+        .. "so it can share a key you use for something else.\n\n"
         .. "Lure choice:\n|cffffffffBest|r uses your strongest lure.\n|cffffffffSmart|r uses the smallest lure that stops getaways in the current zone.")
 end
 

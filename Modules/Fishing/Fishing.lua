@@ -1,5 +1,6 @@
 -- Fishing module (formerly the FishFriend addon).
 --   * Double right-click to cast (applies your best lure first if the pole has none)
+--   * One-button fishing: one key casts, and reels in the bobber while you fish
 --   * Keybind / slash command to swap between fishing pole and your weapons
 --   * Small info line: zone, skill needed, your effective skill, lure timer
 --   * /ff where  - zones you can fish without getaways at your skill
@@ -13,6 +14,8 @@ local M = CF:NewModule("fishing", {
     legacyAddon = "FishFriend",
     defaults = {
         doubleClick = true,
+        oneKey      = nil,      -- one-button fishing key, e.g. "F" or "SHIFT-BUTTON4"
+        oneKeyReel  = true,     -- the same key reels in the bobber while fishing
         autoLure    = true,
         lureMode    = "best",   -- "best" = strongest usable lure, "smart" = smallest lure that prevents getaways
         showInfo    = true,
@@ -232,6 +235,66 @@ WorldFrame:HookScript("OnMouseUp", function(_, button)
         if token == armToken then Disarm() end
     end)
 end)
+end
+
+---------------------------------------------------------------------------
+-- One-button fishing: one key (db.oneKey) casts while a pole is equipped and,
+-- while the Fishing channel runs, turns into the game's Interact key so the
+-- same press reels in the bobber (soft-target interact). Override bindings
+-- only, so the key keeps its normal use without a pole and in combat.
+-- Keys bound to the "Fishing: cast" keybind also reel in.
+---------------------------------------------------------------------------
+local CAST_BINDING = "CLICK ConvrgeFishCastButton:LeftButton"
+local oneOwner = CreateFrame("Frame")
+local reeling = false
+
+local function SafeName(spellID)
+    if not spellID or (issecretvalue and issecretvalue(spellID)) then return nil end
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+    if name == nil or (issecretvalue and issecretvalue(name)) then return nil end
+    return name
+end
+
+-- Keyboard interact can target the bobber only with soft-target interact on (2 = mouse & keyboard, 3 = always).
+local function EnsureSoftInteract()
+    local v = tonumber(GetCVar("SoftTargetInteract") or "")
+    if v and v < 2 then
+        SetCVar("SoftTargetInteract", 3)
+        Print("turned on the game's soft-target interact so your one-button key can reel in the bobber.")
+    end
+end
+
+local function ApplyOneKey()
+    if not db or InCombatLockdown() then return end
+    ClearOverrideBindings(oneOwner)
+    if reeling then
+        if db.oneKeyReel then
+            local keys = { GetBindingKey(CAST_BINDING) }
+            if db.oneKey then keys[#keys + 1] = db.oneKey end
+            for _, key in ipairs(keys) do SetOverrideBinding(oneOwner, true, key, "INTERACTTARGET") end
+        end
+    elseif db.oneKey and PoleEquipped() then
+        SetOverrideBindingClick(oneOwner, false, db.oneKey, "ConvrgeFishCastButton")
+    end
+end
+
+local function SetOneKey(key)
+    db.oneKey = key
+    if key and db.oneKeyReel then EnsureSoftInteract() end
+    ApplyOneKey()
+end
+
+local function OnChannel(started, spellID)
+    if started then
+        local name = SafeName(spellID)
+        if not name or name ~= FishingSpellName() then return end
+        reeling = true
+    elseif not reeling then
+        return
+    else
+        reeling = false
+    end
+    ApplyOneKey()
 end
 
 ---------------------------------------------------------------------------
@@ -763,6 +826,14 @@ function M:slash(msg)
         end
         UpdateInfo()
         Print("info line " .. (db.showInfo and "on (shift-drag to move)" or "off"))
+    elseif cmd == "key" then
+        if rest:lower() == "clear" or rest:lower() == "off" then
+            SetOneKey(nil)
+            Print("one-button key cleared")
+        else
+            Print("one-button key: " .. (db.oneKey or "none") .. ". Set it on the Settings tab.")
+            CF.Open("fishing", "settings")
+        end
     elseif cmd == "" then
         CF.Open("fishing")
     else
@@ -774,6 +845,7 @@ function M:slash(msg)
         print("   /ff gear [on|off]  - list detected fishing gear / toggle gear swap")
         print("   /ff session [reset]  - session stats")
         print("   /ff lure best|smart|off  - auto-lure (now: " .. (db.autoLure and db.lureMode or "off") .. ")")
+        print("   /ff key  - one-button fishing key (set it on the Settings tab; /ff key clear removes it)")
         print("   /ff dbl on|off  - double right-click to cast (now: " .. (db.doubleClick and "on" or "off") .. ")")
         print("   /ff info on|off|reset  - info line")
     end
@@ -782,7 +854,7 @@ end
 -- Keybinding labels (Options > Keybindings > AddOns > ConvrgeForever)
 BINDING_HEADER_CONVRGEFOREVER = "ConvrgeForever"
 _G["BINDING_NAME_CLICK ConvrgeFishSwapButton:LeftButton"] = "Fishing: swap pole / weapons"
-_G["BINDING_NAME_CLICK ConvrgeFishCastButton:LeftButton"] = "Fishing: cast (applies lure if needed)"
+_G["BINDING_NAME_CLICK ConvrgeFishCastButton:LeftButton"] = "Fishing: cast / reel in (applies lure if needed)"
 
 ---------------------------------------------------------------------------
 -- Events
@@ -836,6 +908,10 @@ function M:OnLogin()
         "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
         ev:RegisterEvent(e)
     end
+    ev:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
+    ev:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "player")
+    if db.oneKey and db.oneKeyReel then EnsureSoftInteract() end
+    ApplyOneKey()
 end
 
 ev:SetScript("OnEvent", function(self, event, ...)
@@ -847,6 +923,7 @@ ev:SetScript("OnEvent", function(self, event, ...)
             if token ~= snapToken then return end
             SnapshotWeapons()
             UpdateSwapButton()
+            ApplyOneKey()
             UpdateInfo()
         end)
 
@@ -872,9 +949,15 @@ ev:SetScript("OnEvent", function(self, event, ...)
     elseif event == "PLAYER_REGEN_DISABLED" then
         -- Last chance before lockdown: drop any armed double-click binding.
         Disarm()
+        ClearOverrideBindings(oneOwner)   -- the one-button key does its normal job in combat
 
     elseif event == "PLAYER_REGEN_ENABLED" then
         UpdateSwapButton()
+        ApplyOneKey()
+
+    elseif event == "UNIT_SPELLCAST_CHANNEL_START" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        local _, _, spellID = ...
+        OnChannel(event == "UNIT_SPELLCAST_CHANNEL_START", spellID)
 
     else -- zone / skill changes
         UpdateInfo()
@@ -899,4 +982,7 @@ M.SessionNumbers  = SessionNumbers
 M.NewSession      = NewSession
 M.SwapNow         = SwapNow
 M.UpdateInfo      = UpdateInfo
+M.SetOneKey       = SetOneKey
+M.ApplyOneKey     = ApplyOneKey
+M.EnsureSoftInteract = EnsureSoftInteract
 M.ResetInfoPos    = ResetInfoPos

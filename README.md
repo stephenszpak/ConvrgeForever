@@ -40,11 +40,12 @@ Replaces the standalone **StashCount** addon and imports its data.
 
 ### Fishing
 - Double right-click to cast; applies your best lure first if the pole has none
+- **One-button fishing**: set a key on the Fishing Settings tab. With a pole equipped it casts; while you fish, the same key reels in the bobber (the game's Interact key; soft-target interact is turned on for it). Without a pole or in combat the key does its normal job.
 - One key swaps between your fishing pole and fishing gear and your weapons and normal gear
 - Info line with zone, skill needed, your effective skill and lure timer
 - Zone guide for where you can fish without getaways, a catch log per subzone, and session stats
 
-Commands: `/ff` opens the window; `/ff help` lists the rest (`where`, `zone`, `spots`, `swap`, `gear`, `session`, `lure`, `dbl`, `info`).
+Commands: `/ff` opens the window; `/ff help` lists the rest (`where`, `zone`, `spots`, `swap`, `gear`, `session`, `lure`, `key`, `dbl`, `info`).
 Keybinds are under **Options → Keybindings → AddOns → ConvrgeForever**.
 
 Replaces the standalone **FishFriend** addon and imports its data.
