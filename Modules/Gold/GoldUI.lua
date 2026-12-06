@@ -1,4 +1,4 @@
--- Gold module: movable widget + window pages (Session, Zones, History, Settings).
+-- Gold module: movable widget + window pages (Session, Daily, Zones, History, Settings).
 
 local _, CF = ...
 local W = CF.W
@@ -77,6 +77,10 @@ function M.CreateWidget()
         GameTooltip:AddDoubleLine("Net", Money(M.Net(s), true), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddDoubleLine("Time", M.Duration(s.active), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddDoubleLine("Item value looted", Money(s.lootValue or 0), 0.8, 0.8, 0.8, 1, 1, 1)
+        local today = M.DayTotals(M.DayKey(), "all")
+        local net = today.net
+        GameTooltip:AddDoubleLine("Today, all characters", (net > 0 and C(GREEN, "+") or net < 0 and C(RED, "-") or "")
+            .. Money(math.abs(net)), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddLine(" ")
         for _, src in ipairs(M.SOURCES) do
             local inc, exp = s.income[src.key] or 0, s.expense[src.key] or 0
@@ -195,6 +199,408 @@ local function RefreshSession(p)
 end
 
 ---------------------------------------------------------------------------
+-- Page: Daily (net gold per day, across characters)
+---------------------------------------------------------------------------
+local RANGES = { { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { 0, "All" } }
+local VIEWS = { { "day", "Days" }, { "char", "Alts" } }
+local DAY_COLS = { { 120 }, { 95, "RIGHT" }, { 95, "RIGHT" }, { 95, "RIGHT" }, { 65, "RIGHT" } }
+local CHAR_COLS = { { 140 }, { 105, "RIGHT" }, { 95, "RIGHT" }, { 85, "RIGHT" }, { 65, "RIGHT" } }
+local BAR_UP, BAR_DOWN = { 0.40, 0.80, 0.40 }, { 0.90, 0.35, 0.30 }
+
+local function KeyName(key)
+    local c = M.DB().chars[key]
+    local name = M.CharName(key)
+    local cc = c and c.class and C_ClassColor and C_ClassColor.GetClassColor(c.class)
+    return cc and cc:WrapTextInColorCode(name) or name
+end
+
+local function Rulesets()
+    local seen, list = {}, {}
+    for _, c in ipairs(M.Characters()) do
+        local r = M.CharRealm(c.key)
+        if r ~= "" and not seen[r] then seen[r] = true; list[#list + 1] = r end
+    end
+    table.sort(list)
+    return list
+end
+
+-- Name, with the ruleset after it when you play on more than one.
+local function CharLabel(key)
+    if #Rulesets() > 1 then return KeyName(key) .. C(GREY, " · " .. M.CharRealm(key)) end
+    return KeyName(key)
+end
+
+local function SelLabel(sel)
+    if not sel or sel == "all" then return "All characters" end
+    local realm = sel:match("^realm:(.+)$")
+    if realm then return "All on " .. realm end
+    return KeyName(sel)
+end
+
+-- Money doesn't nest inside another color (its coin letters reset it), so only the sign is colored.
+local function Signed(c)
+    if c > 0 then return C(GREEN, "+") .. Money(c) end
+    if c < 0 then return C(RED, "-") .. Money(-c) end
+    return C(GREY, "0")
+end
+
+local function DayLabel(key)
+    if key == M.DayKey() then return "Today" end
+    if key == M.DayKey(M.DayNoon(1)) then return "Yesterday" end
+    local y, m, d = key:match("^(%d+)-(%d+)-(%d+)$")
+    if not y then return key end
+    return date("%a %b %d", time({ year = tonumber(y), month = tonumber(m), day = tonumber(d), hour = 12 }))
+end
+
+local function SourceLines(tt, t)
+    for _, src in ipairs(M.SOURCES) do
+        local inc, exp = t.inc[src.key] or 0, t.exp[src.key] or 0
+        if inc > 0 or exp > 0 then
+            local txt = (inc > 0 and C(GREEN, "+") .. Money(inc) or "") .. (inc > 0 and exp > 0 and "   " or "")
+                .. (exp > 0 and C(RED, "-") .. Money(exp) or "")
+            tt:AddDoubleLine(src.label, txt, 0.8, 0.8, 0.8, 1, 1, 1)
+        end
+    end
+end
+
+local function DayTooltip(tt, key, t)
+    tt:AddLine(DayLabel(key) .. (DayLabel(key) ~= key and C(GREY, "  " .. key) or ""))
+    if not t.any then
+        tt:AddLine("Nothing recorded.", 0.6, 0.6, 0.6)
+        return
+    end
+    tt:AddDoubleLine("Net", Signed(t.net), 0.8, 0.8, 0.8, 1, 1, 1)
+    tt:AddDoubleLine("Played", M.Duration(t.active), 0.8, 0.8, 0.8, 1, 1, 1)
+    local ph = M.PerHour(Earned(t.net, t.value), t.active)
+    if ph then tt:AddDoubleLine("Per hour played", Money(ph), 0.8, 0.8, 0.8, 1, 1, 1) end
+    if t.value > 0 then tt:AddDoubleLine("Item value looted", Money(t.value), 0.8, 0.8, 0.8, 1, 1, 1) end
+    tt:AddLine(" ")
+    SourceLines(tt, t)
+    local chars = {}
+    for charKey, c in pairs(t.byChar) do chars[#chars + 1] = { key = charKey, net = c.net, active = c.active } end
+    if #chars > 1 then
+        table.sort(chars, function(a, b) return a.net > b.net end)
+        tt:AddLine(" ")
+        for _, c in ipairs(chars) do
+            tt:AddDoubleLine(CharLabel(c.key), Signed(c.net) .. C(GREY, "  " .. M.Duration(c.active)), 1, 1, 1, 1, 1, 1)
+        end
+    end
+end
+
+-- Character menu under the picker button.
+local function BuildPicker(p)
+    local db = M.DB()
+    local btn = W.Button(p, "", 190, 22, nil)
+    btn.text:ClearAllPoints()
+    btn.text:SetPoint("LEFT", 8, 0)
+    btn.text:SetPoint("RIGHT", -18, 0)
+    local arrow = W.Text(btn, 11, 0.6, 0.6, 0.6)
+    arrow:SetPoint("RIGHT", -7, 0)
+    arrow:SetText("v")
+
+    local menu = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    menu:SetFrameStrata("DIALOG")
+    menu:SetWidth(280)
+    menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+    W.Flat(menu, 0.06, 0.06, 0.06, 0.98, 0.3, 0.3, 0.3, 1)
+    menu:EnableMouse(true)
+    menu:Hide()
+    local list = W.List(menu, { { 160 }, { 90, "RIGHT" } }, 20, 12)
+    list:SetPoint("TOPLEFT", 4, -4)
+    list:SetPoint("BOTTOMRIGHT", -4, 4)
+
+    local function Pick(sel)
+        db.filter.char = sel
+        menu:Hide()
+        p.force = true
+        CF.RefreshCurrent()
+    end
+
+    function menu.Fill()
+        local rows = {}
+        local function add(sel, label, right)
+            rows[#rows + 1] = { cols = { label, right or "" }, mark = (db.filter.char == sel),
+                onClick = function() Pick(sel) end }
+        end
+        local chars = M.Characters()
+        local total = 0
+        for _, c in ipairs(chars) do total = total + (c.money or 0) end
+        add("all", "All characters", Money(total))
+        local realms = Rulesets()
+        if #realms > 1 then
+            for _, r in ipairs(realms) do
+                local sum = 0
+                for _, c in ipairs(chars) do if M.CharRealm(c.key) == r then sum = sum + (c.money or 0) end end
+                add("realm:" .. r, "All on " .. r, Money(sum))
+            end
+        end
+        for _, c in ipairs(chars) do add(c.key, CharLabel(c.key), c.money and Money(c.money) or C(GREY, "-")) end
+        menu:SetHeight(math.min(#rows, 14) * 20 + 8)
+        list:SetData(rows)
+    end
+
+    btn:SetScript("OnClick", function()
+        if menu:IsShown() then menu:Hide() else menu.Fill(); menu:Show(); W.ApplySkin() end
+    end)
+    p:HookScript("OnHide", function() menu:Hide() end)
+    btn.Refresh = function() btn.text:SetText(SelLabel(db.filter.char)) end
+    return btn
+end
+
+-- Bar chart of net gold per day. chart:SetData({ { key, totals }, ... }) oldest first.
+local function BuildChart(p)
+    local f = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    W.Flat(f, 1, 1, 1, 0.02, 1, 1, 1, 0.06)
+    local zero = f:CreateTexture(nil, "ARTWORK")
+    zero:SetColorTexture(1, 1, 1, 0.25)
+    zero:SetHeight(1)
+    f.bars = {}
+    local PAD = 5
+
+    local function Bar(i)
+        local b = f.bars[i]
+        if b then return b end
+        b = CreateFrame("Button", nil, f)
+        b.fill = b:CreateTexture(nil, "ARTWORK")
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(1, 1, 1, 0.07)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            DayTooltip(GameTooltip, self.day[1], self.day[2])
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", GameTooltip_Hide)
+        f.bars[i] = b
+        return b
+    end
+
+    function f.Draw()
+        local data = f.data or {}
+        local w, h = f:GetWidth() - PAD * 2, f:GetHeight() - PAD * 2
+        if not w or w <= 0 or h <= 0 then return end
+        local first = math.max(1, #data - math.floor(w / 3) + 1)   -- at least 3px a bar
+        local n = #data - first + 1
+        local hi, lo = 0, 0
+        for i = first, #data do
+            local net = data[i][2].net
+            if net > hi then hi = net end
+            if net < lo then lo = net end
+        end
+        local span = hi - lo
+        if span <= 0 then span, hi = 1, 1 end
+        local zeroY = h * (-lo) / span
+        zero:ClearAllPoints()
+        zero:SetPoint("BOTTOMLEFT", PAD, PAD + zeroY)
+        zero:SetPoint("BOTTOMRIGHT", -PAD, PAD + zeroY)
+        local bw = n > 0 and w / n or w
+        local gap = bw >= 5 and 1 or 0
+        for i = 1, n do
+            local d = data[first + i - 1]
+            local b = Bar(i)
+            b.day = d
+            b:ClearAllPoints()
+            b:SetPoint("BOTTOMLEFT", PAD + (i - 1) * bw, PAD)
+            b:SetSize(bw, h)
+            local net = d[2].net
+            local bh = math.abs(net) / span * h
+            b.fill:ClearAllPoints()
+            if net ~= 0 then
+                bh = math.max(1, bh)
+                local col = net > 0 and BAR_UP or BAR_DOWN
+                local a = (d[1] == M.DayKey()) and 1 or 0.75
+                b.fill:SetColorTexture(col[1], col[2], col[3], a)
+                b.fill:SetSize(math.max(1, bw - gap), bh)
+                if net > 0 then
+                    b.fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, zeroY)
+                else
+                    b.fill:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, zeroY)
+                end
+                b.fill:Show()
+            else
+                b.fill:Hide()
+            end
+            b:Show()
+        end
+        for i = n + 1, #f.bars do f.bars[i]:Hide() end
+    end
+
+    function f:SetData(data) f.data = data; f.Draw() end
+    f:SetScript("OnSizeChanged", f.Draw)
+    return f
+end
+
+local function BuildDaily(p)
+    local db = M.DB()
+    local function changed() p.force = true; CF.RefreshCurrent() end
+    p:HookScript("OnShow", function() p.force = true end)   -- settings may have changed meanwhile
+
+    p.picker = BuildPicker(p)
+    p.picker:SetPoint("TOPLEFT", 0, 0)
+    W.Tooltip(p.picker, "Which characters to count: all of them, one ruleset, or a single character.")
+    p.range = W.Choice(p, "Range", RANGES, function() return db.filter.range end,
+        function(v) db.filter.range = v end, changed)
+    p.range:SetPoint("LEFT", p.picker, "RIGHT", 14, 0)
+
+    p.tiles = {}
+    for i, n in ipairs({ "Net gold", "Per day", "Best day", "Gold now" }) do
+        local t = CreateFrame("Frame", nil, p, "BackdropTemplate")
+        t:SetSize(128, 54)
+        W.Flat(t, 1, 1, 1, 0.03, 1, 1, 1, 0.08)
+        t.value = W.Text(t, 15, 1, 1, 1)
+        t.value:SetPoint("TOPLEFT", 4, -10)
+        t.value:SetPoint("TOPRIGHT", -4, -10)
+        t.value:SetJustifyH("CENTER")
+        t.label = W.Text(t, 11, 0.55, 0.55, 0.55)
+        t.label:SetPoint("BOTTOMLEFT", 4, 8)
+        t.label:SetPoint("BOTTOMRIGHT", -4, 8)
+        t.label:SetJustifyH("CENTER")
+        t.label:SetText(n)
+        p.tiles[i] = t
+    end
+    -- Tiles sit in their own row frame so W.StretchTiles can lay them out from its top.
+    local row = CreateFrame("Frame", nil, p)
+    row:SetPoint("TOPLEFT", 0, -32)
+    row:SetPoint("TOPRIGHT", 0, -32)
+    row:SetHeight(54)
+    for _, t in ipairs(p.tiles) do t:SetParent(row) end
+    W.StretchTiles(row, p.tiles)
+    W.Tooltip(p.tiles[2], "Net gold divided by the days in the range, including days you didn't play.")
+    W.Tooltip(p.tiles[4], "What the selected characters hold right now (as of each one's last login).")
+
+    p.chart = BuildChart(p)
+    p.chart:SetPoint("TOPLEFT", 0, -96)
+    p.chart:SetPoint("TOPRIGHT", 0, -96)
+    p.chart:SetHeight(96)
+
+    p.view = W.Choice(p, "List", VIEWS, function() return db.filter.view end,
+        function(v) db.filter.view = v end, changed)
+    p.view:SetPoint("TOPLEFT", 0, -202)
+    p.hint = W.Text(p, 11, 0.55, 0.55, 0.55)
+    p.hint:SetPoint("LEFT", p.view, "LEFT", 200, 0)
+    p.hint:SetPoint("RIGHT", p, "RIGHT", -10, 0)
+
+    p.dayHdr = W.ListHeader(p, DAY_COLS, { "Day", "Earned", "Spent", "Net", "Played" })
+    p.charHdr = W.ListHeader(p, CHAR_COLS, { "Character", "Gold now", "Net", "Per day", "Played" })
+    for _, hdr in ipairs({ p.dayHdr, p.charHdr }) do
+        hdr:SetPoint("TOPLEFT", 0, -230)
+        hdr:SetPoint("TOPRIGHT", 0, -230)
+    end
+    p.dayList = W.List(p, DAY_COLS, 20, 8)
+    p.charList = W.List(p, CHAR_COLS, 20, 8)
+    for _, list in ipairs({ p.dayList, p.charList }) do
+        list:SetPoint("TOPLEFT", 0, -250)
+        list:SetPoint("BOTTOMRIGHT", 0, 0)
+    end
+end
+
+local function RefreshDaily(p)
+    -- Live page: the totals are summed again at most every few seconds.
+    if not p.force and p.last and GetTime() - p.last < 5 then return end
+    p.force, p.last = nil, GetTime()
+
+    local db = M.DB()
+    local sel = db.filter.char
+    if sel ~= "all" and not sel:match("^realm:") and not db.chars[sel] then sel = "all"; db.filter.char = sel end
+    p.picker.Refresh()
+    p.range.Refresh()
+    p.view.Refresh()
+
+    local keys = M.RangeDays(db.filter.range)
+    local data, all = {}, M.NewTotals()
+    local best
+    local dayRows = {}
+    for _, key in ipairs(keys) do
+        local t = M.DayTotals(key, sel)
+        data[#data + 1] = { key, t }
+        M.DayTotals(key, sel, all)
+        if t.any then
+            if not best or t.net > best[2].net then best = { key, t } end
+            dayRows[#dayRows + 1] = {
+                cols = { DayLabel(key), t.earned > 0 and Money(t.earned) or C(GREY, "-"),
+                    t.spent > 0 and Money(t.spent) or C(GREY, "-"), Signed(t.net), M.Duration(t.active) },
+                mark = (key == M.DayKey()),
+                tip = function(tt) DayTooltip(tt, key, t) end,
+            }
+        end
+    end
+    -- Newest first
+    for i = 1, math.floor(#dayRows / 2) do dayRows[i], dayRows[#dayRows + 1 - i] = dayRows[#dayRows + 1 - i], dayRows[i] end
+
+    local wealth = 0
+    for _, c in ipairs(M.Characters()) do
+        if M.CharMatches(c.key, sel) then wealth = wealth + (c.money or 0) end
+    end
+    local nDays = math.max(1, #keys)
+    p.tiles[1].value:SetText(Signed(all.net))
+    p.tiles[1].label:SetText("Net, " .. (db.filter.range > 0 and ("last " .. db.filter.range .. " days") or (nDays .. " days")))
+    p.tiles[2].value:SetText(all.any and Signed(math.floor(all.net / nDays)) or C(GREY, "-"))
+    p.tiles[3].value:SetText(best and Signed(best[2].net) or C(GREY, "-"))
+    p.tiles[3].label:SetText(best and ("Best day: " .. DayLabel(best[1])) or "Best day")
+    p.tiles[4].value:SetText(Money(wealth))
+    p.chart:SetData(data)
+
+    local byChar = db.filter.view == "char"
+    p.dayHdr:SetShown(not byChar)
+    p.dayList:SetShown(not byChar)
+    p.charHdr:SetShown(byChar)
+    p.charList:SetShown(byChar)
+
+    if not byChar then
+        p.hint:SetText("Hover a day or a bar for the breakdown.")
+        p.dayList:SetData(dayRows, "No gold recorded for these characters in this range yet.")
+        return
+    end
+
+    p.hint:SetText("Click an alt to see only its days.")
+    local rows = {}
+    local listed = {}
+    local function addChar(key, money, seen)
+        if listed[key] or not M.CharMatches(key, sel) then return end
+        listed[key] = true
+        local c = all.byChar[key] or { net = 0, active = 0 }
+        rows[#rows + 1] = {
+            cols = { CharLabel(key), money and Money(money) or C(GREY, "-"), Signed(c.net),
+                (c.net ~= 0) and Signed(math.floor(c.net / nDays)) or C(GREY, "-"),
+                c.active > 0 and M.Duration(c.active) or C(GREY, "-") },
+            mark = (key == M.PlayerKey()),
+            net = c.net, money = money or 0,
+            onClick = function()
+                if IsShiftKeyDown() then
+                    if key ~= M.PlayerKey() then M.ForgetCharacter(key) end
+                else
+                    db.filter.char = key
+                    db.filter.view = "day"
+                end
+                p.force = true
+                CF.RefreshCurrent()
+            end,
+            tip = function(tt)
+                tt:AddLine(CharLabel(key))
+                if money then tt:AddDoubleLine("Gold now", Money(money), 0.8, 0.8, 0.8, 1, 1, 1) end
+                if seen then tt:AddDoubleLine("Last seen", date("%b %d, %H:%M", seen), 0.8, 0.8, 0.8, 1, 1, 1) end
+                tt:AddDoubleLine("Net in range", Signed(c.net), 0.8, 0.8, 0.8, 1, 1, 1)
+                tt:AddDoubleLine("Played in range", M.Duration(c.active), 0.8, 0.8, 0.8, 1, 1, 1)
+                local ph = M.PerHour(c.net, c.active)
+                if ph then tt:AddDoubleLine("Net per hour played", Money(ph), 0.8, 0.8, 0.8, 1, 1, 1) end
+                tt:AddLine(" ")
+                tt:AddLine("Click: show only this character's days", 0.5, 0.5, 0.5)
+                if key ~= M.PlayerKey() then
+                    tt:AddLine("Shift-click: forget its gold (a deleted alt)", 0.5, 0.5, 0.5)
+                end
+            end,
+        }
+    end
+    for _, c in ipairs(M.Characters()) do addChar(c.key, c.money, c.seen) end
+    for key in pairs(all.byChar) do addChar(key) end
+    table.sort(rows, function(a, b)
+        if a.net ~= b.net then return a.net > b.net end
+        return a.money > b.money
+    end)
+    p.charList:SetData(rows, "No characters recorded yet. Each one is added when it logs in.")
+end
+
+---------------------------------------------------------------------------
 -- Page: Zones
 ---------------------------------------------------------------------------
 local ZONE_COLS = { { 160 }, { 55, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" } }
@@ -247,12 +653,15 @@ end
 local HIST_COLS = { { 100 }, { 120 }, { 60, "RIGHT" }, { 100, "RIGHT" }, { 100, "RIGHT" } }
 
 local function BuildHistory(p)
+    p.picker = BuildPicker(p)
+    p.picker:SetPoint("TOPLEFT", 0, 0)
+    W.Tooltip(p.picker, "Show the sessions of all characters, one ruleset, or a single character.")
     local hdr = W.ListHeader(p, HIST_COLS, { "Date", "Character", "Time", "Net", "Per hour" })
-    hdr:SetPoint("TOPLEFT", 0, 0)
-    hdr:SetPoint("TOPRIGHT", 0, 0)
+    hdr:SetPoint("TOPLEFT", 0, -30)
+    hdr:SetPoint("TOPRIGHT", 0, -30)
     -- The list takes the height left over after the detail lines and the buttons.
-    p.list = W.List(p, HIST_COLS, 20, 9)
-    p.list:SetPoint("TOPLEFT", 0, -20)
+    p.list = W.List(p, HIST_COLS, 20, 8)
+    p.list:SetPoint("TOPLEFT", 0, -50)
     p.list:SetPoint("BOTTOMRIGHT", 0, 104)
 
     p.detail = W.Text(p, 12, 0.8, 0.8, 0.8)
@@ -275,7 +684,7 @@ local function BuildHistory(p)
         end
     end)
     p.resetAll:SetPoint("BOTTOMRIGHT", 0, 0)
-    W.Tooltip(p.resetAll, "Deletes every saved session and all-time zone stats.")
+    W.Tooltip(p.resetAll, "Deletes every saved session, all-time zone stats and the daily totals.")
     p.count = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.count:SetPoint("BOTTOMLEFT", 0, 4)
 end
@@ -305,8 +714,16 @@ local function Detail(s)
 end
 
 local function RefreshHistory(p)
+    local db = M.DB()
+    local sel = db.filter.char
+    if sel ~= "all" and not sel:match("^realm:") and not db.chars[sel] then sel = "all"; db.filter.char = sel end
+    p.picker.Refresh()
+    if p.selected and not M.CharMatches(db.history[p.selected] and db.history[p.selected].char or "", sel) then
+        p.selected = nil
+    end
     local rows = {}
-    for i, s in ipairs(M.DB().history) do
+    for i, s in ipairs(db.history) do
+      if M.CharMatches(s.char or "", sel) then
         local net = s.net or M.Net(s)
         local ph = M.PerHour(Earned(net, s.lootValue or 0), s.active)
         rows[#rows + 1] = {
@@ -315,11 +732,13 @@ local function RefreshHistory(p)
             mark = (p.selected == i),
             onClick = function() p.selected = i; CF.RefreshCurrent() end,
         }
+      end
     end
-    p.list:SetData(rows, "No saved sessions yet. A session is saved when you log out, or with Reset session.")
+    p.list:SetData(rows, (sel == "all") and "No saved sessions yet. A session is saved when you log out, or with Reset session."
+        or "No saved sessions for these characters.")
     local sel = p.selected and M.DB().history[p.selected]
     p.detail:SetText(sel and Detail(sel) or C(GREY, "Click a session to see where the gold came from."))
-    p.count:SetText(#rows .. " saved session" .. (#rows == 1 and "" or "s") .. " (keeps the last " .. (M.DB().maxHistory or 100) .. ")")
+    p.count:SetText(#rows .. " saved session" .. (#rows == 1 and "" or "s") .. " shown (keeps the last " .. (db.maxHistory or 100) .. ")")
 end
 
 ---------------------------------------------------------------------------
@@ -349,10 +768,21 @@ local function BuildSettings(p)
     v:SetPoint("TOPLEFT", 0, -164)
     p.items[#p.items + 1] = v
 
+    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -200)
+    local m = W.Check(p, "Leave out gold sent by mail", function() return db.skipMail end,
+        function(x) db.skipMail = x end,
+        "Gold you mail between your characters would count as spent on one and earned on the other. "
+            .. "Auction house sales still count: they're recognized even though they arrive by mail.",
+        changed)
+    m:SetPoint("TOPLEFT", 0, -224)
+    p.items[#p.items + 1] = m
+
     local t = W.Text(p, 11, 0.55, 0.55, 0.55)
-    W.Span(t, p, 0, 200, nil, 10)
+    W.Span(t, p, 0, 260, nil, 10)
     t:SetText("A session runs from login to logout (it survives /reload) and is saved to History when you log out "
-        .. "or press Reset session. Time while AFK isn't counted. /gold opens this page, /gold reset starts a new session.")
+        .. "or press Reset session. Time while AFK isn't counted. The Daily page adds up every character's gold per day "
+        .. "(midnight to midnight, local time) for the last " .. (db.keepDays or 400) .. " days; each character is added "
+        .. "the first time it logs in with this version. /gold opens the Gold window, /gold reset starts a new session.")
 end
 
 local function RefreshSettings(p)
@@ -361,6 +791,7 @@ end
 
 M.pages = {
     { key = "session",  label = "Session",  build = BuildSession,  refresh = RefreshSession, live = true },
+    { key = "daily",    label = "Daily",    build = BuildDaily,    refresh = RefreshDaily,   live = true },
     { key = "zones",    label = "Zones",    build = BuildZones,    refresh = RefreshZones,   live = true },
     { key = "history",  label = "History",  build = BuildHistory,  refresh = RefreshHistory },
     { key = "settings", label = "Settings", build = BuildSettings, refresh = RefreshSettings },

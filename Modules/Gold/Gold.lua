@@ -7,13 +7,21 @@
 --   travel (flight paths), other.
 -- Item drops are also valued at their vendor price, per zone, so a zone
 -- with lots of sellable loot ranks fairly against raw-gold zones.
+--
+-- Alongside sessions there's an account-wide daily ledger, so earnings can be
+-- compared across days and characters:
+--   db.days["YYYY-MM-DD"][charKey] = { inc = {[src]=copper}, exp = {[src]=copper},
+--                                      active = sec, value = copper, money = balance }
+--   db.chars[charKey] = { class, money, seen }   last known balance of every character
+-- charKey is "Name-<GetRealmName()>" (the ruleset). Money is added to the ledger as it
+-- changes; sessions from before the ledger existed are added once (s.inDays).
 
 local _, CF = ...
 local W = CF.W
 
 local M = CF:NewModule("gold", {
     title = "Gold",
-    description = "Movable gold tracker: session earnings, gold per hour, best farming zones and session history.",
+    description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, best farming zones and session history.",
     defaults = {
         widget = { show = true, locked = false, showZone = true },
         countItemValue = true,     -- include vendor value of looted items in per-hour numbers
@@ -21,6 +29,11 @@ local M = CF:NewModule("gold", {
         zones = {},                -- all-time, account-wide: [zone] = { time, gold, value }
         history = {},              -- archived sessions, newest first
         maxHistory = 100,
+        days = {},                 -- daily ledger, see the header
+        chars = {},                -- [charKey] = { class, money, seen }
+        keepDays = 400,
+        skipMail = true,           -- daily totals leave out gold mailed between characters
+        filter = { char = "all", range = 30, view = "day" },
     },
     charDefaults = {
         -- session = { ... } current session for this character
@@ -45,6 +58,7 @@ local FARM_SOURCES = { loot = true, chests = true, containers = true, quests = t
 local db, charDB
 local lastMoney
 local playerKey, playerClass
+local IsUnknownKey   -- defined with the character helpers below
 
 ---------------------------------------------------------------------------
 -- Formatting
@@ -98,6 +112,7 @@ local function NewSession()
     charDB.session = {
         start = time(), char = playerKey, class = playerClass,
         active = 0, income = {}, expense = {}, lootValue = 0, zones = {},
+        inDays = playerKey and true or nil,   -- money goes to the daily ledger as it comes
     }
     return charDB.session
 end
@@ -138,6 +153,7 @@ end
 function M.ResetAll()
     db.history = {}
     db.zones = {}
+    db.days = {}
     NewSession()
     lastMoney = GetMoney()
     CF.Print("all gold history cleared.", "Gold")
@@ -154,6 +170,68 @@ local function CurrentZoneName()
     return (z and z ~= "") and z or "Unknown"
 end
 M.CurrentZoneName = CurrentZoneName
+
+---------------------------------------------------------------------------
+-- Daily ledger
+---------------------------------------------------------------------------
+function M.DayKey(t) return date("%Y-%m-%d", t or time()) end
+
+-- Noon of the day d days before today: stepping by 86400 from noon never
+-- skips or repeats a date over a daylight saving change.
+function M.DayNoon(daysAgo)
+    local t = date("*t")
+    t.hour, t.min, t.sec = 12, 0, 0
+    return time(t) - (daysAgo or 0) * 86400
+end
+
+local function DayEntry(charKey, t)
+    local key = M.DayKey(t)
+    local day = db.days[key]
+    if not day then day = {}; db.days[key] = day end
+    local e = day[charKey]
+    if not e then e = { inc = {}, exp = {}, active = 0, value = 0 }; day[charKey] = e end
+    return e
+end
+
+-- Today's entry for this character, or nil until the name is known.
+local function Today()
+    return playerKey and DayEntry(playerKey) or nil
+end
+
+local function AddSessionToDays(s)
+    if s.inDays or IsUnknownKey(s.char) or not s.start then return end
+    local e = DayEntry(s.char, s.start)
+    for src, v in pairs(s.income or {}) do e.inc[src] = (e.inc[src] or 0) + v end
+    for src, v in pairs(s.expense or {}) do e.exp[src] = (e.exp[src] or 0) + v end
+    e.active = e.active + (s.active or 0)
+    e.value = e.value + (s.lootValue or 0)
+    if s.class and not (db.chars[s.char]) then db.chars[s.char] = { class = s.class } end
+    s.inDays = true
+end
+
+local function Prune()
+    local oldest = M.DayKey(M.DayNoon(db.keepDays or 400))
+    for key in pairs(db.days) do
+        if key < oldest then db.days[key] = nil end
+    end
+end
+
+local function UpdateBalance()
+    if not playerKey then return end
+    local money = GetMoney()
+    local c = db.chars[playerKey]
+    if not c then c = {}; db.chars[playerKey] = c end
+    c.class, c.money, c.seen = playerClass, money, time()
+    Today().money = money
+end
+
+-- Runs once the character's name is known: older sessions go into the ledger.
+local function StartLedger()
+    for _, s in ipairs(db.history) do AddSessionToDays(s) end
+    if charDB.session then AddSessionToDays(charDB.session) end
+    Prune()
+    UpdateBalance()
+end
 
 ---------------------------------------------------------------------------
 -- Source context: what were you doing when the money changed?
@@ -188,6 +266,12 @@ local function OnMoney()
 
     local s = Session()
     local src = CurrentSource()
+    local day = Today()
+    if day then
+        if delta > 0 then day.inc[src] = (day.inc[src] or 0) + delta
+        else day.exp[src] = (day.exp[src] or 0) - delta end
+    end
+    UpdateBalance()
     if delta > 0 then
         s.income[src] = (s.income[src] or 0) + delta
         if FARM_SOURCES[src] then
@@ -232,6 +316,8 @@ local function OnLootOpened()
         local s = Session()
         local zone = CurrentZoneName()
         s.lootValue = (s.lootValue or 0) + value
+        local day = Today()
+        if day then day.value = day.value + value end
         ZoneEntry(s.zones, zone).value = ZoneEntry(s.zones, zone).value + value
         ZoneEntry(db.zones, zone).value = ZoneEntry(db.zones, zone).value + value
     end
@@ -250,6 +336,8 @@ local function Tick()
     if IsAFK() then return end
     local s = Session()
     s.active = s.active + 1
+    local day = Today()
+    if day then day.active = day.active + 1 end
     local zone = CurrentZoneName()
     ZoneEntry(s.zones, zone).time = ZoneEntry(s.zones, zone).time + 1
     ZoneEntry(db.zones, zone).time = ZoneEntry(db.zones, zone).time + 1
@@ -272,7 +360,7 @@ local function IsUnknownName(n)
     return not n or n == "" or n == UNKNOWNOBJECT or n == "Unknown"
 end
 
-local function IsUnknownKey(k)
+IsUnknownKey = function(k)
     return not k or IsUnknownName(k:match("^[^-]*"))
 end
 
@@ -289,6 +377,7 @@ local function RegisterCharacter()
         s.char = playerKey
         s.class = s.class or playerClass
     end
+    StartLedger()
     return true
 end
 
@@ -342,6 +431,7 @@ function M:OnLogin()
                 NewSession()
             end
             lastMoney = GetMoney()
+            UpdateBalance()
             if M.UpdateWidget then M.UpdateWidget() end
         elseif event == "ZONE_CHANGED_NEW_AREA" then
             if M.UpdateWidget then M.UpdateWidget() end
@@ -370,3 +460,99 @@ function M:slash(msg)
 end
 
 function M.DB() return db end
+function M.PlayerKey() return playerKey end
+
+---------------------------------------------------------------------------
+-- Ledger queries (for the Daily page and the widget tooltip)
+-- sel is a character filter: "all", "realm:<ruleset>" or a charKey.
+---------------------------------------------------------------------------
+function M.CharName(key) return (key or "?"):match("^[^-]+") or key or "?" end
+function M.CharRealm(key) return (key or ""):match("^[^-]+%-(.+)$") or "" end
+
+function M.CharMatches(key, sel)
+    if not sel or sel == "all" then return true end
+    local realm = sel:match("^realm:(.+)$")
+    if realm then return M.CharRealm(key) == realm end
+    return key == sel
+end
+
+function M.NewTotals()
+    return { inc = {}, exp = {}, earned = 0, spent = 0, net = 0, active = 0, value = 0, byChar = {}, any = false }
+end
+
+-- Adds one ledger entry to a totals table. Mail is left out when skipMail is on,
+-- so gold sent between your own characters doesn't count as earned or spent.
+function M.AddEntry(t, e, charKey)
+    local skip = db.skipMail
+    local net = 0
+    for src, v in pairs(e.inc or {}) do
+        if not (skip and src == "mail") then
+            t.inc[src] = (t.inc[src] or 0) + v
+            t.earned = t.earned + v
+            net = net + v
+        end
+    end
+    for src, v in pairs(e.exp or {}) do
+        if not (skip and src == "mail") then
+            t.exp[src] = (t.exp[src] or 0) + v
+            t.spent = t.spent + v
+            net = net - v
+        end
+    end
+    t.net = t.net + net
+    t.active = t.active + (e.active or 0)
+    t.value = t.value + (e.value or 0)
+    local c = t.byChar[charKey]
+    if not c then c = { net = 0, active = 0 }; t.byChar[charKey] = c end
+    c.net = c.net + net
+    c.active = c.active + (e.active or 0)
+    t.any = true
+end
+
+-- Totals for one day ("YYYY-MM-DD") over the characters sel matches.
+function M.DayTotals(key, sel, into)
+    local t = into or M.NewTotals()
+    for charKey, e in pairs(db.days[key] or {}) do
+        if M.CharMatches(charKey, sel) then M.AddEntry(t, e, charKey) end
+    end
+    return t
+end
+
+-- Day keys of the range, oldest first. range is a number of days, or 0 for
+-- everything since the first recorded day.
+function M.RangeDays(range)
+    local n = range
+    if not n or n <= 0 then
+        local first
+        for key in pairs(db.days) do if not first or key < first then first = key end end
+        n = 1
+        if first then
+            while M.DayKey(M.DayNoon(n)) >= first and n < (db.keepDays or 400) + 1 do n = n + 1 end
+        end
+    end
+    local keys = {}
+    for i = n - 1, 0, -1 do keys[#keys + 1] = M.DayKey(M.DayNoon(i)) end
+    return keys
+end
+
+-- Every known character: { key, class, money, seen }, richest first.
+function M.Characters()
+    local list = {}
+    for key, c in pairs(db.chars) do
+        if not IsUnknownKey(key) then
+            list[#list + 1] = { key = key, class = c.class, money = c.money, seen = c.seen }
+        end
+    end
+    table.sort(list, function(a, b)
+        if (a.money or -1) ~= (b.money or -1) then return (a.money or -1) > (b.money or -1) end
+        return a.key < b.key
+    end)
+    return list
+end
+
+-- Drops a character (a deleted alt) from the list and the gold total. Its past
+-- days stay in the totals: that gold was really made. It comes back if it logs in.
+function M.ForgetCharacter(key)
+    db.chars[key] = nil
+    if db.filter.char == key then db.filter.char = "all" end
+end
