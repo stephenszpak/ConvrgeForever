@@ -5,9 +5,17 @@
 -- then red), an arrow pointing at it and the time it has left.
 --
 -- The game doesn't say where a totem is, so its position is where you stood
--- when it went down (PLAYER_TOTEM_UPDATE), read with UnitPosition. Positions
--- are kept in ConvrgeForeverCharDB.class.totems.placed[slot] with the totem's
--- start time, so they survive a /reload.
+-- when it went down, read with UnitPosition. Positions are kept in
+-- ConvrgeForeverCharDB.class.totems.placed[slot] with the totem's start time,
+-- so they survive a /reload.
+--
+-- GetTotemInfo returns secret values while combat (or encounter, PvP)
+-- restrictions are on. Then totems are tracked from your own casts
+-- (UNIT_SPELLCAST_SUCCEEDED for the player isn't secret): the slot comes from
+-- TOTEMS or from what was learned out of combat (ConvrgeForeverDB.class.totems.
+-- learned[spellID] = { slot, dur }), and a PLAYER_TOTEM_UPDATE for a slot you
+-- didn't just cast into means that totem died. Out of combat GetTotemInfo is
+-- read again and wins.
 --
 -- UnitPosition and GetPlayerFacing return nothing inside dungeons and raids
 -- (and may return secret values): then a buff totem's row falls back to
@@ -26,35 +34,36 @@ local sqrt, atan2, floor, format = math.sqrt, math.atan2 or math.atan, math.floo
 -- Data: totem name (without "Totem" and rank) -> range in yards and kind.
 --   party  buffs or protects your group within range: the bar warns when you leave it
 --   enemy  hits enemies around it: the distance is shown, but never as a warning
+-- slot = its element (1 Fire, 2 Earth, 3 Water, 4 Air), for totems cast in combat.
 -- buff = the aura it puts on you, used when your position can't be read.
 ---------------------------------------------------------------------------
 local TOTEMS = {
-    ["Strength of Earth"] = { range = 20, kind = "party", buff = "Strength of Earth" },
-    ["Stoneskin"]         = { range = 20, kind = "party", buff = "Stoneskin" },
-    ["Tremor"]            = { range = 30, kind = "party" },
-    ["Earthbind"]         = { range = 10, kind = "enemy" },
-    ["Stoneclaw"]         = { range = 8,  kind = "enemy" },
+    ["Strength of Earth"] = { slot = 2, range = 20, kind = "party", buff = "Strength of Earth" },
+    ["Stoneskin"]         = { slot = 2, range = 20, kind = "party", buff = "Stoneskin" },
+    ["Tremor"]            = { slot = 2, range = 30, kind = "party" },
+    ["Earthbind"]         = { slot = 2, range = 10, kind = "enemy" },
+    ["Stoneclaw"]         = { slot = 2, range = 8,  kind = "enemy" },
 
-    ["Searing"]           = { range = 20, kind = "enemy" },
-    ["Magma"]             = { range = 8,  kind = "enemy" },
-    ["Fire Nova"]         = { range = 10, kind = "enemy" },
-    ["Flametongue"]       = { range = 20, kind = "party" },
-    ["Frost Resistance"]  = { range = 20, kind = "party", buff = "Frost Resistance" },
+    ["Searing"]           = { slot = 1, range = 20, kind = "enemy" },
+    ["Magma"]             = { slot = 1, range = 8,  kind = "enemy" },
+    ["Fire Nova"]         = { slot = 1, range = 10, kind = "enemy" },
+    ["Flametongue"]       = { slot = 1, range = 20, kind = "party" },
+    ["Frost Resistance"]  = { slot = 1, range = 20, kind = "party", buff = "Frost Resistance" },
 
-    ["Healing Stream"]    = { range = 20, kind = "party", buff = "Healing Stream" },
-    ["Mana Spring"]       = { range = 20, kind = "party", buff = "Mana Spring" },
-    ["Mana Tide"]         = { range = 20, kind = "party", buff = "Mana Tide" },
-    ["Poison Cleansing"]  = { range = 20, kind = "party" },
-    ["Disease Cleansing"] = { range = 20, kind = "party" },
-    ["Fire Resistance"]   = { range = 20, kind = "party", buff = "Fire Resistance" },
+    ["Healing Stream"]    = { slot = 3, range = 20, kind = "party", buff = "Healing Stream" },
+    ["Mana Spring"]       = { slot = 3, range = 20, kind = "party", buff = "Mana Spring" },
+    ["Mana Tide"]         = { slot = 3, range = 20, kind = "party", buff = "Mana Tide" },
+    ["Poison Cleansing"]  = { slot = 3, range = 20, kind = "party" },
+    ["Disease Cleansing"] = { slot = 3, range = 20, kind = "party" },
+    ["Fire Resistance"]   = { slot = 3, range = 20, kind = "party", buff = "Fire Resistance" },
 
-    ["Windfury"]          = { range = 20, kind = "party" },
-    ["Grace of Air"]      = { range = 20, kind = "party", buff = "Grace of Air" },
-    ["Grounding"]         = { range = 20, kind = "party" },
-    ["Nature Resistance"] = { range = 20, kind = "party", buff = "Nature Resistance" },
-    ["Windwall"]          = { range = 20, kind = "party", buff = "Windwall" },
-    ["Tranquil Air"]      = { range = 20, kind = "party", buff = "Tranquil Air" },
-    ["Sentry"]            = { kind = "enemy" },
+    ["Windfury"]          = { slot = 4, range = 20, kind = "party" },
+    ["Grace of Air"]      = { slot = 4, range = 20, kind = "party", buff = "Grace of Air" },
+    ["Grounding"]         = { slot = 4, range = 20, kind = "party" },
+    ["Nature Resistance"] = { slot = 4, range = 20, kind = "party", buff = "Nature Resistance" },
+    ["Windwall"]          = { slot = 4, range = 20, kind = "party", buff = "Windwall" },
+    ["Tranquil Air"]      = { slot = 4, range = 20, kind = "party", buff = "Tranquil Air" },
+    ["Sentry"]            = { slot = 4, kind = "enemy" },
 }
 local DEFAULT_TOTEM = { range = 20, kind = "party", guessed = true }   -- a totem not listed above
 
@@ -92,6 +101,7 @@ local F = {
         arrow = true,
         timer = true,
         sound = false,      -- when you walk out of a buff totem's range
+        learned = {},       -- [spellID] = { slot, dur }: from GetTotemInfo out of combat, for casts in combat
     },
     charDefaults = {
         placed = {},        -- [slot] = { start, a, b, inst }
@@ -145,31 +155,100 @@ local function HasBuff(name)
     return aura ~= nil
 end
 
--- { slot, name, base, icon, expires, info } or nil
-local function ReadTotem(slot)
-    local have, name, start, duration, icon = GetTotemInfo(slot)
-    if IsSecret(have) or IsSecret(name) or IsSecret(start) or IsSecret(duration) then return nil end
-    if not have or not name or name == "" then return nil end
+-- What's in each slot, as far as we know:
+-- [slot] = { slot, name, base, icon, start, expires, info, castAt }
+local live = {}
+
+-- A totem counts as freshly placed (so your position is its position) this long after it went down.
+local FRESH = 1.5
+
+-- "ok", totem | "none" | "secret" (can't be read right now)
+local function ReadSlot(slot)
+    local have, name, start, duration, icon, _, spellID = GetTotemInfo(slot)
+    if IsSecret(have) or IsSecret(name) or IsSecret(start) or IsSecret(duration) or IsSecret(icon) then
+        return "secret"
+    end
+    if have == nil and not AurasReadable() then return "secret" end
+    if not have or not name or name == "" then return "none" end
     local base = BaseName(name)
-    return {
+    if spellID ~= nil and not IsSecret(spellID) and spellID > 0 then
+        db.learned[spellID] = { slot = slot, dur = duration }
+    end
+    return "ok", {
         slot = slot, name = name, base = base, icon = icon, start = start,
         expires = (duration and duration > 0) and (start + duration) or nil,
         info = TOTEMS[base] or DEFAULT_TOTEM,
     }
 end
 
--- A new totem in a slot: remember where you're standing.
-local function OnTotemUpdate(slot)
-    if not slot or slot < 1 or slot > SLOTS then return end
-    local t = ReadTotem(slot)
-    if not t then
-        char.placed[slot] = nil
+-- Where a totem that just went down is: where you are now, if it's fresh.
+local function Place(slot, start)
+    local p = char.placed[slot]
+    if p and math.abs(p.start - start) < FRESH then
+        p.start = start          -- the same totem, seen again (a cast in combat, then GetTotemInfo)
         return
     end
-    local p = char.placed[slot]
-    if p and p.start == t.start then return end
-    local a, b, inst = PlayerPos()
-    char.placed[slot] = { start = t.start, a = a, b = b, inst = inst }
+    if GetTime() - start <= FRESH then
+        local a, b, inst = PlayerPos()
+        char.placed[slot] = { start = start, a = a, b = b, inst = inst }
+    else
+        char.placed[slot] = { start = start }   -- put down before we saw it (a reload): position unknown
+    end
+end
+
+-- Reads a slot from the game. Returns false when it can't be read right now.
+local function Sync(slot)
+    local res, t = ReadSlot(slot)
+    if res == "secret" then return false end
+    if res == "none" then
+        live[slot], char.placed[slot] = nil, nil
+    else
+        Place(slot, t.start)
+        live[slot] = t
+    end
+    return true
+end
+
+-- One of your spells went off: if it's a totem, that's its slot now.
+local function OnCast(spellID)
+    if spellID == nil or IsSecret(spellID) then return end
+    local learned = db.learned[spellID]
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+    if name == nil or IsSecret(name) then return end
+    local base = BaseName(name)
+    local info = TOTEMS[base]
+    local slot = (learned and learned.slot) or (info and info.slot)
+    if not slot or not (learned or name:find("Totem")) then return end
+    local now = GetTime()
+    local dur = learned and learned.dur
+    local icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(spellID)
+    if IsSecret(icon) then icon = nil end
+    live[slot] = {
+        slot = slot, name = name, base = base, icon = icon, start = now, castAt = now,
+        expires = (dur and dur > 0) and (now + dur) or nil,
+        info = info or DEFAULT_TOTEM,
+    }
+    Place(slot, now)
+end
+
+local function OnTotemUpdate(slot)
+    if slot == nil or IsSecret(slot) or slot < 1 or slot > SLOTS then return end
+    if Sync(slot) then return end
+    -- Can't read it: unless you just cast into this slot, the totem there is gone.
+    local t = live[slot]
+    if t and t.castAt and GetTime() - t.castAt < 1 then return end
+    live[slot], char.placed[slot] = nil, nil
+end
+
+-- Every tick: read what can be read, and let tracked totems run out.
+local function SyncAll()
+    local now = GetTime()
+    for slot = 1, SLOTS do
+        if not Sync(slot) then
+            local t = live[slot]
+            if t and t.expires and now > t.expires + 0.5 then live[slot], char.placed[slot] = nil, nil end
+        end
+    end
 end
 
 -- Everything a row needs: distance, state and fill.
@@ -178,7 +257,7 @@ local function Measure(t)
     local p = char.placed[t.slot]
     local info = t.info
     local m = { dist = nil, state = "unknown", fill = 0 }
-    if p and p.start == t.start and p.a then
+    if p and math.abs(p.start - t.start) < FRESH and p.a then
         local a, b, inst = PlayerPos()
         if a and inst == p.inst then
             local da, db_ = p.a - a, p.b - b
@@ -372,8 +451,9 @@ local function Update()
         return
     end
 
+    SyncAll()
     for i = 1, SLOTS do
-        local t = db.show and ReadTotem(i)
+        local t = db.show and live[i]
         local r = rows[i]
         if t then
             local m = Measure(t)
@@ -409,21 +489,23 @@ end
 function F:OnLogin()
     db, char = self.db, self.char
     char.placed = char.placed or {}
+    db.learned = db.learned or {}
     Style()
     SetUnlocked(false)
 
-    -- Drop positions for totems that aren't down any more.
-    for slot = 1, SLOTS do
-        local t = ReadTotem(slot)
-        local p = char.placed[slot]
-        if p and (not t or t.start ~= p.start) then char.placed[slot] = nil end
-    end
+    SyncAll()
 
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("PLAYER_TOTEM_UPDATE")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
-    ev:SetScript("OnEvent", function(_, event, slot)
-        if event == "PLAYER_TOTEM_UPDATE" then OnTotemUpdate(slot) end
+    ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    ev:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
+    ev:SetScript("OnEvent", function(_, event, arg1, _, spellID)
+        if event == "PLAYER_TOTEM_UPDATE" then
+            OnTotemUpdate(arg1)
+        elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
+            OnCast(spellID)
+        end
         Update()
     end)
     W.OnSkinChanged(Style)
@@ -495,7 +577,9 @@ function F.build(p)
     p.note:SetText("A totem's position is where you stood when you put it down, so the distance is measured "
         .. "from there. The bar empties as you walk away: green inside the totem's range, yellow near the edge, "
         .. "red outside it. Totems that hit enemies (Searing, Magma, Earthbind...) show the distance in their "
-        .. "element's color instead. In dungeons and raids the game hides your position: buff totems then show "
+        .. "element's color instead. In combat the game hides your totems from addons, so they're followed from "
+        .. "your own totem casts; a totem you haven't put down out of combat before shows no timer until you do. "
+        .. "In dungeons and raids the game hides your position: buff totems then show "
         .. "whether their buff is on you (out of combat only) and the rest show \"?\". "
         .. "Ranges are Classic's and may differ on WoW Forever. /cf class totems unlock | lock | reset")
 end
@@ -504,7 +588,7 @@ function F.refresh(p)
     for _, w in ipairs(p.items) do w.Refresh() end
     p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
     for i = 1, SLOTS do
-        local t = ReadTotem(i)
+        local t = live[i]
         local e = ELEMENT[i]
         local label = C(GREY, e[1] .. ": ")
         if not t then
