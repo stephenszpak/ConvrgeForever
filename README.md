@@ -76,7 +76,9 @@ Commands: `/cf gear` opens the page; `/cf gear <set name>` puts a set on or take
 ### Gold
 A movable widget with gold earned this session and gold per hour. Earnings are broken down by source (mobs, chests, quests, vendor, auction house, repairs, flight paths...) and by zone, with your best farming zones and a history of past sessions. Looted items can count at vendor value.
 
-The **Daily** page shows net gold per day across all your characters: a bar chart, net and average per day, your best day and the gold your characters hold now. Filter by character or ruleset and by range (7, 30, 90 days or everything), and switch the list between days and alts. Hover a day for its breakdown by source and character; click an alt to see only its days. Gold mailed between your characters is left out by default (Settings). The History page has the same character filter.
+Every character's gold is saved when it logs in, and the widget shows the total your characters hold on your current faction and ruleset (hover it for each character's gold; turn it off in Settings).
+
+The **Daily** page shows net gold per day across all your characters: a bar chart, net and average per day, your best day and the gold your characters hold now. Filter by character, ruleset or faction and by range (7, 30, 90 days or everything), and switch the list between days and alts. Hover a day for its breakdown by source and character; click an alt to see only its days. Gold mailed between your characters is left out by default (Settings). The History page has the same character filter.
 
 - `/gold` opens the Gold page
 - `/gold reset` starts a new session

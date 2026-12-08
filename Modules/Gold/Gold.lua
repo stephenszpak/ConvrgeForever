@@ -12,8 +12,9 @@
 -- compared across days and characters:
 --   db.days["YYYY-MM-DD"][charKey] = { inc = {[src]=copper}, exp = {[src]=copper},
 --                                      active = sec, value = copper, money = balance }
---   db.chars[charKey] = { class, money, seen }   last known balance of every character
--- charKey is "Name-<GetRealmName()>" (the ruleset). Money is added to the ledger as it
+--   db.chars[charKey] = { class, faction, money, seen }   last known balance of every character
+-- charKey is "Name-<GetRealmName()>" (the ruleset). Characters saved before factions were
+-- recorded get theirs from Stash's saved data, or when they next log in. Money is added to the ledger as it
 -- changes; sessions from before the ledger existed are added once (s.inDays).
 
 local _, CF = ...
@@ -21,16 +22,16 @@ local W = CF.W
 
 local M = CF:NewModule("gold", {
     title = "Gold",
-    description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, best farming zones and session history.",
+    description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, the gold your alts on this faction and ruleset hold, best farming zones and session history.",
     defaults = {
-        widget = { show = true, locked = false, showZone = true },
+        widget = { show = true, locked = false, showZone = true, showTotal = true },
         countItemValue = true,     -- include vendor value of looted items in per-hour numbers
         zoneScope = "session",
         zones = {},                -- all-time, account-wide: [zone] = { time, gold, value }
         history = {},              -- archived sessions, newest first
         maxHistory = 100,
         days = {},                 -- daily ledger, see the header
-        chars = {},                -- [charKey] = { class, money, seen }
+        chars = {},                -- [charKey] = { class, faction, money, seen }
         keepDays = 400,
         skipMail = true,           -- daily totals leave out gold mailed between characters
         filter = { char = "all", range = 30, view = "day" },
@@ -57,7 +58,7 @@ local FARM_SOURCES = { loot = true, chests = true, containers = true, quests = t
 
 local db, charDB
 local lastMoney
-local playerKey, playerClass
+local playerKey, playerClass, playerFaction
 local IsUnknownKey   -- defined with the character helpers below
 
 ---------------------------------------------------------------------------
@@ -222,7 +223,36 @@ local function UpdateBalance()
     local c = db.chars[playerKey]
     if not c then c = {}; db.chars[playerKey] = c end
     c.class, c.money, c.seen = playerClass, money, time()
+    if playerFaction then c.faction = playerFaction end
     Today().money = money
+end
+
+-- "Alliance"/"Horde", or nil while unknown (UnitFactionGroup can be empty early on).
+local function ReadFaction()
+    local f = UnitFactionGroup("player")
+    if f == "Alliance" or f == "Horde" then return f end
+end
+
+-- Characters saved before factions were recorded: Stash knows the faction of
+-- every character it has seen (its realms[realm][faction][name]).
+local function FillFactions()
+    local stash = CF.db and CF.db.stash
+    local realms = stash and stash.realms
+    if type(realms) ~= "table" then return end
+    for key, c in pairs(db.chars) do
+        if not c.faction then
+            local factions = realms[M.CharRealm(key)]
+            if type(factions) == "table" then
+                for faction, chars in pairs(factions) do
+                    if (faction == "Alliance" or faction == "Horde") and type(chars) == "table"
+                        and chars[M.CharName(key)] then
+                        c.faction = faction
+                        break
+                    end
+                end
+            end
+        end
+    end
 end
 
 -- Runs once the character's name is known: older sessions go into the ledger.
@@ -230,6 +260,7 @@ local function StartLedger()
     for _, s in ipairs(db.history) do AddSessionToDays(s) end
     if charDB.session then AddSessionToDays(charDB.session) end
     Prune()
+    FillFactions()
     UpdateBalance()
 end
 
@@ -384,6 +415,7 @@ end
 function M:OnLogin()
     db, charDB = self.db, self.char
     playerClass = select(2, UnitClass("player"))
+    playerFaction = ReadFaction()
     RegisterCharacter()
     lastMoney = GetMoney()
 
@@ -425,6 +457,7 @@ function M:OnLogin()
             if RegisterCharacter() then f:UnregisterEvent("UNIT_NAME_UPDATE") end
         elseif event == "PLAYER_ENTERING_WORLD" then
             if RegisterCharacter() then f:UnregisterEvent("UNIT_NAME_UPDATE") end
+            playerFaction = ReadFaction() or playerFaction
             local isInitialLogin = ...
             if isInitialLogin then
                 Archive()        -- last time's session goes to history
@@ -461,10 +494,12 @@ end
 
 function M.DB() return db end
 function M.PlayerKey() return playerKey end
+-- Faction and ruleset of the logged-in character (faction nil while unknown).
+function M.PlayerSide() return playerFaction, GetRealmName() end
 
 ---------------------------------------------------------------------------
 -- Ledger queries (for the Daily page and the widget tooltip)
--- sel is a character filter: "all", "realm:<ruleset>" or a charKey.
+-- sel is a character filter: "all", "realm:<ruleset>", "side:<faction>:<ruleset>" or a charKey.
 ---------------------------------------------------------------------------
 function M.CharName(key) return (key or "?"):match("^[^-]+") or key or "?" end
 function M.CharRealm(key) return (key or ""):match("^[^-]+%-(.+)$") or "" end
@@ -473,6 +508,11 @@ function M.CharMatches(key, sel)
     if not sel or sel == "all" then return true end
     local realm = sel:match("^realm:(.+)$")
     if realm then return M.CharRealm(key) == realm end
+    local faction, sideRealm = sel:match("^side:(%a+):(.+)$")
+    if faction then
+        local c = db.chars[key]
+        return M.CharRealm(key) == sideRealm and c ~= nil and c.faction == faction
+    end
     return key == sel
 end
 
@@ -535,12 +575,16 @@ function M.RangeDays(range)
     return keys
 end
 
--- Every known character: { key, class, money, seen }, richest first.
+function M.IsGroupSel(sel)
+    return sel == "all" or sel:match("^realm:") ~= nil or sel:match("^side:") ~= nil
+end
+
+-- Every known character: { key, class, faction, money, seen }, richest first.
 function M.Characters()
     local list = {}
     for key, c in pairs(db.chars) do
         if not IsUnknownKey(key) then
-            list[#list + 1] = { key = key, class = c.class, money = c.money, seen = c.seen }
+            list[#list + 1] = { key = key, class = c.class, faction = c.faction, money = c.money, seen = c.seen }
         end
     end
     table.sort(list, function(a, b)
@@ -555,4 +599,22 @@ end
 function M.ForgetCharacter(key)
     db.chars[key] = nil
     if db.filter.char == key then db.filter.char = "all" end
+end
+
+-- Gold held by the characters sel matches: total, and their entries richest first.
+function M.Wealth(sel)
+    local total, list = 0, {}
+    for _, c in ipairs(M.Characters()) do
+        if M.CharMatches(c.key, sel) then
+            total = total + (c.money or 0)
+            list[#list + 1] = c
+        end
+    end
+    return total, list
+end
+
+-- Filter for the logged-in character's faction and ruleset (nil while the faction is unknown).
+function M.SideSel()
+    local faction, realm = M.PlayerSide()
+    if faction and realm then return "side:" .. faction .. ":" .. realm end
 end

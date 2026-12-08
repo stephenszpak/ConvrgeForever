@@ -17,6 +17,13 @@ local function ClassName(s)
     return c and c:WrapTextInColorCode(name) or name
 end
 
+local function KeyName(key)
+    local c = M.DB().chars[key]
+    local name = M.CharName(key)
+    local cc = c and c.class and C_ClassColor and C_ClassColor.GetClassColor(c.class)
+    return cc and cc:WrapTextInColorCode(name) or name
+end
+
 -- Earnings used for per-hour numbers: net gold, plus item value if enabled
 local function Earned(gold, value)
     return gold + ((M.DB().countItemValue and value) or 0)
@@ -52,6 +59,7 @@ function M.CreateWidget()
     f.line1:SetPoint("TOPLEFT", 10, -6)
     f.line2 = W.Text(f, 11, 0.6, 0.6, 0.6)
     f.line2:SetPoint("TOPLEFT", f.line1, "BOTTOMLEFT", 0, -3)
+    f.line3 = W.Text(f, 11, 0.6, 0.6, 0.6)
 
     local pos = db.widget.pos
     if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("TOP", UIParent, "TOP", 320, -24) end
@@ -90,6 +98,20 @@ function M.CreateWidget()
                 GameTooltip:AddDoubleLine(src.label, txt, 0.8, 0.8, 0.8, 1, 1, 1)
             end
         end
+        local side = M.SideSel()
+        if side then
+            local total, chars = M.Wealth(side)
+            local faction, realm = M.PlayerSide()
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddDoubleLine(faction .. " on " .. realm, Money(total), 1, 0.82, 0, 1, 1, 1)
+            for i, c in ipairs(chars) do
+                if i > 12 then
+                    GameTooltip:AddLine((#chars - 12) .. " more...", 0.6, 0.6, 0.6)
+                    break
+                end
+                GameTooltip:AddDoubleLine(KeyName(c.key), Money(c.money or 0), 1, 1, 1, 1, 1, 1)
+            end
+        end
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(db.widget.locked and "Click: open details" or "Click: open details   Drag: move", 0.5, 0.5, 0.5)
         GameTooltip:Show()
@@ -111,19 +133,30 @@ function M.UpdateWidget()
     local ph = M.PerHour(Earned(net, s.lootValue or 0), s.active)
     widget.line1:SetText(M.Coins(net, true) .. (ph and C(GREY, "   " .. Money(ph) .. "/hr") or ""))
 
-    local h = 26
+    local h, w, last = 26, widget.line1:GetStringWidth(), widget.line1
     if db.widget.showZone then
         local zone = M.CurrentZoneName()
         local z = s.zones[zone]
         local zph = z and M.PerHour(Earned(z.gold, z.value), z.time)
         widget.line2:SetText(zone .. (zph and ("  " .. Money(zph) .. "/hr") or ""))
         widget.line2:Show()
-        h = 42
+        h, w, last = h + 16, math.max(w, widget.line2:GetStringWidth()), widget.line2
     else
         widget.line2:Hide()
     end
+    local side = db.widget.showTotal and M.SideSel()
+    if side then
+        local faction = M.PlayerSide()
+        widget.line3:ClearAllPoints()
+        widget.line3:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -3)
+        widget.line3:SetText(faction .. " total  " .. M.Coins((M.Wealth(side))))
+        widget.line3:Show()
+        h, w = h + 16, math.max(w, widget.line3:GetStringWidth())
+    else
+        widget.line3:Hide()
+    end
     widget:SetHeight(h)
-    widget:SetWidth(math.max(widget.line1:GetStringWidth(), db.widget.showZone and widget.line2:GetStringWidth() or 0) + 22)
+    widget:SetWidth(w + 22)
 end
 
 function M.ResetWidgetPos()
@@ -207,13 +240,6 @@ local DAY_COLS = { { 120 }, { 95, "RIGHT" }, { 95, "RIGHT" }, { 95, "RIGHT" }, {
 local CHAR_COLS = { { 140 }, { 105, "RIGHT" }, { 95, "RIGHT" }, { 85, "RIGHT" }, { 65, "RIGHT" } }
 local BAR_UP, BAR_DOWN = { 0.40, 0.80, 0.40 }, { 0.90, 0.35, 0.30 }
 
-local function KeyName(key)
-    local c = M.DB().chars[key]
-    local name = M.CharName(key)
-    local cc = c and c.class and C_ClassColor and C_ClassColor.GetClassColor(c.class)
-    return cc and cc:WrapTextInColorCode(name) or name
-end
-
 local function Rulesets()
     local seen, list = {}, {}
     for _, c in ipairs(M.Characters()) do
@@ -234,6 +260,8 @@ local function SelLabel(sel)
     if not sel or sel == "all" then return "All characters" end
     local realm = sel:match("^realm:(.+)$")
     if realm then return "All on " .. realm end
+    local faction, sideRealm = sel:match("^side:(%a+):(.+)$")
+    if faction then return faction .. " on " .. sideRealm end
     return KeyName(sel)
 end
 
@@ -327,11 +355,21 @@ local function BuildPicker(p)
         for _, c in ipairs(chars) do total = total + (c.money or 0) end
         add("all", "All characters", Money(total))
         local realms = Rulesets()
-        if #realms > 1 then
-            for _, r in ipairs(realms) do
-                local sum = 0
-                for _, c in ipairs(chars) do if M.CharRealm(c.key) == r then sum = sum + (c.money or 0) end end
-                add("realm:" .. r, "All on " .. r, Money(sum))
+        for _, r in ipairs(realms) do
+            if #realms > 1 then add("realm:" .. r, "All on " .. r, Money((M.Wealth("realm:" .. r)))) end
+            -- One entry per faction played on this ruleset (only when there's more than one
+            -- faction or ruleset; otherwise it would equal "All characters").
+            local factions = {}
+            for _, c in ipairs(chars) do
+                if c.faction and M.CharRealm(c.key) == r then factions[c.faction] = true end
+            end
+            local n = 0
+            for _ in pairs(factions) do n = n + 1 end
+            for _, faction in ipairs({ "Alliance", "Horde" }) do
+                if factions[faction] and (n > 1 or #realms > 1) then
+                    local sel = "side:" .. faction .. ":" .. r
+                    add(sel, faction .. " on " .. r, Money((M.Wealth(sel))))
+                end
             end
         end
         for _, c in ipairs(chars) do add(c.key, CharLabel(c.key), c.money and Money(c.money) or C(GREY, "-")) end
@@ -501,7 +539,7 @@ local function RefreshDaily(p)
 
     local db = M.DB()
     local sel = db.filter.char
-    if sel ~= "all" and not sel:match("^realm:") and not db.chars[sel] then sel = "all"; db.filter.char = sel end
+    if not M.IsGroupSel(sel) and not db.chars[sel] then sel = "all"; db.filter.char = sel end
     p.picker.Refresh()
     p.range.Refresh()
     p.view.Refresh()
@@ -527,10 +565,7 @@ local function RefreshDaily(p)
     -- Newest first
     for i = 1, math.floor(#dayRows / 2) do dayRows[i], dayRows[#dayRows + 1 - i] = dayRows[#dayRows + 1 - i], dayRows[i] end
 
-    local wealth = 0
-    for _, c in ipairs(M.Characters()) do
-        if M.CharMatches(c.key, sel) then wealth = wealth + (c.money or 0) end
-    end
+    local wealth = M.Wealth(sel)
     local nDays = math.max(1, #keys)
     p.tiles[1].value:SetText(Signed(all.net))
     p.tiles[1].label:SetText("Net, " .. (db.filter.range > 0 and ("last " .. db.filter.range .. " days") or (nDays .. " days")))
@@ -716,7 +751,7 @@ end
 local function RefreshHistory(p)
     local db = M.DB()
     local sel = db.filter.char
-    if sel ~= "all" and not sel:match("^realm:") and not db.chars[sel] then sel = "all"; db.filter.char = sel end
+    if not M.IsGroupSel(sel) and not db.chars[sel] then sel = "all"; db.filter.char = sel end
     p.picker.Refresh()
     if p.selected and not M.CharMatches(db.history[p.selected] and db.history[p.selected].char or "", sel) then
         p.selected = nil
@@ -755,30 +790,34 @@ local function BuildSettings(p)
             function(v) db.widget.locked = v end, nil, changed),
         W.Check(p, "Show current zone line", function() return db.widget.showZone end,
             function(v) db.widget.showZone = v end, nil, changed),
+        W.Check(p, "Show total gold on this faction and ruleset", function() return db.widget.showTotal end,
+            function(v) db.widget.showTotal = v end,
+            "Adds up the gold of every character you've logged into on your current faction and ruleset "
+                .. "(as of each one's last login). Hover the widget for the list.", changed),
     }
     for i, w in ipairs(p.items) do w:SetPoint("TOPLEFT", 0, -24 - (i - 1) * 24) end
     local reset = W.Button(p, "Reset widget position", 160, 22, function() M.ResetWidgetPos() end)
-    reset:SetPoint("TOPLEFT", 0, -102)
+    reset:SetPoint("TOPLEFT", 0, -126)
 
-    W.Header(p, "Per hour"):SetPoint("TOPLEFT", 0, -140)
+    W.Header(p, "Per hour"):SetPoint("TOPLEFT", 0, -164)
     local v = W.Check(p, "Include vendor value of looted items", function() return db.countItemValue end,
         function(x) db.countItemValue = x end,
         "Counts what your drops would sell for, so zones with good loot rank fairly against zones that drop raw gold.",
         changed)
-    v:SetPoint("TOPLEFT", 0, -164)
+    v:SetPoint("TOPLEFT", 0, -188)
     p.items[#p.items + 1] = v
 
-    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -200)
+    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -224)
     local m = W.Check(p, "Leave out gold sent by mail", function() return db.skipMail end,
         function(x) db.skipMail = x end,
         "Gold you mail between your characters would count as spent on one and earned on the other. "
             .. "Auction house sales still count: they're recognized even though they arrive by mail.",
         changed)
-    m:SetPoint("TOPLEFT", 0, -224)
+    m:SetPoint("TOPLEFT", 0, -248)
     p.items[#p.items + 1] = m
 
     local t = W.Text(p, 11, 0.55, 0.55, 0.55)
-    W.Span(t, p, 0, 260, nil, 10)
+    W.Span(t, p, 0, 284, nil, 10)
     t:SetText("A session runs from login to logout (it survives /reload) and is saved to History when you log out "
         .. "or press Reset session. Time while AFK isn't counted. The Daily page adds up every character's gold per day "
         .. "(midnight to midnight, local time) for the last " .. (db.keepDays or 400) .. " days; each character is added "
