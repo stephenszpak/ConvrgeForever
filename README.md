@@ -122,7 +122,7 @@ A section named after your class with quality-of-life tools for it. It only show
 - Optional sound when you walk out of a buff totem's range.
 - Totems that hit enemies (Searing, Magma, Earthbind...) show the distance in their element's color, never as a warning.
 
-The game doesn't say where a totem is, so the distance is measured from where you stood when you put it down. Inside dungeons and raids the game hides your position from addons: buff totems then show whether their buff is on you (out of combat only), and the rest show **?**. Ranges are Classic's and may differ on WoW Forever.
+The game doesn't say where a totem is, so the distance is measured from where you stood when you put it down. It keeps working in combat: the game hides totems from addons then, so the frame follows your own totem casts instead. A totem you've never put down out of combat shows no timer until you do once. Inside dungeons and raids the game hides your position from addons: buff totems then show whether their buff is on you (out of combat only), and the rest show **?**. Ranges are Classic's and may differ on WoW Forever.
 
 Commands: `/cf class` opens the section; `/cf class totems unlock` shows sample rows so you can drag the frame (`lock` when done, `reset` to put it back in the middle).
 
