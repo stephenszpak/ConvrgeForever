@@ -24,6 +24,15 @@ local function KeyName(key)
     return cc and cc:WrapTextInColorCode(name) or name
 end
 
+local function SelLabel(sel)
+    if not sel or sel == "all" then return "All characters" end
+    local realm = sel:match("^realm:(.+)$")
+    if realm then return "All on " .. realm end
+    local faction, sideRealm = sel:match("^side:(%a+):(.+)$")
+    if faction then return faction .. " on " .. sideRealm end
+    return KeyName(sel)
+end
+
 -- Earnings used for per-hour numbers: net gold, plus item value if enabled
 local function Earned(gold, value)
     return gold + ((M.DB().countItemValue and value) or 0)
@@ -98,12 +107,11 @@ function M.CreateWidget()
                 GameTooltip:AddDoubleLine(src.label, txt, 0.8, 0.8, 0.8, 1, 1, 1)
             end
         end
-        local side = M.SideSel()
+        local side = M.WidgetSel()
         if side then
             local total, chars = M.Wealth(side)
-            local faction, realm = M.PlayerSide()
             GameTooltip:AddLine(" ")
-            GameTooltip:AddDoubleLine(faction .. " on " .. realm, Money(total), 1, 0.82, 0, 1, 1, 1)
+            GameTooltip:AddDoubleLine("Gold held: " .. SelLabel(side), Money(total), 1, 0.82, 0, 1, 1, 1)
             for i, c in ipairs(chars) do
                 if i > 12 then
                     GameTooltip:AddLine((#chars - 12) .. " more...", 0.6, 0.6, 0.6)
@@ -144,12 +152,14 @@ function M.UpdateWidget()
     else
         widget.line2:Hide()
     end
-    local side = db.widget.showTotal and M.SideSel()
+    local side = db.widget.showTotal and M.WidgetSel()
     if side then
-        local faction = M.PlayerSide()
+        local scope = db.widget.totalScope
+        local label = (scope == "all") and "All characters" or (scope == "realm") and "Ruleset total"
+            or (M.PlayerSide() .. " total")
         widget.line3:ClearAllPoints()
         widget.line3:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -3)
-        widget.line3:SetText(faction .. " total  " .. M.Coins((M.Wealth(side))))
+        widget.line3:SetText(label .. "  " .. M.Coins((M.Wealth(side))))
         widget.line3:Show()
         h, w = h + 16, math.max(w, widget.line3:GetStringWidth())
     else
@@ -236,9 +246,10 @@ end
 ---------------------------------------------------------------------------
 local RANGES = { { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { 0, "All" } }
 local VIEWS = { { "day", "Days" }, { "char", "Alts" } }
+local CHARTS = { { "net", "Net" }, { "wealth", "Total" } }
 local DAY_COLS = { { 120 }, { 95, "RIGHT" }, { 95, "RIGHT" }, { 95, "RIGHT" }, { 65, "RIGHT" } }
 local CHAR_COLS = { { 140 }, { 105, "RIGHT" }, { 95, "RIGHT" }, { 85, "RIGHT" }, { 65, "RIGHT" } }
-local BAR_UP, BAR_DOWN = { 0.40, 0.80, 0.40 }, { 0.90, 0.35, 0.30 }
+local BAR_UP, BAR_DOWN, BAR_GOLD = { 0.40, 0.80, 0.40 }, { 0.90, 0.35, 0.30 }, { 1.00, 0.78, 0.25 }
 
 local function Rulesets()
     local seen, list = {}, {}
@@ -254,15 +265,6 @@ end
 local function CharLabel(key)
     if #Rulesets() > 1 then return KeyName(key) .. C(GREY, " · " .. M.CharRealm(key)) end
     return KeyName(key)
-end
-
-local function SelLabel(sel)
-    if not sel or sel == "all" then return "All characters" end
-    local realm = sel:match("^realm:(.+)$")
-    if realm then return "All on " .. realm end
-    local faction, sideRealm = sel:match("^side:(%a+):(.+)$")
-    if faction then return faction .. " on " .. sideRealm end
-    return KeyName(sel)
 end
 
 -- Money doesn't nest inside another color (its coin letters reset it), so only the sign is colored.
@@ -312,6 +314,28 @@ local function DayTooltip(tt, key, t)
         for _, c in ipairs(chars) do
             tt:AddDoubleLine(CharLabel(c.key), Signed(c.net) .. C(GREY, "  " .. M.Duration(c.active)), 1, 1, 1, 1, 1, 1)
         end
+    end
+end
+
+-- Total gold at the end of a day, with the change from the day before.
+local function WealthTooltip(tt, key, w, prev)
+    tt:AddLine(DayLabel(key) .. C(GREY, "  " .. key))
+    tt:AddDoubleLine("Gold held", Money(w.total), 0.8, 0.8, 0.8, 1, 1, 1)
+    if prev then tt:AddDoubleLine("Change from the day before", Signed(w.total - prev.total), 0.8, 0.8, 0.8, 1, 1, 1) end
+    if #w.chars > 1 then
+        tt:AddLine(" ")
+        local list, est = {}, false
+        for _, c in ipairs(w.chars) do list[#list + 1] = c end
+        table.sort(list, function(a, b) return a.money > b.money end)
+        for i, c in ipairs(list) do
+            if i > 15 then
+                tt:AddLine((#list - 15) .. " more...", 0.6, 0.6, 0.6)
+                break
+            end
+            tt:AddDoubleLine(CharLabel(c.key), (c.est and C(GREY, "~") or "") .. Money(c.money), 1, 1, 1, 1, 1, 1)
+            est = est or c.est
+        end
+        if est then tt:AddLine("~ not seen yet by then: its first saved balance is used", 0.5, 0.5, 0.5, true) end
     end
 end
 
@@ -385,7 +409,9 @@ local function BuildPicker(p)
     return btn
 end
 
--- Bar chart of net gold per day. chart:SetData({ { key, totals }, ... }) oldest first.
+-- Bar chart, oldest day first. chart:SetData({ { key, totals, wealth }, ... }, mode): mode "net"
+-- draws net gold per day around a zero line, "wealth" the total gold held at the end of each day
+-- (the scale starts a little under the lowest day, so changes show; the corners give the scale).
 local function BuildChart(p)
     local f = CreateFrame("Frame", nil, p, "BackdropTemplate")
     W.Flat(f, 1, 1, 1, 0.02, 1, 1, 1, 0.06)
@@ -405,7 +431,11 @@ local function BuildChart(p)
         hl:SetColorTexture(1, 1, 1, 0.07)
         b:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            DayTooltip(GameTooltip, self.day[1], self.day[2])
+            if f.mode == "wealth" then
+                WealthTooltip(GameTooltip, self.day[1], self.day[3], self.prev and self.prev[3])
+            else
+                DayTooltip(GameTooltip, self.day[1], self.day[2])
+            end
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", GameTooltip_Hide)
@@ -413,43 +443,74 @@ local function BuildChart(p)
         return b
     end
 
+    local top = W.Text(f, 10, 0.6, 0.6, 0.6)
+    top:SetPoint("TOPLEFT", PAD + 2, -PAD)
+    local bottom = W.Text(f, 10, 0.6, 0.6, 0.6)
+    bottom:SetPoint("BOTTOMLEFT", PAD + 2, PAD)
+
+    local function Value(d)
+        if f.mode == "wealth" then return d[3].total end
+        return d[2].net
+    end
+
     function f.Draw()
         local data = f.data or {}
+        local wealth = f.mode == "wealth"
         local w, h = f:GetWidth() - PAD * 2, f:GetHeight() - PAD * 2
         if not w or w <= 0 or h <= 0 then return end
         local first = math.max(1, #data - math.floor(w / 3) + 1)   -- at least 3px a bar
         local n = #data - first + 1
-        local hi, lo = 0, 0
-        for i = first, #data do
-            local net = data[i][2].net
-            if net > hi then hi = net end
-            if net < lo then lo = net end
+        local hi, lo
+        if wealth then
+            for i = first, #data do
+                local v = Value(data[i])
+                if not hi or v > hi then hi = v end
+                if not lo or v < lo then lo = v end
+            end
+            hi, lo = hi or 0, lo or 0
+            -- Start the scale below the lowest day, at a whole gold, so day-to-day changes are visible.
+            lo = (hi > lo) and math.max(0, lo - (hi - lo) * 0.3) or 0
+            lo = math.floor(lo / 10000) * 10000
+        else
+            hi, lo = 0, 0
+            for i = first, #data do
+                local v = Value(data[i])
+                if v > hi then hi = v end
+                if v < lo then lo = v end
+            end
         end
         local span = hi - lo
-        if span <= 0 then span, hi = 1, 1 end
-        local zeroY = h * (-lo) / span
+        if span <= 0 then span, hi = 1, lo + 1 end
+        local zeroY = wealth and 0 or h * (-lo) / span
         zero:ClearAllPoints()
         zero:SetPoint("BOTTOMLEFT", PAD, PAD + zeroY)
         zero:SetPoint("BOTTOMRIGHT", -PAD, PAD + zeroY)
+        zero:SetShown(not wealth)
+        top:SetShown(wealth and n > 0)
+        bottom:SetShown(wealth and n > 0)
+        if wealth then
+            top:SetText(Money(hi))
+            bottom:SetText(Money(lo))
+        end
         local bw = n > 0 and w / n or w
         local gap = bw >= 5 and 1 or 0
         for i = 1, n do
             local d = data[first + i - 1]
             local b = Bar(i)
-            b.day = d
+            b.day, b.prev = d, data[first + i - 2]
             b:ClearAllPoints()
             b:SetPoint("BOTTOMLEFT", PAD + (i - 1) * bw, PAD)
             b:SetSize(bw, h)
-            local net = d[2].net
+            local net = Value(d) - (wealth and lo or 0)
             local bh = math.abs(net) / span * h
             b.fill:ClearAllPoints()
-            if net ~= 0 then
+            if net ~= 0 or (wealth and Value(d) > 0) then
                 bh = math.max(1, bh)
-                local col = net > 0 and BAR_UP or BAR_DOWN
+                local col = wealth and BAR_GOLD or net > 0 and BAR_UP or BAR_DOWN
                 local a = (d[1] == M.DayKey()) and 1 or 0.75
                 b.fill:SetColorTexture(col[1], col[2], col[3], a)
                 b.fill:SetSize(math.max(1, bw - gap), bh)
-                if net > 0 then
+                if net >= 0 then
                     b.fill:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, zeroY)
                 else
                     b.fill:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, zeroY)
@@ -463,7 +524,7 @@ local function BuildChart(p)
         for i = n + 1, #f.bars do f.bars[i]:Hide() end
     end
 
-    function f:SetData(data) f.data = data; f.Draw() end
+    function f:SetData(data, mode) f.data, f.mode = data, mode; f.Draw() end
     f:SetScript("OnSizeChanged", f.Draw)
     return f
 end
@@ -494,6 +555,14 @@ local function BuildDaily(p)
         t.label:SetPoint("BOTTOMRIGHT", -4, 8)
         t.label:SetJustifyH("CENTER")
         t.label:SetText(n)
+        t:EnableMouse(true)
+        t:SetScript("OnEnter", function(self)
+            if not self.tip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        t:SetScript("OnLeave", GameTooltip_Hide)
         p.tiles[i] = t
     end
     -- Tiles sit in their own row frame so W.StretchTiles can lay them out from its top.
@@ -503,19 +572,21 @@ local function BuildDaily(p)
     row:SetHeight(54)
     for _, t in ipairs(p.tiles) do t:SetParent(row) end
     W.StretchTiles(row, p.tiles)
-    W.Tooltip(p.tiles[2], "Net gold divided by the days in the range, including days you didn't play.")
-    W.Tooltip(p.tiles[4], "What the selected characters hold right now (as of each one's last login).")
 
     p.chart = BuildChart(p)
     p.chart:SetPoint("TOPLEFT", 0, -96)
     p.chart:SetPoint("TOPRIGHT", 0, -96)
     p.chart:SetHeight(96)
 
+    p.chartMode = W.Choice(p, "Chart", CHARTS, function() return db.filter.chart end,
+        function(v) db.filter.chart = v end, changed)
+    p.chartMode:SetPoint("TOPLEFT", 0, -202)
+    W.Tooltip(p.chartMode, "Net: gold made or lost each day. Total: the gold your characters held at the end of each day.")
     p.view = W.Choice(p, "List", VIEWS, function() return db.filter.view end,
         function(v) db.filter.view = v end, changed)
-    p.view:SetPoint("TOPLEFT", 0, -202)
+    p.view:SetPoint("TOPLEFT", 194, -202)
     p.hint = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.hint:SetPoint("LEFT", p.view, "LEFT", 200, 0)
+    p.hint:SetPoint("LEFT", p.view, "LEFT", 180, 0)
     p.hint:SetPoint("RIGHT", p, "RIGHT", -10, 0)
 
     p.dayHdr = W.ListHeader(p, DAY_COLS, { "Day", "Earned", "Spent", "Net", "Played" })
@@ -543,6 +614,8 @@ local function RefreshDaily(p)
     p.picker.Refresh()
     p.range.Refresh()
     p.view.Refresh()
+    p.chartMode.Refresh()
+    local wealthMode = db.filter.chart == "wealth"
 
     local keys = M.RangeDays(db.filter.range)
     local data, all = {}, M.NewTotals()
@@ -565,15 +638,49 @@ local function RefreshDaily(p)
     -- Newest first
     for i = 1, math.floor(#dayRows / 2) do dayRows[i], dayRows[#dayRows + 1 - i] = dayRows[#dayRows + 1 - i], dayRows[i] end
 
-    local wealth = M.Wealth(sel)
+    local wealth, held = M.Wealth(sel)
+    local series = M.WealthSeries(keys, sel)
+    for i, d in ipairs(data) do d[3] = series[i] end
     local nDays = math.max(1, #keys)
-    p.tiles[1].value:SetText(Signed(all.net))
-    p.tiles[1].label:SetText("Net, " .. (db.filter.range > 0 and ("last " .. db.filter.range .. " days") or (nDays .. " days")))
-    p.tiles[2].value:SetText(all.any and Signed(math.floor(all.net / nDays)) or C(GREY, "-"))
-    p.tiles[3].value:SetText(best and Signed(best[2].net) or C(GREY, "-"))
-    p.tiles[3].label:SetText(best and ("Best day: " .. DayLabel(best[1])) or "Best day")
-    p.tiles[4].value:SetText(Money(wealth))
-    p.chart:SetData(data)
+    local rangeText = db.filter.range > 0 and ("last " .. db.filter.range .. " days") or (nDays .. " days")
+    local t1, t2, t3, t4 = p.tiles[1], p.tiles[2], p.tiles[3], p.tiles[4]
+    if wealthMode then
+        local hiI, loI
+        for i, w in ipairs(series) do
+            if not hiI or w.total > series[hiI].total then hiI = i end
+            if not loI or w.total < series[loI].total then loI = i end
+        end
+        local start = series[1] and series[1].total or wealth
+        t1.value:SetText(Money(wealth))
+        t1.label:SetText("Gold held now")
+        t1.tip = "What the selected characters (" .. #held .. ") hold right now, as of each one's last login."
+        t2.value:SetText(Signed(wealth - start))
+        t2.label:SetText("Change, " .. rangeText)
+        t2.tip = "Gold held now minus what the selected characters held at the end of "
+            .. (keys[1] and DayLabel(keys[1]) or "the first day") .. ". Unlike net gold, this includes gold "
+            .. "mailed in and out."
+        t3.value:SetText(hiI and Money(series[hiI].total) or C(GREY, "-"))
+        t3.label:SetText(hiI and ("Most: " .. DayLabel(keys[hiI])) or "Most")
+        t3.tip = "The most gold the selected characters held at the end of a day in the range."
+        t4.value:SetText(loI and Money(series[loI].total) or C(GREY, "-"))
+        t4.label:SetText(loI and ("Least: " .. DayLabel(keys[loI])) or "Least")
+        t4.tip = "The least gold the selected characters held at the end of a day in the range."
+    else
+        t1.value:SetText(Signed(all.net))
+        t1.label:SetText("Net, " .. rangeText)
+        t1.tip = "Gold earned minus gold spent by the selected characters in the range."
+        t2.value:SetText(all.any and Signed(math.floor(all.net / nDays)) or C(GREY, "-"))
+        t2.label:SetText("Per day")
+        t2.tip = "Net gold divided by the days in the range, including days you didn't play."
+        t3.value:SetText(best and Signed(best[2].net) or C(GREY, "-"))
+        t3.label:SetText(best and ("Best day: " .. DayLabel(best[1])) or "Best day")
+        t3.tip = nil
+        t4.value:SetText(Money(wealth))
+        t4.label:SetText("Gold held now")
+        t4.tip = "What the selected characters (" .. #held .. ") hold right now, as of each one's last login. "
+            .. "Pick Chart: Total to see it over time."
+    end
+    p.chart:SetData(data, wealthMode and "wealth" or "net")
 
     local byChar = db.filter.view == "char"
     p.dayHdr:SetShown(not byChar)
@@ -582,12 +689,12 @@ local function RefreshDaily(p)
     p.charList:SetShown(byChar)
 
     if not byChar then
-        p.hint:SetText("Hover a day or a bar for the breakdown.")
+        p.hint:SetText("Hover a day for details.")
         p.dayList:SetData(dayRows, "No gold recorded for these characters in this range yet.")
         return
     end
 
-    p.hint:SetText("Click an alt to see only its days.")
+    p.hint:SetText("Click an alt to filter.")
     local rows = {}
     local listed = {}
     local function addChar(key, money, seen)
@@ -628,7 +735,9 @@ local function RefreshDaily(p)
     end
     for _, c in ipairs(M.Characters()) do addChar(c.key, c.money, c.seen) end
     for key in pairs(all.byChar) do addChar(key) end
+    -- Richest first on the Total chart, biggest earner first on the Net one.
     table.sort(rows, function(a, b)
+        if wealthMode and a.money ~= b.money then return a.money > b.money end
         if a.net ~= b.net then return a.net > b.net end
         return a.money > b.money
     end)
@@ -790,34 +899,40 @@ local function BuildSettings(p)
             function(v) db.widget.locked = v end, nil, changed),
         W.Check(p, "Show current zone line", function() return db.widget.showZone end,
             function(v) db.widget.showZone = v end, nil, changed),
-        W.Check(p, "Show total gold on this faction and ruleset", function() return db.widget.showTotal end,
+        W.Check(p, "Show total gold held", function() return db.widget.showTotal end,
             function(v) db.widget.showTotal = v end,
-            "Adds up the gold of every character you've logged into on your current faction and ruleset "
-                .. "(as of each one's last login). Hover the widget for the list.", changed),
+            "Adds up the gold of your characters (as of each one's last login). Hover the widget for the list.",
+            changed),
     }
     for i, w in ipairs(p.items) do w:SetPoint("TOPLEFT", 0, -24 - (i - 1) * 24) end
+    local scope = W.Choice(p, "Total for", { { "side", "Faction" }, { "realm", "Ruleset" }, { "all", "All" } },
+        function() return db.widget.totalScope end, function(v) db.widget.totalScope = v end, changed)
+    scope:SetPoint("TOPLEFT", 22, -122)
+    W.Tooltip(scope, "Faction: your characters on this faction and ruleset (the gold you can mail around). "
+        .. "Ruleset: both factions on this ruleset. All: every character you have.")
+    p.items[#p.items + 1] = scope
     local reset = W.Button(p, "Reset widget position", 160, 22, function() M.ResetWidgetPos() end)
-    reset:SetPoint("TOPLEFT", 0, -126)
+    reset:SetPoint("TOPLEFT", 0, -152)
 
-    W.Header(p, "Per hour"):SetPoint("TOPLEFT", 0, -164)
+    W.Header(p, "Per hour"):SetPoint("TOPLEFT", 0, -190)
     local v = W.Check(p, "Include vendor value of looted items", function() return db.countItemValue end,
         function(x) db.countItemValue = x end,
         "Counts what your drops would sell for, so zones with good loot rank fairly against zones that drop raw gold.",
         changed)
-    v:SetPoint("TOPLEFT", 0, -188)
+    v:SetPoint("TOPLEFT", 0, -214)
     p.items[#p.items + 1] = v
 
-    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -224)
+    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -250)
     local m = W.Check(p, "Leave out gold sent by mail", function() return db.skipMail end,
         function(x) db.skipMail = x end,
         "Gold you mail between your characters would count as spent on one and earned on the other. "
             .. "Auction house sales still count: they're recognized even though they arrive by mail.",
         changed)
-    m:SetPoint("TOPLEFT", 0, -248)
+    m:SetPoint("TOPLEFT", 0, -274)
     p.items[#p.items + 1] = m
 
     local t = W.Text(p, 11, 0.55, 0.55, 0.55)
-    W.Span(t, p, 0, 284, nil, 10)
+    W.Span(t, p, 0, 310, nil, 10)
     t:SetText("A session runs from login to logout (it survives /reload) and is saved to History when you log out "
         .. "or press Reset session. Time while AFK isn't counted. The Daily page adds up every character's gold per day "
         .. "(midnight to midnight, local time) for the last " .. (db.keepDays or 400) .. " days; each character is added "
