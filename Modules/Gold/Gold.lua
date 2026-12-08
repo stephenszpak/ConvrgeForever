@@ -24,7 +24,7 @@ local M = CF:NewModule("gold", {
     title = "Gold",
     description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, the gold your alts on this faction and ruleset hold, best farming zones and session history.",
     defaults = {
-        widget = { show = true, locked = false, showZone = true, showTotal = true },
+        widget = { show = true, locked = false, showZone = true, showTotal = true, totalScope = "side" },
         countItemValue = true,     -- include vendor value of looted items in per-hour numbers
         zoneScope = "session",
         zones = {},                -- all-time, account-wide: [zone] = { time, gold, value }
@@ -34,7 +34,7 @@ local M = CF:NewModule("gold", {
         chars = {},                -- [charKey] = { class, faction, money, seen }
         keepDays = 400,
         skipMail = true,           -- daily totals leave out gold mailed between characters
-        filter = { char = "all", range = 30, view = "day" },
+        filter = { char = "all", range = 30, view = "day", chart = "net" },
     },
     charDefaults = {
         -- session = { ... } current session for this character
@@ -617,4 +617,45 @@ end
 function M.SideSel()
     local faction, realm = M.PlayerSide()
     if faction and realm then return "side:" .. faction .. ":" .. realm end
+end
+
+-- Filter for the widget's total line: "side" (faction and ruleset), "realm" or "all".
+-- nil while the faction isn't known yet and the scope needs it.
+function M.WidgetSel()
+    local scope = db.widget.totalScope or "side"
+    if scope == "all" then return "all" end
+    if scope == "realm" then return "realm:" .. GetRealmName() end
+    return M.SideSel()
+end
+
+-- Total gold held at the end of each day in keys (oldest first) by the characters
+-- sel matches: { { total, chars = { { key, money, est } } }, ... }. A character's
+-- balance carries forward from the last day it was seen; before its first saved
+-- balance, that first balance is used and marked est (an estimate).
+function M.WealthSeries(keys, sel)
+    local dayKeys = {}
+    for key in pairs(db.days) do dayKeys[#dayKeys + 1] = key end
+    table.sort(dayKeys)
+    local out = {}
+    for i = 1, #keys do out[i] = { total = 0, chars = {} } end
+    for _, c in ipairs(M.Characters()) do
+        if M.CharMatches(c.key, sel) then
+            local bal = {}
+            for _, dk in ipairs(dayKeys) do
+                local e = db.days[dk][c.key]
+                if e and e.money then bal[#bal + 1] = { dk, e.money } end
+            end
+            if #bal == 0 and c.money then bal[1] = { M.DayKey(c.seen), c.money } end
+            if #bal > 0 then
+                local j = 0
+                for i, key in ipairs(keys) do
+                    while j < #bal and bal[j + 1][1] <= key do j = j + 1 end
+                    local money, est = (j > 0) and bal[j][2] or bal[1][2], (j == 0)
+                    out[i].total = out[i].total + money
+                    out[i].chars[#out[i].chars + 1] = { key = c.key, money = money, est = est }
+                end
+            end
+        end
+    end
+    return out
 end
