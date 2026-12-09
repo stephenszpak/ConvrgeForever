@@ -23,6 +23,11 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 local M = CF:NewModule("bg", {
     title = "BG Timers",
     description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers.",
+    -- Their timer bars and flag carrier buttons track the same events and show the same bars.
+    naowh = { addon = "NaowhForever_Combat", feature = "Battleground Timers", where = "PvP > Battlegrounds",
+        on = function(get)
+            return get("PvPSettings", "enabled") and (get("PvPSettings", "bgTimers") or get("PvPSettings", "bgFlags"))
+        end },
     defaults = {
         style = "auto",   -- "auto" | "eui" | "naowh" | "plain"
         width = 220,

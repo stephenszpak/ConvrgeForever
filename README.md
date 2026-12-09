@@ -2,6 +2,19 @@
 
 A pack of small quality-of-life addons for **WoW Forever**, all in one `/cf` window. Each module does one niche job and can be switched off on its own.
 
+## With NaowhForever
+
+ConvrgeForever is meant to run alongside [NaowhForever](https://github.com/naowh-gaming/NaowhForever), and only adds what it doesn't do. A few modules overlap with a NaowhForever feature. When that feature is switched on in `/nf`, ours steps aside so the two never fight over the same gear, keys or tooltips. Your data is kept, and turning their feature off (then `/reload`) brings ours back.
+
+| Module | Steps aside for NaowhForever's | Then |
+|---|---|---|
+| Fishing | One-Key Fishing | paused |
+| Carrot | Gear Sets with a set picked for "while mounted" | paused |
+| BG Timers | Battleground Timers or Flag Carriers | paused |
+| Stash | Alt Item Counts | keeps scanning for Gear and Consumables; the tooltip shows only the Warband bank, which theirs doesn't count |
+
+`/cf` > General shows which modules are paused and which NaowhForever feature they share with.
+
 ## Install
 
 1. Download **[ConvrgeForever.zip](https://github.com/stephenszpak/ConvrgeForever/releases/latest/download/ConvrgeForever.zip)** (always the latest version).

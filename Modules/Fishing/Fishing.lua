@@ -11,6 +11,9 @@ local M = CF:NewModule("fishing", {
     title = "Fishing",
     description = "Double-click casting, auto-lures, pole and gear swap, zone skill guide, catch log and session stats.",
     legacyAddon = "FishFriend",
+    -- Both take the fishing key and double right-click, apply lures and swap the pole.
+    naowh = { addon = "NaowhForever_QoL", feature = "One-Key Fishing", where = "Quality of Life",
+        on = function(get) return get("QoLSettings", "enabled") and get("QoLSettings", "fishingKey") end },
     defaults = {
         doubleClick = true,
         autoLure    = true,
