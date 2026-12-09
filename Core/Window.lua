@@ -108,8 +108,14 @@ local function RefreshGeneral(p)
         local wanted = CF.db.modules[row.key] ~= false
         if m.blockedByLegacy then
             row.status:SetText(C(YELLOW, "paused: disable " .. m.legacyAddon .. " and reload"))
+        elseif m.pausedForNaowh and wanted then
+            row.status:SetText(C(YELLOW, "paused: NaowhForever's " .. m.naowh.feature .. " is on"))
         elseif wanted ~= (m.running and true or false) then
             row.status:SetText(C(YELLOW, "reload to apply"))
+        elseif m.running and m.naowhActive then
+            row.status:SetText(C(GREEN, "running") .. C(GREY, " · tooltip counts left to NaowhForever's " .. m.naowh.feature))
+        elseif m.running and m.naowh and CF.Naowh() then
+            row.status:SetText(C(GREEN, "running") .. C(GREY, " · NaowhForever's " .. m.naowh.feature .. " does this too"))
         elseif m.running then
             row.status:SetText(C(GREEN, "running"))
         else
@@ -229,9 +235,17 @@ function CF.ShowSection(key, pageKey)
     if sec.off then
         sec.off:SetShown(not running)
         if not running then
-            sec.off:SetText(m.blockedByLegacy
-                and ("The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " in your AddOns list and reload.")
-                or ("The " .. m.title .. " module is off. Turn it on under General, then reload."))
+            local text
+            if m.blockedByLegacy then
+                text = "The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " in your AddOns list and reload."
+            elseif m.pausedForNaowh then
+                text = "The " .. m.title .. " module is paused because NaowhForever's " .. m.naowh.feature
+                    .. " does the same job and is on. Your data here is kept. To use this module instead, turn "
+                    .. m.naowh.feature .. " off in /nf (" .. m.naowh.where .. ") and reload."
+            else
+                text = "The " .. m.title .. " module is off. Turn it on under General, then reload."
+            end
+            sec.off:SetText(text)
         end
     end
     for _, t in ipairs(sec.tabs) do t:SetShown(running) end

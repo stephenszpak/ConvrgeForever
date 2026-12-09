@@ -7,6 +7,10 @@ A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundl
 - WoW Forever has **rulesets**, not realms: mega-servers grouped by type (PvP, Normal, RP, etc.). Say "ruleset" in anything players see.
 - `GetRealmName()` is still what distinguishes them in code, so saved data keyed by "realm" (e.g. Stash's `db.realms[realm][faction][name]`) is really keyed by ruleset. Don't rename those keys; it would orphan existing saved variables.
 
+## Companion to NaowhForever
+
+The user always runs NaowhForever, so ConvrgeForever is its **companion**: build only what NaowhForever doesn't do, and read its data rather than duplicating it (prices: `_G.NaowhForever.AuctionPrice(itemID, link)` returns price and time; prefer `Auctionator.API.v1`, which NaowhForever answers when its "Prices for Other Addons" is on). Never start our own auction house scan (the 15-minute full-scan limit is shared) and don't add item-price tooltip lines NaowhForever already shows. A module that overlaps a NaowhForever feature declares `naowh = { addon, feature, where, on, partial }` (see `Core/Core.lua`): when that feature is on, the module is paused, or with `partial` keeps running with `naowhActive` set and drops only the overlapping part. NaowhForever's settings stores (`QoLSettings`, `PvPSettings`) aren't a public API: read them only through `CF.NaowhSetting`, which is guarded. NaowhForever is all rights reserved: use its code as evidence of how the client behaves, never copy it.
+
 ## Layout
 
 - `Core/Core.lua`: module registry (`CF:NewModule(key, def)`), saved-variable defaults, legacy-addon migration, slash commands. The header comment documents the module fields.

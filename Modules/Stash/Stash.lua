@@ -14,6 +14,10 @@ local M = CF:NewModule("stash", {
     title = "Stash",
     description = "Counts of every item across your characters' bags, banks and Warband bank, in item tooltips.",
     legacyAddon = "StashCount",
+    -- Partial: Gear, Consumables and Sixty read Stash's inventory, so it keeps scanning. With
+    -- NaowhForever's Alt Item Counts on, the tooltip keeps only the Warband bank, which theirs leaves out.
+    naowh = { addon = "NaowhForever_QoL", feature = "Alt Item Counts", where = "Quality of Life", partial = true,
+        on = function(get) return get("QoLSettings", "enabled") and get("QoLSettings", "altCounts") end },
     defaults = {
         realms = {},           -- [realm][faction][name] = { class, bags, bank, equipped, bankScanned, lastSeen }
         warband = {},          -- [itemID] = count
@@ -379,6 +383,10 @@ local function AddToTooltip(tooltip, itemID)
     if not itemID or not M.db.tooltip then return end
     local results, wb, grand = GetCounts(itemID)
     if grand == 0 then return end
+    if M.naowhActive then
+        if wb > 0 then tooltip:AddDoubleLine("|cff00ccffWarband Bank|r", wb, 1, 1, 1, 1, 1, 1); tooltip:Show() end
+        return
+    end
     tooltip:AddLine(" ")
     for _, r in ipairs(results) do
         tooltip:AddDoubleLine(r.label,

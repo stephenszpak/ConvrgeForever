@@ -8,6 +8,8 @@
 --   OnLogin(self)              start the module (hooks, events); only called when enabled
 --   pages                      { { key, label, build(page), refresh(page), live } ... }
 --   slash(self, args)          handler for "/cf <key> ..."
+--   naowh                      the NaowhForever feature that does the same job (see "NaowhForever" below):
+--                              { addon, feature, where, on = function(get) ... end, partial }
 -- After login, module.db and module.char point at its saved tables.
 
 local ADDON, CF = ...
@@ -68,6 +70,43 @@ local function AddOnLoaded(name)
     if C_AddOns and C_AddOns.IsAddOnLoaded then return C_AddOns.IsAddOnLoaded(name) end
     return _G.IsAddOnLoaded and _G.IsAddOnLoaded(name)
 end
+CF.AddOnLoaded = AddOnLoaded
+
+---------------------------------------------------------------------------
+-- NaowhForever
+--
+-- ConvrgeForever is a companion to NaowhForever: a module whose job a
+-- NaowhForever feature already does declares it in `naowh`, and when that
+-- feature is switched on the two never run together. A full module is paused
+-- (theirs wins, ours keeps its saved data); a `partial` one keeps running with
+-- `module.naowhActive` set and drops only the part NaowhForever covers.
+--   naowh = { addon = "NaowhForever_QoL", feature = "One-Key Fishing",
+--             where = "Quality of Life", on = function(get) ... end, partial = false }
+-- `on(get)` reads NaowhForever's settings with get(store, key). Those stores
+-- (`_G.NaowhForever.QoLSettings`, `.PvPSettings`) aren't a public API, so every
+-- read is guarded and a failed one reads as "not covered".
+---------------------------------------------------------------------------
+function CF.Naowh()
+    if not AddOnLoaded("NaowhForever") then return end
+    local ns = _G.NaowhForever
+    if type(ns) == "table" then return ns end
+end
+
+function CF.NaowhSetting(store, key)
+    local ns = CF.Naowh()
+    local s = ns and ns[store]
+    if type(s) ~= "table" or type(s.Get) ~= "function" then return end
+    local ok, value = pcall(s.Get, key)
+    if ok then return value end
+end
+
+-- True when the module's NaowhForever twin is loaded and switched on.
+function CF.NaowhCovers(m)
+    local n = m.naowh
+    if not (n and CF.Naowh() and AddOnLoaded(n.addon)) then return false end
+    local ok, on = pcall(n.on, CF.NaowhSetting)
+    return ok and on and true or false
+end
 
 ---------------------------------------------------------------------------
 -- Startup
@@ -81,6 +120,7 @@ loader:SetScript("OnEvent", function()
     db.general = db.general or {}
     db.modules = db.modules or {}
     ApplyDefaults(db.general, GENERAL_DEFAULTS)
+    db.general.naowhNoted = db.general.naowhNoted or {}   -- [key] = true once the pause was announced
     CF.db, CF.char = db, char
 
     for _, key in ipairs(CF.moduleOrder) do
@@ -99,8 +139,21 @@ loader:SetScript("OnEvent", function()
             CF.Print(("%s is still enabled, so the %s module is paused. Its data has been imported: "
                 .. "disable %s in your AddOns list and /reload."):format(m.legacyAddon, m.title, m.legacyAddon))
         elseif CF:IsModuleEnabled(key) and m.OnLogin then
-            m.running = true
-            m:OnLogin()
+            m.naowhActive = CF.NaowhCovers(m)
+            if m.naowhActive and not m.naowh.partial then
+                -- Both would swap the same gear, cast the same pole or draw the same bars.
+                m.pausedForNaowh = true
+                if not db.general.naowhNoted[key] then
+                    db.general.naowhNoted[key] = true
+                    CF.Print(("NaowhForever's %s is on, so the %s module is paused and its data kept. "
+                        .. "To use ours instead, turn %s off in /nf (%s) and reload.")
+                        :format(m.naowh.feature, m.title, m.naowh.feature, m.naowh.where))
+                end
+            else
+                db.general.naowhNoted[key] = nil
+                m.running = true
+                m:OnLogin()
+            end
         end
     end
 
@@ -123,7 +176,13 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
     end
     local m = CF.modules[cmd]
     if m and m.slash then
-        if m.running then m:slash(rest or "") else CF.Print(m.title .. " module is off (enable it in /cf > General).") end
+        if m.running then
+            m:slash(rest or "")
+        elseif m.pausedForNaowh then
+            CF.Print(("%s is paused while NaowhForever's %s is on."):format(m.title, m.naowh.feature))
+        else
+            CF.Print(m.title .. " module is off (enable it in /cf > General).")
+        end
         return
     end
     CF.Print("commands:")

@@ -13,6 +13,12 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 local M = CF:NewModule("carrot", {
     title = "Carrot",
     description = "Equips Carrot on a Stick in your top trinket slot while mounted, then puts your trinket back.",
+    -- A NaowhForever gear set picked for "while mounted" swaps the same slots on the same event.
+    naowh = { addon = "NaowhForever_Combat", feature = "Gear Sets (mounted set)", where = "Gear & Trinkets",
+        on = function(get)
+            local set = get("QoLSettings", "gearMounted")
+            return get("QoLSettings", "gearSets") and type(set) == "string" and set ~= ""
+        end },
     defaults = {
         enabled = true,
         announce = true,
