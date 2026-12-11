@@ -139,6 +139,16 @@ The game doesn't say where a totem is, so the distance is measured from where yo
 
 Commands: `/cf class` opens the section; `/cf class totems unlock` shows sample rows so you can drag the frame (`lock` when done, `reset` to put it back in the middle).
 
+**Hunter: pets.** Three tabs:
+
+- **Pet**: your pet's family, level, happiness, loyalty and free training points, then each ability its family learns: the rank you know, the rank the pet has, the best rank for its level and what to do next (teach it at Beast Training, or go tame a beast that knows it).
+- **Taming**: the ranks you're still missing, each with the beasts that teach it, nearest first. Filters for your pet's family or every family, ranks your pet's level allows, and your zone. Click a beast for a map pin (TomTom if you have it).
+- **Rare pets**: every rare tameable beast on WoW Forever plus a few sought-after ones (Echeyakee, Sian-Rotam, Ghost Saber), with family, level and zone. Click for a map pin, shift-click to mark one tamed; taming one marks it by itself.
+
+Every tameable beast's level, zone and spawn point comes from WoW Forever's database. Which beast teaches which rank isn't something the game tells addons, so it's learned as you play: right after you tame a beast, the addon reads what it knows and tells you which of its ranks you're missing; learning a rank from a pet records it too. Until a beast is confirmed, those whose family and level fit a rank are listed in grey as worth checking. Open Beast Training once so the addon knows which ranks you have. Beasts known to teach a rank you're missing say so in their tooltip, and targeting one (or a rare you haven't tamed) prints a chat line.
+
+Commands: `/cf class pet`, `/cf class taming`, `/cf class rares` open the tabs; `/cf class pet reset` forgets which ranks you know.
+
 ## Notes
 
 - WoW Forever has rulesets instead of realms; anything that says "ruleset" means the PvP, Normal, RP etc. server you're on.
