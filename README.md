@@ -23,6 +23,10 @@ ConvrgeForever is meant to run alongside [NaowhForever](https://github.com/naowh
 
 Use the release zip above rather than GitHub's green **Code → Download ZIP** button: that one names the folder `ConvrgeForever-main`, which WoW won't load until you rename it.
 
+### Update on Windows
+
+Download **[Update-ConvrgeForever.bat](https://raw.githubusercontent.com/stephenszpak/ConvrgeForever/main/tools/Update-ConvrgeForever.bat)** (right-click → Save link as) and double-click it whenever you want the latest version. It asks for administrator rights (the WoW folder is under Program Files), replaces the `ConvrgeForever` addon folder and keeps your settings. If your game isn't in `C:\Program Files (x86)\World of Warcraft\_forever_`, edit the `ADDON_DIR` line at the top of the file.
+
 ### Auto-update on Windows
 
 `tools/Install-AutoUpdate.ps1` adds a scheduled task that checks for a new release at logon and every 10 minutes, then replaces the addon folder when one is out. Your settings are kept. Run it from an Administrator PowerShell in the `tools` folder:
