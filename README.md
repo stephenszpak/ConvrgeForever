@@ -143,7 +143,7 @@ The game doesn't say where a totem is, so the distance is measured from where yo
 
 Commands: `/cf class` opens the section; `/cf class totems unlock` shows sample rows so you can drag the frame (`lock` when done, `reset` to put it back in the middle).
 
-**Shaman: Maelstrom Weapon alert.** At 5 stacks of Maelstrom Weapon (an instant Lightning Bolt), two arcs of lightning frame your character on the left and right, like the game's spell alerts. The art is the game's own Maelstrom Weapon alert, so nothing extra is installed. On the **Maelstrom** tab you can change the stack count, size, the gap left for your character, height, opacity, tint, pulse and sound, and preview it. In combat the game may hide your buffs from addons: then the alert can only follow the game's own spell alert for Maelstrom Weapon, if it sends one. `/cf class maelstrom status` says what the game allows; `preview` toggles a preview.
+**Shaman: Maelstrom Weapon alert.** At 5 stacks of Maelstrom Weapon (an instant Lightning Bolt), a crown of lightning shows above your character, like the game's spell alerts. The art is the game's own Maelstrom Weapon alert, so nothing extra is installed. On the **Maelstrom** tab you can change the stack count, size, height, opacity, tint, pulse and sound, and preview it. In combat the game may hide your buffs from addons: then the alert can only follow the game's own spell alert for Maelstrom Weapon, if it sends one. `/cf class maelstrom status` says what the game allows; `preview` toggles a preview.
 
 **Hunter: pets.** Three tabs:
 
