@@ -1,11 +1,11 @@
 -- Shaman: Maelstrom Weapon proc overlay.
 --
 -- When Maelstrom Weapon (aura 408505) reaches the set number of stacks (5 by
--- default, an instant Lightning Bolt), two arcs of lightning frame your
--- character on the left and right, like the game's own spell alerts
--- ("SpellActivationOverlay"). The art is the client's own
--- textures/spellactivationoverlays/maelstrom_weapon.blp (file data ID 450927),
--- the same picture the right side mirrors, so the addon ships no images.
+-- default, an instant Lightning Bolt), a crown of lightning shows above your
+-- character, like the game's own spell alerts ("SpellActivationOverlay"). The
+-- art is the client's own textures/spellactivationoverlays/maelstrom_weapon.blp
+-- (file data ID 450927, 256x128, drawn for the top position), so the addon
+-- ships no images.
 --
 -- Reading the stacks: C_UnitAuras.GetPlayerAuraBySpellID. On this client auras
 -- can be secret while combat (or encounter, PvP) addon restrictions are on;
@@ -38,8 +38,7 @@ local F = {
         show = true,
         stacks = 5,         -- show at this many stacks or more
         size = 100,         -- percent of Blizzard's overlay size
-        spread = 210,       -- pixels between the two arcs' inner edges
-        y = 0,              -- up/down from the middle of the screen
+        top = 155,          -- the art's center, above the middle of the screen (Blizzard's top spot)
         alpha = 85,         -- percent
         tint = { 1, 1, 1 },
         pulse = true,
@@ -147,12 +146,9 @@ frame:SetSize(LONG, LONG)
 frame:EnableMouse(false)
 frame:Hide()
 
-local left = frame:CreateTexture(nil, "ARTWORK")
-local right = frame:CreateTexture(nil, "ARTWORK")
-local artOK = left:SetTexture(ART) ~= false
-right:SetTexture(ART)
-left:SetTexCoord(0, 1, 0, 1)
-right:SetTexCoord(1, 0, 0, 1)   -- mirrored, as Blizzard does for the right side
+local art = frame:CreateTexture(nil, "ARTWORK")
+art:SetAllPoints()
+local artOK = art:SetTexture(ART) ~= false
 
 local fadeIn = frame:CreateAnimationGroup()
 do
@@ -191,22 +187,12 @@ end
 local function Style()
     if not db then return end
     local s = db.size / 100
-    local w, h = SHORT * s, LONG * s
-    local half = db.spread / 2
     frame:ClearAllPoints()
-    frame:SetPoint("CENTER", UIParent, "CENTER", 0, db.y)
-    frame:SetSize(db.spread + 2 * w, h)
-    left:ClearAllPoints()
-    left:SetSize(w, h)
-    left:SetPoint("RIGHT", frame, "CENTER", -half, 0)
-    right:ClearAllPoints()
-    right:SetSize(w, h)
-    right:SetPoint("LEFT", frame, "CENTER", half, 0)
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, db.top)
+    frame:SetSize(LONG * s, SHORT * s)
     local t = db.tint
-    for _, tex in ipairs({ left, right }) do
-        tex:SetVertexColor(t[1], t[2], t[3])
-        tex:SetAlpha(db.alpha / 100)
-    end
+    art:SetVertexColor(t[1], t[2], t[3])
+    art:SetAlpha(db.alpha / 100)
     if frame:IsShown() and not fadeOut:IsPlaying() then
         if db.pulse then pulse:Play() else pulse:Stop() end
     end
@@ -254,6 +240,7 @@ end
 function F:OnLogin()
     db = self.db
     if type(db.tint) ~= "table" then db.tint = { 1, 1, 1 } end
+    db.spread, db.y = nil, nil   -- from the first version, which framed the character left and right
     Style()
 
     local ev = CreateFrame("Frame")
@@ -317,7 +304,7 @@ function F:slash(msg)
             SPELL, now, secrecy, artOK and "loaded" or "missing", blizzard and "yes" or "no"))
     elseif msg == "reset" then
         local d = F.defaults
-        db.size, db.spread, db.y, db.alpha = d.size, d.spread, d.y, d.alpha
+        db.size, db.top, db.alpha = d.size, d.top, d.alpha
         db.tint = { 1, 1, 1 }
         Style()
         CF.RefreshCurrent()
@@ -335,9 +322,9 @@ function F.build(p)
     local function Add(w, x, y) w:SetPoint("TOPLEFT", x, y); p.items[#p.items + 1] = w; return w end
 
     W.Header(p, "Maelstrom Weapon alert"):SetPoint("TOPLEFT", 0, 0)
-    Add(W.Check(p, "Lightning around your character at full Maelstrom Weapon", function() return db.show end,
+    Add(W.Check(p, "Lightning above your character at full Maelstrom Weapon", function() return db.show end,
         function(v) db.show = v end,
-        "Two arcs of lightning on either side of your character, like the game's spell alerts.", restyle), 0, -24)
+        "A crown of lightning above your character, like the game's spell alerts.", restyle), 0, -24)
     Add(W.Check(p, "Pulse", function() return db.pulse end, function(v) db.pulse = v end, nil, restyle), 0, -48)
     Add(W.Check(p, "Sound when it appears", function() return db.sound end,
         function(v) db.sound = v end, nil, restyle), 0, -72)
@@ -345,36 +332,34 @@ function F.build(p)
         function(v) db.stacks = v end, restyle), 0, -102)
     Add(W.Stepper(p, "Size %", 50, 200, 5, 25, function() return db.size end,
         function(v) db.size = v end, restyle), 0, -128)
-    Add(W.Stepper(p, "Spread", 0, 800, 10, 50, function() return db.spread end,
-        function(v) db.spread = v end, restyle), 0, -154)
-    Add(W.Stepper(p, "Height", -400, 400, 10, 50, function() return db.y end,
-        function(v) db.y = v end, restyle), 0, -180)
+    Add(W.Stepper(p, "Height", -400, 600, 5, 50, function() return db.top end,
+        function(v) db.top = v end, restyle), 0, -154)
     Add(W.Stepper(p, "Opacity %", 10, 100, 5, 25, function() return db.alpha end,
-        function(v) db.alpha = v end, restyle), 0, -206)
+        function(v) db.alpha = v end, restyle), 0, -180)
     Add(W.Swatch(p, "Tint", function() return db.tint[1], db.tint[2], db.tint[3] end,
-        function(r, g, b) db.tint = { r, g, b } end, restyle), 0, -234)
+        function(r, g, b) db.tint = { r, g, b } end, restyle), 0, -208)
 
     p.preview = W.Button(p, "Preview", 110, 24, function()
         SetPreview(not preview)
         CF.RefreshCurrent()
     end)
-    p.preview:SetPoint("TOPLEFT", 0, -266)
+    p.preview:SetPoint("TOPLEFT", 0, -240)
     local reset = W.Button(p, "Reset look", 110, 24, function() F:slash("reset") end)
     reset:SetPoint("LEFT", p.preview, "RIGHT", 8, 0)
 
-    W.Header(p, "Right now"):SetPoint("TOPLEFT", 0, -306)
+    W.Header(p, "Right now"):SetPoint("TOPLEFT", 0, -280)
     p.now = W.Text(p, 12)
-    p.now:SetPoint("TOPLEFT", 0, -330)
-    p.now:SetPoint("TOPRIGHT", -10, -330)
+    p.now:SetPoint("TOPLEFT", 0, -304)
+    p.now:SetPoint("TOPRIGHT", -10, -304)
     p.secrecy = W.Text(p, 12)
-    p.secrecy:SetPoint("TOPLEFT", 0, -350)
-    p.secrecy:SetPoint("TOPRIGHT", -10, -350)
+    p.secrecy:SetPoint("TOPLEFT", 0, -324)
+    p.secrecy:SetPoint("TOPRIGHT", -10, -324)
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    W.Span(p.note, p, 0, 378, nil, 10)
+    W.Span(p.note, p, 0, 352, nil, 10)
     p.note:SetText("The art is the game's own Maelstrom Weapon spell alert, so nothing extra is installed. "
-        .. "Spread is the gap left for your character; raise Height if your camera puts your character "
-        .. "above or below the middle of the screen. In combat the game may hide your buffs from addons. "
+        .. "Height is how far above the middle of the screen it sits; change it if your camera puts your "
+        .. "character higher or lower. In combat the game may hide your buffs from addons. "
         .. "If it hides this one, the alert can only follow the game's own spell alert for it, and stays "
         .. "hidden when there isn't one; \"Right now\" above says which applies. "
         .. "/cf class maelstrom preview | status | reset")
