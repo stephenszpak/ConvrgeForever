@@ -40,7 +40,9 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 ## Getting around
 
 - `/cf` (or `/convrge`) opens the window. The minimap button and the AddOn compartment menu open it too.
-- Each module has its own section in the window. Turn modules on or off on the **General** page.
+- The window opens on **Home**: your total time played and a shortcut to every module.
+- The sidebar groups the modules (Character, Account, Activities), with **General** at the bottom. Turn modules on or off on the General page.
+- The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
 - **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color on the General page.
 
@@ -100,6 +102,13 @@ The **Daily** page shows net gold per day across all your characters: a bar char
 - `/gold` opens the Gold page
 - `/gold reset` starts a new session
 - `/gold show|hide` shows or hides the widget
+
+### Time Played
+Adds up `/played` across every character on your account, on every ruleset. Each character is read once, a few seconds after you log in, and the chat line that `/played` prints is hidden when ConvrgeForever is the one asking (typing `/played` yourself still shows it). The total is on the Home page; the Time Played page lists every character, where you can leave one out of the total, remove it, or type in a corrected time.
+
+- `/cf played` prints the total
+- `/cf played now` reads this character's time again
+- `/cf played list` opens the Time Played page
 
 ### LFG
 Find a group for your elite and dungeon quests. The LFG page lists your group quests; click one to search the Group Finder for its zone or dungeon. There's also an eye button next to group quests in the quest log. Open it with `/cf lfg`.

@@ -1,5 +1,6 @@
--- ConvrgeForever window: sidebar with General + one entry per module,
--- each module's pages shown as tabs. Also the minimap button and the
+-- ConvrgeForever window: sidebar with a search box, Home, the modules in
+-- groups and General; each module's pages shown as tabs. Typing in the search
+-- box shows a results page (see Search.lua). Also the minimap button and the
 -- EllesmereUI skin registration.
 
 local _, CF = ...
@@ -10,6 +11,18 @@ local frame
 local sections = {}      -- key -> { nav, host, tabs, pages, defs, current }
 local sectionOrder = {}
 local currentSection
+local searchBox, searchFrom, searchResults   -- sidebar search: box, section to go back to, last results
+local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
+
+-- Sidebar groups, in order. A module goes in the group that lists it, or the
+-- one its `group` field names; anything else lands in "Other".
+local GROUPS = {
+    { key = "character", title = "Character",  modules = { "class", "gear", "consumes", "carrot", "sixty" } },
+    { key = "account",   title = "Account",    modules = { "played", "gold", "stash" } },
+    { key = "world",     title = "Activities", modules = { "fishing", "lfg", "bg" } },
+    { key = "other",     title = "Other",      modules = {} },
+    { key = "addon",     title = "Addon",      sections = { "general" } },
+}
 
 ---------------------------------------------------------------------------
 -- General page
@@ -144,7 +157,12 @@ local function ShowPage(sec, key)
     for _, def in ipairs(sec.defs) do
         local p = sec.pages[def.key]
         if def.key == key then
-            if not p.built then def.build(p); p.built = true end
+            if not p.built then
+                W.capture = {}
+                def.build(p)
+                def.found, W.capture = W.capture, nil
+                p.built = true
+            end
             p:Show()
             def.refresh(p)
             sec.current = def
@@ -213,13 +231,15 @@ end
 local function UpdateNav()
     for _, key in ipairs(sectionOrder) do
         local sec = sections[key]
-        local on = (key == currentSection)
-        sec.nav.bar:SetShown(on)
-        sec.nav.bg:SetShown(on)
-        local m = CF.modules[key]
-        local dim = m and not m.running
-        local c = on and 1 or (dim and 0.4 or 0.7)
-        sec.nav.text:SetTextColor(c, c, c)
+        if sec.nav then
+            local on = (key == currentSection)
+            sec.nav.bar:SetShown(on)
+            sec.nav.bg:SetShown(on)
+            local m = CF.modules[key]
+            local dim = m and not m.running
+            local c = on and 1 or (dim and 0.4 or 0.7)
+            sec.nav.text:SetTextColor(c, c, c)
+        end
     end
 end
 
@@ -229,6 +249,10 @@ function CF.ShowSection(key, pageKey)
     if not sec then return end
     currentSection = key
     for k, s in pairs(sections) do s.host:SetShown(k == key) end
+    if key ~= "search" and searchBox and searchBox:GetText() ~= "" then
+        searchBox:SetText("")   -- leaving the results page ends the search
+        searchBox:ClearFocus()
+    end
 
     local m = CF.modules[key]
     local running = (not m) or m.running
@@ -262,6 +286,128 @@ function CF.RefreshCurrent()
     local sec = sections[currentSection]
     local m = CF.modules[currentSection]
     if sec.current and ((not m) or m.running) then sec.current.refresh(sec.pages[sec.current.key]) end
+end
+
+---------------------------------------------------------------------------
+-- Sidebar groups
+---------------------------------------------------------------------------
+-- The sidebar from top to bottom: { header = title } or { key = section }.
+function NavLayout()
+    local placed, out = { home = true, search = true }, { { key = "home" } }
+    local byGroup = {}
+    for _, g in ipairs(GROUPS) do
+        local list = {}
+        for _, key in ipairs(g.modules or {}) do
+            if sections[key] and not placed[key] then list[#list + 1] = key; placed[key] = true end
+        end
+        for _, key in ipairs(g.sections or {}) do
+            if sections[key] then list[#list + 1] = key; placed[key] = true end
+        end
+        byGroup[g.key] = list
+    end
+    -- Modules that name their own group, then everything left over.
+    for _, key in ipairs(CF.moduleOrder) do
+        local m = CF.modules[key]
+        if sections[key] and not placed[key] then
+            local list = byGroup[m.group or "other"] or byGroup.other
+            list[#list + 1] = key
+            placed[key] = true
+        end
+    end
+    for _, g in ipairs(GROUPS) do
+        if #byGroup[g.key] > 0 then
+            out[#out + 1] = { header = g.title }
+            for _, key in ipairs(byGroup[g.key]) do out[#out + 1] = { key = key, group = g.title } end
+        end
+    end
+    return out
+end
+
+-- Module keys in sidebar order, with their group's title (for the Home page).
+function CF.NavModules()
+    local list = {}
+    if not frame then return list end
+    for _, item in ipairs(NavLayout()) do
+        if item.key and CF.modules[item.key] then list[#list + 1] = { key = item.key, group = item.group } end
+    end
+    return list
+end
+
+---------------------------------------------------------------------------
+-- Search results page
+---------------------------------------------------------------------------
+local function SearchEntries()
+    local entries, order = {}, 0
+    for _, item in ipairs(NavLayout()) do
+        local sec = item.key and sections[item.key]
+        if sec then
+            local m = CF.modules[item.key]
+            for _, def in ipairs(sec.defs) do
+                order = order + 1
+                local phrases = {}
+                for _, ph in ipairs(CF.Search.KEYWORDS[item.key .. "/" .. def.key] or {}) do phrases[#phrases + 1] = ph end
+                for _, ph in ipairs(def.found or {}) do phrases[#phrases + 1] = ph end
+                if item.key == "general" then
+                    for _, key in ipairs(CF.moduleOrder) do phrases[#phrases + 1] = CF.modules[key].title end
+                end
+                entries[#entries + 1] = {
+                    section = item.key, page = def.key, order = order,
+                    title = sec.title, label = (#sec.defs > 1) and def.label or nil,
+                    desc = m and m.description, phrases = phrases,
+                    off = m and not m.running,
+                }
+            end
+        end
+    end
+    return entries
+end
+
+local RESULT_COLS = { { 170, "LEFT" }, { 200, "LEFT", flex = true } }
+
+function BuildSearch(p)
+    p.title = W.Text(p, 14, 1, 1, 1)
+    p.title:SetPoint("TOPLEFT", 0, 0)
+    p.title:SetPoint("TOPRIGHT", 0, 0)
+    p.hdr = W.ListHeader(p, RESULT_COLS, { "Page", "Matches" })
+    p.hdr:SetPoint("TOPLEFT", 0, -26)
+    p.hdr:SetPoint("TOPRIGHT", 0, -26)
+    p.list = W.List(p, RESULT_COLS, 24, 12)
+    p.list:SetPoint("TOPLEFT", 0, -46)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 36)
+    p.hint = W.Text(p, 11, 0.55, 0.55, 0.55)
+    W.Span(p.hint, p, 0, 4, "BOTTOM")
+    p.hint:SetText("Click a result to open it. Enter opens the first one, Escape clears the search. "
+        .. "Settings on pages you've opened this session are found by name too.")
+end
+
+function RefreshSearch(p)
+    local query = searchBox and searchBox:GetText() or ""
+    searchResults = CF.Search.Find(SearchEntries(), query)
+    p.title:SetText(("Results for \"%s\""):format(strtrim(query)))
+    local rows = {}
+    for i, e in ipairs(searchResults) do
+        local where = e.label and (e.title .. C(GREY, " · ") .. e.label) or e.title
+        local why = e.hit or e.desc or ""
+        if e.off then why = C(YELLOW, "(off) ") .. why end
+        local dim = e.off and 0.55 or nil
+        rows[#rows + 1] = {
+            cols = { where, why },
+            r = dim, g = dim, b = dim,
+            mark = i == 1,
+            onClick = function() CF.Open(e.section, e.page) end,
+        }
+    end
+    p.list:SetData(rows, "Nothing matches. Try a shorter word, e.g. \"tooltip\" or \"bar\".")
+end
+
+function OnSearch(text)
+    if not frame then return end
+    if strtrim(text or "") == "" then
+        if currentSection == "search" then CF.ShowSection(searchFrom or "home") end
+        return
+    end
+    if currentSection ~= "search" then searchFrom = currentSection end
+    CF.ShowSection("search")
 end
 
 ---------------------------------------------------------------------------
@@ -385,33 +531,61 @@ local function CreateWindow()
     sideLine:SetPoint("TOPRIGHT")
     sideLine:SetPoint("BOTTOMRIGHT")
 
-    BuildSection("general", "General", { { key = "general", label = "General", build = BuildGeneral, refresh = RefreshGeneral } })
+    BuildSection("home", "Home", { { key = "home", label = "Home", build = CF.Home.Build, refresh = CF.Home.Refresh, live = true } })
     for _, key in ipairs(CF.moduleOrder) do
         local m = CF.modules[key]
         if m.pages then BuildSection(key, m.title, m.pages, true) end
     end
+    BuildSection("general", "General", { { key = "general", label = "General", build = BuildGeneral, refresh = RefreshGeneral } })
+    BuildSection("search", "Search", { { key = "search", label = "Search", build = BuildSearch, refresh = RefreshSearch } })
 
-    for i, key in ipairs(sectionOrder) do
-        local sec = sections[key]
-        local b = CreateFrame("Button", nil, side)
-        b:SetHeight(30)
-        b:SetPoint("TOPLEFT", 0, -10 - (i - 1) * 32)
-        b:SetPoint("RIGHT", -1, 0)
-        b.bg = b:CreateTexture(nil, "BACKGROUND")
-        b.bg:SetAllPoints()
-        b.bg:SetColorTexture(1, 1, 1, 0.05)
-        b.bar = W.AccentTexture(b)
-        b.bar:SetWidth(2)
-        b.bar:SetPoint("TOPLEFT")
-        b.bar:SetPoint("BOTTOMLEFT")
-        b.text = W.Text(b, 13)
-        b.text:SetPoint("LEFT", 16, 0)
-        b.text:SetText(sec.title)
-        local hl = b:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.04)
-        b:SetScript("OnClick", function() CF.ShowSection(key) end)
-        sec.nav = b
+    -- Search box, then Home, then each group under a small heading.
+    searchBox = W.EditBox(side, 130, "Search settings", function(text) OnSearch(text) end)
+    searchBox:SetPoint("TOPLEFT", 8, -10)
+    searchBox:SetPoint("TOPRIGHT", -9, -10)
+    searchBox:SetScript("OnEscapePressed", function(self)
+        if self:GetText() ~= "" then self:SetText("") end
+        self:ClearFocus()
+    end)
+    searchBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local first = searchResults and searchResults[1]
+        if first then CF.Open(first.section, first.page) end
+    end)
+    W.Tooltip(searchBox, "Type a word to find a page or setting: e.g. totem, tooltip, minimap, played.")
+
+    local y = 44
+    for _, item in ipairs(NavLayout()) do
+        if item.header then
+            y = y + 8
+            local h = W.Text(side, 10, 0.45, 0.45, 0.45)
+            h:SetPoint("TOPLEFT", 16, -y)
+            h:SetText(item.header:upper())
+            y = y + 16
+        else
+            local key = item.key
+            local sec = sections[key]
+            local b = CreateFrame("Button", nil, side)
+            b:SetHeight(26)
+            b:SetPoint("TOPLEFT", 0, -y)
+            b:SetPoint("RIGHT", -1, 0)
+            b.bg = b:CreateTexture(nil, "BACKGROUND")
+            b.bg:SetAllPoints()
+            b.bg:SetColorTexture(1, 1, 1, 0.05)
+            b.bar = W.AccentTexture(b)
+            b.bar:SetWidth(2)
+            b.bar:SetPoint("TOPLEFT")
+            b.bar:SetPoint("BOTTOMLEFT")
+            b.text = W.Text(b, 13)
+            b.text:SetPoint("LEFT", 16, 0)
+            b.text:SetText(sec.title)
+            local hl = b:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetAllPoints()
+            hl:SetColorTexture(1, 1, 1, 0.04)
+            b:SetScript("OnClick", function() CF.ShowSection(key) end)
+            sec.nav = b
+            y = y + 27
+        end
     end
 
     -- Live refresh for pages marked live
@@ -432,12 +606,7 @@ local function CreateWindow()
     end)
     f:SetScript("OnShow", CF.RefreshCurrent)
 
-    -- Open on the first running module, else General
-    local first = "general"
-    for _, key in ipairs(CF.moduleOrder) do
-        if CF.modules[key].running and sections[key] then first = key; break end
-    end
-    CF.ShowSection(first)
+    CF.ShowSection("home")
     f:Hide()
 end
 
