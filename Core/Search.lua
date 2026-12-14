@@ -1,0 +1,122 @@
+-- Sidebar search: words people might type for each page, and the matcher.
+--
+-- The window makes one entry per page (Window.lua, SearchEntries): the
+-- section's title, the page's label, the module's description, the keywords
+-- below and, once a page has been opened, the labels of its checkboxes and
+-- headers (W.capture). Every word typed has to be found somewhere in an entry.
+-- KEYWORDS is keyed "section/page"; list the settings a page holds by name,
+-- plus words someone would use who doesn't know what we called it.
+
+local _, CF = ...
+local S = {}
+CF.Search = S
+
+S.KEYWORDS = {
+    ["home/home"] = { "start", "overview", "shortcuts", "dashboard" },
+    ["general/general"] = { "modules", "turn on", "turn off", "enable", "disable", "reload",
+        "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "NaowhForever", "about", "version" },
+
+    ["stash/search"] = { "find item", "item counts", "where is", "bags", "bank", "inventory", "alts" },
+    ["stash/chars"] = { "characters", "forget character", "delete character", "alts", "bank scanned" },
+    ["stash/settings"] = { "tooltips", "show item counts in tooltips", "include equipped items",
+        "show Warband bank", "other rulesets", "other factions", "account bank" },
+
+    ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
+    ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
+    ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },
+    ["fishing/session"] = { "catch log", "top catches", "fish per hour", "session stats" },
+    ["fishing/settings"] = { "double-click cast", "double right-click", "auto lure", "casting", "swapping",
+        "pole swap", "fishing gear swap", "keybind", "display" },
+
+    ["carrot/carrot"] = { "Carrot on a Stick", "mount", "mounted", "dismount", "trinket swap", "riding speed",
+        "chat message on each swap" },
+
+    ["gear/sets"] = { "your sets", "equipment sets", "on-use trinket", "big pull", "swap gear", "take off",
+        "after combat", "kind", "outfit" },
+    ["gear/slayer"] = { "slayer sets", "beast slaying", "demon slaying", "undead", "mob type", "teach mob",
+        "bar glows", "loot slayer item" },
+    ["gear/extras"] = { "item tooltips", "which sets an item is in", "group roles", "tank", "healer", "dps",
+        "role offer", "weapon imbues", "shaman imbue", "windfury", "flametongue", "auto slayer" },
+    ["gear/options"] = { "gear bar", "show the gear bar", "lock the bar", "menus open", "chat message", "sound",
+        "on-screen message", "only in dungeons and raids", "ready alerts", "on-use items", "keybind" },
+
+    ["gold/session"] = { "money", "gold per hour", "earned", "spent", "by source", "session" },
+    ["gold/daily"] = { "money", "net gold per day", "daily", "chart", "range", "income", "expenses", "alts" },
+    ["gold/zones"] = { "farming zones", "best zones", "gold per hour by zone", "where to farm" },
+    ["gold/history"] = { "past sessions", "session history", "farming runs" },
+    ["gold/settings"] = { "gold widget", "show gold widget", "lock position", "current zone line",
+        "show total gold held", "total for", "per hour", "vendor value", "daily totals", "mail", "leave out gold sent by mail" },
+
+    ["played/played"] = { "/played", "played time", "time played", "total time", "hours played", "days played",
+        "playtime", "characters", "alts", "all rulesets", "hide /played message", "ask at login",
+        "remove character", "set time", "leave out of total" },
+
+    ["lfg/lfg"] = { "group finder", "looking for group", "find group", "elite quests", "dungeon quests",
+        "group quests", "quest log", "eye button", "whisper", "party" },
+
+    ["bg/bg"] = { "battleground", "pvp", "timers", "capture timers", "node timers", "final score", "Warsong Gulch",
+        "flag carriers", "Arathi Basin", "Alterac Valley", "AV bosses", "queue timer", "bars", "bar width",
+        "bar height", "grow upward", "show icons", "colors", "style", "countdown" },
+
+    ["consumes/kit"] = { "raid kit", "consumables", "flasks", "elixirs", "potions", "food", "buff food", "well fed",
+        "weapon oil", "sharpening stone", "protection potions", "reagents", "ready check reminder",
+        "item tooltip line", "raid extras", "missing buffs", "spec" },
+    ["consumes/shop"] = { "shopping list", "auction house", "prices", "buy", "cost", "count alts and Warband bank" },
+
+    -- Class tabs (only your class's appear)
+    ["class/totems"] = { "shaman", "totem range", "totem timers", "how far from totems", "arrow", "out of range sound",
+        "buff totem" },
+    ["class/maelstrom"] = { "shaman", "Maelstrom Weapon", "proc alert", "spell alert", "overlay", "lightning",
+        "stacks", "pulse", "sound", "size", "opacity", "tint" },
+    ["class/pet"] = { "hunter", "pet abilities", "pet ranks", "pet training", "beast training", "your pet",
+        "teachers tooltip", "chat alert" },
+    ["class/taming"] = { "hunter", "tame beast", "taming", "which beast teaches", "learn ability", "ranks",
+        "beasts to check", "only my zone" },
+    ["class/rares"] = { "hunter", "rare pets", "rare beasts", "rare spawns", "hide tamed", "map pins", "waypoint", "TomTom" },
+}
+
+local function Has(text, word)
+    return text and text:lower():find(word, 1, true) ~= nil
+end
+
+local function Words(query)
+    local words = {}
+    for w in strtrim(query or ""):lower():gmatch("%S+") do words[#words + 1] = w end
+    return words
+end
+S.Words = Words
+
+-- entries = { { title, label, desc, phrases = { ... }, order, ... } }
+-- Returns the entries that match every word, best first, each with .score and .hit
+-- (the phrase to show as the reason it matched).
+function S.Find(entries, query)
+    local words = Words(query)
+    if #words == 0 then return {} end
+    local out = {}
+    for _, e in ipairs(entries) do
+        local score, hit, ok = 0, nil, true
+        for wi, w in ipairs(words) do
+            local best = 0
+            if Has(e.title, w) then best = 10 end
+            if Has(e.label, w) then best = math.max(best, 8) end
+            for _, ph in ipairs(e.phrases) do
+                if Has(ph, w) then
+                    best = math.max(best, 4)
+                    if wi == 1 and not hit then hit = ph end
+                end
+            end
+            if best == 0 and Has(e.desc, w) then best = 1 end
+            if best == 0 then ok = false; break end
+            score = score + best
+        end
+        if ok then
+            e.score, e.hit = score, hit
+            out[#out + 1] = e
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.score ~= b.score then return a.score > b.score end
+        return a.order < b.order
+    end)
+    return out
+end

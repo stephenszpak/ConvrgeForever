@@ -72,6 +72,12 @@ function W.ApplySkin(shell)
     W.ApplyAccent()
 end
 
+-- While the window builds a page, W.capture is a list and every labelled
+-- control adds its label to it, so the sidebar search can find settings by name.
+function W.Note(text)
+    if W.capture and type(text) == "string" and text ~= "" then W.capture[#W.capture + 1] = text end
+end
+
 W.GREEN, W.YELLOW, W.RED, W.GREY = "66dd66", "ffcc33", "ff6666", "8a8a8a"
 function W.C(hex, s) return "|cff" .. hex .. tostring(s) .. "|r" end
 
@@ -112,6 +118,7 @@ end
 function W.Header(parent, text)
     local fs = W.AccentText(parent, 13)
     fs:SetText(text)
+    W.Note(text)
     return fs
 end
 
@@ -223,6 +230,8 @@ function W.Check(parent, label, get, set, tip, onChange)
     c.label = W.Text(c, 12)
     c.label:SetPoint("LEFT", box, "RIGHT", 8, 0)
     c.label:SetText(label)
+    W.Note(label)
+    if type(tip) == "string" then W.Note(tip) end
     local hl = c:CreateTexture(nil, "HIGHLIGHT")
     hl:SetPoint("TOPLEFT", box, "TOPLEFT")
     hl:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
@@ -249,6 +258,7 @@ function W.Choice(parent, label, options, get, set, onChange)
     local l = W.Text(f, 12)
     l:SetPoint("LEFT")
     l:SetText(label)
+    W.Note(label)
     local segs, prev = {}, nil
     for _, o in ipairs(options) do
         local b = W.Button(f, o[2], 64, 20, function()
@@ -307,6 +317,7 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange)
     l:SetPoint("LEFT")
     l:SetWidth(90)
     l:SetText(label)
+    W.Note(label)
     local value = W.Text(f, 12, 1, 1, 1)
     local function Bump(dir)
         local n = get() + dir * (IsShiftKeyDown() and bigStep or step)
@@ -340,6 +351,7 @@ function W.Swatch(parent, label, get, set, onChange)
     local l = W.Text(f, 12)
     l:SetPoint("LEFT", box, "RIGHT", 6, 0)
     l:SetText(label)
+    W.Note(label)
     f.Refresh = function() box:SetBackdropColor(get()) end
     local function Apply(r, g, b)
         set(r, g, b)
