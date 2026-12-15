@@ -157,6 +157,11 @@ function H.Refresh(p)
             nRealms, nRealms == 1 and "" or "s")
         if mine then text = text .. C(GREY, "  ·  this character " .. P.Format(P.TimeOf(P.PlayerKey(), mine), true)) end
         if n == 0 then text = "Waiting for this character's /played..." end
+        local pending = #P.Pending()
+        if pending > 0 then
+            text = text .. C(YELLOW, ("  ·  %d not read yet, log into %s once"):format(pending,
+                pending == 1 and "it" or "each"))
+        end
         card.sub:SetText(text)
         card.open:Show()
     else

@@ -104,7 +104,7 @@ The **Daily** page shows net gold per day across all your characters: a bar char
 - `/gold show|hide` shows or hides the widget
 
 ### Time Played
-Adds up `/played` across every character on your account, on every ruleset. Each character is read once, a few seconds after you log in, and the chat line that `/played` prints is hidden when ConvrgeForever is the one asking (typing `/played` yourself still shows it). The total is on the Home page; the Time Played page lists every character, where you can leave one out of the total, remove it, or type in a corrected time.
+Adds up `/played` across every character on your account, on every ruleset. Each character is read once, a few seconds after you log in, and the chat line that `/played` prints is hidden when ConvrgeForever is the one asking (typing `/played` yourself still shows it). The total is on the Home page; the Time Played page lists every character, where you can leave one out of the total, remove it, or type in a corrected time. The game only tells an addon the `/played` of the character you're logged into, so each character is added the first time you log into it; alts that Gold or Stash already know about show as "not read yet" until then (or type their time in).
 
 - `/cf played` prints the total
 - `/cf played now` reads this character's time again
