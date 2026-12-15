@@ -9,6 +9,10 @@
 -- counting from the last answer (M.Total), and is saved that way at logout.
 -- `excluded` leaves a character out of the total; `manual` marks a time typed in
 -- on the page (the next real /played for that character replaces it).
+-- The server only answers for the logged-in character, so an alt is counted
+-- once it has been logged into. Alts Gold or Stash already know about but we
+-- haven't read yet are listed as "not read" (M.Pending); `hidden[charKey]`
+-- keeps a removed one off that list until it logs in again.
 
 local _, CF = ...
 local W = CF.W
@@ -19,6 +23,7 @@ local M = CF:NewModule("played", {
     description = "Adds up /played across all your characters on every ruleset. Each character is read once at login.",
     defaults = {
         chars = {},          -- see the header
+        hidden = {},         -- [charKey] = true: removed, don't list as not read
         askOnLogin = true,
         quiet = true,        -- hide the chat line when we ask
     },
@@ -83,6 +88,8 @@ local function PlayerKey()
 end
 M.PlayerKey = PlayerKey
 
+function M.CharName(key) return (key or "?"):match("^(.-)%-") or key or "?" end
+
 -- A character's time, counting on from the last answer if it's the one logged in.
 function M.TimeOf(key, c)
     c = c or M.db.chars[key]
@@ -121,6 +128,53 @@ function M.Characters()
     return list
 end
 
+-- Characters other modules have seen (Gold's ledger, Stash's inventories) that
+-- have no /played yet: { key, name, realm, class, faction }, sorted by name.
+-- Read from the saved tables directly, so it works whatever those modules show.
+local function Known(v) return type(v) == "string" and v ~= "" and v ~= UNKNOWNOBJECT and v ~= "Unknown" end
+
+function M.Pending()
+    local found, list = {}, {}
+    local function Add(name, realm, class, faction)
+        if not (Known(name) and Known(realm)) then return end
+        local key = name .. "-" .. realm
+        if M.db.chars[key] or M.db.hidden[key] then return end
+        local e = found[key]
+        if not e then
+            e = { key = key, name = name, realm = realm }
+            found[key] = e
+            list[#list + 1] = e
+        end
+        e.class = e.class or class
+        e.faction = e.faction or faction
+    end
+    local saved = CF.db or {}
+    local gold = type(saved.gold) == "table" and saved.gold.chars
+    if type(gold) == "table" then
+        for key, c in pairs(gold) do
+            local name, realm = tostring(key):match("^(.-)%-(.*)$")
+            if type(c) == "table" then Add(name, realm, c.class, c.faction) end
+        end
+    end
+    local stash = type(saved.stash) == "table" and saved.stash.realms
+    if type(stash) == "table" then
+        for realm, factions in pairs(stash) do
+            if type(factions) == "table" then
+                for faction, chars in pairs(factions) do
+                    if type(chars) == "table" then
+                        for name, d in pairs(chars) do
+                            Add(name, realm, type(d) == "table" and d.class or nil,
+                                (faction == "Alliance" or faction == "Horde") and faction or nil)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    table.sort(list, function(a, b) return a.key < b.key end)
+    return list
+end
+
 local function Record(total, levelTime)
     local key = PlayerKey()
     if not key then return end
@@ -133,16 +187,28 @@ local function Record(total, levelTime)
     c.level = Plain(UnitLevel("player")) or c.level
     c.total, c.levelTime = total, levelTime
     c.seen, c.manual = time(), nil
+    M.db.hidden[key] = nil
     answeredAt = GetTime()
 end
 
 function M.Remove(key)
     M.db.chars[key] = nil
+    M.db.hidden[key] = true
     if key == playerKey then answeredAt = nil end
 end
 
 function M.SetTime(key, sec)
     local c = M.db.chars[key]
+    if not c then
+        -- A character not read yet: start its entry from what we know of it.
+        for _, e in ipairs(M.Pending()) do
+            if e.key == key then
+                c = { name = e.name, realm = e.realm, class = e.class, faction = e.faction }
+                M.db.chars[key] = c
+                break
+            end
+        end
+    end
     if not c then return end
     c.total, c.manual, c.seen = sec, true, time()
     if key == playerKey then answeredAt = nil end
@@ -250,6 +316,11 @@ function M:slash(msg)
     local sum, n, nRealms = M.Total()
     Print(("%s across %d character%s on %d ruleset%s."):format(M.Format(sum), n, n == 1 and "" or "s",
         nRealms, nRealms == 1 and "" or "s"))
+    local pending = #M.Pending()
+    if pending > 0 then
+        print(("   %d more character%s not read yet: log into %s once to add %s."):format(pending,
+            pending == 1 and "" or "s", pending == 1 and "it" or "each", pending == 1 and "it" or "them"))
+    end
 end
 
 ---------------------------------------------------------------------------
@@ -311,7 +382,7 @@ local function BuildPage(p)
 
     p.count = W.Button(p, "Leave out of total", 140, 24, function()
         local c = p.selected and db.chars[p.selected]
-        if not c then return end
+        if not c then return end   -- not read yet: nothing counted to leave out
         c.excluded = not c.excluded or nil
         CF.RefreshCurrent()
     end)
@@ -321,7 +392,7 @@ local function BuildPage(p)
     p.remove = W.Button(p, "Remove", 80, 24, function()
         if not p.selected then return end
         local c = db.chars[p.selected]
-        Print("removed " .. ((c and c.name) or p.selected) .. ".")
+        Print("removed " .. ((c and c.name) or M.CharName(p.selected)) .. ".")
         M.Remove(p.selected)
         p.selected = nil
         CF.RefreshCurrent()
@@ -360,10 +431,17 @@ local function RefreshPage(p)
     for _, c in ipairs(p.checks) do c.Refresh() end
     local sum, n, nRealms = M.Total()
     p.total:SetText(M.Format(sum))
-    p.totalSub:SetText(("across %d character%s on %d ruleset%s"):format(n, n == 1 and "" or "s",
-        nRealms, nRealms == 1 and "" or "s"))
+    local pending = M.Pending()
+    local sub = ("across %d character%s on %d ruleset%s"):format(n, n == 1 and "" or "s",
+        nRealms, nRealms == 1 and "" or "s")
+    if #pending > 0 then
+        sub = sub .. C(YELLOW, ("  ·  %d not read yet (log into each once)"):format(#pending))
+    end
+    p.totalSub:SetText(sub)
 
-    if p.selected and not db.chars[p.selected] then p.selected = nil end
+    local pendingByKey = {}
+    for _, e in ipairs(pending) do pendingByKey[e.key] = e end
+    if p.selected and not (db.chars[p.selected] or pendingByKey[p.selected]) then p.selected = nil end
     local rows = {}
     for _, e in ipairs(M.Characters()) do
         local c, key = e.c, e.key
@@ -392,16 +470,37 @@ local function RefreshPage(p)
             end,
         }
     end
+    for _, c in ipairs(pending) do
+        local key = c.key
+        rows[#rows + 1] = {
+            cols = { ClassColored(c) .. C(GREY, "  not read"), c.realm, "-", C(GREY, "-"), C(GREY, "log in once") },
+            r = 0.55, g = 0.55, b = 0.55,
+            mark = key == p.selected,
+            onClick = function()
+                p.selected = (p.selected ~= key) and key or nil
+                CF.RefreshCurrent()
+            end,
+            tip = function(tt)
+                tt:SetText(c.name, 1, 1, 1)
+                tt:AddDoubleLine("Ruleset", c.realm, 0.8, 0.8, 0.8, 1, 1, 1)
+                tt:AddLine("No /played yet. The game only tells an addon the time of the character "
+                    .. "you're logged into, so log into this one once (or type its time below).", 1, 0.8, 0.2, true)
+            end,
+        }
+    end
     p.list:SetData(rows, "No characters yet. Each character is added the next time you log into it.")
 
-    local sel = p.selected and db.chars[p.selected]
+    local sel = p.selected and (db.chars[p.selected] or pendingByKey[p.selected])
+    local isPending = sel and not db.chars[p.selected]
     if sel then
-        p.selLabel:SetText("Selected: " .. ClassColored(sel) .. C(GREY, " (" .. (sel.realm or "?") .. ")"))
+        p.selLabel:SetText("Selected: " .. ClassColored(sel) .. C(GREY, " (" .. (sel.realm or "?") .. ")")
+            .. (isPending and C(GREY, ": not read yet") or ""))
     else
         p.selLabel:SetText(C(GREY, "Click a character to leave it out, remove it or set its time."))
     end
     p.count.text:SetText(sel and sel.excluded and "Count in total" or "Leave out of total")
-    for _, b in ipairs({ p.count, p.remove, p.set }) do b:SetAlpha(sel and 1 or 0.4) end
+    p.count:SetAlpha(sel and not isPending and 1 or 0.4)
+    for _, b in ipairs({ p.remove, p.set }) do b:SetAlpha(sel and 1 or 0.4) end
 end
 
 M.pages = {
