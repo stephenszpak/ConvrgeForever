@@ -13,7 +13,8 @@
 --   db.days["YYYY-MM-DD"][charKey] = { inc = {[src]=copper}, exp = {[src]=copper},
 --                                      active = sec, value = copper, money = balance }
 --   db.chars[charKey] = { class, faction, money, seen }   last known balance of every character
--- charKey is "Name-<GetRealmName()>" (the ruleset). Characters saved before factions were
+-- charKey is "Name-<CF.Ruleset()>" (the ruleset's name, or "#<server ID>" when
+-- GetRealmName() is empty; keys saved as "Name-" back then are moved at login). Characters saved before factions were
 -- recorded get theirs from Stash's saved data, or when they next log in. Money is added to the ledger as it
 -- changes; sessions from before the ledger existed are added once (s.inDays).
 
@@ -395,14 +396,67 @@ IsUnknownKey = function(k)
     return not k or IsUnknownName(k:match("^[^-]*"))
 end
 
--- Sets playerKey once the name is known and fills in the current session if
--- it was started before then; returns true when done.
+-- Moves everything saved under charKey `from` to `to`: balance, daily ledger,
+-- archived sessions and the filter. Days both have are added together.
+local function MoveCharKey(from, to)
+    if from == to then return end
+    if db.chars[from] then
+        if not db.chars[to] then db.chars[to] = db.chars[from] end
+        db.chars[from] = nil
+    end
+    for _, day in pairs(db.days) do
+        local e = day[from]
+        if e then
+            local d = day[to]
+            if not d then
+                day[to] = e
+            else
+                for src, v in pairs(e.inc or {}) do d.inc[src] = (d.inc[src] or 0) + v end
+                for src, v in pairs(e.exp or {}) do d.exp[src] = (d.exp[src] or 0) + v end
+                d.active = (d.active or 0) + (e.active or 0)
+                d.value = (d.value or 0) + (e.value or 0)
+                d.money = d.money or e.money
+            end
+            day[from] = nil
+        end
+    end
+    for _, s in ipairs(db.history) do
+        if s.char == from then s.char = to end
+    end
+    if charDB.session and charDB.session.char == from then charDB.session.char = to end
+    if db.filter.char == from then db.filter.char = to end
+end
+
+-- Data saved while GetRealmName() was "" is under "Name-". It's this
+-- character's if the class and faction saved with it match.
+local function AdoptBlankRuleset(name)
+    local old = name .. "-"
+    if old == playerKey then return end
+    local c = db.chars[old]
+    if c then
+        if c.class and c.class ~= playerClass then return end
+        if c.faction and playerFaction and c.faction ~= playerFaction then return end
+    else
+        local any
+        for _, day in pairs(db.days) do
+            if day[old] then any = true; break end
+        end
+        if not any then return end
+    end
+    MoveCharKey(old, playerKey)
+end
+
+-- Sets playerKey once the name and ruleset are known and fills in the current
+-- session if it was started before then; returns true when done.
 local function RegisterCharacter()
     if playerKey then return true end
     local name = UnitName("player")
     if IsUnknownName(name) then return false end
-    playerKey = name .. "-" .. GetRealmName()
+    local ruleset = CF.Ruleset()
+    if not ruleset then return false end
+    playerKey = name .. "-" .. ruleset
     playerClass = playerClass or select(2, UnitClass("player"))
+    AdoptBlankRuleset(name)
     local s = charDB.session
     if s and IsUnknownKey(s.char) then
         s.char = playerKey
@@ -495,7 +549,7 @@ end
 function M.DB() return db end
 function M.PlayerKey() return playerKey end
 -- Faction and ruleset of the logged-in character (faction nil while unknown).
-function M.PlayerSide() return playerFaction, GetRealmName() end
+function M.PlayerSide() return playerFaction, CF.Ruleset() end
 
 ---------------------------------------------------------------------------
 -- Ledger queries (for the Daily page and the widget tooltip)
@@ -624,7 +678,10 @@ end
 function M.WidgetSel()
     local scope = db.widget.totalScope or "side"
     if scope == "all" then return "all" end
-    if scope == "realm" then return "realm:" .. GetRealmName() end
+    if scope == "realm" then
+        local r = CF.Ruleset()
+        return r and ("realm:" .. r) or nil
+    end
     return M.SideSel()
 end
 

@@ -27,9 +27,9 @@ end
 local function SelLabel(sel)
     if not sel or sel == "all" then return "All characters" end
     local realm = sel:match("^realm:(.+)$")
-    if realm then return "All on " .. realm end
+    if realm then return "All on " .. CF.RulesetLabel(realm) end
     local faction, sideRealm = sel:match("^side:(%a+):(.+)$")
-    if faction then return faction .. " on " .. sideRealm end
+    if faction then return faction .. " on " .. CF.RulesetLabel(sideRealm) end
     return KeyName(sel)
 end
 
@@ -263,7 +263,7 @@ end
 
 -- Name, with the ruleset after it when you play on more than one.
 local function CharLabel(key)
-    if #Rulesets() > 1 then return KeyName(key) .. C(GREY, " · " .. M.CharRealm(key)) end
+    if #Rulesets() > 1 then return KeyName(key) .. C(GREY, " · " .. CF.RulesetLabel(M.CharRealm(key))) end
     return KeyName(key)
 end
 
@@ -380,7 +380,7 @@ local function BuildPicker(p)
         add("all", "All characters", Money(total))
         local realms = Rulesets()
         for _, r in ipairs(realms) do
-            if #realms > 1 then add("realm:" .. r, "All on " .. r, Money((M.Wealth("realm:" .. r)))) end
+            if #realms > 1 then add("realm:" .. r, "All on " .. CF.RulesetLabel(r), Money((M.Wealth("realm:" .. r)))) end
             -- One entry per faction played on this ruleset (only when there's more than one
             -- faction or ruleset; otherwise it would equal "All characters").
             local factions = {}
@@ -392,7 +392,7 @@ local function BuildPicker(p)
             for _, faction in ipairs({ "Alliance", "Horde" }) do
                 if factions[faction] and (n > 1 or #realms > 1) then
                     local sel = "side:" .. faction .. ":" .. r
-                    add(sel, faction .. " on " .. r, Money((M.Wealth(sel))))
+                    add(sel, faction .. " on " .. CF.RulesetLabel(r), Money((M.Wealth(sel))))
                 end
             end
         end
