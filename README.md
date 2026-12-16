@@ -165,6 +165,8 @@ Every tameable beast's level, zone and spawn point comes from WoW Forever's data
 
 Commands: `/cf class pet`, `/cf class taming`, `/cf class rares` open the tabs; `/cf class pet reset` forgets which ranks you know.
 
+**Hunter: Summon Hawk timers.** Summon Hawk puts no buff on you and no debuff on your target, so the **Hawks** tab adds a small bar per hawk you have out (two at most) with the seconds it has left. The game keeps each hawk in one of your totem slots, and the timer comes from there. If the game hides those slots in combat, the bars start from your own Summon Hawk casts instead and end when that slot changes, or after 18 seconds. You can change the width, row height, color, tenths of a second and an end sound. `/cf class hawks unlock` lets you drag the bars (`lock`, `reset`); `status` says what the game shows.
+
 ## Notes
 
 - WoW Forever has rulesets instead of realms; anything that says "ruleset" means the PvP, Normal, RP etc. server you're on.

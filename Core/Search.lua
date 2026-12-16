@@ -73,6 +73,8 @@ S.KEYWORDS = {
     ["class/taming"] = { "hunter", "tame beast", "taming", "which beast teaches", "learn ability", "ranks",
         "beasts to check", "only my zone" },
     ["class/rares"] = { "hunter", "rare pets", "rare beasts", "rare spawns", "hide tamed", "map pins", "waypoint", "TomTom" },
+    ["class/hawks"] = { "hunter", "Summon Hawk", "hawk timer", "hawks", "18 seconds", "totem slot", "bar color",
+        "tenths", "sound when a hawk ends" },
 }
 
 local function Has(text, word)
