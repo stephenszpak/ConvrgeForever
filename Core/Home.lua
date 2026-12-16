@@ -153,8 +153,7 @@ function H.Refresh(p)
         local sum, n, nRealms = P.Total()
         local mine = P.PlayerKey() and P.db.chars[P.PlayerKey()]
         card.value:SetText(n > 0 and P.Format(sum) or "-")
-        local text = ("across %d character%s on %d ruleset%s"):format(n, n == 1 and "" or "s",
-            nRealms, nRealms == 1 and "" or "s")
+        local text = P.Summary(n, nRealms)
         if mine then text = text .. C(GREY, "  ·  this character " .. P.Format(P.TimeOf(P.PlayerKey(), mine), true)) end
         if n == 0 then text = "Waiting for this character's /played..." end
         local pending = #P.Pending()

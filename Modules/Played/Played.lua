@@ -4,7 +4,9 @@
 --
 --   ConvrgeForeverDB.played.chars[charKey] = { name, realm, class, faction, level,
 --       total, levelTime, seen, excluded, manual }
--- charKey is "Name-<GetRealmName()>" (the ruleset), like Gold's. `total` is in seconds;
+-- charKey is "Name-<GetRealmName()>" (the ruleset), like Gold's. WoW Forever can
+-- return "" there, so then the key is "Name-#<server ID from UnitGUID>" instead and
+-- `realm` is nil; `guid` lets a character find its entry again under a new key. `total` is in seconds;
 -- `seen` is the time() it was recorded. The logged-in character's total keeps
 -- counting from the last answer (M.Total), and is saved that way at logout.
 -- `excluded` leaves a character out of the total; `manual` marks a time typed in
@@ -80,10 +82,54 @@ end
 ---------------------------------------------------------------------------
 -- Data
 ---------------------------------------------------------------------------
+local playerName, playerRealm, playerGUID
+
+-- The ruleset's name, or nil when the client doesn't give one.
+local function Realm()
+    local r = Plain(GetRealmName())
+    if (not r or r == "") and GetNormalizedRealmName then r = Plain(GetNormalizedRealmName()) end
+    if r == "" then r = nil end
+    return r
+end
+
 local function PlayerKey()
     if playerKey then return playerKey end
-    local name, realm = Plain(UnitName("player")), Plain(GetRealmName())
-    if name and realm then playerKey = name .. "-" .. realm end
+    local name = Plain(UnitName("player"))
+    if not name or name == "" then return end
+    local guid = Plain(UnitGUID("player"))
+    if type(guid) ~= "string" then guid = nil end
+    local server = guid and guid:match("^Player%-(%d+)%-")
+    local realm = Realm()
+    if realm then
+        playerKey = name .. "-" .. realm
+    elseif server then
+        playerKey = name .. "-#" .. server
+    else
+        return nil   -- try again later
+    end
+    playerName, playerRealm, playerGUID = name, realm, guid
+
+    -- Take over this character's entry if it was saved under another key: the same
+    -- GUID, or an old "Name-" one (saved while the ruleset was "") of the same class.
+    local chars = M.db.chars
+    if not chars[playerKey] then
+        local from
+        if guid then
+            for k, c in pairs(chars) do
+                if c.guid == guid then from = k; break end
+            end
+        end
+        local old = chars[name .. "-"]
+        if not from and old and not old.guid then
+            local _, class = UnitClass("player")
+            class = Plain(class)
+            local faction = Plain(UnitFactionGroup("player"))
+            if (not old.class or old.class == class) and (not old.faction or old.faction == faction) then
+                from = name .. "-"
+            end
+        end
+        if from then chars[playerKey], chars[from] = chars[from], nil end
+    end
     return playerKey
 end
 M.PlayerKey = PlayerKey
@@ -101,18 +147,34 @@ function M.TimeOf(key, c)
     return t
 end
 
--- Total over counted characters: seconds, characters, rulesets.
+-- A character's ruleset name, or nil when the client didn't give one.
+function M.Ruleset(c)
+    return c and type(c.realm) == "string" and c.realm ~= "" and c.realm or nil
+end
+
+-- Total over counted characters: seconds, characters, rulesets (named ones only).
 function M.Total()
     local sum, n, realms, nRealms = 0, 0, {}, 0
     for key, c in pairs(M.db.chars) do
         if not c.excluded then
-            sum = sum + M.TimeOf(key, c)
+            local t = M.TimeOf(key, c)
+            sum = sum + t
             n = n + 1
-            if c.realm and not realms[c.realm] then realms[c.realm] = 0; nRealms = nRealms + 1 end
-            if c.realm then realms[c.realm] = realms[c.realm] + M.TimeOf(key, c) end
+            local realm = M.Ruleset(c)
+            if realm then
+                if not realms[realm] then realms[realm] = 0; nRealms = nRealms + 1 end
+                realms[realm] = realms[realm] + t
+            end
         end
     end
     return sum, n, nRealms, realms
+end
+
+-- "across 3 characters on 2 rulesets" (the ruleset part only when they're known).
+function M.Summary(n, nRealms)
+    local text = ("across %d character%s"):format(n, n == 1 and "" or "s")
+    if nRealms > 0 then text = text .. (" on %d ruleset%s"):format(nRealms, nRealms == 1 and "" or "s") end
+    return text
 end
 
 -- Characters sorted by time, most first: { key, c, time }.
@@ -136,9 +198,15 @@ local function Known(v) return type(v) == "string" and v ~= "" and v ~= UNKNOWNO
 function M.Pending()
     local found, list = {}, {}
     local function Add(name, realm, class, faction)
-        if not (Known(name) and Known(realm)) then return end
+        if not Known(name) or type(realm) ~= "string" then return end
         local key = name .. "-" .. realm
         if M.db.chars[key] or M.db.hidden[key] then return end
+        if realm == "" then
+            -- Saved without a ruleset: skip it if a character of that name is read already.
+            for _, c in pairs(M.db.chars) do
+                if c.name == name then return end
+            end
+        end
         local e = found[key]
         if not e then
             e = { key = key, name = name, realm = realm }
@@ -180,7 +248,7 @@ local function Record(total, levelTime)
     if not key then return end
     local c = M.db.chars[key] or {}
     M.db.chars[key] = c
-    c.name, c.realm = key:match("^(.-)%-(.*)$")
+    c.name, c.realm, c.guid = playerName, playerRealm, playerGUID or c.guid
     local _, classFile = UnitClass("player")
     c.class = Plain(classFile) or c.class
     c.faction = Plain(UnitFactionGroup("player")) or c.faction
@@ -305,17 +373,32 @@ function M:slash(msg)
         print("   /cf played  - total time played on all your characters")
         print("   /cf played now  - ask the server for this character's /played again")
         print("   /cf played list  - open the Time Played page")
+        print("   /cf played debug  - show how this character is saved")
         return
     elseif cmd == "now" then
         M.Ask(true)
+        return
+    elseif cmd == "debug" then
+        local guid = UnitGUID("player")
+        local function Show(v)
+            if issecretvalue and issecretvalue(v) then return "(secret)" end
+            return ("%q"):format(tostring(v))
+        end
+        CF.Print("debug:", "Time Played")
+        print("   name " .. Show(UnitName("player")) .. ", GetRealmName " .. Show(GetRealmName())
+            .. ", normalized " .. Show(GetNormalizedRealmName and GetNormalizedRealmName()))
+        print("   GUID " .. Show(guid) .. ", key " .. Show(PlayerKey()))
+        local keys = {}
+        for k in pairs(M.db.chars) do keys[#keys + 1] = Show(k) end
+        table.sort(keys)
+        print("   saved: " .. (#keys > 0 and table.concat(keys, ", ") or "none"))
         return
     elseif cmd == "list" then
         CF.Open("played")
         return
     end
     local sum, n, nRealms = M.Total()
-    Print(("%s across %d character%s on %d ruleset%s."):format(M.Format(sum), n, n == 1 and "" or "s",
-        nRealms, nRealms == 1 and "" or "s"))
+    Print(("%s %s."):format(M.Format(sum), M.Summary(n, nRealms)))
     local pending = #M.Pending()
     if pending > 0 then
         print(("   %d more character%s not read yet: log into %s once to add %s."):format(pending,
@@ -432,8 +515,7 @@ local function RefreshPage(p)
     local sum, n, nRealms = M.Total()
     p.total:SetText(M.Format(sum))
     local pending = M.Pending()
-    local sub = ("across %d character%s on %d ruleset%s"):format(n, n == 1 and "" or "s",
-        nRealms, nRealms == 1 and "" or "s")
+    local sub = M.Summary(n, nRealms)
     if #pending > 0 then
         sub = sub .. C(YELLOW, ("  ·  %d not read yet (log into each once)"):format(#pending))
     end
@@ -450,7 +532,7 @@ local function RefreshPage(p)
         if c.manual then name = name .. C(YELLOW, "  edited") end
         local grey = c.excluded and 0.45 or nil
         rows[#rows + 1] = {
-            cols = { name, c.realm or "?", c.level and tostring(c.level) or "-",
+            cols = { name, M.Ruleset(c) or "-", c.level and tostring(c.level) or "-",
                 M.Format(e.time), Ago(c.seen) },
             r = grey, g = grey, b = grey,
             mark = key == p.selected,
@@ -460,7 +542,7 @@ local function RefreshPage(p)
             end,
             tip = function(tt)
                 tt:SetText(c.name or key, 1, 1, 1)
-                tt:AddDoubleLine("Ruleset", c.realm or "?", 0.8, 0.8, 0.8, 1, 1, 1)
+                tt:AddDoubleLine("Ruleset", M.Ruleset(c) or "unknown", 0.8, 0.8, 0.8, 1, 1, 1)
                 tt:AddDoubleLine("Played", M.Format(e.time), 0.8, 0.8, 0.8, 1, 1, 1)
                 if c.levelTime then
                     tt:AddDoubleLine("This level", M.Format(c.levelTime), 0.8, 0.8, 0.8, 1, 1, 1)
@@ -473,7 +555,7 @@ local function RefreshPage(p)
     for _, c in ipairs(pending) do
         local key = c.key
         rows[#rows + 1] = {
-            cols = { ClassColored(c) .. C(GREY, "  not read"), c.realm, "-", C(GREY, "-"), C(GREY, "log in once") },
+            cols = { ClassColored(c) .. C(GREY, "  not read"), M.Ruleset(c) or "-", "-", C(GREY, "-"), C(GREY, "log in once") },
             r = 0.55, g = 0.55, b = 0.55,
             mark = key == p.selected,
             onClick = function()
@@ -482,7 +564,7 @@ local function RefreshPage(p)
             end,
             tip = function(tt)
                 tt:SetText(c.name, 1, 1, 1)
-                tt:AddDoubleLine("Ruleset", c.realm, 0.8, 0.8, 0.8, 1, 1, 1)
+                tt:AddDoubleLine("Ruleset", M.Ruleset(c) or "unknown", 0.8, 0.8, 0.8, 1, 1, 1)
                 tt:AddLine("No /played yet. The game only tells an addon the time of the character "
                     .. "you're logged into, so log into this one once (or type its time below).", 1, 0.8, 0.2, true)
             end,
@@ -493,7 +575,7 @@ local function RefreshPage(p)
     local sel = p.selected and (db.chars[p.selected] or pendingByKey[p.selected])
     local isPending = sel and not db.chars[p.selected]
     if sel then
-        p.selLabel:SetText("Selected: " .. ClassColored(sel) .. C(GREY, " (" .. (sel.realm or "?") .. ")")
+        p.selLabel:SetText("Selected: " .. ClassColored(sel) .. (M.Ruleset(sel) and C(GREY, " (" .. M.Ruleset(sel) .. ")") or "")
             .. (isPending and C(GREY, ": not read yet") or ""))
     else
         p.selLabel:SetText(C(GREY, "Click a character to leave it out, remove it or set its time."))
