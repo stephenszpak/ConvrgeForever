@@ -4,7 +4,8 @@
 --
 --   ConvrgeForeverDB.played.chars[charKey] = { name, realm, class, faction, level,
 --       total, levelTime, seen, excluded, manual }
--- charKey is "Name-<CF.Ruleset()>", like Gold's: the ruleset's name, or
+-- charKey is "<full name>-<CF.Ruleset()>", like Gold's (full name = first name and
+-- surname, CF.PlayerName; keys from before surnames were used are taken over): the ruleset's name, or
 -- "#<server ID>" when the client gives none. `guid` lets a character find its
 -- entry again under a new key. `total` is in seconds;
 -- `seen` is the time() it was recorded. The logged-in character's total keeps
@@ -86,17 +87,18 @@ local playerName, playerRealm, playerGUID
 
 local function PlayerKey()
     if playerKey then return playerKey end
-    local name = Plain(UnitName("player"))
-    if not name or name == "" then return end
+    local name, first = CF.PlayerName()
+    if not name then return end
     local guid = Plain(UnitGUID("player"))
     if type(guid) ~= "string" then guid = nil end
     local realm = CF.Ruleset()
     if not realm then return nil end   -- try again later
-    playerKey = name .. "-" .. realm
+    playerKey = CF.KeyName(name) .. "-" .. realm
     playerName, playerRealm, playerGUID = name, realm, guid
 
     -- Take over this character's entry if it was saved under another key: the same
-    -- GUID, or an old "Name-" one (saved while the ruleset was "") of the same class.
+    -- GUID, or (with no GUID saved) an older first-name key, with the ruleset or
+    -- without it (saved while the ruleset was ""), of the same class and faction.
     local chars = M.db.chars
     if not chars[playerKey] then
         local from
@@ -105,13 +107,17 @@ local function PlayerKey()
                 if c.guid == guid then from = k; break end
             end
         end
-        local old = chars[name .. "-"]
-        if not from and old and not old.guid then
+        if not from then
             local _, class = UnitClass("player")
             class = Plain(class)
             local faction = Plain(UnitFactionGroup("player"))
-            if (not old.class or old.class == class) and (not old.faction or old.faction == faction) then
-                from = name .. "-"
+            for _, k in ipairs({ CF.KeyName(first) .. "-" .. realm, CF.KeyName(first) .. "-" }) do
+                local old = chars[k]
+                if k ~= playerKey and old and not old.guid
+                    and (not old.class or old.class == class) and (not old.faction or old.faction == faction) then
+                    from = k
+                    break
+                end
             end
         end
         if from then chars[playerKey], chars[from] = chars[from], nil end
@@ -187,10 +193,12 @@ function M.Pending()
         if not Known(name) or type(realm) ~= "string" then return end
         local key = name .. "-" .. realm
         if M.db.chars[key] or M.db.hidden[key] then return end
-        if realm == "" then
-            -- Saved without a ruleset: skip it if a character of that name is read already.
-            for _, c in pairs(M.db.chars) do
-                if c.name == name then return end
+        -- Saved without a ruleset or by first name only (Gold, before those were
+        -- fixed): skip it if a character of that name is read already.
+        for _, c in pairs(M.db.chars) do
+            if type(c.name) == "string" and (c.name == name or c.name:match("^[^%s%-]+") == name)
+                and (realm == "" or c.realm == realm) then
+                return
             end
         end
         local e = found[key]
@@ -371,7 +379,10 @@ function M:slash(msg)
             return ("%q"):format(tostring(v))
         end
         CF.Print("debug:", "Time Played")
-        print("   name " .. Show(UnitName("player")) .. ", GetRealmName " .. Show(GetRealmName())
+        local first, surname = UnitName("player")
+        print("   name " .. Show(first) .. ", surname " .. Show(surname) .. ", unique names "
+            .. Show(RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled()) .. ", full " .. Show(CF.PlayerName()))
+        print("   GetRealmName " .. Show(GetRealmName())
             .. ", normalized " .. Show(GetNormalizedRealmName and GetNormalizedRealmName()))
         print("   GUID " .. Show(guid) .. ", ruleset " .. Show(CF.Ruleset()) .. ", key " .. Show(PlayerKey()))
         local keys = {}

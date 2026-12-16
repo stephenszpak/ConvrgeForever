@@ -79,6 +79,27 @@ function CF.Ruleset()
     return r
 end
 
+-- WoW Forever names are a first name plus a surname, unique per region, so two
+-- characters can share a first name ("Convrge Janedoe", "Convrge Bloodmoon").
+-- Returns the full name and the first name of the logged-in character, or nil
+-- while the game still calls it "Unknown". Stash keys characters by the full name.
+function CF.PlayerName()
+    local name, surname = UnitName("player")
+    name, surname = Plain(name), Plain(surname)
+    if type(name) ~= "string" or name == "" or name == UNKNOWNOBJECT or name == "Unknown" then return nil end
+    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() and type(surname) == "string" and surname ~= "" then
+        local sep = Constants and Constants.CharacterNameSeparatorConsts
+            and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
+        return name .. sep .. surname, name
+    end
+    return name, name
+end
+
+-- A name as it goes into "Name-<ruleset>" keys: those split at the first "-".
+function CF.KeyName(name)
+    return (name:gsub("%-", " "))
+end
+
 -- What players see for a saved ruleset key.
 function CF.RulesetLabel(r)
     if type(r) ~= "string" or r == "" then return "?" end

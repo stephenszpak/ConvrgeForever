@@ -13,8 +13,9 @@
 --   db.days["YYYY-MM-DD"][charKey] = { inc = {[src]=copper}, exp = {[src]=copper},
 --                                      active = sec, value = copper, money = balance }
 --   db.chars[charKey] = { class, faction, money, seen }   last known balance of every character
--- charKey is "Name-<CF.Ruleset()>" (the ruleset's name, or "#<server ID>" when
--- GetRealmName() is empty; keys saved as "Name-" back then are moved at login). Characters saved before factions were
+-- charKey is "<full name>-<CF.Ruleset()>" (first name and surname, CF.PlayerName;
+-- the ruleset's name, or "#<server ID>" when GetRealmName() is empty). Keys saved
+-- by first name only, or as "Name-" back then, are moved at login. Characters saved before factions were
 -- recorded get theirs from Stash's saved data, or when they next log in. Money is added to the ledger as it
 -- changes; sessions from before the ledger existed are added once (s.inDays).
 
@@ -427,36 +428,39 @@ local function MoveCharKey(from, to)
     if db.filter.char == from then db.filter.char = to end
 end
 
--- Data saved while GetRealmName() was "" is under "Name-". It's this
--- character's if the class and faction saved with it match.
-local function AdoptBlankRuleset(name)
-    local old = name .. "-"
-    if old == playerKey then return end
-    local c = db.chars[old]
-    if c then
-        if c.class and c.class ~= playerClass then return end
-        if c.faction and playerFaction and c.faction ~= playerFaction then return end
-    else
-        local any
-        for _, day in pairs(db.days) do
-            if day[old] then any = true; break end
+-- Older keys: "First-<ruleset>" (before surnames were used; two characters with
+-- the same first name shared it) and "First-" (saved while GetRealmName() was "").
+-- One is this character's if the class and faction saved with it match. When
+-- both shared one key, its past days all go to whichever logs in first.
+local function AdoptOldKeys(ruleset, first)
+    for _, old in ipairs({ CF.KeyName(first) .. "-" .. ruleset, CF.KeyName(first) .. "-" }) do
+        if old ~= playerKey then
+            local c = db.chars[old]
+            local mine
+            if c then
+                mine = not (c.class and c.class ~= playerClass)
+                    and not (c.faction and playerFaction and c.faction ~= playerFaction)
+            else
+                for _, day in pairs(db.days) do
+                    if day[old] then mine = true; break end
+                end
+            end
+            if mine then MoveCharKey(old, playerKey) end
         end
-        if not any then return end
     end
-    MoveCharKey(old, playerKey)
 end
 
 -- Sets playerKey once the name and ruleset are known and fills in the current
 -- session if it was started before then; returns true when done.
 local function RegisterCharacter()
     if playerKey then return true end
-    local name = UnitName("player")
-    if IsUnknownName(name) then return false end
+    local name, first = CF.PlayerName()
+    if not name then return false end
     local ruleset = CF.Ruleset()
     if not ruleset then return false end
-    playerKey = name .. "-" .. ruleset
+    playerKey = CF.KeyName(name) .. "-" .. ruleset
     playerClass = playerClass or select(2, UnitClass("player"))
-    AdoptBlankRuleset(name)
+    AdoptOldKeys(ruleset, first)
     local s = charDB.session
     if s and IsUnknownKey(s.char) then
         s.char = playerKey
