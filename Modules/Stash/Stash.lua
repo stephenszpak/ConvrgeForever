@@ -519,16 +519,7 @@ end
 
 -- WoW Forever names are unique per region as first name + surname, so two
 -- characters can share a first name. Key by the full name when there is one.
-local function FullName()
-    local name, surname = UnitName("player")
-    if IsUnknownName(name) then return nil end
-    if RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() and surname and surname ~= "" then
-        local sep = Constants and Constants.CharacterNameSeparatorConsts
-            and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
-        return name .. sep .. surname, name
-    end
-    return name, name
-end
+local FullName = CF.PlayerName
 
 -- Records the current character once its name is known; returns true when done.
 local function RegisterCharacter(db)
