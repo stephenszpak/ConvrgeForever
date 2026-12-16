@@ -109,6 +109,7 @@ Adds up `/played` across every character on your account, on every ruleset. Each
 - `/cf played` prints the total
 - `/cf played now` reads this character's time again
 - `/cf played list` opens the Time Played page
+- `/cf played debug` shows how this character is saved (name, ruleset, GUID and every saved key)
 
 ### LFG
 Find a group for your elite and dungeon quests. The LFG page lists your group quests; click one to search the Group Finder for its zone or dungeon. There's also an eye button next to group quests in the quest log. Open it with `/cf lfg`.
