@@ -51,6 +51,42 @@ local function DeepCopy(v)
 end
 CF.DeepCopy = DeepCopy
 
+---------------------------------------------------------------------------
+-- Ruleset
+---------------------------------------------------------------------------
+-- WoW Forever has rulesets, not realms, and GetRealmName() can return "" there.
+-- CF.Ruleset() is what saved data is keyed by: the ruleset's name when the client
+-- gives one, else "#<server ID>" from the player's GUID (the same for every
+-- character on that ruleset). nil until either is known. Data saved under ""
+-- before this existed is moved by each module when its character logs in.
+local ruleset
+
+local function Plain(v)
+    if v == nil or (issecretvalue and issecretvalue(v)) then return nil end
+    return v
+end
+
+function CF.Ruleset()
+    if ruleset then return ruleset end
+    local r = Plain(GetRealmName and GetRealmName())
+    if (type(r) ~= "string" or r == "") and GetNormalizedRealmName then r = Plain(GetNormalizedRealmName()) end
+    if type(r) ~= "string" or r == "" then
+        local guid = Plain(UnitGUID("player"))
+        local server = type(guid) == "string" and guid:match("^Player%-(%d+)%-")
+        r = server and ("#" .. server) or nil
+    end
+    ruleset = r
+    return r
+end
+
+-- What players see for a saved ruleset key.
+function CF.RulesetLabel(r)
+    if type(r) ~= "string" or r == "" then return "?" end
+    local id = r:match("^#(%d+)$")
+    if id then return "Ruleset " .. id end
+    return r
+end
+
 local function ApplyDefaults(t, defaults)
     for k, v in pairs(defaults) do
         if t[k] == nil then

@@ -4,7 +4,8 @@
 -- is off. (Formerly the StashCount addon.)
 --
 -- WoW Forever has rulesets (PvP, Normal, RP...) instead of realms;
--- GetRealmName() is what tells them apart, so "realm" below means ruleset.
+-- CF.Ruleset() is what tells them apart (GetRealmName(), or "#<server ID>" when
+-- that's empty), so "realm" below means ruleset. Shown with CF.RulesetLabel.
 
 local _, CF = ...
 local W = CF.W
@@ -295,7 +296,7 @@ end
 
 local function CharLabel(name, realm, faction, class)
     local s = ClassColored(name, class)
-    if realm ~= playerRealm then s = s .. C(GREY, " (" .. realm .. ")") end
+    if realm ~= playerRealm then s = s .. C(GREY, " (" .. CF.RulesetLabel(realm) .. ")") end
     if faction ~= playerFaction and FACTION_TAG[faction] then s = s .. " " .. FACTION_TAG[faction] end
     return s
 end
@@ -432,7 +433,7 @@ local function ForgetChar(realm, faction, name)
     chars[name] = nil
     if not next(chars) then factions[faction] = nil end
     if not next(factions) then M.db.realms[realm] = nil end
-    return true, "Forgot " .. name .. " (" .. realm .. ")."
+    return true, "Forgot " .. name .. " (" .. CF.RulesetLabel(realm) .. ")."
 end
 
 -- Accepts "Name" or "Name-Ruleset"; searches every ruleset and faction.
@@ -445,7 +446,8 @@ local function DeleteChar(query)
         for faction, chars in pairs(factions) do
             for name, d in pairs(chars) do
                 local first = d.firstName and d.firstName:lower()
-                if (name:lower() == qName or first == qName) and (not qRealm or realm:lower() == qRealm) then
+                if (name:lower() == qName or first == qName) and (not qRealm or realm:lower() == qRealm
+                    or CF.RulesetLabel(realm):lower() == qRealm) then
                     found[#found + 1] = { realm, faction, name }
                 end
             end
@@ -532,8 +534,10 @@ end
 local function RegisterCharacter(db)
     local key, firstName = FullName()
     if not key then return false end
+    local ruleset = CF.Ruleset()
+    if not ruleset then return false end
     playerName = key
-    playerRealm = GetRealmName()
+    playerRealm = ruleset
     playerFaction = UnitFactionGroup("player") or "Neutral"
     playerClass = select(2, UnitClass("player"))
 
@@ -542,6 +546,24 @@ local function RegisterCharacter(db)
     db.realms[playerRealm] = realm
     realm[playerFaction] = realm[playerFaction] or {}
     local chars = realm[playerFaction]
+    -- Data saved under an empty ruleset name (GetRealmName() was ""): this
+    -- character takes its own entry; the others move when they log in.
+    local blank = playerRealm ~= "" and db.realms[""]
+    if blank then
+        for _, faction in ipairs({ playerFaction, "Neutral" }) do
+            local old = blank[faction]
+            if old then
+                for _, n in ipairs({ key, firstName }) do
+                    if old[n] then
+                        if not chars[key] then chars[key] = old[n] end
+                        old[n] = nil
+                    end
+                end
+                if not next(old) then blank[faction] = nil end
+            end
+        end
+        if not next(blank) then db.realms[""] = nil end
+    end
     if playerFaction ~= "Neutral" and realm.Neutral then
         realm.Neutral[playerName] = nil
         realm.Neutral[firstName] = nil
@@ -721,7 +743,7 @@ local function RefreshChars(p)
     if M.db.allCharacters then
         p.title:SetText("All rulesets and factions")
     else
-        p.title:SetText((playerRealm or "") .. C(GREY, "  ·  " .. (playerFaction or "")))
+        p.title:SetText(CF.RulesetLabel(playerRealm) .. C(GREY, "  ·  " .. (playerFaction or "")))
     end
     local rows = {}
     local sel = p.selected

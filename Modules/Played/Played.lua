@@ -4,9 +4,9 @@
 --
 --   ConvrgeForeverDB.played.chars[charKey] = { name, realm, class, faction, level,
 --       total, levelTime, seen, excluded, manual }
--- charKey is "Name-<GetRealmName()>" (the ruleset), like Gold's. WoW Forever can
--- return "" there, so then the key is "Name-#<server ID from UnitGUID>" instead and
--- `realm` is nil; `guid` lets a character find its entry again under a new key. `total` is in seconds;
+-- charKey is "Name-<CF.Ruleset()>", like Gold's: the ruleset's name, or
+-- "#<server ID>" when the client gives none. `guid` lets a character find its
+-- entry again under a new key. `total` is in seconds;
 -- `seen` is the time() it was recorded. The logged-in character's total keeps
 -- counting from the last answer (M.Total), and is saved that way at logout.
 -- `excluded` leaves a character out of the total; `manual` marks a time typed in
@@ -84,29 +84,15 @@ end
 ---------------------------------------------------------------------------
 local playerName, playerRealm, playerGUID
 
--- The ruleset's name, or nil when the client doesn't give one.
-local function Realm()
-    local r = Plain(GetRealmName())
-    if (not r or r == "") and GetNormalizedRealmName then r = Plain(GetNormalizedRealmName()) end
-    if r == "" then r = nil end
-    return r
-end
-
 local function PlayerKey()
     if playerKey then return playerKey end
     local name = Plain(UnitName("player"))
     if not name or name == "" then return end
     local guid = Plain(UnitGUID("player"))
     if type(guid) ~= "string" then guid = nil end
-    local server = guid and guid:match("^Player%-(%d+)%-")
-    local realm = Realm()
-    if realm then
-        playerKey = name .. "-" .. realm
-    elseif server then
-        playerKey = name .. "-#" .. server
-    else
-        return nil   -- try again later
-    end
+    local realm = CF.Ruleset()
+    if not realm then return nil end   -- try again later
+    playerKey = name .. "-" .. realm
     playerName, playerRealm, playerGUID = name, realm, guid
 
     -- Take over this character's entry if it was saved under another key: the same
@@ -147,9 +133,9 @@ function M.TimeOf(key, c)
     return t
 end
 
--- A character's ruleset name, or nil when the client didn't give one.
+-- A character's ruleset as players see it, or nil when it wasn't saved.
 function M.Ruleset(c)
-    return c and type(c.realm) == "string" and c.realm ~= "" and c.realm or nil
+    return c and type(c.realm) == "string" and c.realm ~= "" and CF.RulesetLabel(c.realm) or nil
 end
 
 -- Total over counted characters: seconds, characters, rulesets (named ones only).
@@ -387,7 +373,7 @@ function M:slash(msg)
         CF.Print("debug:", "Time Played")
         print("   name " .. Show(UnitName("player")) .. ", GetRealmName " .. Show(GetRealmName())
             .. ", normalized " .. Show(GetNormalizedRealmName and GetNormalizedRealmName()))
-        print("   GUID " .. Show(guid) .. ", key " .. Show(PlayerKey()))
+        print("   GUID " .. Show(guid) .. ", ruleset " .. Show(CF.Ruleset()) .. ", key " .. Show(PlayerKey()))
         local keys = {}
         for k in pairs(M.db.chars) do keys[#keys + 1] = Show(k) end
         table.sort(keys)
