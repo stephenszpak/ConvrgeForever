@@ -431,6 +431,21 @@ For this project the pieces already exist. Stash's read-only exports supply bag,
 | Which consumables are auction house commodities? | pricing path | search each at the auction house |
 | Buff and debuff caps | whether many elixirs push buffs off | stack buffs, count |
 
+## Weekly re-checks
+
+From 17 December 2026 the defaults are re-checked every week with `tools/consumes_check.py`, which compares Method's per-spec consumables tables, RankedBoost's role lists and Wowhead's Forever tooltips with the last snapshot and with the kits. Each change to the kits is logged here; picks left out on purpose are in `tools/consumes_accepted.json` with their reasons.
+
+### 17 December 2026 (D.VERSION 20261217)
+
+Method updated several pages after this report's 9 December reading:
+
+- **Fury and Arms Warrior** (14 Dec): Flask of Natural Aggression is now the best pick (Titans the alternative; Natural Precision dropped), Elixir of the Mongoose added, Strength food first (Steaming Stag Steak or the new Bear Bruscitti 250070), Elemental Sharpening Stone first.
+- **Protection Warrior** (14 Dec): Titans, then Natural Precision or Accuracy; Mongoose and Mighty Rage Potion added; Clam Linguine (250081, +20 Stamina) alongside Savory Turtle Stew; Elemental Sharpening Stone first.
+- **Feral tank** (11 Dec): Mongoose or Cunning.
+- **Restoration Druid** (13 Dec): mana oils (Brilliant or Lesser Mana Oil, then Brilliant Wizard Oil) and Major Rejuvenation Potion.
+- **Holy and Discipline Priest** (16 Dec): Elixir of Sages before Owl; Sage's Tea, Wicked Smoothie (249876) or the +20 Intellect foods (Soaring Pamplona 250066, Bat Hachee 250067).
+- **Holy Paladin**: Sunrise Omelette (238639) as the alternative to Sage's Tea.
+
 ## Conclusion
 
 The re-check moved the uncertainty rather than removing it. The earlier report treated the item catalogue as solid and stacking as the big unknown; reading the guides at source shows the structural rule is settled (one flask, many elixirs, no slots), cooldown groups are now in DB2, and the real open question has narrowed to one mechanic: whether a shared "+2% crit" counts once. At the same time, the per-spec lists turned out less stable than the IDs beneath them, because the two guides that publish them answer different questions: Method writes per spec for the Hyjal raids with Natural flasks and builds a paladin around spell power, RankedBoost writes per role for anywhere with Titans and strength. Neither is wrong, so a preset that shows both picks with their source, and switches flask by zone, is more honest than one merged list.

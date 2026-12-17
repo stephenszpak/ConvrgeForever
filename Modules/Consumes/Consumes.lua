@@ -32,7 +32,8 @@ local M = CF:NewModule("consumes", {
         prices = {},           -- [itemID] = { unit = copper, t = time() }
     },
     charDefaults = {
-        -- kit = { preset = key, items = { { ids = { itemID, ... }, want = n, slot = "mh"|"oh"? }, ... } }
+        -- kit = { preset = key, items = { { ids = { itemID, ... }, want = n, slot = "mh"|"oh"? }, ... },
+        --         version = D.VERSION it was copied at, edited = true once the player changes it }
         raidKits = {},         -- [raid key] = { items = { ... } } (copied from D.RAIDS on first use)
         raid = "auto",         -- "auto", "none" or a raid key
     },
@@ -172,7 +173,30 @@ end
 
 local function UsePreset(p)
     if not p then return end
-    charDB.kit = { preset = p.key, items = CopyEntries(p.items) }
+    charDB.kit = { preset = p.key, items = CopyEntries(p.items), version = D.VERSION }
+end
+
+-- The player changed this list: if it's the kit, later default updates leave it alone.
+local function Edited(list)
+    if charDB.kit and list == charDB.kit.items then charDB.kit.edited = true end
+end
+
+-- The defaults changed since this kit was copied (see D.VERSION): an untouched
+-- kit takes the new list, an edited one (or one from before kits had versions)
+-- is kept and the player is told once.
+local function UpdateKit()
+    local kit = charDB.kit
+    if not kit or (kit.version or 0) >= (D.VERSION or 0) then return end
+    local p = PresetByKey(kit.preset)
+    if not p then return end
+    if kit.version and not kit.edited then
+        UsePreset(p)
+        Print("your " .. p.name .. " raid kit now has the latest guide picks.")
+    else
+        kit.version = D.VERSION
+        Print("the default " .. p.name .. " raid kit was updated from the class guides. "
+            .. "Your kit is unchanged: use Reset to default on the Consumables page (or /cf consumes reset) to take the new list.")
+    end
 end
 
 local function Kit()
@@ -671,7 +695,7 @@ local function MakeRow(p, i)
         Put(row.status, COL.status)
     end
     row.del = W.Button(row, "x", 18, 18, function()
-        if row.list and row.entry then RemoveEntry(row.list, row.entry) end
+        if row.list and row.entry then RemoveEntry(row.list, row.entry) Edited(row.list) end
         RefreshNow()
     end)
     row.del:SetPoint("RIGHT", -6, 0)
@@ -682,6 +706,7 @@ local function MakeRow(p, i)
         local e = row.entry
         if not e then return end
         e.want = math.max(0, math.min(200, (e.want or 0) + dir * (IsShiftKeyDown() and 5 or 1)))
+        Edited(row.list)
         RefreshNow()
     end
     row:SetScript("OnEnter", function(self)
@@ -799,6 +824,7 @@ local function BuildPage(p)
         local id = ParseItem(addBox:GetText())
         if not id then Print("shift-click an item into the box, or type its item ID.") return end
         list[#list + 1] = { ids = { id }, want = 1 }
+        Edited(list)
         LoadItem(id)
         addBox:SetText("")
         addBox:ClearFocus()
@@ -822,7 +848,7 @@ local function BuildPage(p)
     p.note = W.Text(c, 11, 0.55, 0.55, 0.55)
     p.note:SetWordWrap(true)
     p.note:SetText("Buffs are read out of combat only; ? means the game isn't letting addons see them right now. "
-        .. "Defaults come from guides written before the first raids, so change anything that doesn't fit your raid.")
+        .. "Defaults follow the class guides and are re-checked every week; change anything that doesn't fit your raid.")
 end
 
 local function CatLabel(p, i)
@@ -1048,6 +1074,7 @@ end
 function M:OnLogin()
     db, charDB = self.db, self.char
     playerClass = select(2, UnitClass("player"))
+    UpdateKit()
 
     -- Shift-clicking an item while the add box has focus puts its link there.
     if _G.ChatEdit_InsertLink then
