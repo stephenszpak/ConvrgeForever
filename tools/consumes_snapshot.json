@@ -1,0 +1,3764 @@
+{
+ "items": {
+  "10305": {
+   "name": "Scroll of Protection IV",
+   "tip": "Scroll of Protection IV Item Level 55 Requires Level 45 Use: Increases the target's Armor by 240 for 30 min. Max Stack: 5"
+  },
+  "10646": {
+   "name": "Goblin Sapper Charge",
+   "tip": "Goblin Sapper Charge Item Level 41 Requires Engineering (205) Use: Explodes when triggered dealing 450 to 750 Fire damage to all enemies nearby and 375 to 625 damage to you. (5 Min Cooldown) Max Stack: 10"
+  },
+  "11951": {
+   "name": "Whipper Root Tuber",
+   "tip": "Whipper Root Tuber Item Level 55 Binds when picked up Requires Level 45 Use: Restores 875 to 1125 health. (2 Min Cooldown) Max Stack: 20"
+  },
+  "12217": {
+   "name": "Dragonbreath Chili",
+   "tip": "Dragonbreath Chili Item Level 35 Requires Level 25 Use: Occasionally belch flame at enemies struck in melee for the next 10 min. (Proc chance: 5%, 10s cooldown) Max Stack: 20"
+  },
+  "12404": {
+   "name": "Dense Sharpening Stone",
+   "tip": "Dense Sharpening Stone Item Level 45 Requires Level 35 Use: Increase sharp weapon damage by 8 for 30 minutes. Max Stack: 20"
+  },
+  "12451": {
+   "name": "Juju Power",
+   "tip": "Juju Power Item Level 60 Binds when picked up Use: Increases the target's Strength by 30 for 30 min. (1 Min Cooldown) Max Stack: 20"
+  },
+  "12455": {
+   "name": "Juju Ember",
+   "tip": "Juju Ember Item Level 60 Binds when picked up +15 Fire Resistance Use: Increases Fire resistance by 15 for 10 min. (1 Min Cooldown) Max Stack: 20"
+  },
+  "12460": {
+   "name": "Juju Might",
+   "tip": "Juju Might Item Level 60 Binds when picked up Use: Increases attack power by 40 for 10 min. (1 Min Cooldown) Max Stack: 20"
+  },
+  "12643": {
+   "name": "Dense Weightstone",
+   "tip": "Dense Weightstone Item Level 45 Requires Level 35 Use: Increase the damage of a blunt weapon by 8 for 30 minutes. Max Stack: 20"
+  },
+  "12662": {
+   "name": "Demonic Rune",
+   "tip": "Demonic Rune Item Level 50 Binds when picked up Use: Restores 900 to 1500 mana at the cost of 600 to 1000 life. (2 Min Cooldown) Crafting Reagent Max Stack: 20"
+  },
+  "12820": {
+   "name": "Winterfall Firewater",
+   "tip": "Winterfall Firewater Item Level 50 Requires Level 45 Use: Increases your melee attack power by 35 and size for 30 min. (1 Min Cooldown) Max Stack: 10"
+  },
+  "13442": {
+   "name": "Mighty Rage Potion",
+   "tip": "Mighty Rage Potion Item Level 51 Classes: Warrior , Druid Requires Level 46 Use: Increases Rage by 45 to 75 and increases Strength by 60 for 20 sec. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13444": {
+   "name": "Major Mana Potion",
+   "tip": "Major Mana Potion Item Level 59 Requires Level 49 Use: Restores 1350 to 2250 mana. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13445": {
+   "name": "Elixir of Greater Defense",
+   "tip": "Elixir of Greater Defense Item Level 53 Requires Level 43 Use: Increases armor by 450 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13446": {
+   "name": "Major Healing Potion",
+   "tip": "Major Healing Potion Item Level 55 Requires Level 45 Use: Restores 1313 to 2188 health. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13447": {
+   "name": "Elixir of the Sages",
+   "tip": "Elixir of the Sages Item Level 44 Requires Level 38 Use: Increases Intellect and Spirit by 18 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13452": {
+   "name": "Elixir of the Mongoose",
+   "tip": "Elixir of the Mongoose Item Level 56 Requires Level 46 Use: Increases Agility by 25 and chance to get a critical hit by 2%. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13453": {
+   "name": "Elixir of Brute Force",
+   "tip": "Elixir of Brute Force Item Level 55 Requires Level 45 Use: Increases Strength and Stamina by 18 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13454": {
+   "name": "Greater Arcane Elixir",
+   "tip": "Greater Arcane Elixir Item Level 57 Requires Level 47 Use: Increases spell damage by up to 35 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13455": {
+   "name": "Greater Stoneshield Potion",
+   "tip": "Greater Stoneshield Potion Item Level 56 Requires Level 46 Use: Increases armor by 2000 for 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13456": {
+   "name": "Greater Frost Protection Potion",
+   "tip": "Greater Frost Protection Potion Item Level 58 Requires Level 48 Use: Absorbs 1950 to 3250 frost damage. Lasts 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13457": {
+   "name": "Greater Fire Protection Potion",
+   "tip": "Greater Fire Protection Potion Item Level 58 Requires Level 48 Use: Absorbs 1950 to 3250 fire damage. Lasts 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13458": {
+   "name": "Greater Nature Protection Potion",
+   "tip": "Greater Nature Protection Potion Item Level 58 Requires Level 48 Use: Absorbs 1950 to 3250 nature damage. Lasts 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13459": {
+   "name": "Greater Shadow Protection Potion",
+   "tip": "Greater Shadow Protection Potion Item Level 58 Requires Level 48 Use: Absorbs 1950 to 3250 shadow damage. Lasts 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13461": {
+   "name": "Greater Arcane Protection Potion",
+   "tip": "Greater Arcane Protection Potion Item Level 58 Requires Level 48 Use: Absorbs 1950 to 3250 arcane damage. Lasts 2 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "13510": {
+   "name": "Flask of the Titans",
+   "tip": "Flask of the Titans Item Level 60 Requires Level 50 Use: Increases the player's maximum health by 1200 for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13511": {
+   "name": "Flask of Distilled Wisdom",
+   "tip": "Flask of Distilled Wisdom Item Level 60 Requires Level 50 Use: Increases the player's maximum Mana by 2000 for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13512": {
+   "name": "Flask of Supreme Power",
+   "tip": "Flask of Supreme Power Item Level 60 Requires Level 50 Use: Increases damage done by magical spells and effects by up to 150 for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13513": {
+   "name": "Flask of Chromatic Resistance",
+   "tip": "Flask of Chromatic Resistance Item Level 60 +25 Arcane Resistance +25 Fire Resistance +25 Nature Resistance +25 Frost Resistance +25 Shadow Resistance +25 Holy Resistance Requires Level 50 Use: Increases your resistance to all schools of magic by 25 for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death and stacks with all other resistance spells and items. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "13928": {
+   "name": "Grilled Squid",
+   "tip": "Grilled Squid Item Level 45 Requires Level 35 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 1% Critical Strike chance for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "13931": {
+   "name": "Nightfin Soup",
+   "tip": "Nightfin Soup Item Level 45 Requires Level 35 Use: Restores 1673 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 22 Spell Damage for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "13932": {
+   "name": "Poached Sunscale Salmon",
+   "tip": "Poached Sunscale Salmon Item Level 45 Requires Level 35 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 40 Attack Power for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "13933": {
+   "name": "Lobster Stew",
+   "tip": "Lobster Stew Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 28 Spell Damage for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "13934": {
+   "name": "Mightfish Steak",
+   "tip": "Mightfish Steak Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 40 Attack Power for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "13935": {
+   "name": "Baked Salmon",
+   "tip": "Baked Salmon Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 28 Spell Damage for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "14530": {
+   "name": "Heavy Runecloth Bandage",
+   "tip": "Heavy Runecloth Bandage Item Level 58 Requires First Aid (225) Use: Heals 2504 damage over 8 sec. Max Stack: 20"
+  },
+  "16309": {
+   "name": "Drakefire Amulet",
+   "tip": "Drakefire Amulet Item Level 63 Binds when picked up Unique Neck +10 Stamina +15 Fire Resistance Requires Level 50 \"The Blood of Drakkisath Flows Within...\""
+  },
+  "16766": {
+   "name": "Undermine Clam Chowder",
+   "tip": "Undermine Clam Chowder Item Level 45 Requires Level 35 Use: Restores 1673 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "17020": {
+   "name": "Arcane Powder",
+   "tip": "Arcane Powder Item Level 56 Max Stack: 20"
+  },
+  "17026": {
+   "name": "Wild Thornroot",
+   "tip": "Wild Thornroot Item Level 60 Max Stack: 20"
+  },
+  "17029": {
+   "name": "Sacred Candle",
+   "tip": "Sacred Candle Item Level 60 Max Stack: 20"
+  },
+  "17030": {
+   "name": "Ankh",
+   "tip": "Ankh Item Level 30 Max Stack: 5"
+  },
+  "17032": {
+   "name": "Rune of Portals",
+   "tip": "Rune of Portals Item Level 40 Max Stack: 10"
+  },
+  "17038": {
+   "name": "Ironwood Seed",
+   "tip": "Ironwood Seed Item Level 60 Max Stack: 20"
+  },
+  "17222": {
+   "name": "Spider Sausage",
+   "tip": "Spider Sausage Item Level 45 Requires Level 35 Use: Restores 1673 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 15 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "17708": {
+   "name": "Elixir of Frost Power",
+   "tip": "Elixir of Frost Power Item Level 38 Requires Level 28 Use: Increases spell frost damage by up to 15 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "18253": {
+   "name": "Major Rejuvenation Potion",
+   "tip": "Major Rejuvenation Potion Item Level 60 Requires Level 50 Use: Restores 1440 to 1760 mana and health. (2 Min Cooldown) Max Stack: 5"
+  },
+  "18262": {
+   "name": "Elemental Sharpening Stone",
+   "tip": "Elemental Sharpening Stone Item Level 60 Requires Level 50 Use: Increase critical chance on a melee weapon by 2% for 30 minutes. Max Stack: 20"
+  },
+  "18269": {
+   "name": "Gordok Green Grog",
+   "tip": "Gordok Green Grog Item Level 1 Binds when picked up Use: Increases Stamina by 10 for 15 min and gets you drunk to boot. Green means it's good! Max Stack: 10"
+  },
+  "18284": {
+   "name": "Kreeg's Stout Beatdown",
+   "tip": "Kreeg's Stout Beatdown Item Level 1 Binds when picked up Use: Increases Spirit by 25, but decreases Intelligence by 5 for 15 min. Smoooooth. Max Stack: 10"
+  },
+  "18641": {
+   "name": "Dense Dynamite",
+   "tip": "Dense Dynamite Item Level 45 Requires Engineering (250) Use: Inflicts 340 to 460 Fire damage in a 5 yard radius. (1 Min Cooldown) Max Stack: 20"
+  },
+  "20004": {
+   "name": "Major Troll's Blood Elixir",
+   "tip": "Major Troll's Blood Elixir Item Level 58 Requires Level 53 Use: Regenerate 20 health every 5 sec for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "20007": {
+   "name": "Mageblood Elixir",
+   "tip": "Mageblood Elixir Item Level 50 Requires Level 40 Use: Regenerate 12 mana per 5 sec for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "20008": {
+   "name": "Living Action Potion",
+   "tip": "Living Action Potion Item Level 57 Requires Level 47 Use: Makes you immune to Stun and Movement Impairing effects for the next 5 sec. Also removes existing Stun and Movement Impairing effects. (2 Min Cooldown) Max Stack: 5"
+  },
+  "20452": {
+   "name": "Smoked Desert Dumplings",
+   "tip": "Smoked Desert Dumplings Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "20520": {
+   "name": "Dark Rune",
+   "tip": "Dark Rune Item Level 55 Use: Restores 900 to 1500 mana at the cost of 600 to 1000 life. (2 Min Cooldown) Crafting Reagent Max Stack: 20"
+  },
+  "20747": {
+   "name": "Lesser Mana Oil",
+   "tip": "Lesser Mana Oil Item Level 50 Requires Level 40 Use: While applied to target weapon it restores 10 mana to the caster every 5 seconds and increases healing by up to 20. Lasts for 30 minutes. 5 Charges"
+  },
+  "20748": {
+   "name": "Brilliant Mana Oil",
+   "tip": "Brilliant Mana Oil Item Level 55 Requires Level 45 Use: While applied to target weapon it restores 15 mana to the caster every 5 seconds and increases the effect of healing spells by up to 30. Lasts for 30 minutes. 5 Charges"
+  },
+  "20749": {
+   "name": "Brilliant Wizard Oil",
+   "tip": "Brilliant Wizard Oil Item Level 55 Requires Level 45 Use: While applied to target weapon it increases spell damage and healing by up to 36 and increases Spell Critical chance by 1%. Lasts for 30 minutes. 5 Charges"
+  },
+  "20750": {
+   "name": "Wizard Oil",
+   "tip": "Wizard Oil Item Level 50 Requires Level 40 Use: While applied to target weapon it increases spell damage and healing by up to 24. Lasts for 30 minutes. 5 Charges"
+  },
+  "20844": {
+   "name": "Deadly Poison V",
+   "tip": "Deadly Poison V Item Level 60 Binds when picked up Classes: Rogue Requires Level 60 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 124 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges. (Proc chance: 30%) Max Stack: 20"
+  },
+  "21114": {
+   "name": "Rumsey Rum Dark",
+   "tip": "Rumsey Rum Dark Item Level 1 Use: Increases Stamina by 10 for 15 min and gets you drunk to boot! Max Stack: 10"
+  },
+  "21151": {
+   "name": "Rumsey Rum Black Label",
+   "tip": "Rumsey Rum Black Label Item Level 1 Use: Increases Stamina by 15 for 15 min and gets you drunk to boot! Max Stack: 10"
+  },
+  "21177": {
+   "name": "Symbol of Kings",
+   "tip": "Symbol of Kings Item Level 60 Max Stack: 100"
+  },
+  "21546": {
+   "name": "Elixir of Holy Power",
+   "tip": "Elixir of Holy Power Item Level 50 Requires Level 40 Use: Increases spell Holy damage by up to 40 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "21547": {
+   "name": "Recipe: Elixir of Holy Power",
+   "tip": "Recipe: Elixir of Holy Power Item Level 50 Requires Alchemy (250) Use: Teaches you how to craft Elixir of Holy Power."
+  },
+  "238639": {
+   "name": "Sunrise Omelette",
+   "tip": "Sunrise Omelette Item Level 65 Requires Level 55 Use: Restores 2452 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 25 Spell Damage, 55 Healing Power, and 10 Stamina for 15 min. Max Stack: 20"
+  },
+  "238641": {
+   "name": "Specklefin Feast",
+   "tip": "Specklefin Feast Item Level 65 Requires Level 55 Use: Serve a delicious feast that lasts for 3 min and serves up to 40 players. Food Restores 2452 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 20 Attack Power, 23 Spell Damage, 44 Healing Power, and 10 Stamina for 45 min. (5 Min Cooldown) Max Stack: 20"
+  },
+  "238642": {
+   "name": "Grand Lobster Banquet",
+   "tip": "Grand Lobster Banquet Item Level 65 Requires Level 55 Use: Serve a delicious feast that lasts for 3 min and serves up to 40 players. Food Restores 2452 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating you will become Well Fed and gain 20 Attack Power, 23 Spell Damage, 44 Healing Power, and 10 Stamina for 45 min. (5 Min Cooldown) Max Stack: 20"
+  },
+  "241650": {
+   "name": "Major Discolored Healing Potion",
+   "tip": "Major Discolored Healing Potion Item Level 70 Requires Level 60 Use: Restores 3281 to 3719 health instantly, however you also suffer 75% of that amount over time. The symptoms of this effect can manifest as either a 6 sec poison or a 12 sec disease. (2 Min Cooldown) Max Stack: 5"
+  },
+  "246948": {
+   "name": "Distilled Firewater",
+   "tip": "Distilled Firewater Item Level 45 Requires Level 45 Use: Increases your melee attack power by 35 and size for 30 min. (1 Min Cooldown) Max Stack: 20"
+  },
+  "247755": {
+   "name": "Elixir of Minor Force",
+   "tip": "Elixir of Minor Force Item Level 5 Use: Increases Physical damage by 1 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "249870": {
+   "name": "Sage's Tea",
+   "tip": "Sage's Tea Item Level 55 Requires Level 45 Use: Restores 3525 mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 44 Healing Power for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "249876": {
+   "name": "Wicked Smoothie",
+   "tip": "Wicked Smoothie Item Level 55 Requires Level 45 Use: Restores 3525 mana over 30 sec. Must remain seated while drinking. If you spend at least 10 sec eating, you will become well fed and gain 20 Spirit for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250066": {
+   "name": "Soaring Pamplona",
+   "tip": "Soaring Pamplona Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Intellect for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250067": {
+   "name": "Bat Hachee",
+   "tip": "Bat Hachee Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Intellect for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250068": {
+   "name": "Savory Turtle Stew",
+   "tip": "Savory Turtle Stew Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250070": {
+   "name": "Bear Bruscitti",
+   "tip": "Bear Bruscitti Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250071": {
+   "name": "Steaming Stag Steak",
+   "tip": "Steaming Stag Steak Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Strength for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250072": {
+   "name": "Swiftstrike Steak",
+   "tip": "Swiftstrike Steak Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Agility for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250081": {
+   "name": "Clam Linguine",
+   "tip": "Clam Linguine Item Level 55 Requires Level 45 Use: Restores 2585 health over 30 sec. Must remain seated while eating. If you spend at least 10 sec eating, you will become well fed and gain 20 Stamina for 15 min. Additionally, experience gained from kills is increased by 5%. Max Stack: 20"
+  },
+  "250328": {
+   "name": "Elixir of Cunning",
+   "tip": "Elixir of Cunning Item Level 55 Requires Level 55 Use: Drink to gain 25 Agility and Intellect. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250329": {
+   "name": "Elixir of the Phalanx",
+   "tip": "Elixir of the Phalanx Item Level 55 Requires Level 55 Use: Drink to gain 400 Maximum Health and 500 Armor. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250333": {
+   "name": "Greater Cleric's Elixir",
+   "tip": "Greater Cleric's Elixir Item Level 55 Requires Level 55 Use: Drink to increase healing done by spells and effects by up to 40. Lasts 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250334": {
+   "name": "Elixir of Fortitude",
+   "tip": "Elixir of Fortitude Item Level 45 Requires Level 45 Use: Drink to increase your maximum health by 200. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250335": {
+   "name": "Elixir of Greater Fortitude",
+   "tip": "Elixir of Greater Fortitude Item Level 55 Requires Level 55 Use: Drink to increase your maximum health by 400. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250337": {
+   "name": "Elixir of the Owl",
+   "tip": "Elixir of the Owl Item Level 55 Requires Level 55 Use: Drink to increase your Intellect by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250338": {
+   "name": "Elixir of Sages",
+   "tip": "Elixir of Sages Item Level 55 Requires Level 55 Use: Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250341": {
+   "name": "Greater Mageblood Elixir",
+   "tip": "Greater Mageblood Elixir Item Level 55 Requires Level 55 Use: Drink to regenerate 20 mana every 5 sec. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250343": {
+   "name": "Elixir of Nature Power",
+   "tip": "Elixir of Nature Power Item Level 55 Requires Level 55 Use: Drink to increase nature spell damage by up to 40. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250347": {
+   "name": "Elixir of Greater Spirit",
+   "tip": "Elixir of Greater Spirit Item Level 55 Requires Level 55 Use: Drink to increase your Spirit by 18. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250348": {
+   "name": "Elixir of the Whale",
+   "tip": "Elixir of the Whale Item Level 55 Requires Level 55 Use: Drink to increase your Spirit by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250350": {
+   "name": "Elixir of Ferocity",
+   "tip": "Elixir of Ferocity Item Level 55 Requires Level 55 Use: Drink to increase your Strength and Agility by 18. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250351": {
+   "name": "Elixir of the Grizzly",
+   "tip": "Elixir of the Grizzly Item Level 55 Requires Level 55 Use: Drink to increase your Strength by 25 and chance to critically hit by 2%. Lasts for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "250937": {
+   "name": "Major Spellblasting Potion",
+   "tip": "Major Spellblasting Potion Item Level 5 Requires Level 55 Use: Increases Spell Damage by 47 for 30 sec. Max Stack: 20"
+  },
+  "250943": {
+   "name": "Major Frenzy Potion",
+   "tip": "Major Frenzy Potion Item Level 55 Requires Level 55 Use: Increases Attack Power by 80 for 30 sec. Max Stack: 20"
+  },
+  "250949": {
+   "name": "Major Mender's Potion",
+   "tip": "Major Mender's Potion Item Level 25 Requires Level 55 Use: Increases Spell Healing by 88 for 30 sec. Max Stack: 20"
+  },
+  "250950": {
+   "name": "Potion of Venomous Blood",
+   "tip": "Potion of Venomous Blood Item Level 55 Requires Level 30 Use: Gain 10 doses of Venomous Blood. Whenever you suffer Bleed damage, one dose is spread to a nearby enemy within 8 yds. Lasts up to 20 sec. Venomous Blood deals 325 Nature damage per dose when it expires. Max Stack: 20"
+  },
+  "250951": {
+   "name": "Caustic Smog Potion",
+   "tip": "Caustic Smog Potion Item Level 5 Requires Level 45 Use: Throw a fragile concoction at the target area, revealing a cloud of Caustic Smog for 12 sec. Enemies standing within the cloud suffer 31 to 35 Nature damage every 1 sec. Max Stack: 20"
+  },
+  "250953": {
+   "name": "Dragonfire Potion",
+   "tip": "Dragonfire Potion Item Level 45 Requires Level 35 Use: Unleash a belch of dragonfire, dealing 280 Fire damage instantly in a narrow cone in front of you. Affected targets will suffer 35 additional damage every 2 sec for 8 sec. Max Stack: 20"
+  },
+  "250954": {
+   "name": "Potion of Elemental Purging",
+   "tip": "Potion of Elemental Purging Item Level 55 Requires Level 40 Use: Increases Spell Damage by 105 against Elementals. Lasts 5 min. Max Stack: 20"
+  },
+  "250955": {
+   "name": "Potion of Beast Slaying",
+   "tip": "Potion of Beast Slaying Item Level 55 Requires Level 40 Use: Increases Attack Power by 180 against Beasts. Lasts 5 min. Max Stack: 20"
+  },
+  "260814": {
+   "name": "SAF-T Clever Dynamite",
+   "tip": "SAF-T Clever Dynamite Item Level 50 Use: Inflicts 340 to 460 Fire damage in a 5 yd radius. (1 Min Cooldown) \"SAF-T isn't dense. It's clever!\" Max Stack: 20"
+  },
+  "260817": {
+   "name": "EZ-Thro Dark Bomb",
+   "tip": "EZ-Thro Dark Bomb Item Level 60 Use: Inflicts 225 to 675 Fire damage and stuns targets in a 5 yd radius for 4 sec. Any damage will break the effect. (1 Min Cooldown) \"So EZ, you can Thro it in the dark.\" Max Stack: 10"
+  },
+  "274273": {
+   "name": "Flask of Natural Accuracy",
+   "tip": "Flask of Natural Accuracy Item Level 60 Requires Level 55 Use: Increases your Stamina by 30. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 2% Hit Chance. Lasts for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "274274": {
+   "name": "Flask of Natural Aggression",
+   "tip": "Flask of Natural Aggression Item Level 60 Requires Level 55 Use: Increases your Stamina by 30. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 2% Critical Strike Chance. Lasts for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "274275": {
+   "name": "Flask of Natural Precision",
+   "tip": "Flask of Natural Precision Item Level 60 Requires Level 55 Use: Increases your Stamina by 30. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 2% reduced chance to be dodged or parried. Lasts for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "274276": {
+   "name": "Flask of Natural Swiftness",
+   "tip": "Flask of Natural Swiftness Item Level 60 Requires Level 55 Use: Increases your Stamina by 30. While in Mount Hyjal, Hyjal Summit, and the Barrow Deeps, you also gain 2% Haste. Lasts for 2 hrs. You can only have the effect of one flask at a time. This effect persists through death. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "277493": {
+   "name": "Scroll of Cat Familiar",
+   "tip": "Scroll of Cat Familiar Item Level 40 Classes: Mage Requires Level 25 Use: Summon a faithful cat familiar for 1 hour. Its presence increases your Intellect by 12. Max Stack: 5"
+  },
+  "277500": {
+   "name": "Scroll of Imbue Greater Flame",
+   "tip": "Scroll of Imbue Greater Flame Item Level 55 Classes: Mage Requires Level 46 Use: Imbue a staff with magic for 1 hour, increasing damage done with Fire spells and effects by up to 20. Max Stack: 5"
+  },
+  "277501": {
+   "name": "Scroll of Imbue Greater Frost",
+   "tip": "Scroll of Imbue Greater Frost Item Level 55 Classes: Mage Requires Level 46 Use: Imbue a staff with magic for 1 hour, increasing damage done with Frost spells and effects by up to 20. Max Stack: 5"
+  },
+  "277502": {
+   "name": "Scroll of Imbue Precision",
+   "tip": "Scroll of Imbue Precision Item Level 55 Classes: Mage Requires Level 46 Use: Imbue a staff with magic for 1 hour, increasing your chance to critically hit by 1.0%. Max Stack: 5"
+  },
+  "2892": {
+   "name": "Deadly Poison",
+   "tip": "Deadly Poison Item Level 30 Binds when picked up Classes: Rogue Requires Level 30 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 32 Nature damage over 12 sec. Stacks up to 5 times on a single target. 90 charges. (Proc chance: 30%) Max Stack: 20"
+  },
+  "3387": {
+   "name": "Limited Invulnerability Potion",
+   "tip": "Limited Invulnerability Potion Item Level 50 Requires Level 45 Use: Imbiber is immune to physical attacks for the next 6 sec. (2 Min Cooldown) Max Stack: 5"
+  },
+  "3824": {
+   "name": "Shadow Oil",
+   "tip": "Shadow Oil Item Level 34 Requires Level 24 Use: When applied to a melee weapon it gives a 15% chance of casting Shadowbolt III at the opponent when it hits. Lasts 30 minutes. Max Stack: 5"
+  },
+  "3826": {
+   "name": "Troll's Blood Elixir",
+   "tip": "Troll's Blood Elixir Item Level 36 Requires Level 26 Use: Regenerate 12 health every 5 sec for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "3829": {
+   "name": "Frost Oil",
+   "tip": "Frost Oil Item Level 40 Requires Level 30 Use: When applied to a melee weapon it gives a 10% chance of casting Frostbolt at the opponent when it hits. Lasts 30 minutes. Max Stack: 5"
+  },
+  "4392": {
+   "name": "Advanced Target Dummy",
+   "tip": "Advanced Target Dummy Item Level 37 Requires Engineering (185) Use: Drops a target dummy on the ground that attracts nearby monsters to attack it. Lasts for 15 seconds or until killed. (2 Min Cooldown) Max Stack: 10"
+  },
+  "4623": {
+   "name": "Lesser Stoneshield Potion",
+   "tip": "Lesser Stoneshield Potion Item Level 43 Requires Level 33 Use: Increases armor by 1000 for 1.5 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "5140": {
+   "name": "Flash Powder",
+   "tip": "Flash Powder Item Level 20 Max Stack: 20"
+  },
+  "5206": {
+   "name": "Bogling Root",
+   "tip": "Bogling Root Item Level 12 Use: Increases physical damage by 1 for 10 min. Max Stack: 10"
+  },
+  "5633": {
+   "name": "Great Rage Potion",
+   "tip": "Great Rage Potion Item Level 35 Classes: Warrior , Druid Requires Level 25 Use: Increases Rage by 30 to 60. (2 Min Cooldown) Max Stack: 5"
+  },
+  "5634": {
+   "name": "Free Action Potion",
+   "tip": "Free Action Potion Item Level 30 Requires Level 20 Use: Makes you immune to Stun and Movement Impairing effects for the next 30 sec. Does not remove effects already on the imbiber. (2 Min Cooldown) Max Stack: 5"
+  },
+  "6373": {
+   "name": "Elixir of Fire Power",
+   "tip": "Elixir of Fire Power Item Level 28 Requires Level 18 Use: Increases spell fire damage by up to 10 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "6714": {
+   "name": "Ez-Thro Dynamite",
+   "tip": "Ez-Thro Dynamite Item Level 25 Requires Level 10 Use: The dynamite for Non-Engineers that nearly always gets to the target! Inflicts 51 to 69 Fire damage in a 5 yard radius. (1 Min Cooldown) \"So E-Z, even your cat could throw it.\" Max Stack: 20"
+  },
+  "6947": {
+   "name": "Instant Poison",
+   "tip": "Instant Poison Item Level 20 Binds when picked up Classes: Rogue Requires Level 20 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 16 to 20 Nature damage. 60 charges. (Proc chance: 20%) Max Stack: 20"
+  },
+  "7676": {
+   "name": "Thistle Tea",
+   "tip": "Thistle Tea Item Level 15 Classes: Rogue , Druid Requires Level 5 Use: Instantly restores 100 energy. (5 Min Cooldown) Max Stack: 10"
+  },
+  "8008": {
+   "name": "Mana Ruby",
+   "tip": "Mana Ruby Item Level 58 Conjured Item Binds when picked up Unique Requires Level 58 Use: Restores 1000 to 1200 mana. (2 Min Cooldown)"
+  },
+  "8410": {
+   "name": "R.O.I.D.S.",
+   "tip": "R.O.I.D.S. Item Level 1 Binds when picked up Unique Use: Increases Strength by 25 when consumed. Effect lasts for 60 minutes. (1 Hour Cooldown) \"Robust Operational Imbue Derived From Snickerfang\""
+  },
+  "8411": {
+   "name": "Lung Juice Cocktail",
+   "tip": "Lung Juice Cocktail Item Level 1 Binds when picked up Unique Use: Increases Stamina by 25 when consumed. Effect lasts for 60 minutes. (1 Hour Cooldown) \"100% Grade A Lung Juice - Freshly Squeezed\""
+  },
+  "8412": {
+   "name": "Ground Scorpok Assay",
+   "tip": "Ground Scorpok Assay Item Level 1 Binds when picked up Unique Use: Increases Agility by 25 when consumed. Effect lasts for 60 minutes. (1 Hour Cooldown)"
+  },
+  "8423": {
+   "name": "Cerebral Cortex Compound",
+   "tip": "Cerebral Cortex Compound Item Level 1 Binds when picked up Unique Use: Increases Intellect by 25 when consumed. Effect lasts for 60 minutes. (1 Hour Cooldown) \"Best Served Chilled\""
+  },
+  "8926": {
+   "name": "Instant Poison IV",
+   "tip": "Instant Poison IV Item Level 44 Binds when picked up Classes: Rogue Requires Level 44 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 54 to 68 Nature damage. 130 charges. (Proc chance: 20%) Max Stack: 20"
+  },
+  "8927": {
+   "name": "Instant Poison V",
+   "tip": "Instant Poison V Item Level 52 Binds when picked up Classes: Rogue Requires Level 52 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 74 to 96 Nature damage. 150 charges. (Proc chance: 20%) Max Stack: 20"
+  },
+  "8928": {
+   "name": "Instant Poison VI",
+   "tip": "Instant Poison VI Item Level 60 Binds when picked up Classes: Rogue Requires Level 60 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 20% chance of poisoning the enemy which instantly inflicts 91 to 121 Nature damage. 250 charges. (Proc chance: 20%) Max Stack: 20"
+  },
+  "8984": {
+   "name": "Deadly Poison III",
+   "tip": "Deadly Poison III Item Level 46 Binds when picked up Classes: Rogue Requires Level 46 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 76 Nature damage over 12 sec. Stacks up to 5 times on a single target. 135 charges. (Proc chance: 30%) Max Stack: 20"
+  },
+  "8985": {
+   "name": "Deadly Poison IV",
+   "tip": "Deadly Poison IV Item Level 54 Binds when picked up Classes: Rogue Requires Level 54 Use: Coats a weapon with poison that lasts for 30 minutes. Each strike has a 30% chance of poisoning the enemy for 96 Nature damage over 12 sec. Stacks up to 5 times on a single target. 240 charges. (Proc chance: 30%) Max Stack: 20"
+  },
+  "9036": {
+   "name": "Magic Resistance Potion",
+   "tip": "Magic Resistance Potion Item Level 42 +50 Arcane Resistance +50 Fire Resistance +50 Nature Resistance +50 Frost Resistance +50 Shadow Resistance +50 Holy Resistance Requires Level 32 Use: Increases your resistance to all schools of magic by 50 for 3 min. (2 Min Cooldown) Max Stack: 5"
+  },
+  "9088": {
+   "name": "Gift of Arthas",
+   "tip": "Gift of Arthas Item Level 48 +10 Shadow Resistance Requires Level 38 Use: Increases resistance to shadow by 10. If an enemy strikes the imbiber, the attacker has a 30% chance of being inflicted with disease that increases their damage taken by 8 for 3 min. Lasts for 1 hour. (Proc chance: 30%) (3 Sec Cooldown) Max Stack: 20"
+  },
+  "9187": {
+   "name": "Elixir of Greater Agility",
+   "tip": "Elixir of Greater Agility Item Level 48 Requires Level 38 Use: Increases Agility by 25 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "9206": {
+   "name": "Elixir of Greater Strength",
+   "tip": "Elixir of Greater Strength Item Level 48 Requires Level 48 Use: Increases your Strength by 25 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "9264": {
+   "name": "Elixir of Shadow Power",
+   "tip": "Elixir of Shadow Power Item Level 50 Requires Level 40 Use: Increases spell shadow damage by up to 40 for 1 hour. (3 Sec Cooldown) Max Stack: 20"
+  },
+  "9421": {
+   "name": "Major Healthstone",
+   "tip": "Major Healthstone Item Level 58 Conjured Item Unique Requires Level 48 Use: Instantly restores 1800 life. (2 Min Cooldown)"
+  },
+  "9449": {
+   "name": "Manual Crowd Pummeler",
+   "tip": "Manual Crowd Pummeler Item Level 34 Binds when picked up Unique Two-Hand Mace 46 - 70 Damage Speed 2.00 (29.00 damage per second) +16 Strength +5 Agility Durability 100 / 100 Requires Level 29 Use: Increases your attack speed by 50% for 30 sec. (3 Min Cooldown) 3 Charges"
+  }
+ },
+ "method": {
+  "affliction-warlock": {
+   "names": {
+    "12662": "Demonic Rune",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13933": "Lobster Stew",
+    "13935": "Baked Salmon",
+    "18253": "Major Rejuvenation Potion",
+    "20008": "Living Action Potion",
+    "250937": "Major Spellblasting Potion",
+    "274274": "Flask Of Natural Aggression",
+    "9264": "Elixir of Shadow Power"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274274,
+      13512,
+      9264,
+      13454
+     ],
+     "section": "",
+     "text": "Flask Of Natural Aggression is currently the best when doing Hyjal Summit or Barrow Deeps raids. For the other raids and content you will most likely use the Flask Of Supreme Power . | In Forever it looks like you will be able to use as many elixirs as you want, therefore we recommend using Elixir of Shadow Power and Greater Arcane Elixir as these will both increase your damage by a lot. The rest will be an increase but are much minor than these two.",
+     "type": "Flasks and Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      20008,
+      18253
+     ],
+     "section": "",
+     "text": "Potion choice will largely depend on the content you are doing but for damage you will use Major Spellblasting Potion . I would recommend keeping a stack of Living Action Potion and Major Rejuvenation Potion if you can as they will keep you alive.",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      13933
+     ],
+     "section": "",
+     "text": "The best food for Affliction Warlock will be Baked Salmon or Lobster Stew .",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      12662
+     ],
+     "section": "",
+     "text": "Demonic Rune will be valuable to convert your health into mana off the Global Cooldown.",
+     "type": "Other"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  },
+  "arcane-mage": {
+   "names": {
+    "10305": "Scroll Of Protection Iv",
+    "13444": "Major Mana Potion",
+    "13446": "Major Healing Potion",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13935": "Baked Salmon",
+    "20749": "Brilliant Wizard Oil",
+    "250335": "Elixir Of Greater Fortitude",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250937": "Major Spellblasting Potion",
+    "277493": "Scroll Of Cat Familiar",
+    "277502": "Scroll Of Imbue Precision",
+    "6373": "Elixir Of Fire Power",
+    "8008": "Mana Ruby"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      250937
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion",
+     "type": "DPS Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13446
+     ],
+     "section": "",
+     "text": "Major Healing Potion",
+     "type": "Health Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444
+     ],
+     "section": "",
+     "text": "Major Mana Potion",
+     "type": "Mana Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      8008
+     ],
+     "section": "",
+     "text": "Mana Ruby",
+     "type": "Mana Gem"
+    },
+    {
+     "alt": [],
+     "best": [
+      13454,
+      250341,
+      250335,
+      250338,
+      6373
+     ],
+     "section": "",
+     "text": "Greater Arcane Elixir Greater Mageblood Elixir Elixir Of Greater Fortitude Elixir Of Sages Elixir Of Fire Power (if playing Fire build)",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Weapon Oil"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935
+     ],
+     "section": "",
+     "text": "Baked Salmon",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      277493,
+      10305,
+      277502
+     ],
+     "section": "",
+     "text": "Scroll Of Cat Familiar Scroll Of Protection Iv Scroll Of Imbue Precision",
+     "type": "Scrolls"
+    }
+   ],
+   "updated": "2nd Dec, 2026"
+  },
+  "arms-warrior": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "11951": "Whipper Root Tuber",
+    "12404": "Dense Sharpening Stone",
+    "12451": "Juju Power",
+    "12643": "Dense Weightstone",
+    "13442": "Mighty Rage Potion",
+    "13445": "Elixir Of Greater Defense",
+    "13446": "Major Healing Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13510": "Flask Of The Titans",
+    "13928": "Grilled Squid",
+    "18262": "Elemental Sharpening Stone",
+    "18269": "Gordok Green Grog",
+    "18641": "Dense Dynamite",
+    "21151": "Rumsey Rum Black Label",
+    "241650": "Major Discolored Healing Potion",
+    "250070": "Bear Bruscitti",
+    "250071": "Steaming Stag Steak",
+    "250329": "Elixir Of The Phalanx",
+    "250335": "Elixir Of Greater Fortitude",
+    "260814": "Saf-T Clever Dynamite",
+    "274274": "Flask Of Natural Aggression",
+    "3826": "Troll's Blood Elixir",
+    "5633": "Great Rage Potion",
+    "5634": "Free Action Potion",
+    "8410": "R.o.i.d.s.",
+    "8412": "Ground Scorpok Assay",
+    "9036": "Magic Resistance Potion",
+    "9187": "Elixir Of Greater Agility",
+    "9206": "Elixir Of Greater Strength",
+    "9421": "Major Healthstone"
+   },
+   "rows": [
+    {
+     "alt": [
+      13510
+     ],
+     "best": [
+      274274
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Flask Of Natural Aggression | Flask Of The Titans",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      13928
+     ],
+     "best": [
+      250070,
+      250071
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Bear Bruscitti or Steaming Stag Steak | Grilled Squid",
+     "type": "Food Buff"
+    },
+    {
+     "alt": [
+      12643,
+      12404
+     ],
+     "best": [
+      18262
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elemental Sharpening Stone | Dense Weightstone / Dense Sharpening Stone",
+     "type": "Weapon Buff"
+    },
+    {
+     "alt": [
+      9206
+     ],
+     "best": [
+      12451
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Juju Power | Elixir Of Greater Strength",
+     "type": "Strength Increase"
+    },
+    {
+     "alt": [
+      9187
+     ],
+     "best": [
+      13452
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Mongoose | Elixir Of Greater Agility",
+     "type": "Agility/Crit"
+    },
+    {
+     "alt": [
+      250335
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Fortitude",
+     "type": "Health"
+    },
+    {
+     "alt": [
+      13445
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Defense",
+     "type": "Armor"
+    },
+    {
+     "alt": [],
+     "best": [
+      3826
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Troll's Blood Elixir | ",
+     "type": "Health per 5"
+    },
+    {
+     "alt": [
+      18269
+     ],
+     "best": [
+      21151
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Rumsey Rum Black Label | Gordok Green Grog",
+     "type": "Alcohol"
+    },
+    {
+     "alt": [
+      8412
+     ],
+     "best": [
+      8410
+     ],
+     "section": "Long Duration Buffs",
+     "text": "R.o.i.d.s. | Ground Scorpok Assay",
+     "type": "Blasted Lands Bonus Buff"
+    },
+    {
+     "alt": [
+      5633
+     ],
+     "best": [
+      13442
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Mighty Rage Potion | Great Rage Potion",
+     "type": "Rage Potion"
+    },
+    {
+     "alt": [
+      13446
+     ],
+     "best": [
+      241650
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Discolored Healing Potion | Major Healing Potion",
+     "type": "Healing Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      5634
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Free Action Potion | ",
+     "type": "Stun Prevention Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      9036
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Magic Resistance Potion | ",
+     "type": "Magic Defensive Potion"
+    },
+    {
+     "alt": [
+      11951
+     ],
+     "best": [
+      9421
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Healthstone | Whipper Root Tuber",
+     "type": "Health Restoration"
+    },
+    {
+     "alt": [],
+     "best": [
+      10646
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Goblin Sapper Charge | ",
+     "type": "Instant Explosive"
+    },
+    {
+     "alt": [
+      260814
+     ],
+     "best": [
+      18641
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Dense Dynamite | Saf-T Clever Dynamite",
+     "type": "Thrown Explosive"
+    }
+   ],
+   "updated": "14th Dec, 2026"
+  },
+  "assassination-rogue": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13928": "Grilled Squid",
+    "250943": "Major Frenzy Potion",
+    "274273": "Flask Of Natural Accuracy",
+    "2892": "Deadly Poison",
+    "6947": "Instant Poison",
+    "7676": "Thistle Tea"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274273
+     ],
+     "section": "",
+     "text": "Flask Of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      13452
+     ],
+     "section": "",
+     "text": "Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion",
+     "type": "Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13928
+     ],
+     "section": "",
+     "text": "Grilled Squid",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      7676
+     ],
+     "section": "",
+     "text": "Thistle Tea",
+     "type": "Misc"
+    },
+    {
+     "alt": [],
+     "best": [
+      2892,
+      6947
+     ],
+     "section": "",
+     "text": "Deadly Poison & Instant Poison",
+     "type": "Weapon Buffs"
+    }
+   ],
+   "updated": "10th Dec, 2026"
+  },
+  "balance-druid": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "12662": "Demonic Rune",
+    "13444": "Major Mana Potion",
+    "13445": "Elixir of Greater Defense",
+    "13454": "Greater Arcane Elixir",
+    "13456": "Greater Frost Protection Potion",
+    "13457": "Greater Fire Protection Potion",
+    "13458": "Greater Nature Protection Potion",
+    "13459": "Greater Shadow Protection Potion",
+    "13461": "Greater Arcane Protection Potion",
+    "13512": "Flask of Supreme Power",
+    "13935": "Baked Salmon",
+    "20004": "Major Troll's Blood Elixir",
+    "20008": "Living Action Potion",
+    "20520": "Dark Rune",
+    "20749": "Brilliant Wizard Oil",
+    "250335": "Elixir of Greater Fortitude",
+    "250337": "Elixir of the Owl",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250343": "Elixir Of Nature Power",
+    "250348": "Elixir Of The Whale",
+    "250937": "Major Spellblasting Potion",
+    "250950": "Potion Of Venomous Blood",
+    "250951": "Caustic Smog Potion",
+    "250953": "Dragonfire Potion",
+    "250954": "Potion of Elemental Purging",
+    "260814": "Saf-T Clever Dynamite",
+    "3387": "Limited Invulnerability Potion",
+    "5634": "Free Action Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask of Supreme Power",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      250337,
+      250341,
+      13454,
+      250343,
+      250338,
+      250348
+     ],
+     "section": "",
+     "text": "Elixir of the Owl | Greater Mageblood Elixir | Greater Arcane Elixir | Elixir Of Nature Power | Elixir Of Sages / Elixir Of The Whale",
+     "type": "Offensive Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250335,
+      20004,
+      13445
+     ],
+     "section": "",
+     "text": "Elixir of Greater Fortitude | Major Troll's Blood Elixir | Elixir of Greater Defense",
+     "type": "Defensive Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      250954,
+      13444,
+      250953,
+      250951,
+      250950
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion | Potion of Elemental Purging | Major Mana Potion | Dragonfire Potion - Used for AoE while in Melee | Caustic Smog Potion - Used for AoE while not in melee | Potion Of Venomous Blood - Potential niche use case if a boss applies raid wide bleeds.",
+     "type": "Offensive Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13457,
+      13461,
+      13456,
+      13458,
+      13459,
+      5634,
+      20008,
+      3387
+     ],
+     "section": "",
+     "text": "Greater Fire Protection Potion | Greater Arcane Protection Potion | Greater Frost Protection Potion | Greater Nature Protection Potion | Greater Shadow Protection Potion | Free Action Potion | Living Action Potion | Limited Invulnerability Potion",
+     "type": "Defensive Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935
+     ],
+     "section": "",
+     "text": "Baked Salmon",
+     "type": "Food Buff"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Weapon Oil"
+    },
+    {
+     "alt": [],
+     "best": [
+      20520,
+      12662,
+      260814,
+      10646
+     ],
+     "section": "",
+     "text": "Dark Rune / Demonic Rune | Saf-T Clever Dynamite | Goblin Sapper Charge - Engineering and Melee range required",
+     "type": "Other"
+    }
+   ],
+   "updated": "30th Nov, 2026"
+  },
+  "beast-mastery-hunter": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13932": "Poached Sunscale Salmon",
+    "13934": "Mightfish Steak",
+    "250328": "Elixir Of Cunning",
+    "250943": "Major Frenzy Potion",
+    "250955": "Potion Of Beast Slaying",
+    "274273": "Flask of Natural Accuracy",
+    "274274": "Flask of Natural Aggression"
+   },
+   "rows": [
+    {
+     "alt": [
+      274273
+     ],
+     "best": [
+      274274
+     ],
+     "section": "",
+     "text": "Flask of Natural Aggression | Flask of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      13452
+     ],
+     "best": [
+      250328
+     ],
+     "section": "",
+     "text": "Elixir Of Cunning | Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [
+      13934
+     ],
+     "best": [
+      13932
+     ],
+     "section": "",
+     "text": "Poached Sunscale Salmon | Mightfish Steak",
+     "type": "Food"
+    },
+    {
+     "alt": [
+      250955
+     ],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion | Potion Of Beast Slaying",
+     "type": "Potion"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  },
+  "combat-rogue": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13928": "Grilled Squid",
+    "250943": "Major Frenzy Potion",
+    "274273": "Flask Of Natural Accuracy",
+    "2892": "Deadly Poison",
+    "6947": "Instant Poison",
+    "7676": "Thistle Tea"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274273
+     ],
+     "section": "",
+     "text": "Flask Of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      13452
+     ],
+     "section": "",
+     "text": "Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion",
+     "type": "Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13928
+     ],
+     "section": "",
+     "text": "Grilled Squid",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      7676
+     ],
+     "section": "",
+     "text": "Thistle Tea",
+     "type": "Misc"
+    },
+    {
+     "alt": [],
+     "best": [
+      2892,
+      6947
+     ],
+     "section": "",
+     "text": "Deadly Poison & Instant Poison",
+     "type": "Weapon Buffs"
+    }
+   ],
+   "updated": "10th Dec, 2026"
+  },
+  "demonology-warlock": {
+   "names": {
+    "12662": "Demonic Rune",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13933": "Lobster Stew",
+    "13935": "Baked Salmon",
+    "18253": "Major Rejuvenation Potion",
+    "20008": "Living Action Potion",
+    "250937": "Major Spellblasting Potion",
+    "274274": "Flask Of Natural Aggression",
+    "9264": "Elixir of Shadow Power"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274274,
+      13512,
+      9264,
+      13454
+     ],
+     "section": "",
+     "text": "Flask Of Natural Aggression is currently the best when doing Hyjal Summit or Barrow Deeps raids. For the other raids and content you will most likely use the Flask Of Supreme Power . | In Forever it looks like you will be able to use as many elixirs as you want, therefore we recommend using Elixir of Shadow Power and Greater Arcane Elixir as these will both increase your damage by a lot. The rest will be an increase but are much minor than these two.",
+     "type": "Flasks and Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      20008,
+      18253
+     ],
+     "section": "",
+     "text": "Potion choice will largely depend on the content you are doing but for damage you will use Major Spellblasting Potion . I would recommend keeping a stack of Living Action Potion and Major Rejuvenation Potion if you can as they will keep you alive.",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      13933
+     ],
+     "section": "",
+     "text": "The best food for Demonology Warlock will be Baked Salmon or Lobster Stew .",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      12662
+     ],
+     "section": "",
+     "text": "Demonic Rune will be valuable to convert your health into mana off the Global Cooldown.",
+     "type": "Other"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  },
+  "destruction-warlock": {
+   "names": {
+    "12662": "Demonic Rune",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13933": "Lobster Stew",
+    "13935": "Baked Salmon",
+    "18253": "Major Rejuvenation Potion",
+    "20008": "Living Action Potion",
+    "250937": "Major Spellblasting Potion",
+    "274274": "Flask Of Natural Aggression",
+    "9264": "Elixir of Shadow Power"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274274,
+      13512,
+      9264,
+      13454
+     ],
+     "section": "",
+     "text": "Flask Of Natural Aggression is currently the best when doing Hyjal Summit or Barrow Deeps raids. For the other raids and content you will most likely use the Flask Of Supreme Power . | In Forever it looks like you will be able to use as many elixirs as you want, therefore we recommend using Elixir of Shadow Power and Greater Arcane Elixir as these will both increase your damage by a lot. The rest will be an increase but are much minor than these two.",
+     "type": "Flasks and Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      20008,
+      18253
+     ],
+     "section": "",
+     "text": "Potion choice will largely depend on the content you are doing but for damage you will use Major Spellblasting Potion . I would recommend keeping a stack of Living Action Potion and Major Rejuvenation Potion if you can as they will keep you alive.",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      13933
+     ],
+     "section": "",
+     "text": "The best food for Affliction Warlock will be Baked Salmon or Lobster Stew .",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      12662
+     ],
+     "section": "",
+     "text": "Demonic Rune will be valuable to convert your health into mana off the Global Cooldown.",
+     "type": "Other"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  },
+  "discipline-priest": {
+   "names": {
+    "12455": "Juju Ember",
+    "12662": "Demonic Rune",
+    "13444": "Major Mana Potion",
+    "13457": "Greater Fire",
+    "13458": "Nature",
+    "13459": "Shadow Protection Potion",
+    "13511": "Flask of Distilled Wisdom",
+    "13513": "Flask of Chromatic Resistance",
+    "13931": "Nightfin Soup",
+    "18269": "Gordok Green Grog",
+    "18284": "Kreeg's Stout Beatdown",
+    "20520": "Dark Rune",
+    "20748": "Brilliant Mana Oil",
+    "249870": "Sage's Tea",
+    "249876": "Wicked Smoothie",
+    "250066": "Soaring Pamplona",
+    "250067": "Bat Hachee",
+    "250333": "Greater Cleric's Elixir",
+    "250338": "Elixir of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "274276": "Flask of Natural Swiftness",
+    "9036": "Magic Resistance Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13511,
+      274276,
+      13513
+     ],
+     "section": "",
+     "text": "Flask of Distilled Wisdom | Flask of Natural Swiftness (+30 Stamina and +2% Haste in Hyjal Summit & Barrow Deeps) | Flask of Chromatic Resistance (Onyxia / Fire Resistance progression)",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      250338
+     ],
+     "section": "",
+     "text": "Greater Cleric's Elixir (+40 Healing, 1 hr) | Greater Mageblood Elixir (20 MP5, 1 hr) | Elixir of Sages (Optional: Spirit does not stack with Divine Spirit , use only if you want the +2% Crit for Divine Aegis )",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444,
+      13457,
+      13458,
+      13459,
+      9036
+     ],
+     "section": "",
+     "text": "Major Mana Potion | Greater Fire / Nature / Shadow Protection Potion | Magic Resistance Potion (+50 All Resistances for 3 min; does not stack with Paladin Aura / Shaman Totem)",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      249870,
+      249876,
+      250066,
+      250067,
+      13931
+     ],
+     "section": "",
+     "text": "Sage's Tea (+44 Healing Power + 3,525 mana) | Wicked Smoothie (+20 Spirit + 3,525 mana) | Soaring Pamplona / Bat Hachee (+20 Intellect, scaling with Mental Strength ; note that Nightfin Soup gives +22 Spell Damage in Forever, not MP5)",
+     "type": "Food & Buff Drinks"
+    },
+    {
+     "alt": [],
+     "best": [
+      20748,
+      12662,
+      20520,
+      12455,
+      18284,
+      18269
+     ],
+     "section": "",
+     "text": "Brilliant Mana Oil (15 MP5 and +30 Healing) | Demonic Rune / Dark Rune | Juju Ember (+15 Fire Resistance for 10 min; stacks with raid buffs) | Kreeg's Stout Beatdown | Gordok Green Grog",
+     "type": "Other"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      13444,
+      12662,
+      20520,
+      13457,
+      13458,
+      13459,
+      12455
+     ],
+     "section": "",
+     "text": "Flask & Elixir Stacking: Flasks stack with Elixirs in WoW Forever, and stat elixirs last 1 hour (though elixirs fall off on death while flasks persist). Run your Flask alongside Greater Cleric's Elixir and Greater Mageblood Elixir . | Major Mana Potion : Never wait until you are OOM to drink your first potion. Use your first Major Mana Potion as soon as you are down ~2200 mana so the 2-minute potion cooldown begins ticking. | Demonic Rune / Dark Rune : Runes are on a separate cooldown timer from potions. Use them alongside Holy Binding for strong mana sustain. | Greater Protection Potions (2-Minute Duration): Unlike Classic's 1-hour pre-pots, Greater Fire Protection Potion , Greater Nature Protection Potion , and Greater Shadow Protection Potion last 2 minutes in WoW Forever. Pop Nature Protection right before heavy Nature phases in Hyjal Summit and Barrow Deeps, and Fire Protection on Onyxia as Phase 2 begins alongside Juju Ember .",
+     "type": "Consumable Notes"
+    }
+   ],
+   "updated": "16th Dec, 2026"
+  },
+  "elemental-shaman": {
+   "names": {
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13931": "Nightfin Soup",
+    "20749": "Brilliant Wizard Oil",
+    "250337": "Elixir Of The Owl",
+    "250341": "Greater Mageblood Elixir",
+    "250343": "Elixir Of Nature Power",
+    "250937": "Major Spellblasting Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power",
+     "type": "Flasks"
+    },
+    {
+     "alt": [],
+     "best": [
+      250337,
+      250343,
+      13454,
+      250341
+     ],
+     "section": "",
+     "text": "Elixir Of The Owl | Elixir Of Nature Power | Greater Arcane Elixir | Greater Mageblood Elixir",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13931
+     ],
+     "section": "",
+     "text": "Nightfin Soup",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Other"
+    }
+   ],
+   "updated": "8th Dec, 2026"
+  },
+  "enhancement-shaman": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13512": "Flask Of Supreme Power",
+    "13934": "Mightfish Steak",
+    "250350": "Elixir Of Ferocity",
+    "250351": "Elixir Of The Grizzly",
+    "250937": "Major Spellblasting Potion",
+    "250943": "Major Frenzy Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power",
+     "type": "Flasks"
+    },
+    {
+     "alt": [],
+     "best": [
+      250351,
+      13452,
+      250350
+     ],
+     "section": "",
+     "text": "Elixir Of The Grizzly | Elixir Of The Mongoose | Elixir Of Ferocity",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      250943
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion | Major Frenzy Potion",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13934
+     ],
+     "section": "",
+     "text": "Mightfish Steak",
+     "type": "Food"
+    }
+   ],
+   "updated": "3rd Dec, 2026"
+  },
+  "feral-dps-druid": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "12662": "Demonic Rune",
+    "12820": "Winterfall Firewater",
+    "13442": "Mighty Rage Potion",
+    "13444": "Major Mana Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13454": "Greater Arcane Elixir",
+    "13510": "Flask Of The Titans",
+    "13932": "Poached Sunscale Salmon",
+    "20004": "Major Troll's Blood Elixir",
+    "20520": "Dark Rune",
+    "21547": "Recipe: Elixir Of Greater Firepower",
+    "250071": "Steaming Stag Steak",
+    "250072": "Swiftstrike Steak",
+    "250328": "Elixir Of Cunning",
+    "250334": "Elixir Of Fortitude",
+    "250337": "Elixir Of The Owl",
+    "250348": "Elixir Of The Whale",
+    "250351": "Elixir Of The Grizzly",
+    "250943": "Major Frenzy Potion,",
+    "274274": "Flask Of Natural Aggression",
+    "274275": "Flask Of Natural Precision",
+    "3824": "Shadow Oil",
+    "3829": "Frost Oil",
+    "5206": "Bogling Root",
+    "6714": "Ez-Thro Dynamite",
+    "7676": "Thistle Tea",
+    "8410": "R.o.i.d.s.",
+    "8412": "Ground Scorpok Assay",
+    "9449": "Manual Crowd Pummeler"
+   },
+   "rows": [
+    {
+     "alt": [
+      13932
+     ],
+     "best": [
+      250071,
+      250072
+     ],
+     "section": "",
+     "text": "Steaming Stag Steak or Swiftstrike Steak | Poached Sunscale Salmon",
+     "type": "Food Buff Main Stat"
+    },
+    {
+     "alt": [
+      3829,
+      3824
+     ],
+     "best": [],
+     "section": "",
+     "text": "Dense Sharpening Stone Dense Weightstone | Frost Oil , Shadow Oil",
+     "type": "Weapon Enchant/Oil"
+    },
+    {
+     "alt": [],
+     "best": [
+      250351
+     ],
+     "section": "",
+     "text": "Elixir Of The Grizzly | Elixir Of Ferocity Elixir Of Greater Strength",
+     "type": "Strength"
+    },
+    {
+     "alt": [
+      250328
+     ],
+     "best": [
+      13452
+     ],
+     "section": "",
+     "text": "Elixir Of The Mongoose | Elixir Of Cunning",
+     "type": "Agility"
+    },
+    {
+     "alt": [],
+     "best": [
+      250337
+     ],
+     "section": "",
+     "text": "Elixir Of The Owl | ",
+     "type": "Intellect"
+    },
+    {
+     "alt": [],
+     "best": [
+      250348
+     ],
+     "section": "",
+     "text": "Elixir Of The Whale | ",
+     "type": "Spirit"
+    },
+    {
+     "alt": [
+      12820
+     ],
+     "best": [],
+     "section": "",
+     "text": "Juju Might | Winterfall Firewater , Distilled Firewater",
+     "type": "Attack Power"
+    },
+    {
+     "alt": [],
+     "best": [
+      250334
+     ],
+     "section": "",
+     "text": "Elixir Of Fortitude | ",
+     "type": "Stamina"
+    },
+    {
+     "alt": [],
+     "best": [
+      20004
+     ],
+     "section": "",
+     "text": "Major Troll's Blood Elixir | ",
+     "type": "Health Regeneration"
+    },
+    {
+     "alt": [
+      13510,
+      274275
+     ],
+     "best": [
+      274274
+     ],
+     "section": "",
+     "text": "Flask Of Natural Aggression | Flask Of The Titans , Flask Of Natural Precision",
+     "type": "Flasks"
+    },
+    {
+     "alt": [
+      6714
+     ],
+     "best": [
+      10646
+     ],
+     "section": "",
+     "text": "Goblin Sapper Charge | Ez-Thro Dynamite",
+     "type": "Engineering"
+    },
+    {
+     "alt": [
+      250943
+     ],
+     "best": [
+      13442
+     ],
+     "section": "",
+     "text": "Mighty Rage Potion | Major Frenzy Potion,",
+     "type": "Combat Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      9449
+     ],
+     "section": "",
+     "text": "Manual Crowd Pummeler | ",
+     "type": "Manual Crowd Pummeler"
+    },
+    {
+     "alt": [],
+     "best": [
+      20520,
+      12662,
+      13444
+     ],
+     "section": "",
+     "text": "Dark Rune , Demonic Rune , Major Mana Potion | ",
+     "type": "Mana Regeneration"
+    },
+    {
+     "alt": [],
+     "best": [
+      7676
+     ],
+     "section": "",
+     "text": "Thistle Tea | ",
+     "type": "Energy Regeneration"
+    },
+    {
+     "alt": [],
+     "best": [
+      8412,
+      8410
+     ],
+     "section": "",
+     "text": "Ground Scorpok Assay R.o.i.d.s. | ",
+     "type": "Blasted Lands Buff"
+    },
+    {
+     "alt": [],
+     "best": [
+      13454,
+      21547
+     ],
+     "section": "",
+     "text": "Greater Arcane Elixir Recipe: Elixir Of Greater Firepower | ",
+     "type": "Dragonbreath Chili Amplifier"
+    },
+    {
+     "alt": [],
+     "best": [
+      5206
+     ],
+     "section": "",
+     "text": "Bogling Root | ",
+     "type": "Physical Damage"
+    }
+   ],
+   "updated": "2nd Dec, 2026"
+  },
+  "feral-tank-druid": {
+   "names": {
+    "10646": "Sapper",
+    "12217": "Dragonbreath Chili*",
+    "12451": "Juju Power",
+    "12460": "Juju Might",
+    "12643": "Dense Weightstone",
+    "13452": "Elixir of the Mongoose",
+    "13454": "Greater Arcane Elixir",
+    "13455": "Greater Stoneshield",
+    "13510": "Flask of the Titans",
+    "21151": "Rumsey Rum Black Label",
+    "247755": "Elixir of Minor Force",
+    "250068": "Savory Turtle Stew",
+    "250328": "Elixir of Cunning",
+    "250329": "Elixir of the Phalanx",
+    "260817": "Dark Bomb",
+    "8411": "Lung Juice Cocktail",
+    "9421": "Major Healthstone"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13455
+     ],
+     "section": "",
+     "text": "Greater Stoneshield | 895",
+     "type": "1"
+    },
+    {
+     "alt": [],
+     "best": [
+      13510
+     ],
+     "section": "",
+     "text": "Flask of the Titans | 472",
+     "type": "2"
+    },
+    {
+     "alt": [],
+     "best": [
+      250329
+     ],
+     "section": "",
+     "text": "Elixir of the Phalanx | 387",
+     "type": "3"
+    },
+    {
+     "alt": [],
+     "best": [
+      9421
+     ],
+     "section": "",
+     "text": "Major Healthstone | 268",
+     "type": "4"
+    },
+    {
+     "alt": [],
+     "best": [
+      13452,
+      250328
+     ],
+     "section": "",
+     "text": "Elixir of the Mongoose / Elixir of Cunning | 193",
+     "type": "5"
+    },
+    {
+     "alt": [],
+     "best": [
+      8411
+     ],
+     "section": "",
+     "text": "Lung Juice Cocktail | 130",
+     "type": "6"
+    },
+    {
+     "alt": [],
+     "best": [
+      250068
+     ],
+     "section": "",
+     "text": "Savory Turtle Stew | 105",
+     "type": "7"
+    },
+    {
+     "alt": [],
+     "best": [
+      21151
+     ],
+     "section": "",
+     "text": "Rumsey Rum Black Label | 77",
+     "type": "8"
+    },
+    {
+     "alt": [],
+     "best": [
+      12451
+     ],
+     "section": "",
+     "text": "Juju Power | 65",
+     "type": "9"
+    },
+    {
+     "alt": [],
+     "best": [
+      12643
+     ],
+     "section": "",
+     "text": "Dense Weightstone | 44",
+     "type": "11"
+    },
+    {
+     "alt": [],
+     "best": [
+      12460
+     ],
+     "section": "",
+     "text": "Juju Might | 39",
+     "type": "12"
+    },
+    {
+     "alt": [],
+     "best": [
+      12217
+     ],
+     "section": "",
+     "text": "Dragonbreath Chili* | 16",
+     "type": "13"
+    },
+    {
+     "alt": [],
+     "best": [
+      13454
+     ],
+     "section": "",
+     "text": "Greater Arcane Elixir | 6",
+     "type": "14"
+    },
+    {
+     "alt": [],
+     "best": [
+      247755
+     ],
+     "section": "",
+     "text": "Elixir of Minor Force | 6",
+     "type": "15"
+    },
+    {
+     "alt": [],
+     "best": [
+      10646,
+      260817
+     ],
+     "section": "",
+     "text": "Sapper + Dark Bomb | 4",
+     "type": "16"
+    }
+   ],
+   "updated": "11th Dec, 2026"
+  },
+  "fire-mage": {
+   "names": {
+    "10305": "Scroll Of Protection Iv",
+    "13444": "Major Mana Potion",
+    "13446": "Major Healing Potion",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13935": "Baked Salmon",
+    "20749": "Brilliant Wizard Oil",
+    "250335": "Elixir Of Greater Fortitude",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250937": "Major Spellblasting Potion",
+    "277493": "Scroll Of Cat Familiar",
+    "277500": "Scroll Of Imbue Greater Flame",
+    "6373": "Elixir Of Fire Power",
+    "8008": "Mana Ruby"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      250937
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion",
+     "type": "DPS Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13446
+     ],
+     "section": "",
+     "text": "Major Healing Potion",
+     "type": "Health Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444
+     ],
+     "section": "",
+     "text": "Major Mana Potion",
+     "type": "Mana Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      8008
+     ],
+     "section": "",
+     "text": "Mana Ruby",
+     "type": "Mana Gem"
+    },
+    {
+     "alt": [],
+     "best": [
+      13454,
+      250341,
+      250335,
+      250338,
+      6373
+     ],
+     "section": "",
+     "text": "Greater Arcane Elixir Greater Mageblood Elixir Elixir Of Greater Fortitude Elixir Of Sages Elixir Of Fire Power",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Weapon Oil"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935
+     ],
+     "section": "",
+     "text": "Baked Salmon",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      277493,
+      10305,
+      277500
+     ],
+     "section": "",
+     "text": "Scroll Of Cat Familiar Scroll Of Protection Iv Scroll Of Imbue Greater Flame",
+     "type": "Scrolls"
+    }
+   ],
+   "updated": "2nd Dec, 2026"
+  },
+  "frost-mage": {
+   "names": {
+    "10305": "Scroll Of Protection Iv",
+    "13444": "Major Mana Potion",
+    "13446": "Major Healing Potion",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13935": "Baked Salmon",
+    "20749": "Brilliant Wizard Oil",
+    "250335": "Elixir Of Greater Fortitude",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250937": "Major Spellblasting Potion",
+    "277493": "Scroll Of Cat Familiar",
+    "277501": "Scroll Of Imbue Greater Frost",
+    "8008": "Mana Ruby"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      250937
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion",
+     "type": "DPS Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13446
+     ],
+     "section": "",
+     "text": "Major Healing Potion",
+     "type": "Health Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444
+     ],
+     "section": "",
+     "text": "Major Mana Potion",
+     "type": "Mana Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      8008
+     ],
+     "section": "",
+     "text": "Mana Ruby",
+     "type": "Mana Gem"
+    },
+    {
+     "alt": [],
+     "best": [
+      13454,
+      250341,
+      250335,
+      250338
+     ],
+     "section": "",
+     "text": "Greater Arcane Elixir Greater Mageblood Elixir Elixir Of Greater Fortitude Elixir Of Sages",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      13512
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Weapon Oil"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935
+     ],
+     "section": "",
+     "text": "Baked Salmon",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      277493,
+      10305,
+      277501
+     ],
+     "section": "",
+     "text": "Scroll Of Cat Familiar Scroll Of Protection Iv Scroll Of Imbue Greater Frost",
+     "type": "Scrolls"
+    }
+   ],
+   "updated": "2nd Dec, 2026"
+  },
+  "fury-warrior": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "11951": "Whipper Root Tuber",
+    "12404": "Dense Sharpening Stone",
+    "12451": "Juju Power",
+    "12643": "Dense Weightstone",
+    "13442": "Mighty Rage Potion",
+    "13445": "Elixir Of Greater Defense",
+    "13446": "Major Healing Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13510": "Flask Of The Titans",
+    "13928": "Grilled Squid",
+    "18262": "Elemental Sharpening Stone",
+    "18269": "Gordok Green Grog",
+    "18641": "Dense Dynamite",
+    "21151": "Rumsey Rum Black Label",
+    "241650": "Major Discolored Healing Potion",
+    "250070": "Bear Bruscitti",
+    "250071": "Steaming Stag Steak",
+    "250329": "Elixir Of The Phalanx",
+    "250335": "Elixir Of Greater Fortitude",
+    "260814": "Saf-T Clever Dynamite",
+    "274274": "Flask Of Natural Aggression",
+    "3826": "Troll's Blood Elixir",
+    "5633": "Great Rage Potion",
+    "5634": "Free Action Potion",
+    "8410": "R.o.i.d.s.",
+    "8412": "Ground Scorpok Assay",
+    "9036": "Magic Resistance Potion",
+    "9187": "Elixir Of Greater Agility",
+    "9206": "Elixir Of Greater Strength",
+    "9421": "Major Healthstone"
+   },
+   "rows": [
+    {
+     "alt": [
+      13510
+     ],
+     "best": [
+      274274
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Flask Of Natural Aggression | Flask Of The Titans",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      13928
+     ],
+     "best": [
+      250070,
+      250071
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Bear Bruscitti or Steaming Stag Steak | Grilled Squid",
+     "type": "Food Buff"
+    },
+    {
+     "alt": [
+      12643,
+      12404
+     ],
+     "best": [
+      18262
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elemental Sharpening Stone | Dense Weightstone / Dense Sharpening Stone",
+     "type": "Weapon Buff"
+    },
+    {
+     "alt": [
+      9206
+     ],
+     "best": [
+      12451
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Juju Power | Elixir Of Greater Strength",
+     "type": "Strength Increase"
+    },
+    {
+     "alt": [
+      9187
+     ],
+     "best": [
+      13452
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Mongoose | Elixir Of Greater Agility",
+     "type": "Agility/Crit"
+    },
+    {
+     "alt": [
+      250335
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Fortitude",
+     "type": "Health"
+    },
+    {
+     "alt": [
+      13445
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Defense",
+     "type": "Armor"
+    },
+    {
+     "alt": [],
+     "best": [
+      3826
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Troll's Blood Elixir | ",
+     "type": "Health per 5"
+    },
+    {
+     "alt": [
+      18269
+     ],
+     "best": [
+      21151
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Rumsey Rum Black Label | Gordok Green Grog",
+     "type": "Alcohol"
+    },
+    {
+     "alt": [
+      8412
+     ],
+     "best": [
+      8410
+     ],
+     "section": "Long Duration Buffs",
+     "text": "R.o.i.d.s. | Ground Scorpok Assay",
+     "type": "Blasted Lands Bonus Buff"
+    },
+    {
+     "alt": [
+      5633
+     ],
+     "best": [
+      13442
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Mighty Rage Potion | Great Rage Potion",
+     "type": "Rage Potion"
+    },
+    {
+     "alt": [
+      13446
+     ],
+     "best": [
+      241650
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Discolored Healing Potion | Major Healing Potion",
+     "type": "Healing Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      5634
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Free Action Potion | ",
+     "type": "Stun Prevention Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      9036
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Magic Resistance Potion | ",
+     "type": "Magic Defensive Potion"
+    },
+    {
+     "alt": [
+      11951
+     ],
+     "best": [
+      9421
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Healthstone | Whipper Root Tuber",
+     "type": "Health Restoration"
+    },
+    {
+     "alt": [],
+     "best": [
+      10646
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Goblin Sapper Charge | ",
+     "type": "Instant Explosive"
+    },
+    {
+     "alt": [
+      260814
+     ],
+     "best": [
+      18641
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Dense Dynamite | Saf-T Clever Dynamite",
+     "type": "Thrown Explosive"
+    }
+   ],
+   "updated": "14th Dec, 2026"
+  },
+  "holy-paladin": {
+   "names": {
+    "13444": "Major Mana Potion",
+    "13511": "Flask of Distilled Wisdom",
+    "20749": "Brilliant Wizard Oil",
+    "238639": "Sunrise Omelette",
+    "238641": "Specklefin Feast",
+    "238642": "Grand Lobster Banquet",
+    "249870": "Sage's Tea",
+    "250333": "Greater Cleric's Elixir",
+    "250949": "Major Mender's Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13511,
+      250333
+     ],
+     "section": "",
+     "text": "Flask of Distilled Wisdom or Greater Cleric's Elixir",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444,
+      250949
+     ],
+     "section": "",
+     "text": "Major Mana Potion or Major Mender's Potion",
+     "type": "Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      238639,
+      238641,
+      238642
+     ],
+     "section": "",
+     "text": "Sunrise Omelette or Specklefin Feast / Grand Lobster Banquet",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      249870
+     ],
+     "section": "",
+     "text": "Sage's Tea",
+     "type": "Drink"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Wizard Oil",
+     "type": "Oil"
+    }
+   ],
+   "updated": "30th Nov, 2026"
+  },
+  "holy-priest": {
+   "names": {
+    "12455": "Juju Ember",
+    "12662": "Demonic Rune",
+    "13444": "Major Mana Potion",
+    "13457": "Greater Fire",
+    "13458": "Nature",
+    "13459": "Shadow Protection Potion",
+    "13511": "Flask of Distilled Wisdom",
+    "13513": "Flask of Chromatic Resistance",
+    "13931": "Nightfin Soup",
+    "18269": "Gordok Green Grog",
+    "18284": "Kreeg's Stout Beatdown",
+    "20520": "Dark Rune",
+    "20748": "Brilliant Mana Oil",
+    "249870": "Sage's Tea",
+    "249876": "Wicked Smoothie",
+    "250066": "Soaring Pamplona",
+    "250067": "Bat Hachee",
+    "250333": "Greater Cleric's Elixir",
+    "250338": "Elixir of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "274276": "Flask of Natural Swiftness",
+    "9036": "Magic Resistance Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13511,
+      274276,
+      13513
+     ],
+     "section": "",
+     "text": "Flask of Distilled Wisdom | Flask of Natural Swiftness (+30 Stamina and +2% Haste in Hyjal Summit & Barrow Deeps) | Flask of Chromatic Resistance (Onyxia / Fire Resistance progression)",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      250338
+     ],
+     "section": "",
+     "text": "Greater Cleric's Elixir (+40 Healing, 1 hr) | Greater Mageblood Elixir (20 MP5, 1 hr) | Elixir of Sages (Optional: Spirit does not stack with Divine Spirit , use only for the +2% Crit)",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      13444,
+      13457,
+      13458,
+      13459,
+      9036
+     ],
+     "section": "",
+     "text": "Major Mana Potion | Greater Fire / Nature / Shadow Protection Potion | Magic Resistance Potion (+50 All Resistances for 3 min; does not stack with Paladin Aura / Shaman Totem)",
+     "type": "Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      249870,
+      249876,
+      250066,
+      250067,
+      13931
+     ],
+     "section": "",
+     "text": "Sage's Tea (+44 Healing Power + 3,525 mana) | Wicked Smoothie (+20 Spirit + 3,525 mana) | Soaring Pamplona / Bat Hachee (+20 Intellect; note that Nightfin Soup gives +22 Spell Damage in Forever, not MP5)",
+     "type": "Food & Buff Drinks"
+    },
+    {
+     "alt": [],
+     "best": [
+      20748,
+      12662,
+      20520,
+      12455,
+      18284,
+      18269
+     ],
+     "section": "",
+     "text": "Brilliant Mana Oil (15 MP5 and +30 Healing) | Demonic Rune / Dark Rune | Juju Ember (+15 Fire Resistance for 10 min; stacks with raid buffs) | Kreeg's Stout Beatdown | Gordok Green Grog",
+     "type": "Other"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      13444,
+      12662,
+      20520,
+      13457,
+      13458,
+      13459,
+      12455
+     ],
+     "section": "",
+     "text": "Flask & Elixir Stacking: Flasks stack with Elixirs in WoW Forever, and stat elixirs last 1 hour (though elixirs still fall off on death while flasks persist). Run your Flask alongside Greater Cleric's Elixir and Greater Mageblood Elixir . | Major Mana Potion : Never wait until you are OOM to drink your first potion. Use your first Major Mana Potion as soon as you are down ~2200 mana so the 2-minute potion cooldown begins ticking. | Demonic Rune / Dark Rune : Runes are on a separate cooldown timer from potions. Use that for good mana sustain. | Greater Protection Potions (2-Minute Duration in Forever): Unlike Classic's 1-hour pre-pots, Greater Fire Protection Potion , Greater Nature Protection Potion , and Greater Shadow Protection Potion only last 2 minutes in WoW Forever. Pop Greater Nature Protection Potion right before heavy Nature damage in Hyjal Summit and Barrow Deeps, and pop Greater Fire Protection Potion on Onyxia right as Phase 2 begins while maintaining Juju Ember (+15 FR).",
+     "type": "Consumable Notes"
+    }
+   ],
+   "updated": "16th Dec, 2026"
+  },
+  "marksmanship-hunter": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13932": "Poached Sunscale Salmon",
+    "13934": "Mightfish Steak",
+    "250328": "Elixir Of Cunning",
+    "250943": "Major Frenzy Potion",
+    "250955": "Potion Of Beast Slaying",
+    "274273": "Flask of Natural Accuracy",
+    "274274": "Flask of Natural Aggression"
+   },
+   "rows": [
+    {
+     "alt": [
+      274273
+     ],
+     "best": [
+      274274
+     ],
+     "section": "",
+     "text": "Flask of Natural Aggression | Flask of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      13452
+     ],
+     "best": [
+      250328
+     ],
+     "section": "",
+     "text": "Elixir Of Cunning | Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [
+      13934
+     ],
+     "best": [
+      13932
+     ],
+     "section": "",
+     "text": "Poached Sunscale Salmon | Mightfish Steak",
+     "type": "Food"
+    },
+    {
+     "alt": [
+      250955
+     ],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion | Potion Of Beast Slaying",
+     "type": "Potion"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  },
+  "protection-paladin": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "12217": "Dragonbreath Chili",
+    "12460": "Juju Might",
+    "12662": "Demonic Rune",
+    "12820": "Winterfall Firewater",
+    "13444": "Major Mana Potion",
+    "13445": "Elixir Of Greater Defense",
+    "13446": "Major Healing Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13454": "Greater Arcane Elixir",
+    "13455": "Greater Stoneshield Potion",
+    "13510": "Flask Of The Titans",
+    "13512": "Flask Of Supreme Power",
+    "13935": "Baked Salmon",
+    "20520": "Dark Rune",
+    "20750": "Wizard Oil",
+    "21151": "Rumsey Rum Black Label",
+    "21546": "Elixir Of Holy Power",
+    "250068": "Savory Turtle Stew",
+    "250329": "Elixir Of The Phalanx",
+    "250337": "Elixir Of The Owl",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250350": "Elixir Of Ferocity",
+    "250351": "Elixir Of The Grizzly",
+    "250937": "Major Spellblasting Potion",
+    "274275": "Flask Of Natural Precision",
+    "3824": "Shadow Oil",
+    "3829": "Frost Oil",
+    "4392": "Advanced Target Dummy",
+    "5634": "Free Action Potion",
+    "9088": "Gift Of Arthas",
+    "9421": "Major Healthstones"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      12820,
+      12460,
+      13452,
+      250337
+     ],
+     "section": "",
+     "text": "Now traditionally, you can stack as many Elixirs and consumables as possible, so long as they're not of the same stat. For example, you can't have both Winterfall Firewater and Juju Might since they both give Attack Power. | These two Elixirs here, Elixir Of The Mongoose and Elixir Of The Owl give different primary stats, where the former gives Agility and the latter gives Intellect. However, both give 2% Critical Strike Chance. Elixirs like these will provide you the primary stat, but will not stack the Critical Strike Chance increase. So you can rock every single new Elixir for an increase of stats, but you'll stay only at +2% Crit from them, versus 8.",
+     "type": ""
+    },
+    {
+     "alt": [],
+     "best": [
+      13512,
+      13510,
+      274275
+     ],
+     "section": "",
+     "text": "There are several options for the best Flasks for Protection Paladin: currently, Flask Of Supreme Power and Flask Of The Titans are our best options, with the former being a high threat boost and the latter being a high health increase. | Once we gain access to the new raid flasks, Flask Of Natural Precision for the Expertise and Stamina Increase will rise in use.. This flask would take precedence over Flask Of The Titans since Stamina benefits from buffs such as Blessing Of Kings , where pure Health does not.",
+     "type": "Best Flasks for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      250350,
+      250351,
+      13454,
+      21546,
+      13452,
+      250337,
+      250338,
+      250329,
+      13445,
+      9088,
+      12460,
+      12820,
+      250341
+     ],
+     "section": "",
+     "text": "Elixir Of Ferocity / Elixir Of The Grizzly | Greater Arcane Elixir | Elixir Of Holy Power | Elixir Of The Mongoose | Elixir Of The Owl | Elixir Of Sages | Elixir Of The Phalanx | Elixir Of Greater Defense (unsure if this stacks with Phalanx or not) | Gift Of Arthas | Juju Might > Winterfall Firewater | Greater Mageblood Elixir",
+     "type": "Best Elixirs for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      3829,
+      3824,
+      20750
+     ],
+     "section": "",
+     "text": "Frost Oil | Shadow Oil | Wizard Oil | Frost Oil will give us the most in single target damage, whereas Wizard Oil is an overall buff to everything, including our AoE. in WoW Forever: weapon imbuements also stack with Windfury Totem , which is a huge buff to all melee classes.",
+     "type": "Best Weapon Buffs for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      250068,
+      21151,
+      12217
+     ],
+     "section": "",
+     "text": "Our primary food buff will be Baked Salmon for threat, or Savory Turtle Stew for Stamina. There's also an additional Stamina boost we can gain along with these food buffs with Rumsey Rum Black Label , giving an additional 15 Stamina, but only for 15 minutes. | With stat increase food buffs, we can also consume Dragonbreath Chili , giving a chance to proc fire damage from the user while in combat. | Tip: Always consume Dragonbreath Chili after any other food buff; doing it the other way will remove the Dragonbreath Chili food buff.",
+     "type": "Best Food Buffs for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      13455,
+      13444,
+      13446,
+      5634
+     ],
+     "section": "",
+     "text": "There are a few potions the Protection Paladin can use in WoW: Forever. WoW Forever introduces Spell Power and Attack Power potions with our best being Major Spellblasting Potion , great for an additional threat and damage booster, especially at the start of an encounter to help secure threat. | If we are opting into additional mitigation, then we'd choose a Greater Stoneshield Potion , giving us +2000 Armor for 2 minutes. This buff is essentially equipping an additional shield! If the fight is longer and we need Mana replenishment, we would want to have Major Mana Potion s on us. Or if you desperately need health, you can use a Major Healing Potion . | Besides that, we also have potions such as Free Action Potion , an incredible potion that all tanks will want to have on them to grant immunity to all movement impairing effects for 30 seconds. If there's a time where a Free Action Potion negates boss or trash encounters, it typically is favored over other potions.",
+     "type": "Best Potions for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      10646,
+      4392
+     ],
+     "section": "",
+     "text": "At the moment, the best consumables you get for professions are the Goblin Sapper Charge and Advanced Target Dummy from Engineering. The former is great single target and AoE damage and threat, and the latter allows you to direct threat to the dummy, and paladins can also cast Blessing Of Protection on the dummy to keep it alive and holding aggro for eight seconds.",
+     "type": "Best Profession Consumables for Protection Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      20520,
+      12662,
+      9421
+     ],
+     "section": "",
+     "text": "Dark Rune and Demonic Rune are great for gaining mana at the cost of health. These should be consumed only when it is safe, however. Besides that, the only caveat is that they share a cooldown with Major Healthstones when consumed, make sure you aren't going to need that healthstone if you opt into a rune instead!",
+     "type": "Best Miscellaneous Consumables for Protection Paladin in WoW: Forever"
+    }
+   ],
+   "updated": "1st Dec, 2026"
+  },
+  "protection-warrior": {
+   "names": {
+    "10646": "Goblin Sapper Charge",
+    "11951": "Whipper Root Tuber",
+    "12404": "Dense Sharpening Stone",
+    "12451": "Juju Power",
+    "12643": "Dense Weightstone",
+    "13442": "Mighty Rage Potion",
+    "13445": "Elixir Of Greater Defense",
+    "13446": "Major Healing Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13455": "Greater Stoneshield Potion",
+    "13510": "Flask Of The Titans",
+    "16766": "Undermine Clam Chowder",
+    "17222": "Spider Sausage",
+    "18262": "Elemental Sharpening Stone",
+    "18269": "Gordok Green Grog",
+    "18641": "Dense Dynamite",
+    "21114": "Rumsey Rum Dark",
+    "21151": "Rumsey Rum Black Label",
+    "241650": "Major Discolored Healing Potion",
+    "250068": "Savory Turtle Stew",
+    "250070": "Bear Bruscitti",
+    "250081": "Clam Linguine",
+    "250329": "Elixir Of The Phalanx",
+    "250335": "Elixir Of Greater Fortitude",
+    "260814": "Saf-T Clever Dynamite",
+    "274273": "Flask Of Natural Accuracy",
+    "274275": "Flask Of Natural Precision",
+    "3826": "Troll's Blood Elixir",
+    "4623": "Lesser Stoneshield Potion",
+    "5633": "Great Rage Potion",
+    "5634": "Free Action Potion",
+    "8410": "R.o.i.d.s.",
+    "8411": "Lung Juice Cocktail",
+    "8412": "Ground Scorpok Assay",
+    "9036": "Magic Resistance Potion",
+    "9187": "Elixir Of Greater Agility",
+    "9206": "Elixir Of Greater Strength",
+    "9421": "Major Healthstone"
+   },
+   "rows": [
+    {
+     "alt": [
+      274275,
+      274273
+     ],
+     "best": [
+      13510
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Flask Of The Titans | Flask Of Natural Precision | Flask Of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      16766,
+      17222,
+      250070
+     ],
+     "best": [
+      250081,
+      250068
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Clam Linguine OR Savory Turtle Stew | Undermine Clam Chowder OR Spider Sausage | Bear Bruscitti",
+     "type": "Food Buff"
+    },
+    {
+     "alt": [
+      12643,
+      12404
+     ],
+     "best": [
+      18262
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elemental Sharpening Stone | Dense Weightstone / Dense Sharpening Stone | ",
+     "type": "Weapon Buff"
+    },
+    {
+     "alt": [
+      9206
+     ],
+     "best": [
+      12451
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Juju Power | Elixir Of Greater Strength | ",
+     "type": "Strength Increase"
+    },
+    {
+     "alt": [
+      9187
+     ],
+     "best": [
+      13452
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Mongoose | Elixir Of Greater Agility Greater Agility | ",
+     "type": "Agility/Crit"
+    },
+    {
+     "alt": [
+      250335
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Fortitude | ",
+     "type": "Health"
+    },
+    {
+     "alt": [
+      13445
+     ],
+     "best": [
+      250329
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Elixir Of The Phalanx | Elixir Of Greater Defense | ",
+     "type": "Armor"
+    },
+    {
+     "alt": [],
+     "best": [
+      3826
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Troll's Blood Elixir |  | ",
+     "type": "Health per 5"
+    },
+    {
+     "alt": [
+      18269,
+      21114
+     ],
+     "best": [
+      21151
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Rumsey Rum Black Label | Gordok Green Grog | Rumsey Rum Dark",
+     "type": "Alcohol"
+    },
+    {
+     "alt": [
+      8412,
+      8410
+     ],
+     "best": [
+      8411
+     ],
+     "section": "Long Duration Buffs",
+     "text": "Lung Juice Cocktail | Ground Scorpok Assay | R.o.i.d.s.",
+     "type": "Blasted Lands Bonus Buff"
+    },
+    {
+     "alt": [
+      4623
+     ],
+     "best": [
+      13455
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Greater Stoneshield Potion | Lesser Stoneshield Potion",
+     "type": "Armor Potion"
+    },
+    {
+     "alt": [
+      5633
+     ],
+     "best": [
+      13442
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Mighty Rage Potion | Great Rage Potion",
+     "type": "Rage Potion"
+    },
+    {
+     "alt": [
+      13446
+     ],
+     "best": [
+      241650
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Discolored Healing Potion | Major Healing Potion",
+     "type": "Healing Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      5634
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Free Action Potion | ",
+     "type": "Stun Prevention Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      9036
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Magic Resistance Potion | ",
+     "type": "Magic Defensive Potion"
+    },
+    {
+     "alt": [
+      11951
+     ],
+     "best": [
+      9421
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Major Healthstone | Whipper Root Tuber",
+     "type": "Health Restoration"
+    },
+    {
+     "alt": [],
+     "best": [
+      10646
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Goblin Sapper Charge | ",
+     "type": "Instant Explosive"
+    },
+    {
+     "alt": [
+      260814
+     ],
+     "best": [
+      18641
+     ],
+     "section": "In-Combat Consumables",
+     "text": "Dense Dynamite | Saf-T Clever Dynamite",
+     "type": "Thrown Explosive"
+    }
+   ],
+   "updated": "14th Dec, 2026"
+  },
+  "restoration-druid": {
+   "names": {
+    "13444": "Major Mana Potion",
+    "13447": "Elixir of the Sages",
+    "13511": "Flask of Distilled Wisdom",
+    "18253": "Major Rejuvenation Potion",
+    "20008": "Living Action Potion",
+    "20747": "Lesser Mana Oil",
+    "20749": "Brilliant Wizard Oil",
+    "249870": "Sage's Tea",
+    "250333": "Greater Cleric's Elixir",
+    "250341": "Greater Mageblood Elixir",
+    "250949": "Major Mender's Potion",
+    "274276": "Flask of Natural Swiftness"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13511,
+      274276
+     ],
+     "section": "",
+     "text": "Flask of Distilled Wisdom | Flask of Natural Swiftness",
+     "type": "You can have only one flask active at any given time"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      13447
+     ],
+     "section": "",
+     "text": "Greater Cleric's Elixir | Greater Mageblood Elixir | Elixir of the Sages",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      18253,
+      13444,
+      250949,
+      20008
+     ],
+     "section": "",
+     "text": "Major Rejuvenation Potion | Major Mana Potion | Major Mender's Potion | Living Action Potion",
+     "type": "Keep in mind that potions have a shared cooldown"
+    },
+    {
+     "alt": [],
+     "best": [
+      249870
+     ],
+     "section": "",
+     "text": "Sage's Tea",
+     "type": "Food and Drink"
+    },
+    {
+     "alt": [],
+     "best": [
+      20747,
+      20749
+     ],
+     "section": "",
+     "text": "Lesser Mana Oil | Brilliant Wizard Oil",
+     "type": "Other"
+    }
+   ],
+   "updated": "13th Dec, 2026"
+  },
+  "restoration-shaman": {
+   "names": {
+    "13511": "Flask Of Distilled Wisdom",
+    "20748": "Brilliant Mana Oil",
+    "20749": "Brilliant Wizard Oil",
+    "249870": "Sage's Tea",
+    "250333": "Greater Cleric's Elixir",
+    "250337": "Elixir of the Owl",
+    "250338": "Elixir of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250949": "Major Mender's Potion"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      13511
+     ],
+     "section": "",
+     "text": "Flask Of Distilled Wisdom",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      250333,
+      250341,
+      250337,
+      250338
+     ],
+     "section": "",
+     "text": "Greater Cleric's Elixir | Greater Mageblood Elixir | Elixir of the Owl | Elixir of Sages",
+     "type": "Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250949
+     ],
+     "section": "",
+     "text": "Major Mender's Potion",
+     "type": "Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      249870
+     ],
+     "section": "",
+     "text": "Sage's Tea",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      20748,
+      20749
+     ],
+     "section": "",
+     "text": "Brilliant Mana Oil | Brilliant Wizard Oil",
+     "type": "Other"
+    }
+   ],
+   "updated": "3rd Dec, 2026"
+  },
+  "retribution-paladin": {
+   "names": {
+    "12217": "Dragonbreath Chili",
+    "12460": "Juju Might",
+    "12662": "Demonic Rune",
+    "12820": "Winterfall Firewater",
+    "13444": "Major Mana Potion",
+    "13452": "Elixir Of The Mongoose",
+    "13454": "Greater Arcane Elixir",
+    "13512": "Flask Of Supreme Power",
+    "13935": "Baked Salmon",
+    "20520": "Dark Rune",
+    "20749": "Brilliant Wizard Oil",
+    "21546": "Elixir Of Holy Power",
+    "250337": "Elixir Of The Owl",
+    "250338": "Elixir Of Sages",
+    "250341": "Greater Mageblood Elixir",
+    "250351": "Elixir Of The Grizzly",
+    "250937": "Major Spellblasting Potion",
+    "250943": "Major Frenzy Potion",
+    "274275": "Flask Of Natural Precision",
+    "5634": "Free Action Potion",
+    "9421": "Major Healthstones"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      12820,
+      12460,
+      13452,
+      250337
+     ],
+     "section": "",
+     "text": "Now traditionally, you can stack as many Elixirs and consumables as possible, so long as they're not of the same stat. For example, you can't have both Winterfall Firewater and Juju Might since they both give Attack Power. | These two Elixirs here, Elixir Of The Mongoose and Elixir Of The Owl give different primary stats, where the former gives Agility and the latter gives Intellect. However, both give 2% Critical Strike Chance. They may stack since they're different stat elixirs, but they might not since both give Crit.",
+     "type": ""
+    },
+    {
+     "alt": [],
+     "best": [
+      13512,
+      274275
+     ],
+     "section": "",
+     "text": "There are several options for best Flasks for Retribution Paladin in WoW Forever: if the Vanilla Flask Of Supreme Power remains in the game, this is a pure damage upgrade due to our Spell Power scaling. If not, there appears to be flasks catered towards each raid tier. From the list we know to be available, we'd opt into Flask Of Natural Precision for the +5% Expertise",
+     "type": "Best Flasks for Retribution Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      250351,
+      13454,
+      21546,
+      13452,
+      250337,
+      250338,
+      12460,
+      12820,
+      250341
+     ],
+     "section": "",
+     "text": "Elixir Of The Grizzly | Greater Arcane Elixir | Elixir Of Holy Power | Elixir Of The Mongoose | Elixir Of The Owl | Elixir Of Sages | Juju Might > Winterfall Firewater | Greater Mageblood Elixir",
+     "type": "Best Elixirs for Retribution Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      20749
+     ],
+     "section": "",
+     "text": "The best weapon imbuement is Brilliant Wizard Oil , giving +36 Spell Power and 1% Spell Critical Strike Chance. In WoW: Forever, weapon imbuements also stack with Windfury Totem , which is a huge buff to all melee classes.",
+     "type": "Best Weapon Imbuement for Retribution Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      12217
+     ],
+     "section": "",
+     "text": "Our primary food buff will be Baked Salmon or any other food that gives the equivalent Spell Power. With this stat increase food buff, we can also consume Dragonbreath Chili , giving a chance to proc fire damage from the user while in combat.",
+     "type": "Best Food Buffs for Retribution Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      250943,
+      13444,
+      5634
+     ],
+     "section": "",
+     "text": "There are a few potions the Retribution Paladin can use in WoW: Forever. WoW Forever introduces Spell Power and Attack Power potions with our best being Major Spellblasting Potion for Spell Power and Major Frenzy Potion . Spell Power Holy Shock Paladins will focus on the former while Deep Retribution DPS will focus on the latter. If the fight is longer and we need Mana replenishment, we would want to have Major Mana Potion s on us. | Besides that, we also have potions such as Free Action Potion , an incredible potion that can grant immunity to all movement impairing effects for 30 seconds. This is a situational potion, but great in the right circumstances.",
+     "type": "Best Potions for Retribution Paladin in WoW: Forever"
+    },
+    {
+     "alt": [],
+     "best": [
+      20520,
+      12662,
+      9421
+     ],
+     "section": "",
+     "text": "Dark Rune and Demonic Rune are great for gaining mana, the only caveat is that they share a cooldown with Major Healthstones when consumed.",
+     "type": "Best Miscellaneous Consumables for Retribution Paladin in WoW: Forever"
+    }
+   ],
+   "updated": "9th Nov, 2026"
+  },
+  "shadow-priest": {
+   "names": {
+    "13444": "Major Mana Potion",
+    "13445": "Elixir Of Greater Defense",
+    "13454": "Greater Arcane Elixir",
+    "13456": "Greater Frost Protection Potion",
+    "13457": "Greater Fire Protection Potion",
+    "13458": "Greater Nature Protection Potion",
+    "13459": "Greater Shadow Protection Potion",
+    "13461": "Greater Arcane Protection Potion",
+    "13512": "Flask Of Supreme Power",
+    "13933": "Lobster Stew",
+    "13935": "Baked Salmon",
+    "20004": "Major Troll's Blood Elixir",
+    "20750": "Wizard Oil",
+    "250329": "Elixir Of The Phalanx",
+    "250335": "Elixir Of Greater Fortitude",
+    "250337": "Elixir Of The Mongoose",
+    "250341": "Greater Mageblood Elixir",
+    "250937": "Major Spellblasting Potion",
+    "250953": "Dragonfire Potion",
+    "250954": "Potion Of Elemental Purging",
+    "3387": "Limited Invulnerability Potion",
+    "5634": "Free Action Potion",
+    "8423": "Cerebral Cortex Compound",
+    "9264": "Elixir Of Shadow Power"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      250937
+     ],
+     "section": "",
+     "text": "In Forever, we can benefit from multiple elixirs at once. Potions will share cooldowns and we will usually prioritize using Major Spellblasting Potion .",
+     "type": ""
+    },
+    {
+     "alt": [],
+     "best": [
+      13512,
+      8423
+     ],
+     "section": "",
+     "text": "Flask Of Supreme Power | Cerebral Cortex Compound",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      250337,
+      250341,
+      13454,
+      9264
+     ],
+     "section": "",
+     "text": "Elixir Of The Mongoose | Greater Mageblood Elixir | Greater Arcane Elixir | Elixir Of Shadow Power",
+     "type": "Offensive Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250335,
+      250329,
+      20004,
+      13445
+     ],
+     "section": "",
+     "text": "Elixir Of Greater Fortitude Or Elixir Of The Phalanx | Major Troll's Blood Elixir | Elixir Of Greater Defense Or Elixir Of The Phalanx",
+     "type": "Defensive Elixirs"
+    },
+    {
+     "alt": [],
+     "best": [
+      250937,
+      250954,
+      13444,
+      250953
+     ],
+     "section": "",
+     "text": "Major Spellblasting Potion | Potion Of Elemental Purging (against elementals) | Major Mana Potion | Dragonfire Potion (on mass aoe)",
+     "type": "Offensive Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13457,
+      13461,
+      13456,
+      13458,
+      13459,
+      5634,
+      3387
+     ],
+     "section": "",
+     "text": "Greater Fire Protection Potion | Greater Arcane Protection Potion | Greater Frost Protection Potion | Greater Nature Protection Potion | Greater Shadow Protection Potion | Free Action Potion | Limited Invulnerability Potion (Works like BoP, prevents aggro while it is active)",
+     "type": "Defensive Potions"
+    },
+    {
+     "alt": [],
+     "best": [
+      13935,
+      13933
+     ],
+     "section": "",
+     "text": "Baked Salmon | Lobster Stew",
+     "type": "Food Buff"
+    },
+    {
+     "alt": [],
+     "best": [
+      20750
+     ],
+     "section": "",
+     "text": "Wizard Oil",
+     "type": "Weapon Oil"
+    }
+   ],
+   "updated": "4th Dec, 2026"
+  },
+  "subtlety-rogue": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13928": "Grilled Squid",
+    "250943": "Major Frenzy Potion",
+    "274273": "Flask Of Natural Accuracy",
+    "2892": "Deadly Poison",
+    "6947": "Instant Poison",
+    "7676": "Thistle Tea"
+   },
+   "rows": [
+    {
+     "alt": [],
+     "best": [
+      274273
+     ],
+     "section": "",
+     "text": "Flask Of Natural Accuracy",
+     "type": "Flask"
+    },
+    {
+     "alt": [],
+     "best": [
+      13452
+     ],
+     "section": "",
+     "text": "Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion",
+     "type": "Potion"
+    },
+    {
+     "alt": [],
+     "best": [
+      13928
+     ],
+     "section": "",
+     "text": "Grilled Squid",
+     "type": "Food"
+    },
+    {
+     "alt": [],
+     "best": [
+      7676
+     ],
+     "section": "",
+     "text": "Thistle Tea",
+     "type": "Misc"
+    },
+    {
+     "alt": [],
+     "best": [
+      2892,
+      6947
+     ],
+     "section": "",
+     "text": "Deadly Poison & Instant Poison",
+     "type": "Weapon Buffs"
+    }
+   ],
+   "updated": "10th Dec, 2026"
+  },
+  "survival-hunter": {
+   "names": {
+    "13452": "Elixir Of The Mongoose",
+    "13932": "Poached Sunscale Salmon",
+    "13934": "Mightfish Steak",
+    "250328": "Elixir Of Cunning",
+    "250943": "Major Frenzy Potion",
+    "250955": "Potion Of Beast Slaying",
+    "274274": "Flask of Natural Aggression",
+    "274275": "Flask of Natural Precision"
+   },
+   "rows": [
+    {
+     "alt": [
+      274275
+     ],
+     "best": [
+      274274
+     ],
+     "section": "",
+     "text": "Flask of Natural Aggression | Flask of Natural Precision",
+     "type": "Flask"
+    },
+    {
+     "alt": [
+      13452
+     ],
+     "best": [
+      250328
+     ],
+     "section": "",
+     "text": "Elixir Of Cunning | Elixir Of The Mongoose",
+     "type": "Elixir"
+    },
+    {
+     "alt": [
+      13934
+     ],
+     "best": [
+      13932
+     ],
+     "section": "",
+     "text": "Poached Sunscale Salmon | Mightfish Steak",
+     "type": "Food"
+    },
+    {
+     "alt": [
+      250955
+     ],
+     "best": [
+      250943
+     ],
+     "section": "",
+     "text": "Major Frenzy Potion | Potion Of Beast Slaying",
+     "type": "Potion"
+    }
+   ],
+   "updated": "29th Nov, 2026"
+  }
+ },
+ "rankedboost": [
+  "WoW Forever raid consumables by role",
+  "At once",
+  "Flasks: 1 · Two elixirs for one stat: 1 per stat · Food: 1 Well Fed buff · Weapon oils and stones: 1 per weapon · Potions: 1 every 2 minutes",
+  "A full raid stack for each role, using only consumables you can get today. Potions last seconds, so they stay out of the totals; each role note says which one to carry. To add class buffs and world buffs on top, use the buff stack calculator .",
+  "Role",
+  "Strength melee Agility melee Hunter Caster Healer Tank",
+  "Role Items Totals",
+  "Strength melee",
+  "Flask of the Titans",
+  "Elixir of the Grizzly",
+  "Distilled Firewater",
+  "Smoked Desert Dumplings",
+  "Elemental Sharpening Stone",
+  "Carry",
+  "Major Frenzy Potion",
+  "Mighty Rage Potion",
+  "Str +45 AP +35 Health +1,200 Crit +2% Melee and ranged crit +2%",
+  "Details Hide",
+  "Raid stack",
+  "Flask of the Titans 2 hours +1,200 maximum health",
+  "Elixir of the Grizzly 30 min +25 Strength and +2% critical strike chance",
+  "Distilled Firewater 20 min +35 attack power",
+  "Smoked Desert Dumplings 15 min +20 Strength",
+  "Elemental Sharpening Stone 30 min +2% melee and ranged critical strike chance",
+  "Carry",
+  "Major Frenzy Potion 30 sec +80 attack power",
+  "Mighty Rage Potion 20 sec Restores 45 to 75 rage and +60 Strength",
+  "Adds up to",
+  "Stat Raids",
+  "Strength +45",
+  "Attack power +35",
+  "Health +1,200",
+  "Critical strike chance +2%",
+  "Melee and ranged crit chance +2%",
+  "For Warriors, Paladins and Enhancement Shamans. Elixir of the Mongoose also gives +2% crit, but two crit elixirs may not both count, so drink it instead of the Grizzly, not with it. Carry Major Frenzy Potion for burst and Mighty Rage Potion if you fight with Rage.",
+  "Agility melee",
+  "Flask of the Titans",
+  "Elixir of the Mongoose",
+  "Distilled Firewater",
+  "Swiftstrike Steak",
+  "Elemental Sharpening Stone",
+  "Carry",
+  "Major Frenzy Potion",
+  "Agi +45 AP +35 Health +1,200 Crit +2% Melee and ranged crit +2%",
+  "Details Hide",
+  "Raid stack",
+  "Flask of the Titans 2 hours +1,200 maximum health",
+  "Elixir of the Mongoose 30 min +25 Agility and +2% critical strike chance",
+  "Distilled Firewater 20 min +35 attack power",
+  "Swiftstrike Steak 15 min +20 Agility",
+  "Elemental Sharpening Stone 30 min +2% melee and ranged critical strike chance",
+  "Carry",
+  "Major Frenzy Potion 30 sec +80 attack power",
+  "Adds up to",
+  "Stat Raids",
+  "Agility +45",
+  "Attack power +35",
+  "Health +1,200",
+  "Critical strike chance +2%",
+  "Melee and ranged crit chance +2%",
+  "For Rogues and Feral Druids. Elixir of Ferocity raises Strength and Agility, so it replaces the Mongoose for Agility users and the Grizzly for Strength users, never drunk with either: two elixirs for one stat may not both count. Burst with Major Frenzy Potion .",
+  "Hunter",
+  "Flask of the Titans",
+  "Elixir of the Mongoose",
+  "Swiftstrike Steak",
+  "Carry",
+  "Major Frenzy Potion",
+  "Major Mana Potion",
+  "Agi +45 Health +1,200 Crit +2%",
+  "Details Hide",
+  "Raid stack",
+  "Flask of the Titans 2 hours +1,200 maximum health",
+  "Elixir of the Mongoose 30 min +25 Agility and +2% critical strike chance",
+  "Swiftstrike Steak 15 min +20 Agility",
+  "Carry",
+  "Major Frenzy Potion 30 sec +80 attack power",
+  "Major Mana Potion Instant Restores 1,350 to 2,250 mana",
+  "Adds up to",
+  "Stat Raids",
+  "Agility +45",
+  "Health +1,200",
+  "Critical strike chance +2%",
+  "Elixir of Cunning adds Agility and Intellect, but it raises the same stat as Mongoose, so drink one of the two. Major Frenzy Potion adds ranged attack power too, and Major Mana Potion keeps your shots going.",
+  "Caster",
+  "Flask of Supreme Power",
+  "Greater Arcane Elixir",
+  "Elixir of Shadow Power",
+  "Elixir of the Owl",
+  "Lobster Stew",
+  "Brilliant Wizard Oil",
+  "Carry",
+  "Major Spellblasting Potion",
+  "Demonic Rune",
+  "Major Mana Potion",
+  "Int +25 Spell damage +249 Shadow damage +40 Crit +2% Spell crit +1%",
+  "Details Hide",
+  "Raid stack",
+  "Flask of Supreme Power 2 hours +150 spell damage",
+  "Greater Arcane Elixir 1 hour +35 spell damage",
+  "Elixir of Shadow Power 30 min +40 Shadow spell damage",
+  "Elixir of the Owl 30 min +25 Intellect and +2% critical strike chance",
+  "Lobster Stew 15 min +28 spell damage",
+  "Brilliant Wizard Oil 30 min +36 spell damage and healing and +1% spell critical strike chance",
+  "Carry",
+  "Major Spellblasting Potion 30 sec +47 spell damage",
+  "Demonic Rune Instant Restores 900 to 1,500 mana and costs 600 to 1,000 health",
+  "Major Mana Potion Instant Restores 1,350 to 2,250 mana",
+  "Adds up to",
+  "Stat Raids",
+  "Intellect +25",
+  "Spell damage +249",
+  "Shadow spell damage +40",
+  "Critical strike chance +2%",
+  "Spell crit chance +1%",
+  "Swap Elixir of Shadow Power for your school: Elixir of Nature Power for Nature, Elixir of Frost Power for Frost or Elixir of Fire Power for Fire. Burst with Major Spellblasting Potion , and use a Demonic Rune after a Major Mana Potion for more mana.",
+  "Healer",
+  "Flask of Distilled Wisdom",
+  "Greater Cleric's Elixir",
+  "Greater Mageblood Elixir",
+  "Elixir of the Owl",
+  "Sage's Tea",
+  "Brilliant Mana Oil",
+  "Carry",
+  "Major Mender's Potion",
+  "Major Mana Potion",
+  "Dark Rune",
+  "Int +25 Healing +114 MP5 +35 Mana +2,000 Crit +2%",
+  "Details Hide",
+  "Raid stack",
+  "Flask of Distilled Wisdom 2 hours +2,000 maximum mana",
+  "Greater Cleric's Elixir 30 min +40 healing",
+  "Greater Mageblood Elixir 30 min 20 mana every 5 sec",
+  "Elixir of the Owl 30 min +25 Intellect and +2% critical strike chance",
+  "Sage's Tea 15 min +44 healing",
+  "Brilliant Mana Oil 30 min 15 mana every 5 sec and +30 healing",
+  "Carry",
+  "Major Mender's Potion 30 sec +88 healing",
+  "Major Mana Potion Instant Restores 1,350 to 2,250 mana",
+  "Dark Rune Instant Restores 900 to 1,500 mana and costs 600 to 1,000 health",
+  "Adds up to",
+  "Stat Raids",
+  "Intellect +25",
+  "Healing +114",
+  "Mana every 5 seconds +35",
+  "Mana +2,000",
+  "Critical strike chance +2%",
+  "Drink Major Mender's Potion (+88 healing for 30 seconds) at the start of the heaviest damage phase. For low mana, use Major Mana Potion or Dark Rune ; the rune costs health.",
+  "Tank",
+  "Flask of the Titans",
+  "Elixir of the Phalanx",
+  "Major Troll's Blood Elixir",
+  "Elixir of Brute Force",
+  "Savory Turtle Stew",
+  "Carry",
+  "Greater Stoneshield Potion",
+  "Greater Fire Protection Potion",
+  "Str +18 Sta +38 Health +1,600 Armor +500 HP5 +20",
+  "Details Hide",
+  "Raid stack",
+  "Flask of the Titans 2 hours +1,200 maximum health",
+  "Elixir of the Phalanx 30 min +400 maximum health and +500 armor",
+  "Major Troll's Blood Elixir 1 hour 20 health every 5 sec",
+  "Elixir of Brute Force 1 hour +18 Strength and +18 Stamina",
+  "Savory Turtle Stew 15 min +20 Stamina",
+  "Carry",
+  "Greater Stoneshield Potion 2 min +2,000 armor",
+  "Greater Fire Protection Potion 2 min Absorbs 1,950 to 3,250 Fire damage",
+  "Adds up to",
+  "Stat Raids",
+  "Strength +18",
+  "Stamina +38",
+  "Health +1,600",
+  "Armor +500",
+  "Health every 5 seconds +20",
+  "Elixir of Greater Fortitude gives the same +400 health as the Phalanx without the armor, so use it only when you have no Phalanx. Carry Greater Stoneshield Potion for heavy hits and the protection potion for the boss school, such as Greater Fire Protection Potion . On fights that are mostly magic, Flask of Chromatic Resistance can replace the Titans.",
+  "Onyxia's Lair",
+  "Blizzard tells Onyxia's Lair raiders to build fire resistance before they enter. Flask of Chromatic Resistance adds resistance for 2 hours; Greater Fire Protection Potion soaks fire damage and shares the potion cooldown with Magic Resistance Potion .",
+  "Hyjal Summit and Barrow Deeps",
+  "Both raids opened December 9. The Natural flasks' 2% bonus works only there and in Mount Hyjal; elsewhere you get just their +30 Stamina, and each one still takes your one flask slot.",
+  "A 3-hour raid night",
+  "Bring 2 flasks, 3 of each 1-hour elixir, 6 of each 30-minute elixir, 6 oils or stones per weapon, 9 of each 20-minute elixir and 12 servings of food. Elixirs end when you die, so pack extra for wipes; flasks stay on.",
+  "Best raid food",
+  "Top picks: Smoked Desert Dumplings , Swiftstrike Steak , Lobster Stew , Sage's Tea and Savory Turtle Stew . Full list: best buff food .",
+  "Heading into battlegrounds instead? The PvP buffs guide covers the potions that win fights there. For class buffs by value, see raid buffs .",
+  "Raid prep checklist Gear, supplies and attunement before raid night",
+  "Agility consumables and buffs by level",
+  "Spell power consumables and buffs by level",
+  "Attack power consumables and buffs by level",
+  "Crit consumables and buffs by level",
+  "Armor consumables and buffs by level",
+  "Resistance consumables and buffs by level",
+  "Warrior consumables by spec",
+  "Paladin consumables by spec",
+  "Hunter consumables by spec",
+  "Rogue consumables by spec",
+  "Priest consumables by spec",
+  "Shaman consumables by spec",
+  "Mage consumables by spec",
+  "Warlock consumables by spec",
+  "Druid consumables by spec",
+  "main:focus{color:inherit}.content-block-v2{position:relative;width:100%;height:340px;margin:18px 0 18px;padding:0;overflow:visible}.content-block-v2__sticky{position:sticky;top:max(150px,calc(var(--rb-topnav-height,0px) + var(--rb-admin-bar-height,0px) + var(--rb-scroll-nav-h,0px) + 12px));display:flex;flex-direction:column;align-items:center;padding:0;z-index:10}.content-block-v2__frame{border-radius:6px;padding:8px;background:rgba(128,128,128,0.02);box-shadow:0 0 0 1px rgba(0,0,0,0.1),inset 0 0 0 1px rgba(255,255,255,0.08)}.content-block-v2__slot{min-width:300px;min-height:250px}.content-block-v2__label{font-size:11px;letter-spacing:.06em;text-align:center;margin-bottom:4px;opacity:.4;font-weight:400;user-select:none;pointer-events:none;color:currentColor}.content-block-v2__debug{width:300px;height:250px;border:2px dashed rgba(168,85,247,0.5);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:rgba(168,85,247,0.7);font-size:13px;font-family:system-ui,sans-serif;text-align:center;background:rgba(168,85,247,0.06)}@media(max-width:768px){.content-block-v2{height:auto;margin:14px 0 14px}.content-block-v2__sticky{position:relative;top:auto}}.content-block-v2--static{height:auto;margin:0;overflow:hidden}.content-block-v2--static .content-block-v2__sticky{position:relative;top:auto}.content-block-v2--static .content-block-v2__slot{min-height:auto}.content-block-v2--static .content-block-v2__slot[data-rb-gate]{min-height:250px} (function(){if(window._rbAdFit)return;window._rbAdFit=1;var dirty=new Set();var scheduled=false;function scheduleFit(block){dirty.add(block);if(scheduled)return;scheduled=true;if(document.hidden){setTimeout(flush,0)}else{requestAnimationFrame(flush)}}function flush(){scheduled=false;var blocks=Array.from(dirty);dirty.clear();var jobs=[];var rel=[];for(var i=0;i 0&&!slot.hasAttribute(\"data-rb-gate\")&&!slot.querySelector(\"[data-rb-gate]\")){var ch=0;for(var c=slot.firstElementChild;c;c=c.nextElementSibling){if(!seen.has(c)){seen.add(c);ro.observe(c)}if(c.offsetHeight>ch)ch=c.offsetHeight}if(ch>0)rel.push(slot)}var sticky=block.querySelector(\".content-block-v2__sticky\");if(!sticky)continue;jobs.push({block:block,sticky:sticky,target:null})}for(var r=0;r 0){jobs[j].target=h+\"px\"}}for(var k=0;k",
+  "Advertisement",
+  "window._rbAdFitDiscover&&window._rbAdFitDiscover()"
+ ]
+}

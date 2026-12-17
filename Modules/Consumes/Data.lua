@@ -5,8 +5,11 @@
 --
 -- Sources for the defaults: Method's per-spec "Enchants & Consumables" pages
 -- for WoW Forever and RankedBoost's role lists, read before the first raids
--- opened (9 December 2026). They are starting points: players edit their kit.
--- See reports/WoW Forever raid consumables.md for the reasoning.
+-- opened (9 December 2026) and re-checked weekly since with
+-- tools/consumes_check.py (last change: 17 December 2026). They are starting
+-- points: players edit their kit. See reports/WoW Forever raid consumables.md
+-- for the reasoning, and tools/consumes_accepted.json for guide picks the
+-- kits leave out on purpose.
 --
 -- ITEMS[itemID] = {
 --   cat      = one of CATS[].key
@@ -27,6 +30,10 @@
 local _, CF = ...
 local D = {}
 CF.CONSUMES = D
+
+-- Bump (to the date, YYYYMMDD) whenever PRESETS change: kits a player never
+-- edited then follow the new defaults at login, edited ones get a chat note.
+D.VERSION = 20261217
 
 -- Classic's Well Fed buff; only its name is used (localised by the client).
 D.WELL_FED_SPELL = 19705
@@ -102,11 +109,17 @@ D.ITEMS = {
     [250071] = { cat = "food", wellFed = true },        -- Steaming Stag Steak (+20 Str)
     [20452]  = { cat = "food", wellFed = true },        -- Smoked Desert Dumplings (+20 Str)
     [250072] = { cat = "food", wellFed = true },        -- Swiftstrike Steak (+20 Agi)
+    [250070] = { cat = "food", wellFed = true },        -- Bear Bruscitti (+20 Str)
     [250068] = { cat = "food", wellFed = true },        -- Savory Turtle Stew (+20 Sta)
+    [250081] = { cat = "food", wellFed = true },        -- Clam Linguine (+20 Sta)
     [13935]  = { cat = "food", wellFed = true },        -- Baked Salmon (+28 spell damage)
     [13933]  = { cat = "food", wellFed = true },        -- Lobster Stew (+28 spell damage)
     [13931]  = { cat = "food", wellFed = true },        -- Nightfin Soup (+22 spell damage)
     [249870] = { cat = "food", wellFed = true },        -- Sage's Tea (+44 healing)
+    [249876] = { cat = "food", wellFed = true },        -- Wicked Smoothie (+20 Spirit)
+    [250066] = { cat = "food", wellFed = true },        -- Soaring Pamplona (+20 Int)
+    [250067] = { cat = "food", wellFed = true },        -- Bat Hachee (+20 Int)
+    [238639] = { cat = "food", wellFed = true },        -- Sunrise Omelette (+25 spell damage, +55 healing, +10 Sta)
 
     -- Weapon (temporary enchants; one slot can hold more than one in Forever)
     [20749]  = { cat = "weapon", enchant = { 2628 } },  -- Brilliant Wizard Oil
@@ -186,33 +199,37 @@ D.PRESETS = {
     WARRIOR = {
         { key = "fury", name = "Fury", short = "Fury", role = "DAMAGER", match = { "Fury" }, specs = { 2 },
           items = {
-            E(2, 274275, 13510, 274274),          -- Natural Precision in the Hyjal raids (Method), Titans elsewhere
+            E(2, 274274, 13510, 274275),          -- Natural Aggression in the Hyjal raids (Method, 14 Dec), Titans elsewhere
             E(6, 250351),                         -- Grizzly
+            E(6, 13452),                          -- Mongoose (Method, 14 Dec)
             E(3, 246948, 12820),                  -- Distilled / Winterfall Firewater
-            E(8, 13934, 13932, 20452, 250071),
-            E(3, 12404, 12643, 18262),
-            OH(3, 12404, 12643, 18262),
+            E(8, 250071, 250070, 13934, 13932, 20452, 13928),  -- Stag Steak or Bear Bruscitti (Method, 14 Dec)
+            E(3, 18262, 12404, 12643),            -- Elemental Sharpening Stone first (Method, 14 Dec)
+            OH(3, 18262, 12404, 12643),
             E(5, 13442, 250943),                  -- Mighty Rage (Method), Major Frenzy
             E(5, 13446),
           } },
         { key = "arms", name = "Arms", short = "Arms", role = "DAMAGER", match = { "Arms" }, specs = { 1 },
           items = {
-            E(2, 274275, 13510, 274274),
+            E(2, 274274, 13510, 274275),
             E(6, 250351),
+            E(6, 13452),
             E(3, 246948, 12820),
-            E(8, 13934, 13932, 20452, 250071),
-            E(3, 12643, 12404, 18262),
+            E(8, 250071, 250070, 13934, 13932, 20452, 13928),
+            E(3, 18262, 12643, 12404),
             E(5, 13442, 250943),
             E(5, 13446),
           } },
         { key = "prot", name = "Protection", short = "Prot", role = "TANK", match = { "Protection" }, specs = { 3 },
           items = {
-            E(2, 13510, 274275),
+            E(2, 13510, 274275, 274273),          -- Titans, then Natural Precision / Accuracy (Method, 14 Dec)
             E(6, 250329),                         -- Phalanx
+            E(6, 13452),                          -- Mongoose (Method, 14 Dec)
             E(3, 20004),                          -- Major Troll's Blood
-            E(8, 250068),
-            E(3, 12643, 12404, 18262),
+            E(8, 250081, 250068),                 -- Clam Linguine or Turtle Stew (Method, 14 Dec)
+            E(3, 18262, 12643, 12404),
             E(5, 13455),                          -- Greater Stoneshield
+            E(5, 13442),                          -- Mighty Rage (Method, 14 Dec)
             E(5, 13446),
             E(3, 5634),
             E(2, 3387),
@@ -281,7 +298,7 @@ D.PRESETS = {
           items = {
             E(2, 13510),
             E(6, 250329),
-            E(6, 13452),
+            E(6, 13452, 250328),                  -- Mongoose or Cunning (Method, 11 Dec)
             E(8, 250068),
             E(3, 12643, 12404),
             E(5, 13455),
@@ -296,8 +313,9 @@ D.PRESETS = {
             E(3, 13447),                          -- Elixir of the Sages
             E(6, 250341),
             HEALER_FOOD,
-            E(3, 20749, 20748),
+            E(3, 20748, 20747, 20749),            -- mana oil (Method, 13 Dec: Lesser Mana Oil or Wizard Oil)
             E(5, 250949),
+            E(3, 18253),                          -- Major Rejuvenation (Method, 13 Dec)
             MANA, RUNES,
             E(5, 17026),
           } },
@@ -382,8 +400,8 @@ D.PRESETS = {
             E(2, 13511, 274276),
             E(6, 250333),
             E(6, 250341, 20007),
-            E(6, 250337),
-            HEALER_FOOD,
+            E(6, 250338, 250337),                 -- Sages (Method, 16 Dec: optional, for the crit), Owl
+            E(8, 249870, 249876, 250066, 250067), -- Sage's Tea, Wicked Smoothie, Int food (Method, 16 Dec)
             E(3, 20748, 20749),
             E(5, 250949),
             MANA, RUNES,
@@ -437,7 +455,7 @@ D.PRESETS = {
             E(2, 13511),
             E(6, 250333),
             E(6, 250341),
-            HEALER_FOOD,
+            E(8, 249870, 238639),                 -- Sage's Tea or Sunrise Omelette (Method)
             E(3, 20749, 20748),
             E(5, 250949),
             MANA, RUNES,
