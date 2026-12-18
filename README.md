@@ -11,6 +11,7 @@ ConvrgeForever is meant to run alongside [NaowhForever](https://github.com/naowh
 | Fishing | One-Key Fishing | paused |
 | Carrot | Gear Sets with a set picked for "while mounted" | paused |
 | BG Timers | Battleground Timers or Flag Carriers | paused |
+| Turn-ins | Hand In Quests | still picks the right turn-in from the NPC's list; NaowhForever presses Complete and takes the reward |
 | Stash | Alt Item Counts | keeps scanning for Gear and Consumables; the tooltip shows only the Warband bank, which theirs doesn't count |
 
 `/cf` > General shows which modules are paused and which NaowhForever feature they share with.
@@ -124,6 +125,11 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
 The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or NaowhForever's theme and gradient bars, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto tries EllesmereUI, then NaowhForever). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+
+### Turn-ins
+Hands in repeatable item quests when you talk to the NPC with the items in your bags: Argent Dawn scourgestones, Alterac Valley turn-ins (storm crystals, soldier's blood, armor scraps, mine supplies, harnesses, wing commander medals), Timbermaw feathers and beads, Encrypted Twilight Texts and Felwood salves, Thorium Brotherhood, Zandalar coins, Darkmoon Faire tickets, Ravenholdt junkboxes and more. When an NPC offers several, it picks the first one you have the items for. Each talk hands in once (opening an NPC takes a click, which addons can't do), so talk to them again for the next; the chat line says how many more you have.
+
+The **Turn-ins** page lists them all with what each needs, how many times you can hand it in now and how many you have. Click a row to switch it on or off. A few start off because their items have other uses: the 30-item Argent Dawn turn-ins (the same items make Naxxramas armor), the Fiery Flux ones (Iron Bars, Kingsblood, Heavy Leather) and Winter Veil cookies. A repeatable that isn't listed is added once you hand it in yourself. A choice of rewards or a gold cost is always left to you, and holding **Shift** as you talk to the NPC does it all by hand (the key can be changed). `/cf turnin on|off` switches it.
 
 ### Consumables
 A raid kit for each character: what your spec brings to a raid and how many to carry.
