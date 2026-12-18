@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: ConvrgeForever
-## Notes: Lightweight modules for WoW Forever: Stash, Fishing, Carrot (mount trinket swap), Gear (situational gear sets), Gold tracking, LFG for group quests, battleground timers and a raid consumables kit, total time played across your characters, plus tools for your class (Shaman totem range and Maelstrom Weapon alert, Hunter pet abilities, taming and Summon Hawk timers).
+## Notes: Lightweight modules for WoW Forever: Stash, Fishing, Carrot (mount trinket swap), Gear (situational gear sets), Gold tracking, LFG for group quests, battleground timers, repeatable quest turn-ins and a raid consumables kit, total time played across your characters, plus tools for your class (Shaman totem range and Maelstrom Weapon alert, Hunter pet abilities, taming and Summon Hawk timers).
 ## Author: You
 ## Version: 1.0.0
 ## SavedVariables: ConvrgeForeverDB
@@ -39,6 +39,9 @@ Modules\LFG\LFG.lua
 Modules\BG\Data.lua
 Modules\BG\Bars.lua
 Modules\BG\BG.lua
+
+Modules\TurnIn\Data.lua
+Modules\TurnIn\TurnIn.lua
 
 Modules\Consumes\Data.lua
 Modules\Consumes\Consumes.lua

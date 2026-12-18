@@ -58,6 +58,10 @@ S.KEYWORDS = {
         "flag carriers", "Arathi Basin", "Alterac Valley", "AV bosses", "queue timer", "bars", "bar width",
         "bar height", "grow upward", "show icons", "colors", "style", "countdown" },
 
+    ["turnin/turnin"] = { "turn in", "hand in", "repeatable quests", "auto turn in", "scourgestones", "Argent Dawn",
+        "Alterac Valley", "storm crystals", "armor scraps", "supplies", "Timbermaw", "feathers", "coins", "Zandalar",
+        "twilight texts", "Darkmoon Faire", "junkboxes", "reputation", "rep grind", "quest items" },
+
     ["consumes/kit"] = { "raid kit", "consumables", "flasks", "elixirs", "potions", "food", "buff food", "well fed",
         "weapon oil", "sharpening stone", "protection potions", "reagents", "ready check reminder",
         "item tooltip line", "raid extras", "missing buffs", "spec" },
