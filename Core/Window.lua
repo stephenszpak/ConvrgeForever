@@ -20,6 +20,7 @@ local GROUPS = {
     { key = "character", title = "Character",  modules = { "class", "gear", "consumes", "carrot", "sixty" } },
     { key = "account",   title = "Account",    modules = { "played", "gold", "stash" } },
     { key = "world",     title = "Activities", modules = { "fishing", "lfg", "bg", "turnin" } },
+    { key = "qol",       title = "Everyday",   modules = { "qol" } },
     { key = "other",     title = "Other",      modules = {} },
     { key = "addon",     title = "Addon",      sections = { "general" } },
 }

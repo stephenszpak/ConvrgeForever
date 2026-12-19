@@ -54,6 +54,18 @@ S.KEYWORDS = {
     ["lfg/lfg"] = { "group finder", "looking for group", "find group", "elite quests", "dungeon quests",
         "group quests", "quest log", "eye button", "whisper", "party" },
 
+    ["qol/loot"] = { "vendor", "merchant", "repair", "auto repair", "guild repair", "sell junk", "grey items", "gray",
+        "quest reward value", "sell price", "auto loot", "fast loot", "bind on pickup", "BoP", "delete", "destroy item" },
+    ["qol/quests"] = { "auto accept", "accept quests", "hand in", "turn in", "complete quests", "quest rewards", "gossip",
+        "grey quests", "trivial", "quest progress", "announce", "party chat", "quest levels", "quest links", "shift" },
+    ["qol/group"] = { "summon", "summons", "resurrect", "res", "release spirit", "battleground", "free for all", "loot method",
+        "decline duels", "duel", "party invite", "decline invites", "whisper invite", "inv", "auto invite", "friends", "guild" },
+    ["qol/interface"] = { "tooltip ids", "spell id", "item id", "npc id", "quest id", "error text", "red text",
+        "zone text", "screenshot", "screen captured", "cinematics", "movies", "mute", "sounds", "fizzle",
+        "auction house sound", "mechanostrider", "clutter" },
+    ["qol/alerts"] = { "combat alert", "entering combat", "leaving combat", "combat timer", "fight length", "durability",
+        "repair warning", "talent points", "unspent", "move", "unlock", "on-screen text", "positions" },
+
     ["bg/bg"] = { "battleground", "pvp", "timers", "capture timers", "node timers", "final score", "Warsong Gulch",
         "flag carriers", "Arathi Basin", "Alterac Valley", "AV bosses", "queue timer", "bars", "bar width",
         "bar height", "grow upward", "show icons", "colors", "style", "countdown" },

@@ -13,6 +13,7 @@ ConvrgeForever is meant to run alongside [NaowhForever](https://github.com/naowh
 | BG Timers | Battleground Timers or Flag Carriers | paused |
 | Turn-ins | Hand In Quests | still picks the right turn-in from the NPC's list; NaowhForever presses Complete and takes the reward |
 | Stash | Alt Item Counts | keeps scanning for Gear and Consumables; the tooltip shows only the Warband bank, which theirs doesn't count |
+| Quality of Life | each switch's own twin (Auto Repair, Sell Junk, Accept Quests, Hand In Quests, Faster Auto Loot, Tooltips, Combat Alert...) | that one switch waits, marked **(NF)** on its tab; the rest keep working, and no reload is needed |
 
 `/cf` > General shows which modules are paused and which NaowhForever feature they share with.
 
@@ -42,7 +43,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 - `/cf` (or `/convrge`) opens the window. The minimap button and the AddOn compartment menu open it too.
 - The window opens on **Home**: your total time played and a shortcut to every module.
-- The sidebar groups the modules (Character, Account, Activities), with **General** at the bottom. Turn modules on or off on the General page.
+- The sidebar groups the modules (Character, Account, Activities, Everyday), with **General** at the bottom. Turn modules on or off on the General page.
 - The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
 - **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color on the General page.
@@ -144,6 +145,19 @@ A raid kit for each character: what your spec brings to a raid and how many to c
 Buffs are only read out of combat (the game hides them from addons in combat and during encounters). In that case a row shows the last thing seen, or **?**, never "Missing". The defaults come from guides written before the first raids opened, so expect to adjust them.
 
 Commands: `/cf consumes` opens the page; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
+
+### Quality of Life
+Small everyday things, each a switch you turn on or off, on five tabs. Settings are shared by all your characters.
+
+- **Loot**: repair at vendors (guild bank money first, if your guild allows), sell grey items at vendors, name the quest reward a vendor pays the most for, faster auto loot, skip the bind on pickup question when you're not in a group, type DELETE for you when destroying an item (you still press the button).
+- **Quests**: accept quests (and escort or shared quests), pick quests from an NPC's list (finished ones first, grey ones left alone), hand them in and take the reward. A choice of rewards or a gold cost is left to you, and holding **Shift** as you talk to the NPC does it all by hand (the key can be changed). Repeatable quests are left to the Turn-ins module. Also: tell your party your quest progress, and quest levels in chat links.
+- **Group**: accept summons and resurrections (from people you know, or anyone), release your spirit in battlegrounds, Free for All loot when you form a party, decline duels and party invites (friends and guild get through), and invite players who whisper you a word ("inv").
+- **Interface**: spell, item, NPC and quest IDs on tooltips; hide red error text, zone names and "Screen captured"; skip cinematics; mute spell fizzle, the auction house and mechanostriders.
+- **Alerts**: a flash of text entering and leaving combat, a combat timer, a low durability warning and unspent talent points. Unlock them on the tab (or `/cf qol move`) to drag them.
+
+These overlap with NaowhForever's Quality of Life, so each switch waits while NaowhForever's own switch for the same job is on (the tab marks it **(NF)**). The ones NaowhForever has on out of the box (repair, sell junk, accept and hand in quests, faster loot, tooltip IDs, combat alert) start on here too, so turning one off in `/nf` hands that job to ConvrgeForever straight away.
+
+Commands: `/cf qol` opens the section; `/cf qol move` unlocks or locks the on-screen texts.
 
 ### Class
 A section named after your class with quality-of-life tools for it. It only shows up for classes that have something so far.
