@@ -101,6 +101,12 @@ local function Times(e)
 end
 M.Times = Times
 
+-- True for a quest on our list: the Quality of Life module's quest automation
+-- leaves those to us, switched on or off.
+function M.Owns(questID, title)
+    return Find(questID, title) ~= nil
+end
+
 local function MyFaction()
     return UnitFactionGroup("player")
 end
@@ -125,6 +131,7 @@ local ours, oursAt       -- the turn-in we picked or took the reward for, and wh
 
 local function Mine(name)
     ours, oursAt = name, GetTime()
+    M.pickedAt = oursAt    -- the Quality of Life module's quest picking waits a moment after ours
 end
 
 -- The first switched-on turn-in you have the items for, from an NPC's list.
