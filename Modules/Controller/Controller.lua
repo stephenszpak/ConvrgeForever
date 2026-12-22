@@ -28,6 +28,7 @@ local M = CF:NewModule("controller", {
     title = "Controller",
     description = "Cast from A, B, X and Y without holding a trigger, for WoW Forever's Gamepad UI.",
     group = "character",
+    offByDefault = true,
     defaults = {
         showIcons = true,    -- ability icons over the game's face buttons
         softTarget = false,  -- a highlighted (soft) enemy counts as targeted

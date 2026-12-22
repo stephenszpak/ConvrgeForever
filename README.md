@@ -75,6 +75,8 @@ Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your
 ### Controller
 Casts from **A, B, X and Y without holding a trigger**, on top of WoW Forever's own Gamepad UI (Options > Gamepad > Enable Gamepad UI). The game keeps those four buttons for Jump, Back, Interact and Inspect; here each one can also hold a spell, item or macro.
 
+This module is **off by default**. Turn it on under `/cf` > General, then `/reload`.
+
 - On the **Controller** page (`/cf controller`), click a button on the left, then what it should do on the right, or drop a spell, item or macro on it.
 - **Cast** decides when: **Target** (the default) casts while you have a living enemy targeted and leaves the button's game action alone otherwise, so A still jumps and X still loots. **Combat** also casts whenever you're in combat, for heals and buffs. **Always** gives the whole button to the ability.
 - Stick presses (L3, R3) and back paddles can hold abilities too, or Jump, Interact, Back and Inspect if you want those somewhere else.
