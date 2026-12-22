@@ -31,6 +31,10 @@ S.KEYWORDS = {
     ["carrot/carrot"] = { "Carrot on a Stick", "mount", "mounted", "dismount", "trinket swap", "riding speed",
         "chat message on each swap" },
 
+    ["controller/controller"] = { "gamepad", "pad", "Xbox", "PlayStation", "DualSense", "Steam Deck", "ConsolePort",
+        "face buttons", "A B X Y", "trigger", "modifier", "without holding", "keybind", "cast", "jump", "interact",
+        "paddles", "stick press", "L3", "R3", "soft target" },
+
     ["gear/sets"] = { "your sets", "equipment sets", "on-use trinket", "big pull", "swap gear", "take off",
         "after combat", "kind", "outfit" },
     ["gear/slayer"] = { "slayer sets", "beast slaying", "demon slaying", "undead", "mob type", "teach mob",

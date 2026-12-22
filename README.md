@@ -72,6 +72,17 @@ Replaces the standalone **FishFriend** addon and imports its data.
 ### Carrot
 Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your trinket back when you dismount. Swaps wait until you're out of combat and done casting. Can skip dungeons and raids. `/cf carrot on|off`.
 
+### Controller
+Casts from **A, B, X and Y without holding a trigger**, on top of WoW Forever's own Gamepad UI (Options > Gamepad > Enable Gamepad UI). The game keeps those four buttons for Jump, Back, Interact and Inspect; here each one can also hold a spell, item or macro.
+
+- On the **Controller** page (`/cf controller`), click a button on the left, then what it should do on the right, or drop a spell, item or macro on it.
+- **Cast** decides when: **Target** (the default) casts while you have a living enemy targeted and leaves the button's game action alone otherwise, so A still jumps and X still loots. **Combat** also casts whenever you're in combat, for heals and buffs. **Always** gives the whole button to the ability.
+- Stick presses (L3, R3) and back paddles can hold abilities too, or Jump, Interact, Back and Inspect if you want those somewhere else.
+- With a trigger or shoulder button held, every button works exactly as the game has it, and so do open windows, vehicles, pet and stance bars.
+- The gamepad bar shows your ability's icon, cooldown and range over the button while pressing it would cast. The game's own prompts in the world keep showing its default button.
+
+Don't run it next to another controller addon (ConsolePort, Forever Controller Tweaks, Gamepad Unlocked): it pauses when it sees one. `/cf controller status` prints what each button does.
+
 ### Gear
 Situational gear sets on a small bar. A set covers only the slots it needs and goes on top of whatever you're wearing; taking it off puts back what was there.
 
