@@ -3,6 +3,7 @@
 -- A module is registered with CF:NewModule(key, def). Fields a module can set:
 --   title, description         shown in the window and on the General page
 --   defaults, charDefaults     account-wide / per-character saved settings
+--   offByDefault               true: off until the player turns it on under General
 --   legacyAddon                name of the standalone addon this module replaces
 --   Migrate(self)              copy data from the legacy addon's saved variables (runs once)
 --   OnLogin(self)              start the module (hooks, events); only called when enabled
@@ -187,6 +188,7 @@ loader:SetScript("OnEvent", function()
         ApplyDefaults(db[key], m.defaults or {})
         ApplyDefaults(char[key], m.charDefaults or {})
         m.db, m.char = db[key], char[key]
+        if m.offByDefault and db.modules[key] == nil then db.modules[key] = false end
 
         if m.Migrate then m:Migrate() end
 
