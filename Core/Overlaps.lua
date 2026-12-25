@@ -179,6 +179,19 @@ end
 Pair("xpBar", BARS, "XP Bar", "progress", "xpBar", "You'd see two bars.", DataBar("XPBar"))
 Pair("repBar", BARS, "Reputation Bar", "progress", "repBar", "You'd see two bars.", DataBar("RepBar"))
 
+Pair("lootRolls", QOL, "Loot Roll Frame", "loot", "rollBars", "Every roll would show twice.",
+    function()
+        local t = EllesmereUI._LootRolls
+        return t and t.Get and t.Cfg and t.Apply and t.Get("enabled") == true or false
+    end,
+    function()
+        local t = EllesmereUI._LootRolls
+        t.Cfg().enabled = false
+        t.Apply()
+        return t.Suppressed and t.Suppressed() and true or false
+    end)
+O.list[#O.list].slow = true
+
 local read, stop = Plain("hideTutorials", false, "_applyHideTutorials")
 Add("hideTutorials", QOL, "Tutorial Popups", read, stop, { module = "qol", key = "hideTutorials", shared = true })
 
@@ -192,8 +205,11 @@ Add("fishingClick", FOREVER, "Fishing double-click", read, stop, { module = "fis
     both = "Both would cast on the same click.",
     get = function(db) return db.doubleClick end, set = function(db, on) db.doubleClick = on end })
 
--- Nothing of ours does these yet: give the entry a module, a key and `both` when it does.
-Add("lootFeed", FOREVER, "Loot Feed", Essential("_LootFeed", "enabled"))
+Pair("junkWindow", FOREVER, "Junk Items", "loot", "destroyItem", "Both offer the cheapest thing in your bags to destroy.",
+    Essential("_JunkItems", "enabled"))
+Pair("lootFeed", FOREVER, "Loot Feed", "loot", "feed", "You'd see everything you loot twice.", Essential("_LootFeed", "enabled"))
+
+-- Nothing of ours does this yet: give the entry a module, a key and `both` when it does.
 Add("flightTimer", FOREVER, "Flight Timer", Essential("_FlightTimer", "enabled"))
 
 ---------------------------------------------------------------------------

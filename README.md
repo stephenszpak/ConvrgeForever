@@ -67,6 +67,20 @@ Each switch is off until you tick it.
 - **Group**: levels and experience of your group. Experience shows for those who also run ConvrgeForever with this on.
 - **Watch list**: reputations, currencies and items you're working on, with goals.
 
+### Loot & Bags
+Each switch is off until you tick it.
+
+- **Loot feed**: items, money, reputation and experience as you get them, an alert for good drops, and gold per hour with farm zones and a history.
+- **Rolls**: slim bars instead of the game's roll windows, showing who picked what and who won, and a list of the session's rolls. They never roll for you.
+- **Bags**: free slots and the cheapest things you carry, junk marks to sell at a vendor, and an offer to destroy the cheapest item when your bags are full. Every stack destroyed takes your own click.
+- **Bank and mail**: mark items for the bank or the mail and put them away with one button, pick an alt at the mailbox, and a warning before mail runs out.
+- **Reminders**: what to restock, a food and drink bar with key bindings, what a quest item is for, and gear that's worn or missing.
+- **Tasks**: to-dos that can start over daily or weekly, and a shopping list.
+
+Nothing here sells, mails, banks or destroys tools, quest items, gear in your sets, turn-in items, your raid kit or anything on your own keep list.
+
+- `/cf loot rolls`, `/cf loot tasks` and `/cf loot mail` open the list of rolls, the task list and what's waiting in your characters' mailboxes
+
 ### EllesmereUI
 Only there when EllesmereUI is installed. Colors it from one of our themes and puts its own colors back when you switch that off, clears leftover window art, and skins windows it leaves alone. When a switch of ours does the same as one of EllesmereUI's, its card says so and lets you pick one.
 
@@ -141,6 +155,8 @@ The **Daily** page shows net gold per day across all your characters: a bar char
 
 ### Time Played
 Adds up `/played` across every character on your account, on every ruleset. Each character is read once, a few seconds after you log in, and the chat line that `/played` prints is hidden when ConvrgeForever is the one asking (typing `/played` yourself still shows it). The total is on the Home page; the Time Played page lists every character, where you can leave one out of the total, remove it, or type in a corrected time. The game only tells an addon the `/played` of the character you're logged into, so each character is added the first time you log into it; alts that Gold or Stash already know about show as "not read yet" until then (or type their time in).
+
+The **Characters** page puts all of them side by side: level, rested, gold, mail, professions, gear, bag space and raid lockouts, as they were when each was last played.
 
 - `/cf played` prints the total
 - `/cf played now` reads this character's time again
