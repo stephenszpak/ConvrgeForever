@@ -41,6 +41,11 @@ S.KEYWORDS = {
     ["eui/colors"] = { "palette", "recolor", "theme", "gradient", "restore" },
     ["eui/windows"] = { "skin", "art", "guild bank", "tabard", "channels" },
 
+    ["progress/bars"] = { "XP bar", "experience", "rested", "quest XP", "reputation bar", "faction", "pet" },
+    ["progress/rate"] = { "XP per hour", "time to level", "leveling", "ding", "level history", "compare characters", "session" },
+    ["progress/group"] = { "party XP", "group XP", "levels", "raid" },
+    ["progress/watch"] = { "reputation", "currency", "items", "track", "goal", "farm" },
+
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },

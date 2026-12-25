@@ -70,6 +70,12 @@ Modules\UI\Chat.lua
 Modules\UI\TopBar.lua
 Modules\UI\Windows.lua
 
+Modules\Progress\Progress.lua
+Modules\Progress\Bars.lua
+Modules\Progress\Rate.lua
+Modules\Progress\Group.lua
+Modules\Progress\Watch.lua
+
 Modules\EUI\EUI.lua
 Modules\EUI\Palette.lua
 Modules\EUI\Skins.lua
