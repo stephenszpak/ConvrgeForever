@@ -55,6 +55,12 @@ Modules\BG\BG.lua
 Modules\TurnIn\Data.lua
 Modules\TurnIn\TurnIn.lua
 
+Modules\QoL\QoL.lua
+Modules\QoL\Vendors.lua
+Modules\QoL\Quests.lua
+Modules\QoL\Group.lua
+Modules\QoL\Interface.lua
+
 Modules\Consumes\Data.lua
 Modules\Consumes\Consumes.lua
 

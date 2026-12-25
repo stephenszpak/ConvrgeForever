@@ -26,6 +26,13 @@ S.KEYWORDS = {
     ["stash/settings"] = { "tooltips", "show item counts in tooltips", "include equipped items",
         "show Warband bank", "other rulesets", "other factions", "account bank" },
 
+    ["qol/vendors"] = { "repair", "sell junk", "greys", "vendor", "merchant", "buy stack", "bulk buy" },
+    ["qol/loot"] = { "auto loot", "delete", "bind on pickup", "lockbox", "lockpicking" },
+    ["qol/quests"] = { "accept quests", "hand in", "turn in", "gossip", "NPC", "quest links", "share quest" },
+    ["qol/group"] = { "summon", "resurrect", "release", "duel", "invite", "disband", "layer", "free for all", "whisper" },
+    ["qol/interface"] = { "errors", "cinematics", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "chat" },
+    ["qol/alerts"] = { "durability", "talent points", "combat timer", "combat alert", "reminder" },
+
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },
