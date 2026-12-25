@@ -28,15 +28,16 @@ S.KEYWORDS = {
 
     ["qol/vendors"] = { "repair", "sell junk", "greys", "vendor", "merchant", "buy stack", "bulk buy" },
     ["qol/loot"] = { "auto loot", "delete", "bind on pickup", "lockbox", "lockpicking" },
-    ["qol/quests"] = { "accept quests", "hand in", "turn in", "gossip", "NPC", "quest links", "share quest" },
+    ["qol/quests"] = { "accept quests", "hand in", "turn in", "gossip", "NPC", "quest links", "share quest", "party chat", "progress", "who" },
     ["qol/group"] = { "summon", "resurrect", "release", "duel", "invite", "disband", "layer", "free for all", "whisper" },
-    ["qol/interface"] = { "errors", "cinematics", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "chat" },
+    ["qol/interface"] = { "errors", "cinematics", "movies", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "bag bar", "tutorials", "achievement pop-ups", "drunk", "blur", "screenshot" },
     ["qol/alerts"] = { "durability", "talent points", "combat timer", "combat alert", "reminder" },
 
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },
     ["fishing/session"] = { "catch log", "top catches", "fish per hour", "session stats" },
+    ["fishing/extras"] = { "splash", "bobber", "volume", "sound", "auto loot", "fishing gear", "swap back", "louder" },
     ["fishing/settings"] = { "double-click cast", "double right-click", "auto lure", "casting", "swapping",
         "pole swap", "fishing gear swap", "keybind", "display" },
 

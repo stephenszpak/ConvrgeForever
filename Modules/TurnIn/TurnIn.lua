@@ -7,7 +7,8 @@
 --                                 turn-in you have every item for
 --   QUEST_PROGRESS                that quest's "items needed" page: Complete
 --   QUEST_COMPLETE                the reward page: take the reward (one at most;
---                                 a choice of rewards or a gold cost waits for you)
+--                                 a choice of rewards or a gold cost waits for you,
+--                                 unless Everyday remembers the reward you chose)
 -- Each talk hands in once; talk to the NPC again for the next one (opening an
 -- NPC needs a click, which addons can't do).
 --
@@ -65,6 +66,17 @@ end
 local function Find(questID, title)
     if questID and byID[questID] then return byID[questID] end
     if type(title) == "string" then return byName[title] end
+end
+
+-- Is this quest one of ours, switched on or not? Everyday's quest switches leave
+-- those alone, also while this module is off (nothing is indexed then).
+function M.Owns(questID, title)
+    if #entries > 0 then return Find(questID, title) ~= nil end
+    for _, e in ipairs(D.TURNINS) do
+        if e.name == title then return true end
+        for _, id in ipairs(e.ids or {}) do if id == questID then return true end end
+    end
+    return false
 end
 
 local function IsOn(e)
@@ -128,6 +140,7 @@ local function Pick(list)
             for _, q in ipairs(list) do
                 if Find(q.questID, q.title) == e then
                     Mine(e.name)
+                    M.pickedAt = GetTime()   -- Everyday then leaves this list to us
                     return q
                 end
             end
@@ -208,8 +221,12 @@ local function OnComplete()
     if (GetQuestMoneyToGet() or 0) > 0 then return end
     local choices = GetNumQuestChoices() or 0
     if choices > 1 then
-        CF.Print(e.name .. " has a choice of rewards: pick one yourself.", "Turn-ins")
-        return
+        -- The reward you chose last time, if Everyday remembers them.
+        choices = CF.QoL and CF.QoL.SavedReward and CF.QoL.SavedReward(GetQuestID())
+        if not choices then
+            CF.Print(e.name .. " has a choice of rewards: pick one yourself.", "Turn-ins")
+            return
+        end
     end
     Mine(e.name)
     GetQuestReward(choices)

@@ -38,6 +38,18 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 ## Modules
 
+### Everyday
+Small switches, each off until you tick it and switched on or off without a reload.
+
+- **Vendors**: repair (guild bank first if you like), sell junk, Alt-click an item to buy several stacks, and a coin on the quest reward that sells for the most.
+- **Loot**: faster auto loot, bind on pickup items left alone or taken without the question, DELETE typed for you, and the lockpicking a lockbox needs.
+- **Quests**: accept, hand in, skip to an NPC's only option, and a key to pause all three. Share quests with your party, tell it your progress, and see quest levels in chat links. Turn-ins keeps its own quests.
+- **Group**: accept summons, resurrections and layer swaps, release in battlegrounds, decline duels and invites, invite on a whispered word, free for all loot while you lead, and buttons to invite or disband.
+- **Interface**: IDs on tooltips; hide red errors, pop-ups, banners, zone names, the bag bar, tutorials and more; skip cinematics; mute single sounds.
+- **On screen**: combat alert, combat timer, low durability and unspent points. Move them with `/cf move`.
+
+If EllesmereUI already does one of these (repair, junk, quests), use one or the other.
+
 ### Stash
 Item counts across all your characters in the item tooltip: bags, equipped gear, character bank and Warband bank. Shows every character, or only the current ruleset and faction.
 
@@ -57,6 +69,7 @@ Commands: `/ff` opens the window; `/ff help` lists the rest (`where`, `zone`, `s
 Keybinds are under **Options → Keybindings → AddOns → ConvrgeForever**.
 
 Replaces the standalone **FishFriend** addon and imports its data.
+- **Extras** (each off until you tick it): the cast key puts your fishing gear on first, your normal gear goes back on when you stop, your catch is looted for you, and a louder splash.
 
 ### Carrot
 Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your trinket back when you dismount. Swaps wait until you're out of combat and done casting. Can skip dungeons and raids. `/cf carrot on|off`.

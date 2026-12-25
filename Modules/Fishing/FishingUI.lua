@@ -387,4 +387,6 @@ M.pages = {
     { key = "spots",    label = "Spots",    build = BuildSpots,    refresh = RefreshSpots },
     { key = "session",  label = "Session",  build = BuildSession,  refresh = RefreshSession, live = true },
     { key = "settings", label = "Settings", build = BuildSettings, refresh = RefreshSettings },
+    CF.FeaturePage("fishing", { key = "extras", label = "Extras",
+        note = "Each switch works at once. The cast key is under Options > Keybindings > AddOns > ConvrgeForever." }),
 }

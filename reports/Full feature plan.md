@@ -109,6 +109,8 @@ Done when a case-insensitive search of the repository finds nothing. A test keep
 
 ## Milestone 1: Everyday switches
 
+**Built** (25 Dec 2026) as the Everyday section and Fishing's Extras page. To be tried in game.
+
 Bring back the module from git history, on the new registry.
 
 - **Vendors:** auto repair, sell junk, bulk buy, quest reward sell price.
@@ -303,31 +305,31 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 1: Everyday switches
 
-- [ ] **Combat Alert**
-- [ ] **Questing: Quests**: Accept Quests; Hand In Quests; Pick Quests From NPCs; Skip Grey Quests; Saved Quest Rewards; Share Quests With Group; Modifier; Modifier Does
-- [ ] **NPC Gossip**: Modifier; Modifier Does
-- [ ] **Combat Timer**: Only In Instances; Report to Chat; Keep After the Fight; Hide the COMBAT Label
-- [ ] **Durability**: Warn Below
-- [ ] **UI Clutter**: Hide Red Error Text; Turn Off Tutorials; Hide Screen Captured Text; Skip Cinematics; Hide Alert Pop-ups; Hide Event Toasts; Hide Zone Text; Hide Bag Bar; Remove Drunk Blur
-- [ ] **Mute Sounds**: Auction House Bell; Spell Fizzle; Mechanostrider; Ghost Wolf; Chicken Emote
-- [ ] **Who Zones**
-- [ ] **Looting**: Type DELETE For You; Faster Auto Loot; Leave Bind on Pickup Items; Skip Bind on Pickup Confirmation
-- [ ] **One-Key Fishing**: Fishing Key; Double Right-Click to Cast; Put On a Lure First; Put On Fishing Gear First; Fishing Gear; Put Gear Back
-- [ ] **Auto Loot While Fishing**
-- [ ] **Louder Splash**
-- [ ] **Lockboxes**: Lockpicking Skill
-- [ ] **Quest Rewards**: Quest Reward Sell Price
-- [ ] **Vendors**: Auto Repair; Auto Sell Junk; Bulk Buy
-- [ ] **Auto Accept**: Accept Summons; Accept Resurrections; From Anyone; Release in Battlegrounds
-- [ ] **Decline Requests**: Decline Duels; Decline Party Invites; Allow Friends and Guild
-- [ ] **Always Free for All**
-- [ ] **On-Screen Buttons**: Growth Direction; Invite Buttons; Invite Target Button; Invite All Button; Disband Group; Button Width; Button Height
-- [ ] **Auto-Accept Layer Swap**
-- [ ] **Quest Levels in Chat**
-- [ ] **Announce Quest Progress**: Only Finished Objectives
-- [ ] **Whisper Invite**: Invite Words; Friends and Guild Only
-- [ ] **Unspent Legacy Points**
-- [ ] **Talent Points**
+- [x] **Combat Alert**
+- [x] **Questing: Quests**: Accept Quests; Hand In Quests; Pick Quests From NPCs; Skip Grey Quests; Saved Quest Rewards; Share Quests With Group; Modifier; Modifier Does
+- [x] **NPC Gossip**: Modifier; Modifier Does
+- [x] **Combat Timer**: Only In Instances; Report to Chat; Keep After the Fight; Hide the COMBAT Label
+- [x] **Durability**: Warn Below
+- [x] **UI Clutter**: Hide Red Error Text; Turn Off Tutorials; Hide Screen Captured Text; Skip Cinematics; Hide Alert Pop-ups; Hide Event Toasts; Hide Zone Text; Hide Bag Bar; Remove Drunk Blur
+- [x] **Mute Sounds**: Auction House Bell; Spell Fizzle; Mechanostrider; Ghost Wolf; Chicken Emote
+- [x] **Who Zones**
+- [x] **Looting**: Type DELETE For You; Faster Auto Loot; Leave Bind on Pickup Items; Skip Bind on Pickup Confirmation
+- [x] **One-Key Fishing**: Fishing Key; Double Right-Click to Cast; Put On a Lure First; Put On Fishing Gear First; Fishing Gear; Put Gear Back
+- [x] **Auto Loot While Fishing**
+- [x] **Louder Splash**
+- [x] **Lockboxes**: Lockpicking Skill
+- [x] **Quest Rewards**: Quest Reward Sell Price
+- [x] **Vendors**: Auto Repair; Auto Sell Junk; Bulk Buy
+- [x] **Auto Accept**: Accept Summons; Accept Resurrections; From Anyone; Release in Battlegrounds
+- [x] **Decline Requests**: Decline Duels; Decline Party Invites; Allow Friends and Guild
+- [x] **Always Free for All**
+- [x] **On-Screen Buttons**: Growth Direction; Invite Buttons; Invite Target Button; Invite All Button; Disband Group; Button Width; Button Height
+- [x] **Auto-Accept Layer Swap**
+- [x] **Quest Levels in Chat**
+- [x] **Announce Quest Progress**: Only Finished Objectives
+- [x] **Whisper Invite**: Invite Words; Friends and Guild Only
+- [x] **Unspent Legacy Points**
+- [x] **Talent Points**
 
 ### Milestone 2: EllesmereUI and interface
 

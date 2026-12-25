@@ -169,7 +169,10 @@ castBtn:SetAttribute("type", "macro")
 castBtn:SetAttribute("macrotext", "/cast Fishing")
 
 local lastLureMsg = 0
+local GearFirst   -- set further down
 local function BuildCastMacro()
+    local gear = GearFirst()
+    if gear then return gear end
     if db.autoLure and PoleEquipped() and not LureActive() then
         local lure = ChooseLure()
         if lure then
@@ -886,6 +889,145 @@ ev:SetScript("OnEvent", function(self, event, ...)
     else -- zone / skill changes
         UpdateInfo()
     end
+end)
+
+---------------------------------------------------------------------------
+-- Extras: switched on one by one on their own page
+---------------------------------------------------------------------------
+-- What a cast key press puts on when you aren't holding a pole; nil to just cast.
+local gearMacro, gearAt = nil, 0
+function GearFirst()
+    if not CF:Feature("fishing", "gearFirst").active or PoleEquipped() or not BestPoleInBags() then return nil end
+    -- One press asks twice (key down and up), and some pieces may be on by the second time.
+    if gearMacro and GetTime() - gearAt < 1 then return gearMacro end
+    SnapshotWeapons()
+    gearMacro, gearAt = BuildFishMacro(true), GetTime()
+    return gearMacro
+end
+
+CF:NewFeature("fishing", {
+    key = "gearFirst", label = "Cast key puts your fishing gear on first", page = "extras",
+    tip = "With no pole in your hands, the cast key equips your pole and fishing gear. Press it again to cast.",
+})
+
+-- Is this the player starting or ending a cast of the fishing line?
+local function MyLine(unit, spellID)
+    if CF.Plain(unit) ~= "player" then return false end
+    spellID = CF.Plain(spellID)
+    local get = C_Spell and C_Spell.GetSpellName
+    local name = spellID and get and get(spellID)
+    return name ~= nil and (name == FishingSpellName() or name == get(7620))
+end
+
+CF:NewFeature("fishing", {
+    key = "gearBack", label = "Put your normal gear back when you stop", page = "extras",
+    tip = "Swaps your weapons and gear back when you haven't cast for a while. Waits until you're out of combat.",
+    options = {
+        { key = "after", label = "Seconds since the last cast", kind = "stepper", min = 10, max = 300, step = 5, big = 30, default = 60 },
+    },
+    events = {
+        UNIT_SPELLCAST_CHANNEL_START = function(f, unit, _, id) if MyLine(unit, id) then f.last, f.out = GetTime(), true end end,
+        UNIT_SPELLCAST_CHANNEL_STOP = function(f, unit) if f.out and CF.Plain(unit) == "player" then f.last, f.out = GetTime(), nil end end,
+    },
+    Enable = function(f)
+        f:Every(2, function()
+            if not f.last or f.out or InCombatLockdown() or UnitIsDeadOrGhost("player") then return end
+            if not PoleEquipped() then f.last = nil return end   -- already swapped by hand
+            if GetTime() - f.last < f:Opt("after") then return end
+            f.last = nil
+            SwapNow()
+        end)
+    end,
+    Disable = function(f) f.last, f.out = nil, nil end,
+})
+
+CF:NewFeature("fishing", {
+    key = "autoLoot", label = "Auto loot your catch", page = "extras",
+    tip = "Takes the fish by itself, even when auto loot is off everywhere else. Hold your auto loot key to pick it up by hand.",
+    events = {
+        LOOT_OPENED = function(f, auto)
+            if auto or not IsFishingLoot() or (IsModifiedClick and IsModifiedClick("AUTOLOOTTOGGLE")) then return end
+            f:After(0, function()   -- after the catch log has read the window
+                if not IsFishingLoot() then return end
+                for i = GetNumLootItems(), 1, -1 do LootSlot(i) end
+            end)
+        end,
+    },
+})
+
+-- Louder splash. The game's own volume settings are changed while the line is
+-- out, so what they were is saved first: db.soundSaved[cvar] = { was, set }.
+local QUIETER = { "Sound_MusicVolume", "Sound_AmbienceVolume", "Sound_DialogVolume" }
+
+local function SetVolume(cvar, v)
+    local set = C_CVar and C_CVar.SetCVar or SetCVar
+    if set then pcall(set, cvar, v) end
+end
+
+local function RestoreSound(store)
+    local saved = store.soundSaved
+    if type(saved) ~= "table" then return end
+    for cvar, s in pairs(saved) do
+        local now = tonumber(GetCVar(cvar))
+        -- A different value now means you moved the slider yourself: keep that.
+        if now and math.abs(now - s.set) < 0.02 then SetVolume(cvar, s.was) end
+    end
+    store.soundSaved = nil
+end
+
+local function RaiseSound(f)
+    if db.soundSaved then return end
+    db.soundSaved = {}
+    local function Set(cvar, v)
+        local was = GetCVar(cvar)
+        if not tonumber(was) or math.abs(tonumber(was) - v) < 0.001 then return end
+        db.soundSaved[cvar] = { was = was, set = v }
+        SetVolume(cvar, v)
+    end
+    Set("Sound_EnableSFX", 1)
+    Set("Sound_SFXVolume", math.max(tonumber(GetCVar("Sound_SFXVolume")) or 1, f:Opt("splash") / 100))
+    for _, cvar in ipairs(QUIETER) do
+        Set(cvar, math.min(tonumber(GetCVar(cvar)) or 0, f:Opt("rest") / 100))
+    end
+end
+
+local function LineIn(f)
+    f.out = nil
+    RestoreSound(db)
+end
+
+CF:NewFeature("fishing", {
+    key = "splash", label = "Louder splash", page = "extras",
+    tip = "While your line is out, turns sound effects up and music, ambience and voices down. Your own volumes come back afterwards.",
+    options = {
+        { key = "splash", label = "Sound effects at least %", kind = "stepper", min = 10, max = 100, step = 5, big = 20, default = 100 },
+        { key = "rest", label = "Everything else at most %", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
+    },
+    events = {
+        UNIT_SPELLCAST_CHANNEL_START = function(f, unit, _, id)
+            if InCombatLockdown() or not MyLine(unit, id) then return end
+            f.out = {}
+            RaiseSound(f)
+        end,
+        UNIT_SPELLCAST_CHANNEL_STOP = function(f, unit)
+            if not f.out or CF.Plain(unit) ~= "player" then return end
+            -- A moment's wait, so casting again right away doesn't make the music jump.
+            local line = f.out
+            f:After(2, function() if f.out == line then LineIn(f) end end)
+        end,
+        PLAYER_REGEN_DISABLED = LineIn,
+        PLAYER_LEAVING_WORLD = LineIn,
+        PLAYER_LOGOUT = LineIn,
+    },
+    Changed = function(f) if f.out then RestoreSound(db); RaiseSound(f) end end,
+    Disable = LineIn,
+})
+
+-- Volumes left over from a session that ended with the line out go back at login,
+-- even when the feature or the whole module is off now.
+CF.On("PLAYER_LOGIN", function()
+    local saved = ConvrgeForeverDB and ConvrgeForeverDB.fishing
+    if saved then RestoreSound(saved) end
 end)
 
 ---------------------------------------------------------------------------
