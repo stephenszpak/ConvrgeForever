@@ -4,6 +4,7 @@
 --   CF.Class.Add("SHAMAN", {
 --       key, label            tab key and label; settings live in db.class[key] / char.class[key]
 --       defaults, charDefaults
+--       settings              as in a module: positions and the like, see Profiles.lua
 --       OnLogin(f)            start it (f.db, f.char are its saved tables)
 --       build(p), refresh(p), live   the tab, as in a module's pages
 --       slash(f, args)        "/cf class <key> ..."
@@ -31,6 +32,7 @@ function CF.Class.Add(class, f)
             defaults = {},
             charDefaults = {},
             pages = {},
+            settings = {},
         })
         CF.Class.module = M
 
@@ -65,6 +67,7 @@ function CF.Class.Add(class, f)
     features[#features + 1] = f
     M.defaults[f.key] = f.defaults or {}
     M.charDefaults[f.key] = f.charDefaults or {}
+    for path, kind in pairs(f.settings or {}) do M.settings[f.key .. "." .. path] = kind end
     M.pages[#M.pages + 1] = { key = f.key, label = f.label, build = f.build, refresh = f.refresh, live = f.live }
 
     local labels = {}

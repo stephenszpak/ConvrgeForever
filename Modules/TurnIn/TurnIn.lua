@@ -7,13 +7,10 @@
 --                                 turn-in you have every item for
 --   QUEST_PROGRESS                that quest's "items needed" page: Complete
 --   QUEST_COMPLETE                the reward page: take the reward (one at most;
---                                 a choice of rewards or a gold cost waits for you)
+--                                 a choice of rewards or a gold cost waits for you,
+--                                 unless Everyday remembers the reward you chose)
 -- Each talk hands in once; talk to the NPC again for the next one (opening an
 -- NPC needs a click, which addons can't do).
---
--- NaowhForever's "Hand In Quests" (QoL > Questing & Group) also presses
--- Complete and takes the reward, so while it's on we leave those two steps to it
--- and only pick the right quest from the NPC's list (naowh `partial`).
 --
 -- Repeatables you hand in by hand are added to the list ("Learned"): a quest the
 -- NPC marks repeatable, whose required items were read when it opened, and that
@@ -28,9 +25,7 @@ local M = CF:NewModule("turnin", {
     title = "Turn-ins",
     description = "Hands in repeatable item quests, like scourgestones and Alterac Valley turn-ins, when you talk to the NPC.",
     group = "world",
-    naowh = { addon = "NaowhForever_QoL", feature = "Hand In Quests", where = "Quality of Life > Questing & Group",
-        partial = true,
-        on = function(get) return get("QoLSettings", "enabled") and get("QoLSettings", "questTurnIn") end },
+    settings = { on = "flags" },
     defaults = {
         enabled = true,
         announce = true,
@@ -71,6 +66,17 @@ end
 local function Find(questID, title)
     if questID and byID[questID] then return byID[questID] end
     if type(title) == "string" then return byName[title] end
+end
+
+-- Is this quest one of ours, switched on or not? Everyday's quest switches leave
+-- those alone, also while this module is off (nothing is indexed then).
+function M.Owns(questID, title)
+    if #entries > 0 then return Find(questID, title) ~= nil end
+    for _, e in ipairs(D.TURNINS) do
+        if e.name == title then return true end
+        for _, id in ipairs(e.ids or {}) do if id == questID then return true end end
+    end
+    return false
 end
 
 local function IsOn(e)
@@ -134,6 +140,7 @@ local function Pick(list)
             for _, q in ipairs(list) do
                 if Find(q.questID, q.title) == e then
                     Mine(e.name)
+                    M.pickedAt = GetTime()   -- Everyday then leaves this list to us
                     return q
                 end
             end
@@ -204,18 +211,22 @@ local function OnProgress()
     if not e and reqs and questID and repeatable[questID] and type(title) == "string" and title ~= "" then
         seenReqs[questID] = { name = title, items = reqs }
     end
-    if not (e and IsOn(e) and Active()) or M.naowhActive then return end
+    if not (e and IsOn(e) and Active()) then return end
     if IsQuestCompletable() then CompleteQuest() end
 end
 
 local function OnComplete()
     local e = Find(GetQuestID(), GetTitleText())
-    if not (e and IsOn(e) and Active()) or M.naowhActive then return end
+    if not (e and IsOn(e) and Active()) then return end
     if (GetQuestMoneyToGet() or 0) > 0 then return end
     local choices = GetNumQuestChoices() or 0
     if choices > 1 then
-        CF.Print(e.name .. " has a choice of rewards: pick one yourself.", "Turn-ins")
-        return
+        -- The reward you chose last time, if Everyday remembers them.
+        choices = CF.QoL and CF.QoL.SavedReward and CF.QoL.SavedReward(GetQuestID())
+        if not choices then
+            CF.Print(e.name .. " has a choice of rewards: pick one yourself.", "Turn-ins")
+            return
+        end
     end
     Mine(e.name)
     GetQuestReward(choices)
@@ -363,16 +374,7 @@ local function RefreshPage(p)
     for _, c in ipairs(p.checks) do c.Refresh() end
     p.skip.Refresh()
 
-    local note
-    if M.naowhActive then
-        note = "NaowhForever's Hand In Quests is on, so it presses Complete and takes the reward; this picks the right turn-in from the NPC."
-        if CF.NaowhSetting("QoLSettings", "questAccept") and CF.NaowhSetting("QoLSettings", "questGossip") then
-            note = note .. " Its Accept Quests with Pick Quests From NPCs can open the first quest on offer instead: "
-                .. "turn one of them off in /nf if that happens."
-        end
-    else
-        note = "A choice of rewards or a gold cost is left for you. Click a row to switch it on or off."
-    end
+    local note = "A choice of rewards or a gold cost is left for you. Click a row to switch it on or off."
     p.note:SetText(note)
 
     local faction = MyFaction()

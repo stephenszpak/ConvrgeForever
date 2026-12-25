@@ -27,7 +27,7 @@ local _, CF = ...
 local W = CF.W
 local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local sqrt, atan2, floor, format = math.sqrt, math.atan2 or math.atan, math.floor, string.format
 
 ---------------------------------------------------------------------------
@@ -128,25 +128,9 @@ local function Facing()
     return f
 end
 
--- Same rule as Consumables: buffs only out of combat with no addon restriction active.
-local function AurasReadable()
-    if InCombatLockdown() then return false end
-    local RA = C_RestrictedActions
-    if RA and RA.GetAddOnRestrictionState and Enum.AddOnRestrictionType then
-        local inactive = Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
-        for _, t in pairs(Enum.AddOnRestrictionType) do
-            if t ~= Enum.AddOnRestrictionType.Chat then
-                local ok, state = pcall(RA.GetAddOnRestrictionState, t)
-                if ok and state ~= inactive then return false end
-            end
-        end
-    end
-    return true
-end
-
 -- true / false, or nil when it can't be told
 local function HasBuff(name)
-    if not name or not AurasReadable() then return nil end
+    if not name or not CF.AurasReadable() then return nil end
     local get = C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName
     if not get then return nil end
     local ok, aura = pcall(get, "player", name, "HELPFUL")
@@ -168,7 +152,7 @@ local function ReadSlot(slot)
     if IsSecret(have) or IsSecret(name) or IsSecret(start) or IsSecret(duration) or IsSecret(icon) then
         return "secret"
     end
-    if have == nil and not AurasReadable() then return "secret" end
+    if have == nil and not CF.AurasReadable() then return "secret" end
     if not have or not name or name == "" then return "none" end
     local base = BaseName(name)
     if spellID ~= nil and not IsSecret(spellID) and spellID > 0 then
@@ -486,12 +470,20 @@ end
 ---------------------------------------------------------------------------
 -- Startup
 ---------------------------------------------------------------------------
+F.settings = { point = "point" }
+
 function F:OnLogin()
     db, char = self.db, self.char
     char.placed = char.placed or {}
     db.learned = db.learned or {}
     Style()
     SetUnlocked(false)
+    CF.Layout.Register("class.totems", {
+        frame = frame, label = "Totem range", default = { "CENTER", "CENTER", 0, -180 }, edge = "TOP",
+        get = function() return db.point end, set = function(pt) db.point = pt end,
+        preview = SetUnlocked,
+        active = function() return db.show end,
+    })
 
     SyncAll()
 

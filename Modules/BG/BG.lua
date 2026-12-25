@@ -23,13 +23,9 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 local M = CF:NewModule("bg", {
     title = "BG Timers",
     description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers.",
-    -- Their timer bars and flag carrier buttons track the same events and show the same bars.
-    naowh = { addon = "NaowhForever_Combat", feature = "Battleground Timers", where = "PvP > Battlegrounds",
-        on = function(get)
-            return get("PvPSettings", "enabled") and (get("PvPSettings", "bgTimers") or get("PvPSettings", "bgFlags"))
-        end },
+    settings = { point = "point", flagPoint = "point" },
     defaults = {
-        style = "auto",   -- "auto" | "eui" | "naowh" | "plain"
+        style = "auto",   -- "auto" | "eui" | "plain"
         width = 220,
         height = 18,
         growUp = false,
@@ -55,7 +51,7 @@ local M = CF:NewModule("bg", {
 
 local floor, max, min, abs, format = math.floor, math.max, math.min, math.abs, string.format
 local GetTime = GetTime
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local function Plain(v)
     if v ~= nil and IsSecret(v) then return nil end
     return v
@@ -767,6 +763,17 @@ function M:OnLogin()
         if i then UpdateQueue(i) else UpdateQueues() end
     end)
     On("START_TIMER", OnStartTimer)
+    CF.Layout.Register("bg.bars", {
+        frame = B.anchor, label = "BG Timers", default = { "CENTER", "CENTER", 0, 200 }, fixedSize = true,
+        get = function() return db.point end, set = function(pt) db.point = pt end,
+        preview = M.SetUnlocked,
+        active = function() return not zone end,   -- the test bars would cover the real ones
+    })
+    CF.Layout.Register("bg.flags", {
+        frame = flagFrame, label = "Flag carriers", default = { "CENTER", "CENTER", 0, 260 },
+        get = function() return db.flagPoint end, set = function(pt) db.flagPoint = pt end,
+        active = function() return not zone and db.flags end,
+    })
     UpdateQueues()   -- queues survive a /reload
     W.OnSkinChanged(ApplyLook)   -- EllesmereUI's skin arrives at login and can change live
     CheckZone()
@@ -825,7 +832,7 @@ local function BuildPage(p)
     Add(W.Swatch(p, "Other", og, os, look), 156, -136)
     Add(W.Swatch(p, "Queue", qg, qs, look), 234, -136)
 
-    Add(W.Choice(p, "Style", { { "auto", "Auto" }, { "eui", "EUI" }, { "naowh", "Naowh" }, { "plain", "Plain" } },
+    Add(W.Choice(p, "Style", { { "auto", "Auto" }, { "eui", "EUI" }, { "plain", "Plain" } },
         function() return db.style end, function(v) db.style = v end, look), 0, -164)
     p.styleNote = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.styleNote:SetPoint("TOPLEFT", 0, -190)
@@ -884,7 +891,7 @@ end
 local function RefreshPage(p)
     for _, w in ipairs(p.items) do w.Refresh() end
     p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
-    local names = { eui = "EllesmereUI", naowh = "NaowhForever", plain = "ConvrgeForever's own look" }
+    local names = { eui = "EllesmereUI", plain = "ConvrgeForever's own look" }
     local using = B.StyleInUse()
     local text = "Using " .. names[using] .. "."
     if db.style ~= "auto" and db.style ~= using then

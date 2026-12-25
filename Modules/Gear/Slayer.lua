@@ -304,7 +304,7 @@ local formsCache = {}
 
 -- The game can hand addons "secret" unit values (GUID, name...) that can't be
 -- read or compared. Treat those as unknown: the step that needs them is skipped.
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local function Plain(v)
     if v ~= nil and IsSecret(v) then return nil end
     return v

@@ -19,127 +19,10 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 local GROUPS = {
     { key = "character", title = "Character",  modules = { "class", "gear", "consumes", "carrot", "controller", "sixty" } },
     { key = "account",   title = "Account",    modules = { "played", "gold", "stash" } },
-    { key = "world",     title = "Activities", modules = { "fishing", "lfg", "bg", "turnin" } },
+    { key = "world",     title = "Activities", modules = { "qol", "fishing", "lfg", "bg", "turnin" } },
     { key = "other",     title = "Other",      modules = {} },
     { key = "addon",     title = "Addon",      sections = { "general" } },
 }
-
----------------------------------------------------------------------------
--- General page
----------------------------------------------------------------------------
-local function BuildGeneral(p)
-    local db = CF.db
-    local y = 0
-    W.Header(p, "Modules"):SetPoint("TOPLEFT", 0, -y)
-    y = y + 24
-
-    -- Rows are chained under each other, so a description that wraps onto a
-    -- second line (narrow window) pushes the rest of the page down.
-    p.moduleRows = {}
-    local above
-    local descs = {}
-    for _, key in ipairs(CF.moduleOrder) do
-        local m = CF.modules[key]
-        local check = W.Check(p, m.title,
-            function() return db.modules[key] ~= false end,
-            function(v) db.modules[key] = v end,
-            nil,
-            function() CF.RefreshCurrent() end)
-        if above then
-            check:SetPoint("TOPLEFT", above, "BOTTOMLEFT", -22, -8)
-        else
-            check:SetPoint("TOPLEFT", 0, -y)
-        end
-        local desc = W.Text(p, 11, 0.55, 0.55, 0.55)
-        desc:SetPoint("TOPLEFT", check, "BOTTOMLEFT", 22, 0)
-        desc:SetWordWrap(true)
-        descs[#descs + 1] = desc
-        desc:SetJustifyV("TOP")
-        desc:SetText(m.description or "")
-        local status = W.Text(p, 11)
-        status:SetPoint("LEFT", check.label, "RIGHT", 10, 0)
-        p.moduleRows[#p.moduleRows + 1] = { key = key, check = check, status = status }
-        above = desc
-    end
-
-    local note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    note:SetPoint("TOPLEFT", above, "BOTTOMLEFT", -22, -14)
-    note:SetText("Turning a module on or off takes effect after a reload.")
-    local reload = W.Button(p, "Reload UI", 100, 22, function() ReloadUI() end)
-    reload:SetPoint("LEFT", note, "RIGHT", 12, 0)
-
-    local function FitDescs()
-        local w = p:GetWidth()
-        if w and w > 0 then
-            for _, d in ipairs(descs) do d:SetWidth(w - 34) end
-        end
-    end
-    p:HookScript("OnSizeChanged", FitDescs)
-    FitDescs()
-
-    -- The rest of the page hangs off the note, through an invisible spacer.
-    local rest = CreateFrame("Frame", nil, p)
-    rest:SetPoint("TOPLEFT", note, "BOTTOMLEFT", 0, -22)
-    rest:SetSize(400, 200)
-    y = 0
-
-    W.Header(rest, "Appearance"):SetPoint("TOPLEFT", 0, -y)
-    y = y + 24
-    p.minimapCheck = W.Check(rest, "Show minimap button",
-        function() return not db.general.minimap.hide end,
-        function(v) db.general.minimap.hide = not v end,
-        nil, function() CF.UpdateMinimapButton() end)
-    p.minimapCheck:SetPoint("TOPLEFT", 0, -y)
-    y = y + 28
-
-    p.accentLabel = W.Text(rest, 12)
-    p.accentLabel:SetPoint("TOPLEFT", 0, -y - 3)
-    p.swatches = {}
-    for i, c in ipairs(W.ACCENT_PRESETS) do
-        local s = CreateFrame("Button", nil, rest, "BackdropTemplate")
-        s:SetSize(18, 18)
-        s:SetPoint("TOPLEFT", 100 + (i - 1) * 24, -y)
-        W.Flat(s, c[1], c[2], c[3], 1, 0, 0, 0, 1)
-        s:SetScript("OnClick", function()
-            db.general.accent = { c[1], c[2], c[3] }
-            W.ApplyAccent()
-        end)
-        p.swatches[i] = s
-    end
-    y = y + 40
-
-    W.Header(rest, "About"):SetPoint("TOPLEFT", 0, -y)
-    local about = W.Text(rest, 12, 0.7, 0.7, 0.7)
-    about:SetPoint("TOPLEFT", 0, -y - 24)
-    about:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help for commands")
-end
-
-local function RefreshGeneral(p)
-    for _, row in ipairs(p.moduleRows) do
-        local m = CF.modules[row.key]
-        row.check.Refresh()
-        local wanted = CF.db.modules[row.key] ~= false
-        if m.blockedByLegacy then
-            row.status:SetText(C(YELLOW, "paused: disable " .. m.legacyAddon .. " and reload"))
-        elseif m.pausedForNaowh and wanted then
-            row.status:SetText(C(YELLOW, "paused: NaowhForever's " .. m.naowh.feature .. " is on"))
-        elseif wanted ~= (m.running and true or false) then
-            row.status:SetText(C(YELLOW, "reload to apply"))
-        elseif m.running and m.naowhActive then
-            row.status:SetText(C(GREEN, "running") .. C(GREY, " · tooltip counts left to NaowhForever's " .. m.naowh.feature))
-        elseif m.running and m.naowh and CF.Naowh() then
-            row.status:SetText(C(GREEN, "running") .. C(GREY, " · NaowhForever's " .. m.naowh.feature .. " does this too"))
-        elseif m.running then
-            row.status:SetText(C(GREEN, "running"))
-        else
-            row.status:SetText(C(GREY, "off"))
-        end
-    end
-    p.minimapCheck.Refresh()
-    local themed = W.EUI()
-    p.accentLabel:SetText(themed and C(GREY, "Colors follow your EllesmereUI theme.") or "Accent color")
-    for _, s in ipairs(p.swatches) do s:SetShown(not themed) end
-end
 
 ---------------------------------------------------------------------------
 -- Sections (General + modules), each with optional tabs
@@ -262,10 +145,6 @@ function CF.ShowSection(key, pageKey)
             local text
             if m.blockedByLegacy then
                 text = "The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " in your AddOns list and reload."
-            elseif m.pausedForNaowh then
-                text = "The " .. m.title .. " module is paused because NaowhForever's " .. m.naowh.feature
-                    .. " does the same job and is on. Your data here is kept. To use this module instead, turn "
-                    .. m.naowh.feature .. " off in /nf (" .. m.naowh.where .. ") and reload."
             else
                 text = "The " .. m.title .. " module is off. Turn it on under General, then reload."
             end
@@ -347,7 +226,12 @@ local function SearchEntries()
                 local phrases = {}
                 for _, ph in ipairs(CF.Search.KEYWORDS[item.key .. "/" .. def.key] or {}) do phrases[#phrases + 1] = ph end
                 for _, ph in ipairs(def.found or {}) do phrases[#phrases + 1] = ph end
-                if item.key == "general" then
+                -- Features are found by name before their page has ever been opened.
+                for _, f in ipairs(m and not def.found and CF.FeaturesOn(m, def.key) or {}) do
+                    phrases[#phrases + 1] = f.label
+                    for _, o in ipairs(f.options or {}) do phrases[#phrases + 1] = o.label end
+                end
+                if item.key == "general" and def.key == "general" then
                     for _, key in ipairs(CF.moduleOrder) do phrases[#phrases + 1] = CF.modules[key].title end
                 end
                 entries[#entries + 1] = {
@@ -536,7 +420,7 @@ local function CreateWindow()
         local m = CF.modules[key]
         if m.pages then BuildSection(key, m.title, m.pages, true) end
     end
-    BuildSection("general", "General", { { key = "general", label = "General", build = BuildGeneral, refresh = RefreshGeneral } })
+    BuildSection("general", "General", CF.generalPages)
     BuildSection("search", "Search", { { key = "search", label = "Search", build = BuildSearch, refresh = RefreshSearch } })
 
     -- Search box, then Home, then each group under a small heading.
@@ -708,6 +592,7 @@ end
 ---------------------------------------------------------------------------
 function CF.InitWindow()
     CF.UpdateMinimapButton()
+    if CF.fresh then C_Timer.After(3, function() CF.Open("general", "general") end) end
 end
 
 W.onAccent = function()

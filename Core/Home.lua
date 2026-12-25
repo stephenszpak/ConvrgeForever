@@ -14,9 +14,9 @@ local GROUP_HEAD = 20
 
 local function Status(m)
     if m.blockedByLegacy then return C(YELLOW, "paused") end
-    if m.pausedForNaowh then return C(YELLOW, "NaowhForever") end
     local wanted = CF.db.modules[m.key] ~= false
     if wanted ~= (m.running and true or false) then return C(YELLOW, "reload") end
+    if m.failed then return C(W.RED, "error") end
     if m.running then return C(GREEN, "on") end
     return C(GREY, "off")
 end

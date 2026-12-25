@@ -1,0 +1,443 @@
+-- A stand-in for the WoW Forever client, just enough to load the addon outside
+-- the game: frames that remember their size, points, scripts and events, and the
+-- API calls the modules make at login and while their pages are drawn. Anything
+-- not listed is nil, as a missing API would be. Loaded by run.py.
+
+T = { printed = {}, errors = {}, timers = {}, now = 1000, combat = false }
+
+local real = { print = print }
+function print(...)
+    local t = {}
+    for i = 1, select("#", ...) do t[i] = tostring((select(i, ...))) end
+    T.printed[#T.printed + 1] = table.concat(t, " ")
+end
+function T.say(...) real.print(...) end
+
+SECRET = setmetatable({}, { __tostring = function() error("a secret value was used as text") end })
+function issecretvalue(v) return v == SECRET end
+
+---------------------------------------------------------------------------
+-- Lua extras the client adds
+---------------------------------------------------------------------------
+function wipe(t) for k in pairs(t) do t[k] = nil end return t end
+table.wipe = wipe
+tinsert, tremove = table.insert, table.remove
+function strtrim(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
+string.trim = strtrim
+function strsplit(sep, s, n)
+    local out, from = {}, 1
+    while not n or #out < n - 1 do
+        local i = s:find(sep, from, true)
+        if not i then break end
+        out[#out + 1] = s:sub(from, i - 1)
+        from = i + #sep
+    end
+    out[#out + 1] = s:sub(from)
+    return unpack(out)
+end
+strlower, strupper, strfind, strmatch, strsub, format = string.lower, string.upper, string.find, string.match, string.sub, string.format
+gsub, gmatch, strlen, strbyte, strchar = string.gsub, string.gmatch, string.len, string.byte, string.char
+floor, ceil, max, min, abs, sqrt, mod = math.floor, math.ceil, math.max, math.min, math.abs, math.sqrt, math.fmod
+sin, cos, random, sort = math.sin, math.cos, math.random, table.sort
+date, time = os.date, os.time
+bit = bit or { band = function(a, b)
+    local r, p = 0, 1
+    while a > 0 and b > 0 do
+        if a % 2 == 1 and b % 2 == 1 then r = r + p end
+        a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+    end
+    return r
+end, bxor = function(a, b)
+    local r, p = 0, 1
+    while a > 0 or b > 0 do
+        if a % 2 ~= b % 2 then r = r + p end
+        a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
+    end
+    return r
+end }
+function hooksecurefunc(t, name, fn)
+    if type(t) == "string" then t, name, fn = _G, t, name end
+    local old = assert(t[name], "hooksecurefunc: no function " .. tostring(name))
+    t[name] = function(...)
+        local r = { old(...) }
+        fn(...)
+        return unpack(r)
+    end
+end
+function geterrorhandler() return function(e) T.errors[#T.errors + 1] = tostring(e) end end
+function securecallfunction(fn, ...) return fn(...) end
+debugstack = function() return "" end
+
+---------------------------------------------------------------------------
+-- Time
+---------------------------------------------------------------------------
+function GetTime() return T.now end
+function GetServerTime() return os.time() end
+C_Timer = {}
+function C_Timer.NewTimer(sec, fn)
+    local t = { at = T.now + sec, fn = fn }
+    function t:Cancel() self.dead = true end
+    function t:IsCancelled() return self.dead end
+    T.timers[#T.timers + 1] = t
+    return t
+end
+function C_Timer.After(sec, fn) C_Timer.NewTimer(sec, fn) end
+function C_Timer.NewTicker(sec, fn, n)
+    local t = C_Timer.NewTimer(sec, fn)
+    t.every, t.left = sec, n
+    return t
+end
+
+---------------------------------------------------------------------------
+-- Frames
+---------------------------------------------------------------------------
+local frames = {}
+T.frames = frames
+local F = {}
+-- Methods we don't model do nothing; plain fields read as nil.
+local META = { __index = function(_, k)
+    if F[k] then return F[k] end
+    if type(k) == "string" and k:match("^%u%l") and not k:match("^OnUp") then return function() end end
+end }
+local function New(kind, parent)
+    return setmetatable({ _kind = kind, _parent = parent, _w = 0, _h = 0, _shown = true, _points = {}, _scripts = {},
+        _events = {}, _scale = 1, _alpha = 1, _level = 1, _attr = {} }, META)
+end
+function F:GetObjectType() return self._kind end
+function F:IsObjectType(k) return self._kind == k end
+function F:GetParent() return self._parent end
+function F:SetParent(p) self._parent = p end
+function F:GetName() return self._name end
+function F:SetSize(w, h) self:SetWidth(w); self:SetHeight(h or w) end
+local function Sized(self)
+    local fn = self._scripts.OnSizeChanged
+    if fn then fn(self, self._w, self._h) end
+end
+function F:SetWidth(w) assert(type(w) == "number", "SetWidth needs a number"); if w ~= self._w then self._w = w; Sized(self) end end
+function F:SetHeight(h) assert(type(h) == "number", "SetHeight needs a number"); if h ~= self._h then self._h = h; Sized(self) end end
+-- A frame sized by its anchors gets its parent's size: close enough for layouts.
+function F:GetWidth() return (self._w > 0 or not self._parent) and self._w or self._parent:GetWidth() end
+function F:GetHeight() return (self._h > 0 or not self._parent) and self._h or self._parent:GetHeight() end
+function F:GetSize() return self:GetWidth(), self:GetHeight() end
+function F:SetPoint(p, a, b, c, d)
+    assert(type(p) == "string", "SetPoint needs a point name")
+    if type(a) == "number" or a == nil then a, b, c, d = nil, nil, a, b
+    elseif type(b) == "number" then b, c, d = nil, b, c end
+    for i, pt in ipairs(self._points) do if pt[1] == p then table.remove(self._points, i) break end end
+    self._points[#self._points + 1] = { p, a or self._parent, b or p, c or 0, d or 0 }
+end
+function F:ClearAllPoints() self._points = {} end
+function F:SetAllPoints() end
+function F:GetNumPoints() return #self._points end
+function F:GetPoint(i) local p = self._points[i or 1]; if p then return unpack(p) end end
+-- Position on the screen, for frames anchored by one point to the screen.
+local H = { LEFT = 0, RIGHT = 1 }
+local V = { BOTTOM = 0, TOP = 1 }
+local function Frac(p)
+    local x, y = 0.5, 0.5
+    for k, v in pairs(H) do if p:find(k) then x = v end end
+    for k, v in pairs(V) do if p:find(k) then y = v end end
+    return x, y
+end
+function F:GetRect()
+    local p = self._points[1]
+    if self == UIParent then return 0, 0, self._w, self._h end
+    local w, h = self:GetWidth(), self:GetHeight()
+    if not p then return end
+    local rel = p[2] or UIParent
+    local rx, ry, rw, rh = rel:GetRect()
+    if not rx then return end
+    local s = self:GetEffectiveScale() / rel:GetEffectiveScale()
+    local fx, fy = Frac(p[3])
+    local ox, oy = Frac(p[1])
+    return (rx + rw * fx) / s + p[4] - w * ox, (ry + rh * fy) / s + p[5] - h * oy, w, h
+end
+function F:GetLeft() return (self:GetRect()) end
+function F:GetBottom() return (select(2, self:GetRect())) end
+function F:GetRight() local x, _, w = self:GetRect(); return x and x + w end
+function F:GetTop() local x, y, _, h = self:GetRect(); return x and y + h end
+function F:GetCenter() local x, y, w, h = self:GetRect(); if x then return x + w / 2, y + h / 2 end end
+function F:SetScale(s) assert(s > 0, "SetScale needs more than 0"); self._scale = s end
+function F:GetScale() return self._scale end
+function F:GetEffectiveScale() return self._scale * (self._parent and self._parent:GetEffectiveScale() or 1) end
+function F:Show() if not self._shown then self._shown = true; local fn = self._scripts.OnShow; if fn then fn(self) end end end
+function F:Hide() if self._shown then self._shown = false; local fn = self._scripts.OnHide; if fn then fn(self) end end end
+function F:SetShown(v) if v then self:Show() else self:Hide() end end
+function F:IsShown() return self._shown end
+function F:IsVisible() return self._shown and (not self._parent or self._parent:IsVisible()) end
+function F:SetAlpha(a) self._alpha = a end
+function F:GetAlpha() return self._alpha end
+function F:SetFrameLevel(l) self._level = l end
+function F:GetFrameLevel() return self._level end
+function F:GetFrameStrata() return "MEDIUM" end
+function F:SetScript(k, fn) self._scripts[k] = fn end
+function F:GetScript(k) return self._scripts[k] end
+function F:HasScript() return true end
+function F:HookScript(k, fn)
+    local old = self._scripts[k]
+    self._scripts[k] = old and function(...) old(...); fn(...) end or fn
+end
+function F:RegisterEvent(e) self._events[e] = true; return true end
+function F:RegisterUnitEvent(e) self._events[e] = true; return true end
+function F:UnregisterEvent(e) self._events[e] = nil end
+function F:UnregisterAllEvents() self._events = {} end
+function F:IsEventRegistered(e) return self._events[e] end
+function F:SetAttribute(k, v) assert(not T.combat, "SetAttribute in combat"); self._attr[k] = v end
+function F:GetAttribute(k) return self._attr[k] end
+function F:IsMouseOver() return false end
+function F:IsEnabled() return true end
+function F:HasFocus() return false end
+function F:Click(b) local fn = self._scripts.OnClick; if fn then fn(self, b or "LeftButton") end end
+-- Text
+function F:SetText(t) assert(t ~= SECRET or true); self._text = t ~= nil and (t == SECRET and t or tostring(t)) or nil
+    if self._kind == "EditBox" and self._scripts.OnTextChanged then self._scripts.OnTextChanged(self, false) end end
+function F:SetFormattedText(f, ...) self:SetText(f:format(...)) end
+function F:GetText() return self._text or (self._kind == "EditBox" and "" or nil) end
+function F:GetStringWidth() return #(self._text or "") * 6 end
+function F:GetStringHeight() return 12 * math.max(1, math.ceil(self:GetStringWidth() / math.max(60, self:GetWidth()))) end
+function F:GetUnboundedStringWidth() return self:GetStringWidth() end
+function F:SetFont(p, s, f) assert(type(s) == "number", "SetFont needs a size"); self._font = { p, s, f }; return true end
+function F:GetFont() if self._font then return unpack(self._font) end return "Fonts\\X.TTF", 12, "" end
+function F:IsTruncated() return false end
+function F:GetNumber() return tonumber(self._text) or 0 end
+-- Values
+function F:SetMinMaxValues(a, b) self._min, self._max = a, b end
+function F:GetMinMaxValues() return self._min or 0, self._max or 1 end
+function F:SetValue(v) self._value = v; local fn = self._scripts.OnValueChanged; if fn then fn(self, v) end end
+function F:GetValue() return self._value or 0 end
+function F:SetVerticalScroll(v) self._scroll = v end
+function F:GetVerticalScroll() return self._scroll or 0 end
+function F:SetScrollChild(c) self._child = c end
+function F:GetScrollChild() return self._child end
+function F:GetVerticalScrollRange() return self._child and math.max(0, self._child:GetHeight() - self:GetHeight()) or 0 end
+function F:SetTexture(t) self._tex = t; return true end
+function F:GetTexture() return self._tex end
+-- Children
+function F:CreateFontString() return New("FontString", self) end
+function F:CreateTexture() return New("Texture", self) end
+function F:CreateMaskTexture() return New("MaskTexture", self) end
+function F:CreateLine() return New("Line", self) end
+function F:CreateAnimationGroup() local g = New("AnimationGroup", self); g._playing = false; return g end
+function F:CreateAnimation() return New("Animation", self) end
+function F:Play() self._playing = true end
+function F:Stop() self._playing = false end
+function F:IsPlaying() return self._playing end
+function F:GetChildren() end
+function F:GetRegions() end
+function F:GetNumChildren() return 0 end
+
+function CreateFrame(kind, name, parent)
+    local f = New(kind, parent)
+    f._name = name
+    if name then _G[name] = f end
+    frames[#frames + 1] = f
+    return f
+end
+UIParent = CreateFrame("Frame", "UIParent")
+UIParent:SetSize(1920, 1080)
+WorldFrame = CreateFrame("Frame", "WorldFrame")
+WorldFrame:SetSize(1920, 1080)
+Minimap = CreateFrame("Frame", "Minimap", UIParent)
+Minimap:SetSize(140, 140)
+Minimap:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -20, -20)
+GameTooltip = CreateFrame("GameTooltip", "GameTooltip", UIParent)
+ItemRefTooltip = CreateFrame("GameTooltip", "ItemRefTooltip", UIParent)
+GameTooltip_Hide = function() GameTooltip:Hide() end
+UISpecialFrames, SlashCmdList, StaticPopupDialogs = {}, {}, {}
+STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
+T.popups = {}
+function StaticPopup_Show(which, a, b, data)
+    T.popups[#T.popups + 1] = { which = which, data = data }
+    return CreateFrame("Frame")
+end
+StaticPopup_Hide = function() end
+function PlaySound(id) T.sound = id end
+UIFrameFadeOut = function(f) f:SetAlpha(0) end
+UIFrameFadeIn = function(f) f:SetAlpha(1) end
+function RegisterStateDriver() end
+function UnregisterStateDriver() end
+function RegisterAttributeDriver() end
+function SetOverrideBindingClick() end
+function ClearOverrideBindings() end
+function GetBindingKey() end
+function GetBindingText(k) return k end
+function GetCursorPosition() return T.x or 0, T.y or 0 end
+function IsShiftKeyDown() return T.shift end
+function IsControlKeyDown() return T.ctrl end
+function IsAltKeyDown() return T.alt end
+function IsMouseButtonDown() return false end
+function ReloadUI() T.reloaded = (T.reloaded or 0) + 1 end
+
+---------------------------------------------------------------------------
+-- The player and the world
+---------------------------------------------------------------------------
+UNKNOWNOBJECT = "Unknown"
+T.class = T_CLASS or "SHAMAN"
+function InCombatLockdown() return T.combat end
+function GetRealmName() return "" end
+function GetNormalizedRealmName() return nil end
+function UnitGUID(u) return u == "player" and "Player-70-0000ABCD" or nil end
+function UnitName(u) if u == "player" then return "Tester" end end
+function UnitFullName() return "Tester", "" end
+function UnitClass(u) if u == "player" then return T.class:sub(1, 1) .. T.class:sub(2):lower(), T.class, 7 end end
+function UnitRace() return "Orc", "Orc", 2 end
+function UnitLevel() return 60 end
+function UnitFactionGroup() return "Horde", "Horde" end
+function UnitExists() return false end
+UnitIsPlayer, UnitIsDead, UnitIsDeadOrGhost, UnitInParty, UnitInRaid, UnitIsAFK, UnitOnTaxi, UnitAffectingCombat, UnitIsUnit =
+    UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists
+function UnitHealth() return 100 end
+UnitHealthMax, UnitPower, UnitPowerMax = UnitHealth, UnitHealth, UnitHealth
+function UnitCreatureType() end
+function UnitCreatureFamily() end
+function UnitPosition() end
+function UnitGroupRolesAssigned() return "NONE" end
+function GetPlayerFacing() end
+function IsMounted() return false end
+function IsFlying() return false end
+function IsSwimming() return false end
+function IsInInstance() return false, "none" end
+function IsInGroup() return false end
+function IsInRaid() return false end
+function IsInGuild() return false end
+function IsResting() return false end
+function IsFalling() return false end
+function GetNumGroupMembers() return 0 end
+function GetInstanceInfo() return "Durotar", "none", 0, "", 0, 0, false, 1 end
+function GetZoneText() return "Durotar" end
+function GetRealZoneText() return "Durotar" end
+function GetSubZoneText() return "Razor Hill" end
+function GetMinimapZoneText() return "Razor Hill" end
+function GetMoney() return 123456 end
+function GetCoinTextureString(c) return c .. "c" end
+function GetInventoryItemID() end
+function GetInventoryItemLink() end
+function GetInventoryItemTexture() end
+function GetInventoryItemQuality() end
+function GetInventoryItemCooldown() return 0, 0, 1 end
+function GetInventoryItemDurability() end
+function GetInventorySlotInfo() return 1, "" end
+function IsInventoryItemLocked() return false end
+function GetItemCount() return 0 end
+function GetWeaponEnchantInfo() return false end
+function GetTotemInfo() return false, "", 0, 0 end
+function GetSkillLineInfo() end
+function GetNumSkillLines() return 0 end
+function GetProfessions() end
+function GetProfessionInfo() end
+function GetNumTalentTabs() return 3 end
+function GetTalentTabInfo() return "Tab", nil, 0 end
+function GetActiveTalentGroup() return 1 end
+function GetNumTalents() return 0 end
+function GetBattlefieldStatus() return "none" end
+function GetMaxBattlefieldID() return 3 end
+function GetNumBattlefieldScores() return 0 end
+function RequestTimePlayed() end
+function GetLocale() return "enUS" end
+function GetBuildInfo() return "1.60.1", "71619", "Dec 17 2026", 16001 end
+function GetCVar() return "0" end
+function GetCVarBool() return false end
+function SetCVar() end
+function GetNumLootItems() return 0 end
+function GetGameTime() return 12, 0 end
+function CursorHasItem() return false end
+function GetCursorInfo() end
+function ClearCursor() end
+function UseContainerItem() end
+function ChatFrame_AddMessageEventFilter() end
+function ChatFrame_RemoveMessageEventFilter() end
+function GetNumBuybackItems() return 0 end
+function GetFramerate() return 60 end
+function IsSpellKnown() return false end
+function IsPlayerSpell() return false end
+function GetSpellInfo(id) return "Spell " .. tostring(id) end
+function GetNumBindings() return 0 end
+RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1, colorStr = "ffffffff" } end })
+NUM_BAG_SLOTS, NUM_CHAT_WINDOWS, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4, 1, 5
+DEFAULT_CHAT_FRAME = CreateFrame("Frame", "ChatFrame1", UIParent)
+SOUNDKIT = setmetatable({}, { __index = function() return 1 end })
+Enum = setmetatable({}, { __index = function(t, k)
+    local e = setmetatable({}, { __index = function(e2, k2) if k2 == nil then return end rawset(e2, k2, 1); return 1 end })
+    rawset(t, k, e)
+    return e
+end })
+rawset(Enum, "AddOnRestrictionType", { Combat = 0, Encounter = 1, Chat = 5 })
+rawset(Enum, "AddOnRestrictionState", { Inactive = 0, Activating = 1, Active = 2 })
+C_RestrictedActions = { GetAddOnRestrictionState = function(t) return (T.restricted == t) and 2 or 0 end }
+C_AddOns = { IsAddOnLoaded = function(n) return T.addons and T.addons[n] or false end, GetAddOnMetadata = function() return "1.0.0" end }
+C_Item = {
+    GetItemInfo = function(id) return "Item " .. id, "|Hitem:" .. id .. "|h[Item]|h", 1, 1, 1, "", "", 1, "", 134400, 25 end,
+    GetItemNameByID = function(id) return "Item " .. id end,
+    GetItemInfoInstant = function(id) return id, "", "", "", 134400, 0, 0 end,
+    GetItemIconByID = function() return 134400 end,
+    GetItemCount = function() return 0 end,
+    GetItemQualityColor = function() return 1, 1, 1, "ffffffff" end,
+    RequestLoadItemDataByID = function() end,
+    GetItemCooldown = function() return 0, 0, 1 end,
+    DoesItemExistByID = function() return true end,
+}
+C_Container = {
+    GetContainerNumSlots = function() return 0 end, GetContainerItemInfo = function() end, GetContainerItemID = function() end,
+    GetContainerItemLink = function() end, GetContainerNumFreeSlots = function() return 0, 0 end, GetContainerItemCooldown = function() return 0, 0, 1 end,
+}
+C_Map = { GetBestMapForUnit = function() end, GetMapInfo = function() end, GetMapChildrenInfo = function() return {} end,
+    GetPlayerMapPosition = function() end }
+C_Spell = { GetSpellName = function(id) return "Spell " .. id end, GetSpellInfo = function(id) return { name = "Spell " .. id, iconID = 134400, spellID = id } end,
+    GetSpellTexture = function() return 134400 end }
+C_UnitAuras = { GetPlayerAuraBySpellID = function() end, GetAuraDataBySpellName = function() end, GetAuraDataByIndex = function() end }
+C_QuestLog = { GetNumQuestLogEntries = function() return 0, 0 end, GetInfo = function() end, GetQuestTagInfo = function() end,
+    IsQuestFlaggedCompleted = function() return false end, GetTitleForQuestID = function() end }
+C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end, GetEquipmentSetInfo = function() end }
+C_AuctionHouse, C_LFGList = {}, { GetAvailableCategories = function() return {} end, GetAvailableActivities = function() return {} end,
+    GetSearchResults = function() return 0, {} end }
+C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,
+    InChatMessagingLockdown = function() return T.locked or false end,
+    SendAddonMessage = function(p, m, c, to) T.sent = T.sent or {}; T.sent[#T.sent + 1] = { p, m, c, to }; return 0 end }
+C_UIWidgetManager = { GetTopCenterWidgetSetID = function() return 1 end, GetAllWidgetsBySetID = function() return {} end }
+C_AreaPoiInfo = { GetAreaPOIForMap = function() return {} end }
+C_CurrencyInfo = { GetCurrencyInfo = function() end }
+C_TooltipInfo = { GetItemByID = function() end }
+TooltipDataProcessor = { AddTooltipPostCall = function() end }
+C_VignetteInfo = { GetVignettes = function() return {} end }
+C_NamePlate = { GetNamePlates = function() return {} end }
+
+---------------------------------------------------------------------------
+-- What tests drive
+---------------------------------------------------------------------------
+-- Run fn; anything it raises is kept as an error with its label.
+function T.try(label, fn, ...)
+    local args = { ... }
+    local ok, err = xpcall(function() return fn(unpack(args)) end, function(e)
+        return tostring(e) .. "\n" .. debug.traceback("", 2)
+    end)
+    if not ok then T.errors[#T.errors + 1] = label .. ": " .. err end
+    return ok
+end
+function T.fire(event, ...)
+    for _, f in ipairs({ unpack(frames) }) do
+        if f._events[event] and f._scripts.OnEvent then T.try(event, f._scripts.OnEvent, f, event, ...) end
+    end
+end
+-- Let sec seconds pass: timers, tickers and OnUpdate of visible frames.
+function T.run(sec, step)
+    step = step or 0.25
+    for _ = 1, math.ceil(sec / step) do
+        T.now = T.now + step
+        local due = {}
+        for i = #T.timers, 1, -1 do
+            local t = T.timers[i]
+            if t.dead then table.remove(T.timers, i)
+            elseif t.at <= T.now then
+                due[#due + 1] = t
+                if t.every then
+                    t.at = t.at + t.every
+                    if t.left then t.left = t.left - 1; if t.left <= 0 then table.remove(T.timers, i) end end
+                else table.remove(T.timers, i) end
+            end
+        end
+        for i = #due, 1, -1 do T.try("timer", due[i].fn, due[i]) end
+        for _, f in ipairs({ unpack(frames) }) do
+            if f._scripts.OnUpdate and f:IsVisible() then T.try("OnUpdate " .. (f._name or "?"), f._scripts.OnUpdate, f, step) end
+        end
+    end
+end

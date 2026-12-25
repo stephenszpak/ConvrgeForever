@@ -2,20 +2,6 @@
 
 A pack of small quality-of-life addons for **WoW Forever**, all in one `/cf` window. Each module does one niche job and can be switched off on its own.
 
-## With NaowhForever
-
-ConvrgeForever is meant to run alongside [NaowhForever](https://github.com/naowh-gaming/NaowhForever), and only adds what it doesn't do. A few modules overlap with a NaowhForever feature. When that feature is switched on in `/nf`, ours steps aside so the two never fight over the same gear, keys or tooltips. Your data is kept, and turning their feature off (then `/reload`) brings ours back.
-
-| Module | Steps aside for NaowhForever's | Then |
-|---|---|---|
-| Fishing | One-Key Fishing | paused |
-| Carrot | Gear Sets with a set picked for "while mounted" | paused |
-| BG Timers | Battleground Timers or Flag Carriers | paused |
-| Turn-ins | Hand In Quests | still picks the right turn-in from the NPC's list; NaowhForever presses Complete and takes the reward |
-| Stash | Alt Item Counts | keeps scanning for Gear and Consumables; the tooltip shows only the Warband bank, which theirs doesn't count |
-
-`/cf` > General shows which modules are paused and which NaowhForever feature they share with.
-
 ## Install
 
 1. Download **[ConvrgeForever.zip](https://github.com/stephenszpak/ConvrgeForever/releases/latest/download/ConvrgeForever.zip)** (always the latest version).
@@ -42,12 +28,27 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 - `/cf` (or `/convrge`) opens the window. The minimap button and the AddOn compartment menu open it too.
 - The window opens on **Home**: your total time played and a shortcut to every module.
-- The sidebar groups the modules (Character, Account, Activities), with **General** at the bottom. Turn modules on or off on the General page.
+- The sidebar groups the modules (Character, Account, Activities), with **General** at the bottom. A new install starts with everything off: tick what you want under **General > Modules**.
+- **Move things on screen** with `/cf move`: every bar and widget gets a handle. Drag to move (it snaps to edges and to other pieces, hold Alt for no snapping), Shift-click to select several, arrow keys to nudge, mouse wheel to resize. Save the result as a named layout under **General > Layout**. It closes when combat starts.
+- **Profiles** (**General > Profiles**) are full sets of settings. Characters share one until you give a character its own, and a profile can be exported and imported as text. Gold history, item counts and other data aren't part of them.
+- `/cf off` switches everything off and keeps your settings. `/cf report` shows what's on and any errors, as text to copy.
 - The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
-- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color on the General page.
+- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **General > Look**.
 
 ## Modules
+
+### Everyday
+Small switches, each off until you tick it and switched on or off without a reload.
+
+- **Vendors**: repair (guild bank first if you like), sell junk, Alt-click an item to buy several stacks, and a coin on the quest reward that sells for the most.
+- **Loot**: faster auto loot, bind on pickup items left alone or taken without the question, DELETE typed for you, and the lockpicking a lockbox needs.
+- **Quests**: accept, hand in, skip to an NPC's only option, and a key to pause all three. Share quests with your party, tell it your progress, and see quest levels in chat links. Turn-ins keeps its own quests.
+- **Group**: accept summons, resurrections and layer swaps, release in battlegrounds, decline duels and invites, invite on a whispered word, free for all loot while you lead, and buttons to invite or disband.
+- **Interface**: IDs on tooltips; hide red errors, pop-ups, banners, zone names, the bag bar, tutorials and more; skip cinematics; mute single sounds.
+- **On screen**: combat alert, combat timer, low durability and unspent points. Move them with `/cf move`.
+
+If EllesmereUI already does one of these (repair, junk, quests), use one or the other.
 
 ### Stash
 Item counts across all your characters in the item tooltip: bags, equipped gear, character bank and Warband bank. Shows every character, or only the current ruleset and faction.
@@ -68,6 +69,7 @@ Commands: `/ff` opens the window; `/ff help` lists the rest (`where`, `zone`, `s
 Keybinds are under **Options → Keybindings → AddOns → ConvrgeForever**.
 
 Replaces the standalone **FishFriend** addon and imports its data.
+- **Extras** (each off until you tick it): the cast key puts your fishing gear on first, your normal gear goes back on when you stop, your catch is looted for you, and a louder splash.
 
 ### Carrot
 Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your trinket back when you dismount. Swaps wait until you're out of combat and done casting. Can skip dungeons and raids. `/cf carrot on|off`.
@@ -137,7 +139,7 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Warsong Gulch**: who carries each flag (click a name to target them) and the flag respawn timer
 - **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
-The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or NaowhForever's theme and gradient bars, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto tries EllesmereUI, then NaowhForever). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto uses EllesmereUI's when you have it). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
 
 ### Turn-ins
 Hands in repeatable item quests when you talk to the NPC with the items in your bags: Argent Dawn scourgestones, Alterac Valley turn-ins (storm crystals, soldier's blood, armor scraps, mine supplies, harnesses, wing commander medals), Timbermaw feathers and beads, Encrypted Twilight Texts and Felwood salves, Thorium Brotherhood, Zandalar coins, Darkmoon Faire tickets, Ravenholdt junkboxes and more. When an NPC offers several, it picks the first one you have the items for. Each talk hands in once (opening an NPC takes a click, which addons can't do), so talk to them again for the next; the chat line says how many more you have.

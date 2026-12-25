@@ -43,7 +43,7 @@ local ALIASES = {
     templeofatalhakkar = "sunkentemple",
 }
 
-local function Secret(v) return issecretvalue and issecretvalue(v) end
+local Secret = CF.IsSecret
 
 -- Readable value or nil (secret values can't be tested or concatenated).
 local function Plain(v)

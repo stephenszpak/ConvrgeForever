@@ -501,5 +501,10 @@ function M.InitBar()
         bar:ClearAllPoints()
         bar:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4])
     end
+    CF.Layout.Register("gear.bar", {
+        frame = bar, label = "Gear bar", default = { "CENTER", "CENTER", 0, -220 },
+        get = function() return db.bar.point end, set = function(pt) db.bar.point = pt end,
+        active = function() return db.bar.show end,
+    })
     M.RefreshBar()
 end

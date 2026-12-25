@@ -131,7 +131,7 @@ Name, family, level and classification are ✅ for every row. The zone column wa
 
 ## Existing addons that overlap
 
-These already do a lot of this, so it's worth deciding what ConvrgeForever adds: [PetMentor](https://github.com/gorecodecom/petmentor) (learnable ranks and where), [Pet Abilities Forever](https://www.curseforge.com/wow/addons/pet-abilities-forever), [HunterPetFinder](https://www.curseforge.com/wow/addons/hunterpetfinder), [Beast Training Tracker](https://www.curseforge.com/wow/addons/beast-training-tracker), [Hunter's Field Guide](https://www.curseforge.com/wow/addons/hunters-field-guide), [PetAbilityLearned](https://github.com/Langmans/PetAbilityLearned), and also PetSkillScout, PetPulse Forever and Simple Pet Skills on CurseForge. Whether NaowhForever has pet features is unknown.
+These already do a lot of this, so it's worth deciding what ConvrgeForever adds: [PetMentor](https://github.com/gorecodecom/petmentor) (learnable ranks and where), [Pet Abilities Forever](https://www.curseforge.com/wow/addons/pet-abilities-forever), [HunterPetFinder](https://www.curseforge.com/wow/addons/hunterpetfinder), [Beast Training Tracker](https://www.curseforge.com/wow/addons/beast-training-tracker), [Hunter's Field Guide](https://www.curseforge.com/wow/addons/hunters-field-guide), [PetAbilityLearned](https://github.com/Langmans/PetAbilityLearned), and also PetSkillScout, PetPulse Forever and Simple Pet Skills on CurseForge.
 
 ## Proposed design: Class → Hunter, three tabs
 

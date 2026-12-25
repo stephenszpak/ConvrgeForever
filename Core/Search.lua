@@ -13,18 +13,31 @@ CF.Search = S
 
 S.KEYWORDS = {
     ["home/home"] = { "start", "overview", "shortcuts", "dashboard" },
-    ["general/general"] = { "modules", "turn on", "turn off", "enable", "disable", "reload",
-        "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "NaowhForever", "about", "version" },
+    ["general/general"] = { "modules", "features", "turn on", "turn off", "enable", "disable", "reload",
+        "switch everything off", "reset", "set up", "first time" },
+    ["general/look"] = { "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "about", "version",
+        "report", "errors" },
+    ["general/layout"] = { "move", "unlock", "position", "scale", "size", "resize", "anchor", "saved layouts", "reset positions",
+        "drag", "HUD", "on screen" },
+    ["general/profiles"] = { "profile", "copy settings", "export", "import", "share", "per character", "backup", "alts" },
 
     ["stash/search"] = { "find item", "item counts", "where is", "bags", "bank", "inventory", "alts" },
     ["stash/chars"] = { "characters", "forget character", "delete character", "alts", "bank scanned" },
     ["stash/settings"] = { "tooltips", "show item counts in tooltips", "include equipped items",
         "show Warband bank", "other rulesets", "other factions", "account bank" },
 
+    ["qol/vendors"] = { "repair", "sell junk", "greys", "vendor", "merchant", "buy stack", "bulk buy" },
+    ["qol/loot"] = { "auto loot", "delete", "bind on pickup", "lockbox", "lockpicking" },
+    ["qol/quests"] = { "accept quests", "hand in", "turn in", "gossip", "NPC", "quest links", "share quest", "party chat", "progress", "who" },
+    ["qol/group"] = { "summon", "resurrect", "release", "duel", "invite", "disband", "layer", "free for all", "whisper" },
+    ["qol/interface"] = { "errors", "cinematics", "movies", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "bag bar", "tutorials", "achievement pop-ups", "drunk", "blur", "screenshot" },
+    ["qol/alerts"] = { "durability", "talent points", "combat timer", "combat alert", "reminder" },
+
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },
     ["fishing/session"] = { "catch log", "top catches", "fish per hour", "session stats" },
+    ["fishing/extras"] = { "splash", "bobber", "volume", "sound", "auto loot", "fishing gear", "swap back", "louder" },
     ["fishing/settings"] = { "double-click cast", "double right-click", "auto lure", "casting", "swapping",
         "pole swap", "fishing gear swap", "keybind", "display" },
 
