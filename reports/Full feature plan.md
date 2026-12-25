@@ -149,6 +149,8 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 3: XP and progress
 
+**Built** (25 Dec 2026), to be tried in game.
+
 - **XP bar:** quest XP and rested drawn past the fill, text spots, pet XP, effects. **Reputation bar.**
 - **XP per hour:** time to level, session, level history, comparing characters (extends Time Played).
 - **Group XP**, **watch list** (reputations, currencies, items).
@@ -349,11 +351,11 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 3: XP and progress
 
-- [ ] **Group XP**: Show Yourself; Show in Raids
-- [ ] **Reputation Bar**
-- [ ] **Watch List**: Lock Window; Progress Bars; Solid on Hover
-- [ ] **XP Bar**
-- [ ] **XP per Hour**: Show Played Time; Compare Characters; Show Ding Time; Show Time; Reset XP per Hour; Level History; Levels Shown; Show Played at Ding; Hide While Resting
+- [x] **Group XP**: Show Yourself; Show in Raids
+- [x] **Reputation Bar**
+- [x] **Watch List**: Lock Window; Progress Bars; Solid on Hover
+- [x] **XP Bar**
+- [x] **XP per Hour**: Show Played Time; Compare Characters; Show Ding Time; Show Time; Reset XP per Hour; Level History; Levels Shown; Show Played at Ding; Hide While Resting
 
 ### Milestone 4: Loot, vendors and mail
 
