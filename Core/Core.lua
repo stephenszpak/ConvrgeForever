@@ -225,6 +225,7 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
         return
     end
     if cmd == "move" then return CF.Layout.Toggle() end
+    if cmd == "copy" then return CF.Tips.Copy() end
     if cmd == "off" then return CF.AskAllOff() end
     if cmd == "report" then
         return CF.W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
@@ -241,6 +242,7 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
     CF.Print("commands:")
     print("   /cf  - open the window")
     print("   /cf move  - move and resize everything on screen")
+    print("   /cf copy  - copy a name, ID and link from the tooltip or your target")
     print("   /cf off  - switch everything off")
     print("   /cf report  - settings and errors, to copy")
     for _, key in ipairs(CF.moduleOrder) do

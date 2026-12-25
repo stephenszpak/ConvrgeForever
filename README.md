@@ -45,10 +45,22 @@ Small switches, each off until you tick it and switched on or off without a relo
 - **Loot**: faster auto loot, bind on pickup items left alone or taken without the question, DELETE typed for you, and the lockpicking a lockbox needs.
 - **Quests**: accept, hand in, skip to an NPC's only option, and a key to pause all three. Share quests with your party, tell it your progress, and see quest levels in chat links. Turn-ins keeps its own quests.
 - **Group**: accept summons, resurrections and layer swaps, release in battlegrounds, decline duels and invites, invite on a whispered word, free for all loot while you lead, and buttons to invite or disband.
-- **Interface**: IDs on tooltips; hide red errors, pop-ups, banners, zone names, the bag bar, tutorials and more; skip cinematics; mute single sounds.
+- **Clutter**: IDs on tooltips; hide red errors, pop-ups, banners, zone names, the bag bar, tutorials and more; skip cinematics; mute single sounds.
 - **On screen**: combat alert, combat timer, low durability and unspent points. Move them with `/cf move`.
 
 If EllesmereUI already does one of these (repair, junk, quests), use one or the other.
+
+### Interface
+Each switch is off until you tick it.
+
+- **Tooltips**: spell, item, NPC and quest IDs; a card to copy a name, ID or Wowhead link (Ctrl-C with a tooltip up, or `/cf copy`); healing or damage per mana, with a report comparing your spell ranks.
+- **Creatures**: abilities and immunities you've seen a creature show, armor and resistances when the game tells, pet family, and an alert for rares and elites well above your level.
+- **Chat**: a filter for trade spam that keeps a list of what it hid, zones next to names, a thank-you for buffs, and the game's names over heads on one card.
+- **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP.
+- **Windows**: a drawer for minimap buttons, game windows you can drag and resize, a console settings window with search, HDR, and a button on the Escape menu.
+
+### EllesmereUI
+Only there when EllesmereUI is installed. Colors it from one of our themes and puts its own colors back when you switch that off, clears leftover window art, and skins windows it leaves alone. When a switch of ours does the same as one of EllesmereUI's, its card says so and lets you pick one.
 
 ### Stash
 Item counts across all your characters in the item tooltip: bags, equipped gear, character bank and Warband bank. Shows every character, or only the current ruleset and faction.

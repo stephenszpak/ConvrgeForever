@@ -15,7 +15,7 @@ S.KEYWORDS = {
     ["home/home"] = { "start", "overview", "shortcuts", "dashboard" },
     ["general/general"] = { "modules", "features", "turn on", "turn off", "enable", "disable", "reload",
         "switch everything off", "reset", "set up", "first time" },
-    ["general/look"] = { "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "about", "version",
+    ["general/look"] = { "minimap button", "accent color", "colour", "theme", "font", "gradient", "dark mode", "appearance", "EllesmereUI", "about", "version",
         "report", "errors" },
     ["general/layout"] = { "move", "unlock", "position", "scale", "size", "resize", "anchor", "saved layouts", "reset positions",
         "drag", "HUD", "on screen" },
@@ -32,6 +32,14 @@ S.KEYWORDS = {
     ["qol/group"] = { "summon", "resurrect", "release", "duel", "invite", "disband", "layer", "free for all", "whisper" },
     ["qol/interface"] = { "errors", "cinematics", "movies", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "bag bar", "tutorials", "achievement pop-ups", "drunk", "blur", "screenshot" },
     ["qol/alerts"] = { "durability", "talent points", "combat timer", "combat alert", "reminder" },
+
+    ["ui/tooltips"] = { "tooltip", "IDs", "copy", "link", "Wowhead", "mana efficiency", "heal per mana", "spell ranks" },
+    ["ui/creatures"] = { "mob", "NPC", "abilities", "armor", "immune", "resistance", "pet family", "elite", "rare", "alert" },
+    ["ui/chat"] = { "spam", "filter", "trade", "gold sellers", "boosts", "zones", "thank you", "names" },
+    ["ui/topbar"] = { "bar", "clock", "FPS", "latency", "friends", "guild", "info bar" },
+    ["ui/windows"] = { "minimap", "button drawer", "move windows", "resize", "CVar", "console", "HDR", "game menu", "escape menu" },
+    ["eui/colors"] = { "palette", "recolor", "theme", "gradient", "restore" },
+    ["eui/windows"] = { "skin", "art", "guild bank", "tabard", "channels" },
 
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },

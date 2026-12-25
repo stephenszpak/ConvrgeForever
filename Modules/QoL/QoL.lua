@@ -20,7 +20,7 @@ for _, t in ipairs({
     { "loot", "Loot" },
     { "quests", "Quests" },
     { "group", "Group" },
-    { "interface", "Interface" },
+    { "interface", "Clutter" },
     { "alerts", "On screen", "Move these with /cf move." },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("qol", { key = t[1], label = t[2], note = t[3] })

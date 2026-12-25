@@ -36,14 +36,6 @@ local bag = Mouse(CreateFrame("Button", nil, UIParent))
 local dead = Mouse(CreateFrame("Frame", nil, UIParent)); dead.on = false
 Mouse(CreateFrame("Frame", "BagsBar", UIParent)).GetChildren = function() return bag, dead end
 
-local post = {}
-rawset(Enum, "TooltipDataType", { Item = 0, Spell = 1, Unit = 2, Quest = 23, UnitAura = 7 })
-TooltipDataProcessor.AddTooltipPostCall = function(kind, fn) post[kind] = fn end
-local logHover
-EventRegistry = { RegisterCallback = function(_, _, fn, owner) logHover = function(...) fn(owner, ...) end end }
-local lines = {}
-GameTooltip.AddDoubleLine = function(_, l, r) lines[#lines + 1] = l .. " " .. r end
-
 T.fire("PLAYER_LOGIN")
 T.fire("PLAYER_ENTERING_WORLD", true, false)
 local function F(k) return assert(CF:Feature("qol", k), k) end
@@ -52,22 +44,6 @@ local function Combat(on) T.combat = on; T.fire(on and "PLAYER_REGEN_DISABLED" o
 -- Left over from a session where they were on: put back, since they're off now.
 assert(cvars.showTutorials == "1" and not next(CF.db.qol.cvars), "tutorials come back after a profile change")
 assert(not muted[569026] and not next(CF.db.qol.muted), "so does a muted sound")
-
--- Tooltips
-local tip = F("tooltipIDs")
-tip:Set(true)
-post[0](GameTooltip, { id = 19019 }); post[0](GameTooltip, { id = 19019 })
-post[2](GameTooltip, { guid = "Creature-0-1-2-3-1234-000" })
-post[2](GameTooltip, { guid = "Player-1-000" })
-post[1](GameTooltip, { id = SECRET }); post[1](GameTooltip, SECRET); post[2](GameTooltip, { guid = SECRET })
-logHover(nil, 77)
-assert(table.concat(lines, ",") == "Item ID 19019,NPC ID 1234,Quest ID 77", table.concat(lines, ","))
-GameTooltip:GetScript("OnTooltipCleared")(GameTooltip)
-tip:SetOpt("item", false)
-post[0](GameTooltip, { id = 19019 })
-tip:Set(false)
-post[2](GameTooltip, { guid = "Creature-0-1-2-3-1234-000" }); logHover(nil, 78)
-assert(#lines == 3, "nothing added by an unticked kind or while off")
 
 -- Red errors
 local e = F("hideErrors")

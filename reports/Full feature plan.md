@@ -126,6 +126,8 @@ Bring back the module from git history, on the new registry.
 
 ## Milestone 2: EllesmereUI and interface
 
+**Built** (25 Dec 2026), to be tried in game. Different from below: creature armor, resistances and immunities have no honest source, so they're only shown when the client tells or once seen. Arena and battlefield windows don't exist on this client; the battleground scores are skinned instead. Working with EllesmereUI's bags, raid frames, roll popups and damage meter comes with the milestones that build ours, and skins for other addons' windows are still to do.
+
 **EllesmereUI**
 
 - Every new window and on-screen element uses its skin API from the start, following theme, accent and font live, as our window does now.
@@ -333,17 +335,17 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 2: EllesmereUI and interface
 
-- [ ] **Chat Zones**: Zones in Chat; Show Level; Forget After; Where? on Whispers; Zones in Group Finder; Ask Other Players; Share My Zone
-- [ ] **Console Variables**: Console Variables Window; Pinned Console Variables
-- [ ] **Tooltips**: Show Spell ID; Show Item ID; Show NPC ID; Show Quest ID; Restricted IDs; Copy Shortcut; Show Shortcut Hint; Modifier; Key; Initially Select; Preview Copy Card; Copy Command; Mana Efficiency; Per Mana; Per Second; Per Mana per Second; Style; Decimals; Include My Spell Power; Include My Talents; Show On; Preview Tooltip; Mana Efficiency Report
-- [ ] **HDR**: HDR Settings; HDR; Peak Brightness
-- [ ] **Minimap Buttons**: Close After
-- [ ] **Game Windows**: Window Places and Sizes
-- [ ] **Creature Info**: Creature Abilities; Armor and Damage Reduction; Immunities and Resistances; Details Key; Details Show; Pet Family; Higher Rank Alert; Also in Instances; Key Hint
-- [ ] **Trade Spam Filter**: Portals and Summons; Guild Recruiting; Boosts and Gold Sellers; Repeated Messages; Repeat Window; Your Own Words; Also General and LFG; Never Hide; Hidden Messages
-- [ ] **Names Over Heads**
-- [ ] **Buff Thank You Message**
-- [ ] **Top Bar**
+- [x] **Chat Zones**: Zones in Chat; Show Level; Forget After; Where? on Whispers; Zones in Group Finder; Ask Other Players; Share My Zone
+- [x] **Console Variables**: Console Variables Window; Pinned Console Variables
+- [x] **Tooltips**: Show Spell ID; Show Item ID; Show NPC ID; Show Quest ID; Restricted IDs; Copy Shortcut; Show Shortcut Hint; Modifier; Key; Initially Select; Preview Copy Card; Copy Command; Mana Efficiency; Per Mana; Per Second; Per Mana per Second; Style; Decimals; Include My Spell Power; Include My Talents; Show On; Preview Tooltip; Mana Efficiency Report
+- [x] **HDR**: HDR Settings; HDR; Peak Brightness
+- [x] **Minimap Buttons**: Close After
+- [x] **Game Windows**: Window Places and Sizes
+- [x] **Creature Info**: Creature Abilities; Armor and Damage Reduction; Immunities and Resistances; Details Key; Details Show; Pet Family; Higher Rank Alert; Also in Instances; Key Hint
+- [x] **Trade Spam Filter**: Portals and Summons; Guild Recruiting; Boosts and Gold Sellers; Repeated Messages; Repeat Window; Your Own Words; Also General and LFG; Never Hide; Hidden Messages
+- [x] **Names Over Heads**
+- [x] **Buff Thank You Message**
+- [x] **Top Bar**
 
 ### Milestone 3: XP and progress
 

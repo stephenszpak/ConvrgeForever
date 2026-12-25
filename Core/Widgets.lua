@@ -1,4 +1,5 @@
--- ConvrgeForever widget kit: flat dark style modeled on EllesmereUI.
+-- ConvrgeForever widget kit: flat dark style modeled on EllesmereUI, in the colors
+-- of the theme in use (Themes.lua).
 -- When EllesmereUI is installed, everything made here is handed to its
 -- Skinning API so it follows your EUI theme, accent color and font live.
 
@@ -29,8 +30,59 @@ function W.EUI() return W.skin and W.skin.IsEnabled and W.skin.IsEnabled() end
 
 function W.Accent()
     if W.EUI() then return W.skin.GetAccentColor() end
-    local a = (CF.db and CF.db.general.accent) or W.ACCENT_PRESETS[1]
+    local a = (CF.db and CF.db.general.accent) or CF.Themes.Get().accent   -- your own color wins over the theme's
     return a[1], a[2], a[3]
+end
+
+-- Fonts to choose from: the game's, then what LibSharedMedia knows when another addon
+-- has loaded it. { { name = , path = }, ... }; saved by name (db.general.font).
+local function SharedMedia()
+    local ok, lib = pcall(function() return LibStub and LibStub("LibSharedMedia-3.0", true) end)
+    return ok and type(lib) == "table" and lib.List and lib.Fetch and lib or nil
+end
+
+function W.Fonts()
+    local list, seen = {}, {}
+    local function Add(name, path)
+        if type(path) ~= "string" or seen[path:lower()] or seen["name:" .. name] then return end
+        seen[path:lower()], seen["name:" .. name] = true, true
+        list[#list + 1] = { name = name, path = path }
+    end
+    Add("Arial Narrow", FALLBACK_FONT)
+    Add("Friz Quadrata", "Fonts\\FRIZQT__.TTF")
+    Add("Morpheus", "Fonts\\MORPHEUS.TTF")
+    Add("Skurri", "Fonts\\SKURRI.TTF")
+    Add("The game's own", STANDARD_TEXT_FONT)      -- another file in some languages
+    local lib = SharedMedia()
+    if lib then
+        for _, name in ipairs(lib:List("font") or {}) do Add(name, lib:Fetch("font", name, true)) end
+    end
+    return list
+end
+
+-- A font file that can't be loaded is an error in the game, so each is tried once.
+local probe, loads = nil, {}
+local function Loads(path)
+    if loads[path] == nil then
+        probe = probe or UIParent:CreateFontString()
+        local ok, set = pcall(probe.SetFont, probe, path, 12, "")
+        loads[path] = ok and set ~= false
+    end
+    return loads[path]
+end
+
+local fontName, fontPath
+local function ChosenFont()
+    local want = CF.db and CF.db.general.font
+    if not want then return FALLBACK_FONT end
+    if fontName == want then return fontPath end
+    for _, f in ipairs(W.Fonts()) do
+        if f.name == want and Loads(f.path) then
+            fontName, fontPath = want, f.path
+            return fontPath
+        end
+    end
+    return FALLBACK_FONT    -- from an addon that isn't loaded (yet)
 end
 
 local function FontPath()
@@ -38,18 +90,89 @@ local function FontPath()
         local p, flags = W.skin.GetFont()
         return p or FALLBACK_FONT, flags or ""
     end
-    return FALLBACK_FONT, ""
+    return ChosenFont(), ""
 end
 
 function W.FontPath() return FontPath() end
 
+-- Greys are written as in the Slate theme and become the same step of the theme in use:
+-- Shade(0.067) is its bg, Shade(0.11) its panel, Shade(0.22) its border, others in between.
+function W.Shade(grey)
+    local t = W.EUI() and CF.Themes.list[1] or CF.Themes.Get()
+    local out = {}
+    for i = 1, 3 do
+        local bg, panel, border = t.bg[i], t.panel[i], t.border[i]
+        if grey <= 0.067 then out[i] = bg * grey / 0.067
+        elseif grey <= 0.11 then out[i] = bg + (panel - bg) * (grey - 0.067) / 0.043
+        elseif grey <= 0.22 then out[i] = panel + (border - panel) * (grey - 0.11) / 0.11
+        else out[i] = math.min(1, border * grey / 0.22) end
+    end
+    return out[1], out[2], out[3]
+end
+
+-- Everything W.Flat drew with greys, to repaint when the theme changes.
+local flats = setmetatable({}, { __mode = "k" })     -- frame -> { grey, alpha, border grey, alpha }
+local skinned = setmetatable({}, { __mode = "k" })   -- frames EllesmereUI draws once it has them
+
+local function Repaint(f, c)
+    if W.EUI() and skinned[f] then return end
+    if c[1] then
+        local r, g, b = W.Shade(c[1])
+        f:SetBackdropColor(r, g, b, c[2])
+    end
+    if c[3] then
+        local r, g, b = W.Shade(c[3])
+        f:SetBackdropBorderColor(r, g, b, c[4])
+    end
+end
+
 -- Things drawn outside the window (bars, HUD frames) restyle themselves through this
--- when EllesmereUI hands us its skin or its looks change live.
+-- when our theme changes, or EllesmereUI hands us its skin or its looks change live.
 local skinHooks = {}
 function W.OnSkinChanged(fn) skinHooks[#skinHooks + 1] = fn end
 function W.FireSkinChanged()
+    for f, c in pairs(flats) do Repaint(f, c) end
     for _, fn in ipairs(skinHooks) do pcall(fn) end
 end
+
+-- The optional gradient: accent2 rising from the bottom of the window.
+local shells = setmetatable({}, { __mode = "k" })    -- window -> its gradient texture, or false
+local function Gradient(f)
+    local on = CF.db and CF.db.general.gradient and CreateColor and not W.EUI()
+    local t = shells[f]
+    if on and not t then
+        t = f:CreateTexture(nil, "BACKGROUND", nil, 2)
+        t:SetTexture(WHITE)
+        t:SetPoint("TOPLEFT", 1, -1)
+        t:SetPoint("BOTTOMRIGHT", -1, 1)
+        shells[f] = t
+    end
+    if not t then return end
+    if on then
+        local c = CF.Themes.Get().accent2
+        t:SetGradient("VERTICAL", CreateColor(c[1], c[2], c[3], 0.32), CreateColor(c[1], c[2], c[3], 0))
+    end
+    t:SetShown(on and true or false)
+end
+
+-- After a change of theme, accent, font or gradient: repaints everything of ours.
+function W.ApplyTheme()
+    if not W.EUI() then
+        local path = FontPath()
+        for _, list in ipairs({ fontStrings, editBoxes }) do
+            for _, fs in ipairs(list) do
+                local now, size, flags = fs:GetFont()
+                if now ~= path then fs:SetFont(path, math.floor((size or 12) + 0.5), flags or "") end
+            end
+        end
+    end
+    for f in pairs(shells) do Gradient(f) end
+    W.ApplyAccent()
+    W.FireSkinChanged()
+end
+
+-- Settings are there from login on; what was drawn before then catches up.
+CF.On("PLAYER_LOGIN", function() C_Timer.After(0, W.ApplyTheme) end)
 
 function W.ApplyAccent()
     local r, g, b = W.Accent()
@@ -60,14 +183,19 @@ end
 
 -- Hands everything created so far to EllesmereUI (each primitive is idempotent).
 function W.ApplySkin(shell)
+    if shell then
+        shells[shell] = shells[shell] or false
+        Gradient(shell)
+    end
     if not W.EUI() then return end
     local S = W.skin
     if shell then
+        skinned[shell] = true
         S.Shell(shell)
         if shell.close and S.CloseButton then S.CloseButton(shell.close) end
     end
-    for _, b in ipairs(buttons) do S.Button(b, { "bar" }) end   -- keep our accent underline
-    for _, e in ipairs(editBoxes) do S.EditBox(e, { padInput = true }) end
+    for _, b in ipairs(buttons) do S.Button(b, { "bar" }); skinned[b] = true end   -- keep our accent underline
+    for _, e in ipairs(editBoxes) do S.EditBox(e, { padInput = true }); skinned[e] = true end
     for _, fs in ipairs(fontStrings) do S.Font(fs) end
     W.ApplyAccent()
 end
@@ -84,10 +212,25 @@ function W.C(hex, s) return "|cff" .. hex .. tostring(s) .. "|r" end
 ---------------------------------------------------------------------------
 -- Basic pieces
 ---------------------------------------------------------------------------
-function W.Flat(f, r, g, b, a, br, bg, bb, ba)
+-- A flat background with a 1px border, in exactly these colors.
+function W.Paint(f, r, g, b, a, br, bg, bb, ba)
+    flats[f] = nil
     f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
     f:SetBackdropColor(r, g, b, a)
     f:SetBackdropBorderColor(br or 0, bg or 0, bb or 0, ba or 1)
+end
+
+local function Grey(r, g, b) return r and r > 0 and r <= 0.35 and r == g and g == b and r or nil end
+
+-- The same, but dark greys follow the theme (W.Shade) and change with it. Black,
+-- white and real colors stay as they are.
+function W.Flat(f, r, g, b, a, br, bg, bb, ba)
+    W.Paint(f, r, g, b, a, br, bg, bb, ba)
+    local fill, edge = Grey(r, g, b), Grey(br, bg, bb)
+    if fill or edge then
+        flats[f] = { fill, a or 1, edge, ba or 1 }
+        Repaint(f, flats[f])
+    end
 end
 
 function W.Text(parent, size, r, g, b)
@@ -267,7 +410,6 @@ function W.Choice(parent, label, options, get, set, onChange)
             if onChange then onChange() end
         end)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", l, "RIGHT", 10, 0) end
-        b:SetWidth(math.max(64, math.ceil(b.text:GetStringWidth()) + 16))
         b.bar = W.AccentTexture(b)
         b.bar:SetHeight(2)
         b.bar:SetPoint("BOTTOMLEFT", 1, 1)
@@ -279,6 +421,7 @@ function W.Choice(parent, label, options, get, set, onChange)
     f.Refresh = function()
         for _, b in ipairs(segs) do
             local on = (get() == b.value)
+            b:SetWidth(math.max(64, math.ceil(b.text:GetStringWidth()) + 16))   -- the font can change
             b.bar:SetShown(on)
             local c = on and 1 or 0.55
             b.text:SetTextColor(c, c, c)
@@ -341,6 +484,23 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, l
     return f
 end
 
+-- The game's color picker. onPick(r, g, b) runs as you move about in it;
+-- onCancel() has to put back what was there before.
+function W.PickColor(r, g, b, onPick, onCancel)
+    local CPF = ColorPickerFrame
+    if not CPF then return end
+    local function Picked() onPick(CPF:GetColorRGB()) end
+    if CPF.SetupColorPickerAndShow then
+        CPF:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false,
+            swatchFunc = Picked, cancelFunc = onCancel })
+    else
+        CPF.hasOpacity, CPF.func, CPF.cancelFunc = false, Picked, onCancel
+        CPF:SetColorRGB(r, g, b)
+        CPF:Hide()
+        CPF:Show()
+    end
+end
+
 -- Color swatch: get() returns r, g, b; set(r, g, b) stores it. Click opens the color picker.
 function W.Swatch(parent, label, get, set, onChange)
     local f = CreateFrame("Button", nil, parent)
@@ -360,20 +520,8 @@ function W.Swatch(parent, label, get, set, onChange)
         if onChange then onChange() end
     end
     f:SetScript("OnClick", function()
-        local CPF = ColorPickerFrame
-        if not CPF then return end
         local r, g, b = get()
-        local function Picked() Apply(CPF:GetColorRGB()) end
-        local function Cancel() Apply(r, g, b) end
-        if CPF.SetupColorPickerAndShow then
-            CPF:SetupColorPickerAndShow({ r = r, g = g, b = b, hasOpacity = false,
-                swatchFunc = Picked, cancelFunc = Cancel })
-        else
-            CPF.hasOpacity, CPF.func, CPF.cancelFunc = false, Picked, Cancel
-            CPF:SetColorRGB(r, g, b)
-            CPF:Hide()
-            CPF:Show()
-        end
+        W.PickColor(r, g, b, Apply, function() Apply(r, g, b) end)
     end)
     f.Refresh()
     return f

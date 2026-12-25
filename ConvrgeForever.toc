@@ -11,10 +11,12 @@
 
 Core\Client.lua
 Core\Core.lua
+Core\Themes.lua
 Core\Widgets.lua
 Core\Display.lua
 Core\Layout.lua
 Core\Features.lua
+Core\Overlaps.lua
 Core\Cards.lua
 Core\Alerts.lua
 Core\Items.lua
@@ -60,6 +62,17 @@ Modules\QoL\Vendors.lua
 Modules\QoL\Quests.lua
 Modules\QoL\Group.lua
 Modules\QoL\Interface.lua
+
+Modules\UI\UI.lua
+Modules\UI\Tooltips.lua
+Modules\UI\Creatures.lua
+Modules\UI\Chat.lua
+Modules\UI\TopBar.lua
+Modules\UI\Windows.lua
+
+Modules\EUI\EUI.lua
+Modules\EUI\Palette.lua
+Modules\EUI\Skins.lua
 
 Modules\Consumes\Data.lua
 Modules\Consumes\Consumes.lua
