@@ -23,7 +23,7 @@ local _, CF = ...
 local W = CF.W
 local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local format = string.format
 
 local SPELL = 408505            -- Maelstrom Weapon, the stacking buff (WoW Forever)
@@ -60,21 +60,7 @@ local function SpellName()
     return name
 end
 
--- true when an addon restriction is on (or about to be): auras may be hidden then.
-local function Restricted()
-    local RA = C_RestrictedActions
-    if RA and RA.GetAddOnRestrictionState and Enum.AddOnRestrictionType then
-        local inactive = Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
-        for _, t in pairs(Enum.AddOnRestrictionType) do
-            if t ~= Enum.AddOnRestrictionType.Chat then
-                local ok, state = pcall(RA.GetAddOnRestrictionState, t)
-                if ok and state ~= inactive then return true end
-            end
-        end
-        return false
-    end
-    return InCombatLockdown()
-end
+local Restricted = CF.Restricted
 
 -- What the game says about this aura's secrecy: "never", "always", "context" or nil (unknown).
 local function Secrecy()

@@ -41,7 +41,7 @@ local db, charDB
 local playerClass
 
 local function Print(msg) CF.Print(msg, "Sixty") end
-local function Secret(v) return issecretvalue and issecretvalue(v) end
+local Secret = CF.IsSecret
 
 local SLOT_BY_KEY = {}
 for _, s in ipairs(D.SLOTS) do

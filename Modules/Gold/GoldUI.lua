@@ -73,6 +73,12 @@ function M.CreateWidget()
     local pos = db.widget.pos
     if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("TOP", UIParent, "TOP", 320, -24) end
 
+    CF.Layout.Register("gold.widget", {
+        frame = f, label = "Gold", default = { "TOP", "TOP", 320, -24 }, edge = "TOP",
+        get = function() return db.widget.pos end, set = function(pt) db.widget.pos = pt end,
+        active = function() return db.widget.show end,
+    })
+
     f:SetScript("OnDragStart", function(self)
         if db.widget.locked then return end
         self.dragging = true

@@ -13,8 +13,13 @@ CF.Search = S
 
 S.KEYWORDS = {
     ["home/home"] = { "start", "overview", "shortcuts", "dashboard" },
-    ["general/general"] = { "modules", "turn on", "turn off", "enable", "disable", "reload",
-        "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "NaowhForever", "about", "version" },
+    ["general/general"] = { "modules", "features", "turn on", "turn off", "enable", "disable", "reload",
+        "switch everything off", "reset", "set up", "first time" },
+    ["general/look"] = { "minimap button", "accent color", "colour", "theme", "appearance", "EllesmereUI", "about", "version",
+        "report", "errors" },
+    ["general/layout"] = { "move", "unlock", "position", "scale", "size", "resize", "anchor", "saved layouts", "reset positions",
+        "drag", "HUD", "on screen" },
+    ["general/profiles"] = { "profile", "copy settings", "export", "import", "share", "per character", "backup", "alts" },
 
     ["stash/search"] = { "find item", "item counts", "where is", "bags", "bank", "inventory", "alts" },
     ["stash/chars"] = { "characters", "forget character", "delete character", "alts", "bank scanned" },

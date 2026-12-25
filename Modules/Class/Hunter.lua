@@ -30,7 +30,7 @@ local W = CF.W
 local H = CF.HUNTER
 local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local format = string.format
 
 local db, char           -- the Pet tab's saved tables: the shared store

@@ -11,9 +11,7 @@ local M = CF:NewModule("fishing", {
     title = "Fishing",
     description = "Double-click casting, auto-lures, pole and gear swap, zone skill guide, catch log and session stats.",
     legacyAddon = "FishFriend",
-    -- Both take the fishing key and double right-click, apply lures and swap the pole.
-    naowh = { addon = "NaowhForever_QoL", feature = "One-Key Fishing", where = "Quality of Life",
-        on = function(get) return get("QoLSettings", "enabled") and get("QoLSettings", "fishingKey") end },
+    settings = { infoPos = "point" },
     defaults = {
         doubleClick = true,
         autoLure    = true,
@@ -825,6 +823,12 @@ function M:OnLogin()
         info:ClearAllPoints()
         info:SetPoint(db.infoPos[1], UIParent, db.infoPos[2], db.infoPos[3], db.infoPos[4])
     end
+
+    CF.Layout.Register("fishing.info", {
+        frame = info, label = "Fishing info", default = { "TOP", "TOP", 0, -140 }, edge = "TOP",
+        get = function() return db.infoPos end, set = function(pt) db.infoPos = pt end,
+        active = function() return db.showInfo end,
+    })
 
     HookDoubleClick()
     SnapshotWeapons()

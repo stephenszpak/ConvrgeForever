@@ -20,7 +20,7 @@ local _, CF = ...
 local W = CF.W
 local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
-local IsSecret = issecretvalue or function() return false end
+local IsSecret = CF.IsSecret
 local floor, format = math.floor, string.format
 
 local CAST = 1293241        -- Summon Hawk, the spell you cast
@@ -300,12 +300,20 @@ end
 ---------------------------------------------------------------------------
 -- Startup
 ---------------------------------------------------------------------------
+F.settings = { point = "point" }
+
 function F:OnLogin()
     db = self.db
     db.slots = db.slots or {}
     if type(db.color) ~= "table" then db.color = { 0.85, 0.65, 0.35 } end
     Style()
     SetUnlocked(false)
+    CF.Layout.Register("class.hawks", {
+        frame = frame, label = "Hawk timers", default = { "CENTER", "CENTER", 0, -220 }, edge = "TOP",
+        get = function() return db.point end, set = function(pt) db.point = pt end,
+        preview = SetUnlocked,
+        active = function() return db.show end,
+    })
     Sync()
 
     local ev = CreateFrame("Frame")

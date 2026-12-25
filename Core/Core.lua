@@ -9,8 +9,8 @@
 --   OnLogin(self)              start the module (hooks, events); only called when enabled
 --   pages                      { { key, label, build(page), refresh(page), live } ... }
 --   slash(self, args)          handler for "/cf <key> ..."
---   naowh                      the NaowhForever feature that does the same job (see "NaowhForever" below):
---                              { addon, feature, where, on = function(get) ... end, partial }
+--   settings                   saved values with no default that are settings, not data: see Profiles.lua
+--   offByDefault               starts off (every module added from now on should)
 -- After login, module.db and module.char point at its saved tables.
 
 local ADDON, CF = ...
@@ -62,10 +62,7 @@ CF.DeepCopy = DeepCopy
 -- before this existed is moved by each module when its character logs in.
 local ruleset
 
-local function Plain(v)
-    if v == nil or (issecretvalue and issecretvalue(v)) then return nil end
-    return v
-end
+local Plain = CF.Plain
 
 function CF.Ruleset()
     if ruleset then return ruleset end
@@ -131,56 +128,15 @@ end
 CF.AddOnLoaded = AddOnLoaded
 
 ---------------------------------------------------------------------------
--- NaowhForever
---
--- ConvrgeForever is a companion to NaowhForever: a module whose job a
--- NaowhForever feature already does declares it in `naowh`, and when that
--- feature is switched on the two never run together. A full module is paused
--- (theirs wins, ours keeps its saved data); a `partial` one keeps running with
--- `module.naowhActive` set and drops only the part NaowhForever covers.
---   naowh = { addon = "NaowhForever_QoL", feature = "One-Key Fishing",
---             where = "Quality of Life", on = function(get) ... end, partial = false }
--- `on(get)` reads NaowhForever's settings with get(store, key). Those stores
--- (`_G.NaowhForever.QoLSettings`, `.PvPSettings`) aren't a public API, so every
--- read is guarded and a failed one reads as "not covered".
----------------------------------------------------------------------------
-function CF.Naowh()
-    if not AddOnLoaded("NaowhForever") then return end
-    local ns = _G.NaowhForever
-    if type(ns) == "table" then return ns end
-end
-
-function CF.NaowhSetting(store, key)
-    local ns = CF.Naowh()
-    local s = ns and ns[store]
-    if type(s) ~= "table" or type(s.Get) ~= "function" then return end
-    local ok, value = pcall(s.Get, key)
-    if ok then return value end
-end
-
--- True when the module's NaowhForever twin is loaded and switched on.
-function CF.NaowhCovers(m)
-    local n = m.naowh
-    if not (n and CF.Naowh() and AddOnLoaded(n.addon)) then return false end
-    local ok, on = pcall(n.on, CF.NaowhSetting)
-    return ok and on and true or false
-end
-
----------------------------------------------------------------------------
 -- Startup
 ---------------------------------------------------------------------------
-local loader = CreateFrame("Frame")
-loader:RegisterEvent("PLAYER_LOGIN")
-loader:SetScript("OnEvent", function()
-    ConvrgeForeverDB = ConvrgeForeverDB or {}
-    ConvrgeForeverCharDB = ConvrgeForeverCharDB or {}
-    local db, char = ConvrgeForeverDB, ConvrgeForeverCharDB
+-- Gives every module its saved tables, with defaults for whatever isn't there.
+-- Runs at login and again when a profile is put in place.
+function CF.FillDefaults()
+    local db, char = CF.db, CF.char
     db.general = db.general or {}
     db.modules = db.modules or {}
     ApplyDefaults(db.general, GENERAL_DEFAULTS)
-    db.general.naowhNoted = db.general.naowhNoted or {}   -- [key] = true once the pause was announced
-    CF.db, CF.char = db, char
-
     for _, key in ipairs(CF.moduleOrder) do
         local m = CF.modules[key]
         db[key] = db[key] or {}
@@ -188,31 +144,66 @@ loader:SetScript("OnEvent", function()
         ApplyDefaults(db[key], m.defaults or {})
         ApplyDefaults(char[key], m.charDefaults or {})
         m.db, m.char = db[key], char[key]
+        CF.LoadFeatures(m)
         if m.offByDefault and db.modules[key] == nil then db.modules[key] = false end
+    end
+end
 
-        if m.Migrate then m:Migrate() end
+-- Older versions paused a module while another addon did the same job, and kept
+-- a "...Noted" list of the ones it had paused. Nothing is paused any more, so
+-- those start switched off: the two would fight over the same gear and keys.
+local function RetirePaused(db)
+    for k, list in pairs(db.general) do
+        if type(k) == "string" and k:match("Noted$") then
+            db.general[k] = nil
+            local names = {}
+            for key in pairs(type(list) == "table" and list or {}) do
+                if CF.modules[key] then
+                    db.modules[key] = false
+                    names[#names + 1] = CF.modules[key].title
+                end
+            end
+            if #names > 0 then
+                table.sort(names)
+                CF.Print(("%s stood aside for another addon until now, so it's switched off. To use ours, turn the other "
+                    .. "addon's version off, then tick it in /cf > General and reload."):format(table.concat(names, ", ")))
+            end
+            return
+        end
+    end
+end
+
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent", function()
+    local fresh = ConvrgeForeverDB == nil
+    ConvrgeForeverDB = ConvrgeForeverDB or {}
+    ConvrgeForeverCharDB = ConvrgeForeverCharDB or {}
+    local db = ConvrgeForeverDB
+    CF.db, CF.char = db, ConvrgeForeverCharDB
+    CF.FillDefaults()
+    if fresh then
+        -- Nothing runs until it's picked: InitWindow opens the list.
+        for _, key in ipairs(CF.moduleOrder) do db.modules[key] = false end
+        CF.fresh = true
+    end
+    RetirePaused(db)
+    CF.Try("profiles", CF.Profiles.Login)
+
+    for _, key in ipairs(CF.moduleOrder) do
+        local m = CF.modules[key]
+        if m.Migrate then CF.Try(key .. " import", m.Migrate, m) end
 
         if m.legacyAddon and AddOnLoaded(m.legacyAddon) then
             -- Running both would double up tooltips, hooks and buttons.
             m.blockedByLegacy = true
             CF.Print(("%s is still enabled, so the %s module is paused. Its data has been imported: "
                 .. "disable %s in your AddOns list and /reload."):format(m.legacyAddon, m.title, m.legacyAddon))
-        elseif CF:IsModuleEnabled(key) and m.OnLogin then
-            m.naowhActive = CF.NaowhCovers(m)
-            if m.naowhActive and not m.naowh.partial then
-                -- Both would swap the same gear, cast the same pole or draw the same bars.
-                m.pausedForNaowh = true
-                if not db.general.naowhNoted[key] then
-                    db.general.naowhNoted[key] = true
-                    CF.Print(("NaowhForever's %s is on, so the %s module is paused and its data kept. "
-                        .. "To use ours instead, turn %s off in /nf (%s) and reload.")
-                        :format(m.naowh.feature, m.title, m.naowh.feature, m.naowh.where))
-                end
-            else
-                db.general.naowhNoted[key] = nil
-                m.running = true
-                m:OnLogin()
-            end
+        elseif CF:IsModuleEnabled(key) and (m.OnLogin or m.features) then
+            m.running = true
+            -- One module failing to start doesn't stop the others.
+            if m.OnLogin and not CF.Try(key, m.OnLogin, m) then m.failed = true end
+            CF.StartFeatures(m)
         end
     end
 
@@ -233,12 +224,15 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
         if CF.ToggleUI then CF.ToggleUI() end
         return
     end
+    if cmd == "move" then return CF.Layout.Toggle() end
+    if cmd == "off" then return CF.AskAllOff() end
+    if cmd == "report" then
+        return CF.W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
+    end
     local m = CF.modules[cmd]
     if m and m.slash then
         if m.running then
             m:slash(rest or "")
-        elseif m.pausedForNaowh then
-            CF.Print(("%s is paused while NaowhForever's %s is on."):format(m.title, m.naowh.feature))
         else
             CF.Print(m.title .. " module is off (enable it in /cf > General).")
         end
@@ -246,6 +240,9 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
     end
     CF.Print("commands:")
     print("   /cf  - open the window")
+    print("   /cf move  - move and resize everything on screen")
+    print("   /cf off  - switch everything off")
+    print("   /cf report  - settings and errors, to copy")
     for _, key in ipairs(CF.moduleOrder) do
         local mod = CF.modules[key]
         if mod.slash then print("   /cf " .. key .. " help  - " .. mod.title .. " commands") end

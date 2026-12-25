@@ -18,64 +18,12 @@ local floor, format, GetTime = math.floor, string.format, GetTime
 local db
 local active, pool = {}, {}
 
----------------------------------------------------------------------------
--- Look: the bars borrow the skin of the UI you run.
---   eui    EllesmereUI's skin API: its bar texture (S.ApplyBarFill), font, panel color, accent
---   naowh  NaowhForever's theme (_G.NaowhForever.THEME), font and gradient bar texture
---   plain  ConvrgeForever's own flat look
--- db.style = "auto" picks EllesmereUI, then NaowhForever, then plain.
----------------------------------------------------------------------------
-local function Naowh()
-    local ns = _G.NaowhForever
-    if type(ns) == "table" and type(ns.THEME) == "table" and type(ns.THEME.bg) == "table" then return ns end
-end
-
-function B.Available(style)
-    if style == "eui" then return W.EUI() and true or false end
-    if style == "naowh" then return Naowh() ~= nil end
-    return true
-end
-
-function B.StyleInUse()
-    local want = (db and db.style) or "auto"
-    if want ~= "auto" then return B.Available(want) and want or "plain" end
-    if B.Available("eui") then return "eui" end
-    if B.Available("naowh") then return "naowh" end
-    return "plain"
-end
-
-local function Call(fn, ...)
-    if type(fn) ~= "function" then return end
-    local res = { pcall(fn, ...) }
-    if res[1] then return unpack(res, 2, 5) end   -- colors come back as r, g, b, a
-end
-
--- { style, font, flags, bg = {r,g,b,a}, border = {r,g,b,a}, accent = {r,g,b}, text = {r,g,b}, texture }
-function B.Look()
-    local style = B.StyleInUse()
-    local look = { style = style, border = { 0, 0, 0, 1 }, text = { 1, 1, 1 }, texture = W.WHITE }
-    if style == "eui" then
-        local S = W.skin
-        look.font, look.flags = Call(S.GetFont)
-        local r, g, b, a = Call(S.GetPanelColor)
-        if r and g and b then look.bg = { r, g, b, math.min(a or 1, 0.85) } end
-        look.accent = { Call(S.GetAccentColor) }
-    elseif style == "naowh" then
-        local ns = Naowh()
-        local T = ns.THEME
-        look.font = Call(ns.HeadingFontPath) or Call(ns.UIFontPath)
-        look.bg = { T.bg.r, T.bg.g, T.bg.b, 0.85 }
-        local a = T.accent or T.accentSoft
-        if a then look.accent = { a.r, a.g, a.b } end
-        if T.fg then look.text = { T.fg.r, T.fg.g, T.fg.b } end
-        if type(ns.MEDIA) == "string" then look.texture = ns.MEDIA .. "NaowhGradient.tga" end
-    end
-    look.font = look.font or W.FontPath() or STANDARD_TEXT_FONT
-    look.flags = look.flags or ""
-    look.bg = look.bg or { 0.04, 0.04, 0.04, 0.75 }
-    if not look.accent or not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = { W.Accent() } end
-    return look
-end
+-- The look (font, colors, bar texture) is the shared one in Core/Display.lua:
+-- EllesmereUI's when it's there, else our flat style; db.style picks one.
+local Display = CF.Display
+B.Available = Display.Available
+function B.StyleInUse() return Display.StyleInUse(db and db.style) end
+function B.Look() return Display.Look(db and db.style) end
 
 -- Plain font strings (not W.Text) so window skinning never resizes the bars' text.
 function B.Font(parent, size)
@@ -88,18 +36,11 @@ function B.Font(parent, size)
 end
 
 function B.SetFont(fs, look, size)
-    fs:SetFont(look.font, size, look.flags)
-    if not fs:GetFont() then   -- the font file didn't load
-        fs:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", size, look.flags)
-    end
+    Display.SetFont(fs, look, size)
     fs:SetTextColor(look.text[1], look.text[2], look.text[3])
 end
 
--- Panel background + 1px border on a BackdropTemplate frame, in the current look.
-function B.Paint(frame, look, borderColor)
-    local c, e = look.bg, borderColor or look.border
-    W.Flat(frame, c[1], c[2], c[3], c[4], e[1], e[2], e[3], e[4] or 1)
-end
+B.Paint = Display.Paint
 
 local anchor = CreateFrame("Frame", "ConvrgeBGBars", UIParent, "BackdropTemplate")
 anchor:SetSize(220, 18)
@@ -348,5 +289,6 @@ end
 
 function B.Init(settings)
     db = settings
+    if db.style ~= "eui" and db.style ~= "plain" then db.style = "auto" end   -- also drops styles we no longer have
     B.Apply()
 end

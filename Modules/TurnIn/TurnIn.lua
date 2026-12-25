@@ -11,10 +11,6 @@
 -- Each talk hands in once; talk to the NPC again for the next one (opening an
 -- NPC needs a click, which addons can't do).
 --
--- NaowhForever's "Hand In Quests" (QoL > Questing & Group) also presses
--- Complete and takes the reward, so while it's on we leave those two steps to it
--- and only pick the right quest from the NPC's list (naowh `partial`).
---
 -- Repeatables you hand in by hand are added to the list ("Learned"): a quest the
 -- NPC marks repeatable, whose required items were read when it opened, and that
 -- you then handed in yourself.
@@ -28,9 +24,7 @@ local M = CF:NewModule("turnin", {
     title = "Turn-ins",
     description = "Hands in repeatable item quests, like scourgestones and Alterac Valley turn-ins, when you talk to the NPC.",
     group = "world",
-    naowh = { addon = "NaowhForever_QoL", feature = "Hand In Quests", where = "Quality of Life > Questing & Group",
-        partial = true,
-        on = function(get) return get("QoLSettings", "enabled") and get("QoLSettings", "questTurnIn") end },
+    settings = { on = "flags" },
     defaults = {
         enabled = true,
         announce = true,
@@ -204,13 +198,13 @@ local function OnProgress()
     if not e and reqs and questID and repeatable[questID] and type(title) == "string" and title ~= "" then
         seenReqs[questID] = { name = title, items = reqs }
     end
-    if not (e and IsOn(e) and Active()) or M.naowhActive then return end
+    if not (e and IsOn(e) and Active()) then return end
     if IsQuestCompletable() then CompleteQuest() end
 end
 
 local function OnComplete()
     local e = Find(GetQuestID(), GetTitleText())
-    if not (e and IsOn(e) and Active()) or M.naowhActive then return end
+    if not (e and IsOn(e) and Active()) then return end
     if (GetQuestMoneyToGet() or 0) > 0 then return end
     local choices = GetNumQuestChoices() or 0
     if choices > 1 then
@@ -363,16 +357,7 @@ local function RefreshPage(p)
     for _, c in ipairs(p.checks) do c.Refresh() end
     p.skip.Refresh()
 
-    local note
-    if M.naowhActive then
-        note = "NaowhForever's Hand In Quests is on, so it presses Complete and takes the reward; this picks the right turn-in from the NPC."
-        if CF.NaowhSetting("QoLSettings", "questAccept") and CF.NaowhSetting("QoLSettings", "questGossip") then
-            note = note .. " Its Accept Quests with Pick Quests From NPCs can open the first quest on offer instead: "
-                .. "turn one of them off in /nf if that happens."
-        end
-    else
-        note = "A choice of rewards or a gold cost is left for you. Click a row to switch it on or off."
-    end
+    local note = "A choice of rewards or a gold cost is left for you. Click a row to switch it on or off."
     p.note:SetText(note)
 
     local faction = MyFaction()

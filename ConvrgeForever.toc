@@ -5,14 +5,24 @@
 ## Version: 1.0.0
 ## SavedVariables: ConvrgeForeverDB
 ## SavedVariablesPerCharacter: ConvrgeForeverCharDB
-## OptionalDeps: EllesmereUI, NaowhForever, StashCount, FishFriend
+## OptionalDeps: EllesmereUI, StashCount, FishFriend
 ## IconTexture: Interface\AddOns\ConvrgeForever\Media\Icon
 ## AddonCompartmentFunc: ConvrgeForever_Toggle
 
+Core\Client.lua
 Core\Core.lua
 Core\Widgets.lua
+Core\Display.lua
+Core\Layout.lua
+Core\Features.lua
+Core\Cards.lua
+Core\Alerts.lua
+Core\Items.lua
+Core\Comms.lua
+Core\Profiles.lua
 Core\Search.lua
 Core\Home.lua
+Core\General.lua
 Core\Window.lua
 
 Modules\Stash\Stash.lua

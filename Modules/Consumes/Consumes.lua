@@ -43,7 +43,7 @@ local db, charDB
 local playerClass
 
 local function Print(msg) CF.Print(msg, "Consumables") end
-local function Secret(v) return issecretvalue and issecretvalue(v) end
+local Secret = CF.IsSecret
 
 local GetItemCount = (C_Item and C_Item.GetItemCount) or _G.GetItemCount
 
@@ -244,23 +244,7 @@ end
 ---------------------------------------------------------------------------
 -- Reading the game
 ---------------------------------------------------------------------------
--- Whether buffs can be read right now. Anything but "Inactive" counts as
--- restricted: during the Activating window the restriction isn't enforced
--- yet but values may already be secret.
-local function AurasReadable()
-    if InCombatLockdown() then return false end
-    local RA = C_RestrictedActions
-    if RA and RA.GetAddOnRestrictionState and Enum.AddOnRestrictionType then
-        local inactive = Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
-        for _, t in pairs(Enum.AddOnRestrictionType) do
-            if t ~= Enum.AddOnRestrictionType.Chat then
-                local ok, state = pcall(RA.GetAddOnRestrictionState, t)
-                if ok and state ~= inactive then return false end
-            end
-        end
-    end
-    return true
-end
+local AurasReadable = CF.AurasReadable   -- anything it says no to is "unknown", never "missing"
 
 local function AuraResult(a)
     local exp = a.expirationTime

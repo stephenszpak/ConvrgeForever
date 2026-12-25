@@ -70,9 +70,11 @@ Probed on 25 Dec 2026 against client build 1.60.1.71619.
 
 ## Milestone 0: Foundation
 
+**Built** (25 Dec 2026), except what these two lines say. Load-on-demand data folders wait until just before Milestone 7, when the first large table needs one. Speech in alerts comes with the boss reminders in Milestone 9.
+
 Everything later sits on this, so it comes first. Little of it is visible.
 
-**Remove the companion layer.** 79 lines mention the other addon, across 14 files:
+**Remove the companion layer.** 79 lines mentioned the other addon, across 14 files:
 
 | File | Change |
 | --- | --- |

@@ -25,6 +25,7 @@ local W = CF.W
 local M = CF:NewModule("gold", {
     title = "Gold",
     description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, the gold your alts on this faction and ruleset hold, best farming zones and session history.",
+    settings = { ["widget.pos"] = "point" },
     defaults = {
         widget = { show = true, locked = false, showZone = true, showTotal = true, totalScope = "side" },
         countItemValue = true,     -- include vendor value of looted items in per-hour numbers

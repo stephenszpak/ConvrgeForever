@@ -267,6 +267,7 @@ function W.Choice(parent, label, options, get, set, onChange)
             if onChange then onChange() end
         end)
         if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("LEFT", l, "RIGHT", 10, 0) end
+        b:SetWidth(math.max(64, math.ceil(b.text:GetStringWidth()) + 16))
         b.bar = W.AccentTexture(b)
         b.bar:SetHeight(2)
         b.bar:SetPoint("BOTTOMLEFT", 1, 1)
@@ -310,12 +311,12 @@ function W.EditBox(parent, width, placeholder, onChange)
 end
 
 -- Number stepper: [label] [-] value [+]. Shift-click steps by bigStep.
-function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange)
+function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, labelWidth)
     local f = CreateFrame("Frame", nil, parent)
-    f:SetSize(260, 22)
+    f:SetSize(170 + (labelWidth or 90), 22)
     local l = W.Text(f, 12)
     l:SetPoint("LEFT")
-    l:SetWidth(90)
+    l:SetWidth(labelWidth or 90)
     l:SetText(label)
     W.Note(label)
     local value = W.Text(f, 12, 1, 1, 1)
@@ -375,6 +376,152 @@ function W.Swatch(parent, label, get, set, onChange)
         end
     end)
     f.Refresh()
+    return f
+end
+
+---------------------------------------------------------------------------
+-- Scrolling area for pages longer than the window. Put things on s.body, whose
+-- width follows the page, and say how tall they are with s:SetContentHeight(h).
+---------------------------------------------------------------------------
+function W.Scroll(parent)
+    local s = CreateFrame("ScrollFrame", nil, parent)
+    local body = CreateFrame("Frame", nil, s)
+    body:SetSize(1, 1)
+    s:SetScrollChild(body)
+    s.body = body
+
+    local track = CreateFrame("Frame", nil, s)
+    track:SetPoint("TOPRIGHT")
+    track:SetPoint("BOTTOMRIGHT")
+    track:SetWidth(8)
+    track:EnableMouse(true)
+    local line = track:CreateTexture(nil, "ARTWORK")
+    line:SetPoint("TOPRIGHT")
+    line:SetPoint("BOTTOMRIGHT")
+    line:SetWidth(3)
+    line:SetColorTexture(1, 1, 1, 0.05)
+    local thumb = track:CreateTexture(nil, "OVERLAY")
+    thumb:SetWidth(3)
+    thumb:SetColorTexture(1, 1, 1, 0.45)
+
+    local content = 1
+    local function Range() return math.max(0, content - s:GetHeight()) end
+    local function To(v)
+        local view, range = s:GetHeight(), Range()
+        v = math.max(0, math.min(range, v))
+        s:SetVerticalScroll(v)
+        track:SetShown(range > 0)
+        if range > 0 then
+            local th = math.max(20, view * view / content)
+            thumb:SetHeight(th)
+            thumb:ClearAllPoints()
+            thumb:SetPoint("TOPRIGHT", 0, -(view - th) * v / range)
+        end
+    end
+
+    function s:SetContentHeight(h)
+        content = math.max(1, h)
+        body:SetHeight(content)
+        To(self:GetVerticalScroll())
+    end
+    function s:ScrollTo(v) To(v) end
+
+    s:SetScript("OnSizeChanged", function(_, w)
+        if w and w > 14 then body:SetWidth(w - 14) end
+        To(s:GetVerticalScroll())
+    end)
+    s:EnableMouseWheel(true)
+    s:SetScript("OnMouseWheel", function(_, delta) To(s:GetVerticalScroll() - delta * 60) end)
+
+    -- Click or drag the bar on the right
+    local function Follow()
+        local _, y = GetCursorPosition()
+        local top, h = track:GetTop(), track:GetHeight()
+        if top and h > 0 then To((top - y / track:GetEffectiveScale()) / h * content - s:GetHeight() / 2) end
+    end
+    track:SetScript("OnMouseDown", function(self) Follow(); self:SetScript("OnUpdate", Follow) end)
+    track:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    track:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    return s
+end
+
+---------------------------------------------------------------------------
+-- Small windows
+---------------------------------------------------------------------------
+-- "Are you sure?"
+function W.Confirm(text, yes, onYes)
+    StaticPopupDialogs.CONVRGEFOREVER_CONFIRM = {
+        text = "%s", button1 = yes, button2 = CANCEL or "Cancel",
+        OnAccept = function(_, data) data() end,
+        timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+    }
+    StaticPopup_Show("CONVRGEFOREVER_CONFIRM", text, nil, onYes)
+end
+
+-- A box of text to copy out of the game (onAccept nil) or to paste into it:
+-- onAccept(text) returns an error message to show, or nothing to close the box.
+local copyBox
+function W.TextBox(title, hint, text, onAccept)
+    local f = copyBox
+    if not f then
+        f = CreateFrame("Frame", "ConvrgeForeverTextBox", UIParent, "BackdropTemplate")
+        f:SetSize(520, 340)
+        f:SetPoint("CENTER")
+        f:SetFrameStrata("DIALOG")
+        f:SetClampedToScreen(true)
+        f:EnableMouse(true)
+        f:SetMovable(true)
+        f:RegisterForDrag("LeftButton")
+        f:SetScript("OnDragStart", f.StartMoving)
+        f:SetScript("OnDragStop", f.StopMovingOrSizing)
+        W.Flat(f, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
+        tinsert(UISpecialFrames, "ConvrgeForeverTextBox")
+        f.title = W.Text(f, 14, 1, 1, 1)
+        f.title:SetPoint("TOPLEFT", 14, -12)
+        f.hint = W.Text(f, 11, 0.6, 0.6, 0.6)
+        W.Span(f.hint, f, 14, 34, nil, 14)
+        local back = CreateFrame("Frame", nil, f, "BackdropTemplate")
+        back:SetPoint("TOPLEFT", 14, -56)
+        back:SetPoint("BOTTOMRIGHT", -14, 44)
+        W.Flat(back, 0.03, 0.03, 0.03, 1, 0.2, 0.2, 0.2, 1)
+        local s = CreateFrame("ScrollFrame", nil, back)
+        s:SetPoint("TOPLEFT", 6, -6)
+        s:SetPoint("BOTTOMRIGHT", -6, 6)
+        local e = CreateFrame("EditBox", nil, s)
+        e:SetMultiLine(true)
+        e:SetAutoFocus(false)
+        e:SetFont(FontPath(), 12, "")
+        e:SetTextColor(0.9, 0.9, 0.9)
+        e:SetWidth(470)
+        e:SetScript("OnEscapePressed", function() f:Hide() end)
+        s:SetScrollChild(e)
+        s:EnableMouseWheel(true)
+        s:SetScript("OnMouseWheel", function(self, delta)
+            self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScrollRange(), self:GetVerticalScroll() - delta * 40)))
+        end)
+        back:EnableMouse(true)
+        back:SetScript("OnMouseDown", function() e:SetFocus() end)
+        f.scroll, f.edit = s, e
+        f.ok = W.Button(f, "Close", 100, 22, function()
+            local problem = f.onAccept and f.onAccept(f.edit:GetText())
+            if problem then f.hint:SetText(W.C(W.YELLOW, problem)) else f:Hide() end
+        end)
+        f.ok:SetPoint("BOTTOMRIGHT", -14, 12)
+        f.cancel = W.Button(f, "Cancel", 100, 22, function() f:Hide() end)
+        f.cancel:SetPoint("RIGHT", f.ok, "LEFT", -8, 0)
+        copyBox = f
+    end
+    f.onAccept = onAccept
+    f.title:SetText(title)
+    f.hint:SetText(hint or "")
+    f.ok.text:SetText(onAccept and "Import" or "Close")
+    f.cancel:SetShown(onAccept and true or false)
+    f.edit:SetText(text or "")
+    f.scroll:SetVerticalScroll(0)
+    f:Show()
+    f.edit:SetFocus()
+    f.edit:HighlightText()
+    W.ApplySkin()
     return f
 end
 
