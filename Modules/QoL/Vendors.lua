@@ -103,12 +103,18 @@ CF:NewFeature("qol", {
 ---------------------------------------------------------------------------
 local BATCH, BUYBACK = 8, 12
 
+-- Loot & Bags lets the player mark items for the bank or mail, or as no junk.
+local function MarkedToStay(id)
+    local marks = CF:IsModuleRunning("loot") and CF.Loot.Marks
+    return marks and (marks.Get("bank", id) or marks.Get("mail", id) or marks.NotJunk(id)) or false
+end
+
 local function JunkList(limit)
     local list = {}
     EachStack(function(info, bag, slot)
         if info.quality == 0 and not info.hasNoValue and not info.isLocked and #list < limit then
             local price = CF.Items.Vendor(info.itemID)
-            if price and price > 0 and not CF.Protect.Why(info.itemID, bag, slot) then
+            if price and price > 0 and not MarkedToStay(info.itemID) and not CF.Protect.Why(info.itemID, bag, slot) then
                 local n = info.stackCount or 1
                 list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, n = n, value = price * n }
             end

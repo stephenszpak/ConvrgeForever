@@ -48,6 +48,7 @@ Modules\Gold\Gold.lua
 Modules\Gold\GoldUI.lua
 
 Modules\Played\Played.lua
+Modules\Played\Characters.lua
 
 Modules\LFG\LFG.lua
 
@@ -84,6 +85,7 @@ Modules\Loot\Bags.lua
 Modules\Loot\Marks.lua
 Modules\Loot\Mail.lua
 Modules\Loot\Supplies.lua
+Modules\Loot\FoodBar.lua
 Modules\Loot\Tasks.lua
 
 Modules\EUI\EUI.lua

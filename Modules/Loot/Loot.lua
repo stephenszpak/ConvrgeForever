@@ -53,3 +53,12 @@ function L.Still(bag, slot, itemID, count)
     local info = C_Container.GetContainerItemInfo(bag, slot)
     return info ~= nil and info.itemID == itemID and (not count or (info.stackCount or 1) == count) and not info.isLocked
 end
+
+function M:slash(msg)
+    local what = strtrim(msg or ""):lower()
+    if what == "" then CF.Open("loot")
+    elseif what == "rolls" then L.OpenRolls()
+    elseif what == "tasks" then L.OpenTasks()
+    elseif what == "mail" then L.Mail.Waiting()
+    else CF.Print("/cf loot rolls, /cf loot tasks, /cf loot mail (what's waiting for your characters)", M.title) end
+end

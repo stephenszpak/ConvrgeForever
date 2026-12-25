@@ -49,8 +49,8 @@ S.KEYWORDS = {
     ["loot/feed"] = { "loot feed", "loot window", "gold per hour", "farm zones", "loot alert", "farming" },
     ["loot/rolls"] = { "need", "greed", "roll bars", "who rolled", "winner", "bind on equip" },
     ["loot/bags"] = { "bag space", "free slots", "cheapest item", "destroy", "delete", "junk", "keep list", "protect" },
-    ["loot/bank"] = { "bank", "mail", "alts", "send", "mark", "guild bank", "mail expiry" },
-    ["loot/reminders"] = { "restock", "food", "drink", "quest items", "weapon missing", "fishing pole", "Argent Dawn Commission" },
+    ["loot/bank"] = { "bank", "mail", "alts", "send", "mark", "mail expiry" },
+    ["loot/reminders"] = { "restock", "Undermine Real", "healthstone", "bandage", "food", "drink", "quest items", "weapon missing", "fishing pole", "Argent Dawn Commission" },
     ["loot/tasks"] = { "to do", "shopping list", "notes" },
 
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
@@ -84,6 +84,7 @@ S.KEYWORDS = {
     ["gold/settings"] = { "gold widget", "show gold widget", "lock position", "current zone line",
         "show total gold held", "total for", "per hour", "vendor value", "daily totals", "mail", "leave out gold sent by mail" },
 
+    ["played/characters"] = { "alts", "dashboard", "professions", "item level", "durability", "raid lockouts", "rested", "bag space" },
     ["played/played"] = { "/played", "played time", "time played", "total time", "hours played", "days played",
         "playtime", "characters", "alts", "all rulesets", "hide /played message", "ask at login",
         "remove character", "set time", "leave out of total" },

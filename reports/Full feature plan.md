@@ -157,6 +157,8 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 4: Loot, vendors and mail
 
+**Built** (25 Dec 2026), to be tried in game. Left out: a glow for wishlist items on roll bars waits for the wishlist in Milestone 10 (the hook is there), and the characters page shows rested experience as last seen, not a guess at how it has grown.
+
 - **Loot feed:** items with value, money, reputation, kill XP; loot alert by quality; hide the game's loot window.
 - **Gold per hour:** box, farm zones and history (extends Gold).
 - **Roll bars** and **loot rolls** (who rolled what).
@@ -359,24 +361,24 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 4: Loot, vendors and mail
 
-- [ ] **Food & Drink Bar**
-- [ ] **Bag Clean-up**: Auto Sell Junk; Mark Junk to Sell; Mark Items for the Bank; Cheapest Items Row; Only With Free Slots Below; Offer to Destroy When Full; Keep Items Worth More Than
-- [ ] **Bag Space**: Items Shown; Highest Quality Offered; Grey Items First; Outlevelled Food & Potions First; Count Auction Prices; Protect Needed Items; Ignore List; Only With Free Slots Below; Show When Bags Are Full; Show Free Slots; Count Filled Slots; Slot Count on the Right; Offer to Stack; Show Prices; Pick Up Cheapest Item; Tooltip: Vendor Price; Tooltip: Auction Price; Tooltip: Delete Hint; Tooltip: Ignore Hint; Direction; Reverse Order; Larger Cheapest Icon; Hide in Combat
-- [ ] **Bank by Group**: Rule Changes
-- [ ] **Bank Marker**: Marking Modifier; At the Bank; New Marks; Save Marks; Clear Bank Marks
-- [ ] **Characters**
-- [ ] **Destroy Cheapest Item**: Poor; Common; Uncommon; Rare; Epic; Legendary; Artifact; Heirloom; Consumables; Include Zero-Vendor-Value Items; Include Bound Armor and Weapons; All Items; Beside the Loot Window; Movable; Destroy Anyway; Estimate Worn Vendor Price; Market Prices; Rank by Market Value; Rank Quantity; Ignore Old Scans; Older Than (days); Reagent Bag When Full; Bank and Other Transfers; Ignored Items
-- [ ] **Gear Reminders**: Worn Gear Reminder; Fishing Pole Reminder; Fishing Pole Shows In; Argent Dawn Commission Reminder; Missing Weapon Reminder
-- [ ] **Looting, Vendors & Mail**
-- [ ] **Loot Feed**: Show Money; Show Quest Rewards; Show Reputation; Show Kill Experience; Lowest Quality Shown; Amount Before Name; Lines Shown; Display Time; Growth Direction; Show Item Value; Price Source; Count Bank Items; Gold per Hour; Gold per Hour Box; Box Look; Keep Session After Logout; Start Manually; Start in Farm Zones; Farm Zones; Add This Zone; Keep Farm History; Reset Gold per Hour; Loot Alert; Poor; Common; Uncommon; Rare; Epic; Money; On-Screen Alert; Chat Line; Hide Blizzard Loot Window; Line Height; Count Size; Style; Quality Border; Quest Item Border; Quest Border Brightness
-- [ ] **Loot Rolls**: Show Everyone's Rolls
-- [ ] **Mail & Alts**: Alt Item Counts; Alts Button on Mail; Quick Attach; Mark Items for the Mail; Mail by Group; Group Rules; Mail Expiry Warning; Forget a Character
-- [ ] **Restock Reminder**
-- [ ] **Roll Bars**: Turn Off EllesmereUI's Popup Skin; Growth Direction; Button Size; Bar Border; Bar Background; Bar Background Opacity; Icon Border; Icon X; Icon Y; Background Opacity; Item Name X; Item Name Y; Item Name Place; Time Left Place; Time Left Size; Time Left X; Time Left Y; Item Level; Item Level Place; Item Level X; Item Level Y; Show BoE; BoE Place; BoE X; BoE Y; Small Text Size; BiS Glow and Star; BiS Glow Style; Flash Time; Roll Counts; Who Rolled on Hover; Show Winner; Winner Side; Winner Time; Finished Roll Place; Test Rolls
-- [ ] **Junk Marker**: Marking Modifier; At the Vendor; New Marks; Show Mark; Protect BiS and Gear Sets; Save Marks; Grey Items; Gear You Can't Wear; Old Common Gear; Levels Below You
-- [ ] **Task List**: Shopping List; Show When Empty; Lock Window
-- [ ] **Quest Items**: Quest Item Info; Leftover Quest Items
-- [ ] **Undermine Real Reminder**
+- [x] **Food & Drink Bar**
+- [x] **Bag Clean-up**: Auto Sell Junk; Mark Junk to Sell; Mark Items for the Bank; Cheapest Items Row; Only With Free Slots Below; Offer to Destroy When Full; Keep Items Worth More Than
+- [x] **Bag Space**: Items Shown; Highest Quality Offered; Grey Items First; Outlevelled Food & Potions First; Count Auction Prices; Protect Needed Items; Ignore List; Only With Free Slots Below; Show When Bags Are Full; Show Free Slots; Count Filled Slots; Slot Count on the Right; Offer to Stack; Show Prices; Pick Up Cheapest Item; Tooltip: Vendor Price; Tooltip: Auction Price; Tooltip: Delete Hint; Tooltip: Ignore Hint; Direction; Reverse Order; Larger Cheapest Icon; Hide in Combat
+- [x] **Bank by Group**: Rule Changes
+- [x] **Bank Marker**: Marking Modifier; At the Bank; New Marks; Save Marks; Clear Bank Marks
+- [x] **Characters**
+- [x] **Destroy Cheapest Item**: Poor; Common; Uncommon; Rare; Epic; Legendary; Artifact; Heirloom; Consumables; Include Zero-Vendor-Value Items; Include Bound Armor and Weapons; All Items; Beside the Loot Window; Movable; Destroy Anyway; Estimate Worn Vendor Price; Market Prices; Rank by Market Value; Rank Quantity; Ignore Old Scans; Older Than (days); Reagent Bag When Full; Bank and Other Transfers; Ignored Items
+- [x] **Gear Reminders**: Worn Gear Reminder; Fishing Pole Reminder; Fishing Pole Shows In; Argent Dawn Commission Reminder; Missing Weapon Reminder
+- [x] **Looting, Vendors & Mail**
+- [x] **Loot Feed**: Show Money; Show Quest Rewards; Show Reputation; Show Kill Experience; Lowest Quality Shown; Amount Before Name; Lines Shown; Display Time; Growth Direction; Show Item Value; Price Source; Count Bank Items; Gold per Hour; Gold per Hour Box; Box Look; Keep Session After Logout; Start Manually; Start in Farm Zones; Farm Zones; Add This Zone; Keep Farm History; Reset Gold per Hour; Loot Alert; Poor; Common; Uncommon; Rare; Epic; Money; On-Screen Alert; Chat Line; Hide Blizzard Loot Window; Line Height; Count Size; Style; Quality Border; Quest Item Border; Quest Border Brightness
+- [x] **Loot Rolls**: Show Everyone's Rolls
+- [x] **Mail & Alts**: Alt Item Counts; Alts Button on Mail; Quick Attach; Mark Items for the Mail; Mail by Group; Group Rules; Mail Expiry Warning; Forget a Character
+- [x] **Restock Reminder**
+- [x] **Roll Bars**: Turn Off EllesmereUI's Popup Skin; Growth Direction; Button Size; Bar Border; Bar Background; Bar Background Opacity; Icon Border; Icon X; Icon Y; Background Opacity; Item Name X; Item Name Y; Item Name Place; Time Left Place; Time Left Size; Time Left X; Time Left Y; Item Level; Item Level Place; Item Level X; Item Level Y; Show BoE; BoE Place; BoE X; BoE Y; Small Text Size; BiS Glow and Star; BiS Glow Style; Flash Time; Roll Counts; Who Rolled on Hover; Show Winner; Winner Side; Winner Time; Finished Roll Place; Test Rolls
+- [x] **Junk Marker**: Marking Modifier; At the Vendor; New Marks; Show Mark; Protect BiS and Gear Sets; Save Marks; Grey Items; Gear You Can't Wear; Old Common Gear; Levels Below You
+- [x] **Task List**: Shopping List; Show When Empty; Lock Window
+- [x] **Quest Items**: Quest Item Info; Leftover Quest Items
+- [x] **Undermine Real Reminder**
 
 ### Milestone 5: Combat HUD
 
