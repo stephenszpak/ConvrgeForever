@@ -1,0 +1,3 @@
+-- Interface: chat, and names over heads.
+
+local _, CF = ...

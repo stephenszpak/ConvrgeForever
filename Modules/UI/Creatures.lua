@@ -1,0 +1,3 @@
+-- Interface: creature info.
+
+local _, CF = ...

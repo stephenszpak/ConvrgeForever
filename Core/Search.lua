@@ -33,6 +33,14 @@ S.KEYWORDS = {
     ["qol/interface"] = { "errors", "cinematics", "movies", "mute", "sounds", "tooltips", "IDs", "zone text", "hide", "bag bar", "tutorials", "achievement pop-ups", "drunk", "blur", "screenshot" },
     ["qol/alerts"] = { "durability", "talent points", "combat timer", "combat alert", "reminder" },
 
+    ["ui/tooltips"] = { "tooltip", "IDs", "copy", "link", "mana efficiency" },
+    ["ui/creatures"] = { "mob", "NPC", "abilities", "armor", "immune", "resistance", "pet family" },
+    ["ui/chat"] = { "spam", "filter", "trade", "gold sellers", "boosts", "zones", "thank you", "names" },
+    ["ui/topbar"] = { "bar", "clock", "FPS", "latency", "friends", "guild", "info bar" },
+    ["ui/windows"] = { "minimap", "move windows", "resize", "CVar", "console", "HDR", "game menu" },
+    ["eui/colors"] = { "palette", "recolor", "theme", "gradient", "restore" },
+    ["eui/windows"] = { "skin", "art", "guild bank", "tabard", "channels" },
+
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },

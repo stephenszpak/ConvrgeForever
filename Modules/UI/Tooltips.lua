@@ -1,0 +1,3 @@
+-- Interface: tooltips.
+
+local _, CF = ...

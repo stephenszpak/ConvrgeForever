@@ -1,0 +1,3 @@
+-- Interface: minimap buttons, the game's windows and settings.
+
+local _, CF = ...

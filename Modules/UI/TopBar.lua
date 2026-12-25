@@ -1,0 +1,3 @@
+-- Interface: the top bar.
+
+local _, CF = ...
