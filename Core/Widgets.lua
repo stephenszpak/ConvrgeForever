@@ -454,6 +454,51 @@ function W.EditBox(parent, width, placeholder, onChange)
 end
 
 -- Number stepper: [label] [-] value [+]. Shift-click steps by bigStep.
+-- The same choice as one button that opens a menu, for lists too long for a row.
+function W.Pick(parent, label, options, get, set, onChange)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(300, 22)
+    local l = W.Text(f, 12)
+    l:SetPoint("LEFT")
+    l:SetText(label)
+    W.Note(label)
+    local function Choose(v)
+        set(v)
+        f.Refresh()
+        if onChange then onChange() end
+    end
+    f.button = W.Button(f, "", 120, 20, function(self)
+        if MenuUtil and MenuUtil.CreateContextMenu then
+            MenuUtil.CreateContextMenu(self, function(_, root)
+                for _, o in ipairs(options) do
+                    root:CreateRadio(o[2], function() return get() == o[1] end, function() Choose(o[1]) end)
+                end
+            end)
+            return
+        end
+        local at = 0        -- no menus here: go to the next one
+        for i, o in ipairs(options) do if o[1] == get() then at = i end end
+        Choose(options[at % #options + 1][1])
+    end)
+    f.button:SetPoint("LEFT", l, "RIGHT", 10, 0)
+    f.Refresh = function()
+        local text = "?"
+        for _, o in ipairs(options) do if o[1] == get() then text = o[2] end end
+        f.button.text:SetText(text .. "  ...")
+        f.button:SetWidth(math.max(120, math.ceil(f.button.text:GetStringWidth()) + 20))
+    end
+    f.Refresh()
+    return f
+end
+
+-- Would W.Choice fit in this width? Guessed from the length of the words, since the
+-- font can change.
+function W.ChoiceFits(label, options, width)
+    local sum = #label * 7 + 10
+    for _, o in ipairs(options) do sum = sum + math.max(64, #o[2] * 7 + 16) + 4 end
+    return sum <= width
+end
+
 function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, labelWidth)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(170 + (labelWidth or 90), 22)

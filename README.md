@@ -59,6 +59,14 @@ Each switch is off until you tick it.
 - **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP.
 - **Windows**: a drawer for minimap buttons, game windows you can drag and resize, a console settings window with search, HDR, and a button on the Escape menu.
 
+### Progress
+Each switch is off until you tick it.
+
+- **Bars**: an experience bar with finished quests, rested and your pet drawn in, and a reputation bar that turns to the faction you're gaining with. Both can hide the game's own.
+- **XP per hour**: your pace and time to the next level, where the XP came from, and a level history you can compare between characters. It records from when you switch it on.
+- **Group**: levels and experience of your group. Experience shows for those who also run ConvrgeForever with this on.
+- **Watch list**: reputations, currencies and items you're working on, with goals.
+
 ### EllesmereUI
 Only there when EllesmereUI is installed. Colors it from one of our themes and puts its own colors back when you switch that off, clears leftover window art, and skins windows it leaves alone. When a switch of ours does the same as one of EllesmereUI's, its card says so and lets you pick one.
 

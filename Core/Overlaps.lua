@@ -155,6 +155,30 @@ Pair("questProgress", QUESTS, "Announce Progress", "qol", "questProgress", "Your
 Pair("splash", FOREVER, "Fishing Sounds", "fishing", "splash", "Both change your volumes, and they could end up wrong.",
     Essential("_Fishing", "sound"))
 
+-- Its own experience and reputation bars: part of its action bars, shown unless it's
+-- set to use the game's or that bar's visibility is Never.
+local BARS = "EllesmereUIActionBars"
+local function DataBar(key)
+    local function Bar()
+        local lite = EllesmereUI.Lite
+        local addon = lite and lite.GetAddon and lite.GetAddon(BARS, true)
+        local p = addon and addon.db and addon.db.profile
+        if p and not p.useBlizzardDataBars and p.bars then return addon, p.bars[key] end
+    end
+    return function()
+        local addon, s = Bar()
+        return s and not addon.VisibilityCompat.IsNever(s) or false
+    end, function()
+        local addon, s = Bar()
+        addon.VisibilityCompat.ApplyMode(s, "never")
+        for _, name in ipairs({ "RefreshRuntimeVisibility", "RefreshMouseover", "ApplyCombatVisibility" }) do
+            if addon[name] then addon[name](addon) end
+        end
+    end
+end
+Pair("xpBar", BARS, "XP Bar", "progress", "xpBar", "You'd see two bars.", DataBar("XPBar"))
+Pair("repBar", BARS, "Reputation Bar", "progress", "repBar", "You'd see two bars.", DataBar("RepBar"))
+
 local read, stop = Plain("hideTutorials", false, "_applyHideTutorials")
 Add("hideTutorials", QOL, "Tutorial Popups", read, stop, { module = "qol", key = "hideTutorials", shared = true })
 

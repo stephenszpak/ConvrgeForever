@@ -139,6 +139,14 @@ function M.TimeOf(key, c)
     return t
 end
 
+-- The logged-in character's /played now: total and time on this level, both nil
+-- until the server has answered since login. (Progress counts on from these.)
+function M.Current()
+    local c = playerKey and M.db.chars[playerKey]
+    if not (c and answeredAt and not c.manual) then return nil end
+    return M.TimeOf(playerKey, c), c.levelTime and c.levelTime + math.max(0, GetTime() - answeredAt) or nil
+end
+
 -- A character's ruleset as players see it, or nil when it wasn't saved.
 function M.Ruleset(c)
     return c and type(c.realm) == "string" and c.realm ~= "" and CF.RulesetLabel(c.realm) or nil
@@ -312,10 +320,18 @@ local function Unmute()
     muted = nil
 end
 
-function M.Ask(loud)
+-- An answer has arrived: chat frames may hear the next one.
+function M.Answered()
+    if not asking then return end
+    asking = false
+    C_Timer.After(0, Unmute)   -- after the chat frames would have handled this one
+end
+
+-- hush: no chat line whatever the setting, for other modules (works with this one off).
+function M.Ask(loud, hush)
     if not RequestTimePlayed then return end
     asking = true
-    if M.db.quiet and not loud then Mute() end
+    if hush or (M.db.quiet and not loud) then Mute() end
     RequestTimePlayed()
     C_Timer.After(8, function()
         asking = false
@@ -337,14 +353,16 @@ function M:OnLogin()
             -- Any answer counts, ours or one somebody else asked for.
             a, b = Plain(a), Plain(b)
             if a then Record(a, b) end
-            if asking then
-                asking = false
-                C_Timer.After(0, Unmute)   -- after the chat frames would have handled this one
-            end
+            M.Answered()
             CF.RefreshCurrent()
         elseif event == "PLAYER_LEVEL_UP" then
             local c = playerKey and M.db.chars[playerKey]
-            if c then c.level = Plain(a) or c.level end
+            if c then
+                c.level = Plain(a) or c.level
+                if answeredAt and not c.manual then     -- a new level: its time starts at 0
+                    c.total, c.levelTime, answeredAt = M.TimeOf(playerKey, c), 0, GetTime()
+                end
+            end
         elseif event == "PLAYER_LOGOUT" then
             -- Save the time counted since the last answer.
             local c = playerKey and M.db.chars[playerKey]

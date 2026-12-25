@@ -20,7 +20,8 @@ function MAKE.check(p, f, o)
     return W.Check(p, o.label, function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end, o.tip)
 end
 function MAKE.choice(p, f, o)
-    local c = W.Choice(p, o.label, o.choices, function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end)
+    local Make = W.ChoiceFits(o.label, o.choices, 480) and W.Choice or W.Pick
+    local c = Make(p, o.label, o.choices, function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end)
     if o.tip then c:EnableMouse(true); W.Tooltip(c, o.tip) end
     return c
 end

@@ -94,3 +94,21 @@ W.FireSkinChanged()
 assert(win.bg == nil, "theirs to paint")
 assert(Near(card.bg, 0.11, 0.11, 0.11) and W.Accent() == 0.1)
 CF.Open("general", "look")
+
+-- A choice too long for a row is one button: a menu, or the next one without menus.
+do
+    local W, v = CF_NS.W, "b"
+    local list = { { "a", "Alpha" }, { "b", "Beta" } }
+    assert(W.ChoiceFits("Pick", list, 480) and not W.ChoiceFits("Pick", list, 100))
+    local p = W.Pick(UIParent, "Pick", list, function() return v end, function(x) v = x end)
+    local menu, picked = MenuUtil, nil
+    MenuUtil = nil
+    p.button:GetScript("OnClick")(p.button)
+    assert(v == "a" and p.button.text:GetText():find("Alpha"))
+    MenuUtil = { CreateContextMenu = function(_, fill)
+        fill(nil, { CreateRadio = function(_, text, is, choose) if text == "Beta" then assert(not is()); choose() end end })
+    end }
+    p.button:GetScript("OnClick")(p.button)
+    assert(v == "b")
+    MenuUtil = menu
+end
