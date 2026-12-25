@@ -1,5 +1,6 @@
 -- Setting cards: a scrolling page with a card per feature. A card is the switch,
 -- what it does, and its options, which open when it's switched on or by the arrow.
+-- A line under it says so when EllesmereUI does the same job (Overlaps.lua).
 --
 --   CF.FeaturePage(moduleKey, { key, label, note, extra = fn(page, y) })
 --       a page for def.pages holding every feature whose `page` is that key;
@@ -82,6 +83,10 @@ local function MakeCard(parent, f, relayout)
     c.tip:SetText(f.tip or "")
     if f.tip then W.Note(f.tip) end
 
+    -- EllesmereUI may have a switch for the same job
+    local pair = CF.Overlaps.For(f.module.key, f.key)
+    if pair then c.notice = CF.Overlaps.Notice(c, pair, function() relayout() end) end
+
     if #(f.options or {}) > 0 then
         c.arrow = CreateFrame("Button", nil, c)
         c.arrow:SetSize(28, 28)
@@ -107,6 +112,7 @@ local function MakeCard(parent, f, relayout)
         self:SetWidth(width)
         local tip = f.tip and math.max(12, self.tip:GetStringHeight()) or 0
         local y = 30 + tip + (f.tip and 8 or 0)
+        if self.notice then y = y + self.notice:Place(PAD + 22, y, width - PAD - 56) end
         if self.open and not self.options then MakeOptions() end
         for _, e in ipairs(self.options or {}) do
             e.w:SetShown(self.open and true or false)

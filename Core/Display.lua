@@ -6,7 +6,7 @@
 --   D.Bar(parent)      a status bar with icon, label and value: :Style(opts), :Set(fraction), :SetRaw(min, max, v)
 --   D.Icon(parent)     an icon with border, count and cooldown: :Style(size), :SetIcon(id), :SetCooldown(start, dur)
 --
--- Everything here restyles itself when EllesmereUI's skin arrives or changes.
+-- Everything here restyles itself when our theme changes, or EllesmereUI's skin arrives or changes.
 -- SetRaw, SetText and SetCooldown may be given hidden values (see Client.lua).
 
 local _, CF = ...
@@ -16,7 +16,7 @@ CF.Display = D
 
 ---------------------------------------------------------------------------
 -- Look: "eui" is EllesmereUI's font, panel and accent colors and bar texture,
--- "plain" our own flat style; "auto" takes EllesmereUI's when it's there.
+-- "plain" our own flat style in the theme picked under General; "auto" takes EllesmereUI's when it's there.
 ---------------------------------------------------------------------------
 function D.Available(style)
     if style == "eui" then return W.EUI() and true or false end
@@ -46,7 +46,10 @@ function D.Look(want)
     end
     look.font = look.font or W.FontPath() or STANDARD_TEXT_FONT
     look.flags = look.flags or ""
-    look.bg = look.bg or { 0.04, 0.04, 0.04, 0.75 }
+    if not look.bg then
+        local r, g, b = W.Shade(0.04)
+        look.bg = { r, g, b, 0.75 }
+    end
     if not look.accent or not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = { W.Accent() } end
     return look
 end
@@ -62,7 +65,7 @@ end
 -- Background and 1px border on a BackdropTemplate frame, in a look.
 function D.Paint(frame, look, borderColor)
     local c, e = look.bg, borderColor or look.border
-    W.Flat(frame, c[1], c[2], c[3], c[4], e[1], e[2], e[3], e[4] or 1)
+    W.Paint(frame, c[1], c[2], c[3], c[4], e[1], e[2], e[3], e[4] or 1)
 end
 
 -- Things to restyle when the look changes. Weak, so dropped pieces are forgotten.

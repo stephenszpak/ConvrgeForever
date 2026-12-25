@@ -1,0 +1,327 @@
+-- Jobs EllesmereUI can do too. With its switch and ours both on, both act: junk is
+-- sold twice, quests are handed in twice. The table below says which of its settings
+-- goes with which of ours, how to read it, and how its own options page turns it off.
+-- Its settings are only ever changed by a click on "Use ours".
+--
+--   O.For(module, key)     the entry for a feature, or nil
+--   O.Find(id)             an entry by its id
+--   O.State(e)             "both", "theirs", "ours", or nil when neither is on
+--   O.Conflicts()          every entry where both are on and it matters
+--   O.UseOurs(e), O.UseTheirs(e)     turn the other one off
+--   O.Notice(parent, e, changed)     the lines and buttons on a card (Cards.lua)
+--
+-- Entry: id, addon (the part of EllesmereUI that does it), name (its setting's name
+-- there), read() -> on, stop() -> true when that needs a reload to finish, both (what
+-- happens with both on). For a feature of ours: module, key. For another setting of a
+-- module: module, label, get(db), set(db, on). An entry without a module isn't matched
+-- to anything of ours yet. shared: both switches are the same game setting, so they
+-- can't get in each other's way. slow: turning theirs off takes a reload to finish.
+-- option: only that option of our feature overlaps.
+
+local _, CF = ...
+local W = CF.W
+local C = W.C
+local O = {}
+CF.Overlaps = O
+
+---------------------------------------------------------------------------
+-- EllesmereUI's settings
+---------------------------------------------------------------------------
+local function DB() return type(EllesmereUIDB) == "table" and EllesmereUIDB or nil end
+
+local function Run(name, ...)
+    local fn = EllesmereUI and EllesmereUI[name]
+    if type(fn) == "function" then return fn(...) end
+end
+
+-- A switch in EllesmereUIDB. default: what it does while nothing is saved.
+-- apply: the function its options page calls after a change.
+local function Plain(key, default, apply)
+    return function()
+        local db = DB()
+        if not db then return false end
+        if db[key] == nil then return default end
+        return db[key] and true or false
+    end, function()
+        DB()[key] = false
+        if apply then return Run(apply) end
+    end
+end
+
+-- One that follows its profiles.
+local function Extra(key, default, ...)
+    local applies = { ... }
+    return function()
+        if not (EllesmereUI.QoLExtrasGet and EllesmereUI.QoLExtrasSet) then return false end
+        local v = EllesmereUI.QoLExtrasGet(key)
+        if v == nil then return default end
+        return v and true or false
+    end, function()
+        EllesmereUI.QoLExtrasSet(key, false)
+        for _, name in ipairs(applies) do Run(name) end
+    end
+end
+
+-- One of its quest tracker's.
+local function Quest(key, apply)
+    local function Settings()
+        local d = _G._EQT_DB
+        return d and d.profile and d.profile.questTracker
+    end
+    return function()
+        local s = Settings()
+        return s and s[key] and true or false
+    end, function()
+        Settings()[key] = false
+        local t = _G.EllesmereUIQuestTracker
+        if t and t[apply] then t[apply]() end
+    end
+end
+
+-- One of its Forever Essentials, reached through what they give the options page.
+local function Essential(tool, key)
+    local function Tool()
+        local t = EllesmereUI[tool]
+        return t and t.Get and t.Cfg and t.Apply and t
+    end
+    return function()
+        local t = Tool()
+        return t and t.Get(key) == true or false
+    end, function()
+        local t = Tool()
+        t.Cfg()[key] = false
+        t.Apply()
+    end
+end
+
+---------------------------------------------------------------------------
+-- The table
+---------------------------------------------------------------------------
+O.list = {}
+local QOL, SKIN, QUESTS, FOREVER = "EllesmereUIQoL", "EllesmereUIBlizzardSkin", "EllesmereUIQuestTracker", "EllesmereUIForeverEssentials"
+
+local function Add(id, addon, name, read, stop, more)
+    local e = more or {}
+    e.id, e.addon, e.name, e.read, e.stop = id, addon, name, read, stop
+    O.list[#O.list + 1] = e
+end
+local function Pair(id, addon, name, module, key, both, read, stop)
+    Add(id, addon, name, read, stop, { module = module, key = key, both = both })
+end
+
+Pair("repair", QOL, "Auto Repair", "qol", "repair", "Both would repair.", Plain("autoRepair", true))
+Pair("sellJunk", QOL, "Auto Sell Junk", "qol", "sellJunk", "Both would sell at once.", Plain("autoSellJunk", true))
+Pair("bulkBuy", SKIN, "Bulk Buy", "qol", "bulkBuy", "Theirs opens with a Shift-click, ours with an Alt-click.",
+    Plain("merchantBulkBuy", false, "_Merchant_RefreshBulkBuy"))
+Pair("fastLoot", QOL, "Quick Loot", "qol", "fastLoot", "Both would take the loot.", Plain("quickLoot", false, "_applyQuickLoot"))
+Pair("typeDelete", QOL, "Auto-Fill Delete Confirmation", "qol", "typeDelete", "Both would fill in the word.",
+    Plain("autoFillDelete", false))
+Pair("skipCinematics", QOL, "Automatically Skip If Possible", "qol", "skipCinematics", "Both would skip them.",
+    Plain("skipCinematicsAuto", false))
+Pair("hideErrors", QOL, "Hide Error Messages", "qol", "hideErrors", "Messages you keep could show twice.",
+    Plain("hideErrorMessages", false, "_applyHideErrorMessages"))
+O.list[#O.list].slow = true
+Pair("hideScreenshot", QOL, "Hide Screenshot Status", "qol", "hideScreenshot", "Theirs also hides it when a screenshot fails.",
+    Plain("hideScreenshotStatus", true, "_applyScreenshotStatus"))
+Pair("tooltipIDs", "EllesmereUI", "Spell ID on Tooltip", "ui", "tooltipIDs",
+    "Spells would show their ID twice. Theirs only does spells.", Plain("showSpellID", true, "SyncAuraSpellIDCVar"))
+O.list[#O.list].option = "spell"
+Pair("combatAlert", QOL, "Combat Alert", "qol", "combatAlert", "You'd see two texts.",
+    Extra("combatAlertEnabled", false, "_applyCombatAlert"))
+Pair("durability", QOL, "Low Durability Warning", "qol", "durability", "You'd see two warnings.",
+    Extra("repairWarning", true, "_syncDurWarnEvents", "_durWarnHidePreview"))
+Pair("unspentPoints", QOL, "Unspent Talents Alert", "qol", "unspentPoints", "You'd see two reminders.",
+    Extra("talentAlertEnabled", false, "_applyTalentAlert"))
+Pair("gossipOnly", QOL, "Auto Select Single Gossip", "qol", "gossipOnly", "Both would pick the option.",
+    Plain("autoGossip", false, "_applyAutoGossip"))
+Pair("acceptRes", QOL, "Auto-Accept Resurrection", "qol", "acceptRes", "Theirs takes one from anyone, whatever you chose here.",
+    Plain("autoAcceptRes", false, "_applyAutoAcceptRes"))
+Pair("rewardValue", FOREVER, "Most Valuable Quest Reward", "qol", "rewardValue", "The reward would be marked twice.",
+    function()
+        local t = EllesmereUI._QuestRewards
+        local mode = t and t.GetMode and t.GetMode()
+        return mode ~= nil and mode ~= "none"
+    end,
+    function()
+        EllesmereUI._QuestRewards.Cfg().mode = "none"
+        EllesmereUI._QuestRewards.Apply()
+    end)
+Pair("questAccept", QUESTS, "Auto Accept Quests", "qol", "questAccept", "Both would accept, and theirs doesn't know what you leave out here.",
+    Quest("autoAccept", "SyncAutoQuests"))
+Pair("questTurnIn", QUESTS, "Auto Turn In Quests", "qol", "questTurnIn", "Both would hand the quest in.",
+    Quest("autoTurnIn", "SyncAutoQuests"))
+Pair("questProgress", QUESTS, "Announce Progress", "qol", "questProgress", "Your party would get two messages.",
+    Quest("announceProgress", "ApplyQuestProgress"))
+Pair("splash", FOREVER, "Fishing Sounds", "fishing", "splash", "Both change your volumes, and they could end up wrong.",
+    Essential("_Fishing", "sound"))
+
+local read, stop = Plain("hideTutorials", false, "_applyHideTutorials")
+Add("hideTutorials", QOL, "Tutorial Popups", read, stop, { module = "qol", key = "hideTutorials", shared = true })
+
+-- Settings of ours that aren't features
+read, stop = Quest("autoTurnIn", "SyncAutoQuests")
+Add("turnin", QUESTS, "Auto Turn In Quests", read, stop, { module = "turnin", label = "Turn-ins",
+    both = "Both would hand the quest in.",
+    get = function(db) return db.enabled end, set = function(db, on) db.enabled = on end })
+read, stop = Essential("_Fishing", "doubleClick")
+Add("fishingClick", FOREVER, "Fishing double-click", read, stop, { module = "fishing", label = "Double right-click to cast",
+    both = "Both would cast on the same click.",
+    get = function(db) return db.doubleClick end, set = function(db, on) db.doubleClick = on end })
+
+-- Nothing of ours does these yet: give the entry a module, a key and `both` when it does.
+Add("lootFeed", FOREVER, "Loot Feed", Essential("_LootFeed", "enabled"))
+Add("flightTimer", FOREVER, "Flight Timer", Essential("_FlightTimer", "enabled"))
+
+---------------------------------------------------------------------------
+-- Who's on
+---------------------------------------------------------------------------
+function O.Find(id)
+    for _, e in ipairs(O.list) do if e.id == id then return e end end
+end
+
+function O.For(module, key)
+    if not EllesmereUI or not key then return nil end
+    for _, e in ipairs(O.list) do if e.module == module and e.key == key then return e end end
+end
+
+function O.Label(e)
+    if e.label then return e.label end
+    local f = CF:Feature(e.module, e.key)
+    return f and f.label or e.name
+end
+
+function O.Theirs(e)
+    if not EllesmereUI or not CF.AddOnLoaded(e.addon) then return false end
+    local ok, on = pcall(e.read)
+    return ok and on or false
+end
+
+function O.Ours(e)
+    local m = e.module and CF.modules[e.module]
+    if not (m and m.db and CF:IsModuleEnabled(e.module)) then return false end
+    if e.get then return e.get(m.db) and true or false end
+    local f = CF:Feature(e.module, e.key)
+    return f and f.db and f.db.on and (not e.option or f:Opt(e.option)) or false
+end
+
+function O.State(e)
+    local ours, theirs = O.Ours(e), O.Theirs(e)
+    return ours and theirs and "both" or theirs and "theirs" or ours and "ours" or nil
+end
+
+function O.Conflicts()
+    local out = {}
+    for _, e in ipairs(EllesmereUI and O.list or {}) do
+        if e.module and not e.shared and O.State(e) == "both" then out[#out + 1] = e end
+    end
+    return out
+end
+
+---------------------------------------------------------------------------
+-- Choosing
+---------------------------------------------------------------------------
+local function SetOurs(e, on)
+    if e.set then return e.set(CF.modules[e.module].db, on) end
+    local f = CF:Feature(e.module, e.key)
+    if f then f:Set(on) end
+end
+
+local function Settled(e)
+    if CF.db.general.overlapTold then CF.db.general.overlapTold[e.id] = nil end
+    if EllesmereUI.RefreshPage then pcall(EllesmereUI.RefreshPage, EllesmereUI) end   -- its options, if they're open
+end
+
+-- Ours stops first and starts again after, so what it saves to put back later
+-- (volumes, for one) is what you have without EllesmereUI's.
+function O.UseOurs(e)
+    if InCombatLockdown() then CF.Print("EllesmereUI's settings can't be changed in combat. Try again afterwards.") return false end
+    if not O.Theirs(e) then return true end
+    SetOurs(e, false)
+    local ok, reload = CF.Try("overlap " .. e.id, e.stop)
+    SetOurs(e, true)
+    if not ok or O.Theirs(e) then
+        CF.Print(("couldn't turn EllesmereUI's %s off. You can do it in its own options."):format(e.name))
+        return false
+    end
+    e.reload = reload == true or nil
+    Settled(e)
+    return true
+end
+
+function O.UseTheirs(e)
+    SetOurs(e, false)
+    Settled(e)
+end
+
+---------------------------------------------------------------------------
+-- The notice on a card. n:Place(x, y, width) puts it there and returns its height,
+-- 0 when there's nothing to say.
+---------------------------------------------------------------------------
+function O.Notice(parent, e, changed)
+    local n = { text = W.Text(parent, 11, 0.55, 0.55, 0.55) }
+    n.text:SetWordWrap(true)
+    n.text:SetJustifyV("TOP")
+    n.ours = W.Button(parent, "Use ours", 90, 20, function() O.UseOurs(e); changed() end)
+    W.Tooltip(n.ours, ("Turns EllesmereUI's %s off."):format(e.name))
+    n.theirs = W.Button(parent, "Use EllesmereUI's", 130, 20, function() O.UseTheirs(e); changed() end)
+    W.Tooltip(n.theirs, "Turns ours off.")
+    n.reload = W.Button(parent, "Reload UI", 90, 20, function() ReloadUI() end)
+
+    function n:Place(x, y, width)
+        local state, text = O.State(e), nil
+        local both = state == "both" and not e.shared
+        if both then
+            text = C(W.YELLOW, ("EllesmereUI's %s is on too."):format(e.name)) .. " " .. (e.both or "")
+                .. " Pick one, " .. (e.slow and "using ours takes a reload to finish." or "no reload needed.")
+        elseif state == "both" then
+            text = "EllesmereUI's switch for this is on too. That's fine: it's the same game setting."
+        elseif state == "theirs" then
+            text = ("EllesmereUI does this (%s)."):format(e.name)
+        elseif e.reload and state == "ours" then
+            text = C(W.YELLOW, "EllesmereUI's is off now, but only lets go fully after a reload.")
+        end
+        self.text:SetShown(text ~= nil)
+        self.ours:SetShown(both)
+        self.theirs:SetShown(both)
+        local wantReload = e.reload and state == "ours" or false
+        self.reload:SetShown(wantReload)
+        if not text then return 0 end
+        self.text:ClearAllPoints()
+        self.text:SetPoint("TOPLEFT", x, -y)
+        self.text:SetWidth(math.max(60, width))
+        self.text:SetText(text)
+        local h = math.max(12, self.text:GetStringHeight()) + 6
+        if both or wantReload then
+            self.ours:ClearAllPoints()
+            self.ours:SetPoint("TOPLEFT", x, -(y + h))
+            self.theirs:ClearAllPoints()
+            self.theirs:SetPoint("LEFT", self.ours, "RIGHT", 6, 0)
+            self.reload:ClearAllPoints()
+            self.reload:SetPoint("TOPLEFT", x, -(y + h))
+            h = h + 28
+        end
+        return h
+    end
+    return n
+end
+
+---------------------------------------------------------------------------
+-- One quiet line at login, once per pair until it's settled
+---------------------------------------------------------------------------
+function O.Tell()
+    local g = CF.db.general
+    local told, now, new = g.overlapTold or {}, {}, {}
+    for _, e in ipairs(O.Conflicts()) do
+        now[e.id] = true
+        if not told[e.id] then new[#new + 1] = O.Label(e) end
+    end
+    g.overlapTold = next(now) and now or nil
+    if #new == 0 then return end
+    local names = table.concat(new, ", ", 1, math.min(3, #new))
+    if #new > 3 then names = names .. (" and %d more"):format(#new - 3) end
+    CF.Print(("EllesmereUI is doing these too: %s. Pick one of each in /cf > General."):format(names))
+end
+
+CF.On("PLAYER_LOGIN", function()
+    if EllesmereUI then C_Timer.After(8, function() CF.Try("overlaps", O.Tell) end) end
+end)

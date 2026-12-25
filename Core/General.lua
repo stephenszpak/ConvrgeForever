@@ -29,6 +29,38 @@ local function BuildModules(p)
     p.intro:SetText(CF.fresh and "Welcome! Nothing is switched on yet. Tick what you want, then press Reload UI. "
         .. "You can come back here any time." or "Everything ConvrgeForever can do. Tick what you want.")
 
+    -- Jobs EllesmereUI is doing too, with a choice for each. Filled in as they turn up.
+    p.pairs = {}
+    if EllesmereUI then
+        p.pairHead = W.Text(body, 12, 1, 0.8, 0.2)
+        W.Span(p.pairHead, body, 0, 0, nil, 6)
+        p.pairHead:SetText("EllesmereUI is doing these too. Pick one of each:")
+    end
+    function p.Pair(i)
+        local r = p.pairs[i]
+        if r then return r end
+        r = CreateFrame("Frame", nil, body)
+        r:SetHeight(24)
+        r:EnableMouse(true)
+        r:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(("EllesmereUI: %s"):format(self.e.name), 1, 1, 1, 1, true)
+            GameTooltip:AddLine((self.e.both or "") .. (self.e.slow and " Using ours takes a reload to finish." or " No reload needed."),
+                0.8, 0.8, 0.8, true)
+            GameTooltip:Show()
+        end)
+        r.theirs = W.Button(r, "Use EllesmereUI's", 130, 20, function() CF.Overlaps.UseTheirs(r.e); Refresh() end)
+        r.theirs:SetPoint("RIGHT", -6, 0)
+        r.ours = W.Button(r, "Use ours", 90, 20, function() CF.Overlaps.UseOurs(r.e); Refresh() end)
+        r.ours:SetPoint("RIGHT", r.theirs, "LEFT", -6, 0)
+        r.text = W.Text(r, 12)
+        r.text:SetPoint("LEFT", 22, 0)
+        r.text:SetPoint("RIGHT", r.ours, "LEFT", -8, 0)
+        p.pairs[i] = r
+        p.newPairs = true
+        return r
+    end
+
     p.rows = {}
     for _, key in ipairs(CF.moduleOrder) do
         local m = CF.modules[key]
@@ -42,10 +74,12 @@ local function BuildModules(p)
         row.status = W.Text(body, 11)
         row.status:SetPoint("LEFT", row.check, "RIGHT", 10, 0)
         for _, f in ipairs(m.features or {}) do
-            row.features[#row.features + 1] = W.Check(body, f.label, function() return f.db.on end, function(v)
+            local c = W.Check(body, f.label, function() return f.db.on end, function(v)
                 if v and db.modules[key] == false then db.modules[key] = true end   -- a feature needs its module
                 f:Set(v)
             end, f.tip, Refresh)
+            c.feature, c.pair = f, CF.Overlaps.For(key, f.key)
+            row.features[#row.features + 1] = c
         end
         p.rows[#p.rows + 1] = row
     end
@@ -54,6 +88,25 @@ local function BuildModules(p)
         local w = body:GetWidth()
         if not w or w <= 0 then return end
         local y = p.intro:GetStringHeight() + 14
+        local pairsOn = CF.Overlaps.Conflicts()
+        if p.pairHead then p.pairHead:SetShown(#pairsOn > 0) end
+        if #pairsOn > 0 then
+            W.Span(p.pairHead, body, 0, y, nil, 6)
+            y = y + 20
+        end
+        for i, e in ipairs(pairsOn) do
+            local r = p.Pair(i)
+            r.e = e
+            r.text:SetText(CF.Overlaps.Label(e))
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -y)
+            r:SetPoint("TOPRIGHT", 0, -y)
+            r:Show()
+            y = y + 24
+        end
+        for i = #pairsOn + 1, #p.pairs do p.pairs[i]:Hide() end
+        if #pairsOn > 0 then y = y + 12 end
+        if p.newPairs then p.newPairs = nil; W.ApplySkin() end
         for _, row in ipairs(p.rows) do
             row.check:ClearAllPoints()
             row.check:SetPoint("TOPLEFT", 0, -y)
@@ -86,7 +139,11 @@ local function RefreshModules(p)
     for _, row in ipairs(p.rows) do
         local m = row.m
         row.check.Refresh()
-        for _, c in ipairs(row.features) do c.Refresh() end
+        for _, c in ipairs(row.features) do
+            local both = c.pair and not c.pair.shared and CF.Overlaps.State(c.pair) == "both"
+            c.label:SetText(c.feature.label .. (both and C(YELLOW, "  EllesmereUI too") or ""))
+            c.Refresh()
+        end
         local wanted = CF.db.modules[m.key] ~= false
         if m.blockedByLegacy then
             row.status:SetText(C(YELLOW, "paused: disable " .. m.legacyAddon .. " and reload"))
@@ -107,46 +164,183 @@ end
 ---------------------------------------------------------------------------
 -- Look
 ---------------------------------------------------------------------------
+local FONT_COLS = { { 200, "LEFT", flex = true }, { 60, "RIGHT" } }
+local TILE_W, TILE_H = 150, 40
+
+-- A theme drawn in its own colors.
+local function ThemeTile(parent, t)
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetHeight(TILE_H)
+    b.theme = t
+    b.text = W.Text(b, 12, 1, 1, 1)
+    b.text:SetPoint("TOPLEFT", 9, -6)
+    b.text:SetText(t.label)
+    W.Note(t.label .. " theme")
+    for i, c in ipairs({ t.panel, t.border, t.accent2, t.accent }) do
+        local x = b:CreateTexture(nil, "ARTWORK")
+        x:SetSize(24, 8)
+        x:SetPoint("BOTTOMLEFT", 9 + (i - 1) * 26, 7)
+        x:SetColorTexture(c[1], c[2], c[3])
+    end
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.05)
+    b:SetScript("OnClick", function() CF.Themes.Use(t.key); Refresh() end)
+    function b.Mark(on)
+        local bg, e = t.bg, on and t.accent or t.border
+        W.Paint(b, bg[1], bg[2], bg[3], 1, e[1], e[2], e[3], 1)
+    end
+    return b
+end
+
+local function SetAccent(c)
+    CF.db.general.accent = c
+    W.ApplyAccent()
+    W.FireSkinChanged()
+end
+
+local function Same(a, b)
+    return a and b and math.abs(a[1] - b[1]) < 0.01 and math.abs(a[2] - b[2]) < 0.01 and math.abs(a[3] - b[3]) < 0.01
+end
+
 local function BuildLook(p)
-    local db = CF.db
-    W.Header(p, "Appearance"):SetPoint("TOPLEFT", 0, 0)
-    p.minimapCheck = W.Check(p, "Show minimap button",
-        function() return not db.general.minimap.hide end,
-        function(v) db.general.minimap.hide = not v end,
+    local g = CF.db.general
+    local s = W.Scroll(p)
+    s:SetAllPoints(p)
+    local body = s.body
+    W.Header(body, "Appearance"):SetPoint("TOPLEFT", 0, 0)
+    p.minimapCheck = W.Check(body, "Show minimap button",
+        function() return not g.minimap.hide end,
+        function(v) g.minimap.hide = not v end,
         nil, function() CF.UpdateMinimapButton() end)
     p.minimapCheck:SetPoint("TOPLEFT", 0, -24)
+    p.follow = W.Text(body, 12, 0.55, 0.55, 0.55)
+    W.Span(p.follow, body, 0, 54, nil, 10)
+    p.follow:SetText("Colors and font follow your EllesmereUI theme.")
 
-    p.accentLabel = W.Text(p, 12)
-    p.accentLabel:SetPoint("TOPLEFT", 0, -55)
+    -- Everything EllesmereUI decides when its skin is on our window
+    local own = CreateFrame("Frame", nil, body)
+    p.own = own
+    own:SetPoint("TOPLEFT", 0, -56)
+    own:SetPoint("TOPRIGHT", 0, -56)
+
+    W.Header(own, "Theme"):SetPoint("TOPLEFT", 0, 0)
+    p.tiles = {}
+    for i, t in ipairs(CF.Themes.list) do p.tiles[i] = ThemeTile(own, t) end
+
+    local below = CreateFrame("Frame", nil, own)     -- moves down as the tiles need more rows
+    below:SetHeight(252)
+    W.Note("Accent color")
+    local label = W.Text(below, 12)
+    label:SetPoint("TOPLEFT", 0, -3)
+    label:SetText("Accent color")
+    p.themeAccent = W.Button(below, "The theme's", 90, 20, function() SetAccent(nil); Refresh() end)
+    p.themeAccent:SetPoint("TOPLEFT", 100, 0)
     p.swatches = {}
     for i, c in ipairs(W.ACCENT_PRESETS) do
-        local s = CreateFrame("Button", nil, p, "BackdropTemplate")
-        s:SetSize(18, 18)
-        s:SetPoint("TOPLEFT", 100 + (i - 1) * 24, -52)
-        W.Flat(s, c[1], c[2], c[3], 1, 0, 0, 0, 1)
-        s:SetScript("OnClick", function()
-            db.general.accent = { c[1], c[2], c[3] }
-            W.ApplyAccent()
-        end)
-        p.swatches[i] = s
+        local b = CreateFrame("Button", nil, below, "BackdropTemplate")
+        b:SetSize(18, 18)
+        b:SetPoint("LEFT", p.themeAccent, "RIGHT", 10 + (i - 1) * 24, 0)
+        b.color = c
+        b:SetScript("OnClick", function() SetAccent({ c[1], c[2], c[3] }); Refresh() end)
+        p.swatches[i] = b
     end
+    p.anyAccent = W.Button(below, "Any color", 90, 20, function()
+        local before, marked = g.accent, false
+        local r, gr, b = W.Accent()
+        W.PickColor(r, gr, b, function(...)
+            SetAccent({ ... })
+            if not marked then marked = true; Refresh() end      -- this runs all the time while dragging
+        end, function() SetAccent(before); Refresh() end)
+    end)
+    p.anyAccent:SetPoint("LEFT", p.themeAccent, "RIGHT", 10 + #W.ACCENT_PRESETS * 24 + 4, 0)
 
-    W.Header(p, "About"):SetPoint("TOPLEFT", 0, -96)
-    local about = W.Text(p, 12, 0.7, 0.7, 0.7)
-    W.Span(about, p, 0, 120, nil, 10)
-    about:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help for commands")
-    local report = W.Button(p, "Report", 100, 22, function()
+    p.gradient = W.Check(below, "Color the window's background with a gradient", function() return g.gradient end,
+        function(v) g.gradient = v and true or nil end, "The theme's second color, rising from the bottom of this window.",
+        W.ApplyTheme)
+    p.gradient:SetPoint("TOPLEFT", 0, -32)
+
+    W.Header(below, "Font"):SetPoint("TOPLEFT", 0, -66)
+    p.fonts = W.List(below, FONT_COLS, 22, 7)
+    p.fonts:SetPoint("TOPLEFT", 0, -88)
+    p.fonts:SetPoint("TOPRIGHT", -6, -88)
+
+    local about = CreateFrame("Frame", nil, body)
+    about:SetHeight(76)
+    W.Header(about, "About"):SetPoint("TOPLEFT", 0, 0)
+    local text = W.Text(about, 12, 0.7, 0.7, 0.7)
+    W.Span(text, about, 0, 24, nil, 10)
+    text:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help for commands")
+    local report = W.Button(about, "Report", 100, 22, function()
         W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
     end)
-    report:SetPoint("TOPLEFT", 0, -146)
+    report:SetPoint("TOPLEFT", 0, -50)
     W.Tooltip(report, "What's switched on and any errors, as text to copy.")
+
+    function p.Layout()
+        local w = body:GetWidth()
+        if not w or w <= 0 then return end
+        local y = 24
+        local cols = math.max(1, math.floor((w - 6 + 8) / (TILE_W + 8)))
+        local tw = math.floor((w - 6 - (cols - 1) * 8) / cols)
+        for i, b in ipairs(p.tiles) do
+            b:ClearAllPoints()
+            b:SetWidth(tw)
+            b:SetPoint("TOPLEFT", ((i - 1) % cols) * (tw + 8), -(y + math.floor((i - 1) / cols) * (TILE_H + 8)))
+        end
+        y = y + math.ceil(#p.tiles / cols) * (TILE_H + 8) + 6
+        below:ClearAllPoints()
+        below:SetPoint("TOPLEFT", 0, -y)
+        below:SetPoint("TOPRIGHT", 0, -y)
+        own:SetHeight(y + 252)
+        local top = W.EUI() and 88 or 56 + y + 264
+        about:ClearAllPoints()
+        about:SetPoint("TOPLEFT", 0, -top)
+        about:SetPoint("TOPRIGHT", 0, -top)
+        s:SetContentHeight(top + 76)
+    end
+    body:HookScript("OnSizeChanged", function(_, w) if w ~= p.width then p.width = w; p.Layout() end end)
 end
 
 local function RefreshLook(p)
+    local g = CF.db.general
+    local themed = W.EUI() and true or false
     p.minimapCheck.Refresh()
-    local themed = W.EUI()
-    p.accentLabel:SetText(themed and C(GREY, "Colors follow your EllesmereUI theme.") or "Accent color")
-    for _, s in ipairs(p.swatches) do s:SetShown(not themed) end
+    p.follow:SetShown(themed)
+    p.own:SetShown(not themed)
+    p.Layout()
+    if themed then return end
+    local now = CF.Themes.Get()
+    for _, b in ipairs(p.tiles) do b.Mark(b.theme == now) end
+    local preset
+    for _, b in ipairs(p.swatches) do
+        local on = Same(g.accent, b.color)
+        preset = preset or on
+        local c, e = b.color, on and 1 or 0
+        W.Paint(b, c[1], c[2], c[3], 1, e, e, e, 1)
+    end
+    local dim = function(b, on) local c = on and 1 or 0.55; b.text:SetTextColor(c, c, c) end
+    dim(p.themeAccent, not g.accent)
+    dim(p.anyAccent, g.accent and not preset)
+    p.gradient.Refresh()
+
+    local rows, fonts, inUse = {}, W.Fonts(), nil
+    for _, f in ipairs(fonts) do if f.name == g.font then inUse = f.name end end
+    inUse = inUse or fonts[1].name       -- none picked, or it came from an addon that's gone
+    for i, f in ipairs(fonts) do
+        local on = f.name == inUse
+        rows[i] = { cols = { f.name, on and C(GREEN, "in use") or "" }, mark = on, onClick = function()
+            g.font = i > 1 and f.name or nil
+            W.ApplyTheme()
+            if i > 1 and W.FontPath() ~= f.path then
+                CF.Print("the game can't load that font.")
+                g.font = nil
+                W.ApplyTheme()
+            end
+            Refresh()
+        end }
+    end
+    p.fonts:SetData(rows)
 end
 
 ---------------------------------------------------------------------------
