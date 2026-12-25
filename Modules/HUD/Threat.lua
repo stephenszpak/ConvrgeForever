@@ -1,0 +1,3 @@
+-- Combat: the threat meter.
+
+local _, CF = ...

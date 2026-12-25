@@ -1,0 +1,3 @@
+-- Combat: low health and campfires.
+
+local _, CF = ...

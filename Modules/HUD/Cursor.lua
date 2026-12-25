@@ -1,0 +1,3 @@
+-- Combat: cursor, crosshair and cooldowns at the cursor.
+
+local _, CF = ...

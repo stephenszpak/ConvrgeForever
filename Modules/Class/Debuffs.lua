@@ -1,0 +1,3 @@
+-- Raid debuffs on your target.
+
+local _, CF = ...

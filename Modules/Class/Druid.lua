@@ -1,0 +1,3 @@
+-- Druid: mana while shapeshifted, the five second rule and powershifting.
+
+local _, CF = ...

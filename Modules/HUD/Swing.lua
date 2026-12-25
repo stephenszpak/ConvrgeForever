@@ -1,0 +1,3 @@
+-- Combat: the swing timer.
+
+local _, CF = ...

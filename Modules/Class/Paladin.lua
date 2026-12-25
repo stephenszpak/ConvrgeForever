@@ -1,0 +1,3 @@
+-- Paladin: blessings, auras and seals.
+
+local _, CF = ...

@@ -1,0 +1,3 @@
+-- Combat: the other tank, healers' mana and the game's damage meter.
+
+local _, CF = ...

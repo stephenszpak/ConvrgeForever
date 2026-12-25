@@ -1,0 +1,3 @@
+-- Class tools that several classes share: pets, tracking and stealth.
+
+local _, CF = ...

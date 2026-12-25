@@ -1,0 +1,3 @@
+-- Combat: global cooldowns, the focus cast bar and the spell queue.
+
+local _, CF = ...
