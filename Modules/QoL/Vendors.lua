@@ -108,7 +108,7 @@ local function JunkList(limit)
     EachStack(function(info, bag, slot)
         if info.quality == 0 and not info.hasNoValue and not info.isLocked and #list < limit then
             local price = CF.Items.Vendor(info.itemID)
-            if price and price > 0 then
+            if price and price > 0 and not CF.Protect.Why(info.itemID, bag, slot) then
                 local n = info.stackCount or 1
                 list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, n = n, value = price * n }
             end

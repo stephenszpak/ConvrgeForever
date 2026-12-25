@@ -46,6 +46,13 @@ S.KEYWORDS = {
     ["progress/group"] = { "party XP", "group XP", "levels", "raid" },
     ["progress/watch"] = { "reputation", "currency", "items", "track", "goal", "farm" },
 
+    ["loot/feed"] = { "loot feed", "loot window", "gold per hour", "farm zones", "loot alert", "farming" },
+    ["loot/rolls"] = { "need", "greed", "roll bars", "who rolled", "winner", "bind on equip" },
+    ["loot/bags"] = { "bag space", "free slots", "cheapest item", "destroy", "delete", "junk", "keep list", "protect" },
+    ["loot/bank"] = { "bank", "mail", "alts", "send", "mark", "guild bank", "mail expiry" },
+    ["loot/reminders"] = { "restock", "food", "drink", "quest items", "weapon missing", "fishing pole", "Argent Dawn Commission" },
+    ["loot/tasks"] = { "to do", "shopping list", "notes" },
+
     ["fishing/overview"] = { "where you are", "fishing skill", "fishing gear", "pole", "lure", "catches" },
     ["fishing/zones"] = { "zone skill guide", "fishing level", "where to fish", "fish by zone" },
     ["fishing/spots"] = { "pools", "schools", "fishing spots", "nodes" },
