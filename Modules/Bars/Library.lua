@@ -1277,11 +1277,7 @@ L.Heard = Heard
 ---------------------------------------------------------------------------
 -- /cf bars library, build, mine, shared
 ---------------------------------------------------------------------------
-local COMMANDS = { library = "library", build = "builder", mine = "mine", shared = "share" }
-local before = M.slash
-function M:slash(msg)
-    local tab = COMMANDS[strtrim(msg or ""):lower()]
-    if tab then return L.Open(tab) end
-    if before then before(self, msg) else CF.Open("bars") end
-    if not before and strtrim(msg or "") ~= "" or strtrim(msg or "") == "help" then CF.Print("macros: /cf bars library, /cf bars build, /cf bars mine, /cf bars shared", M.title) end
+for word, tab in pairs({ library = "library", build = "builder", mine = "mine", shared = "share" }) do
+    B.commands[word] = function() L.Open(tab) end
 end
+tinsert(B.usage, "/cf bars library, /cf bars build, /cf bars mine (your list), /cf bars shared")

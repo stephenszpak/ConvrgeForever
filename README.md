@@ -133,6 +133,16 @@ Each switch is off until you tick it. Move everything with `/cf move`.
 
 The game hides a lot from addons in a fight. Your health is always hidden, so the low health warning can be seen but can't make its own sound; the optional sound follows the game's red flash at 35%. Where something can't be known you see a **?** or a grey number, never a guess.
 
+### Bars & macros
+Each switch is off until you tick it. Nothing here changes in combat.
+
+- **Bar sets**: save your action bars under a name and load them again, on any character of the class. You see what will change first, your bars are kept before every load, and one click undoes it. Sets can hold your macros and key bindings, be shared as text, and load by themselves for dungeons, raids, battlegrounds, at a level or on a new character. Your own bars come back when you leave.
+- **Spells**: a list of spells you know that are on no bar, new ranks put in place of the old one (it asks first, and leaves lower ranks you use on purpose), and new spells kept off your bars.
+- **Kept macros**: health, mana, food and drink, bandage, trinket and focus macros that follow what you carry, with room for your own lines. Change one yourself and it's left alone.
+- **Library**: ready-made macros for every class, a builder that writes one from what you pick and says what's wrong with it, your own list of macros that takes none of the game's slots, and sharing. A button opens the game's click casting.
+
+`/cf bars sets`, `/cf bars save <name>`, `/cf bars load <name>` (shows it first) and `/cf bars undo`; `/cf bars library`, `build`, `mine` and `shared` open the macros.
+
 ### Gear
 Situational gear sets on a small bar. A set covers only the slots it needs and goes on top of whatever you're wearing; taking it off puts back what was there.
 

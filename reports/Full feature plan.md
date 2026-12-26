@@ -193,6 +193,13 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 6: Bars and macros
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Click casting:** the game has its own, so this is a button that opens it and a list of what's bound, not a second system.
+- **Kept macros:** what's best is worked out before a fight. In one, a macro can't switch to another item by itself.
+- **Bar sets:** pet battle and transmog buttons are left alone, and each talent group's bars are saved by themselves.
+- **New ranks:** a macro that would get too long, or that shares its name with another, is only reported.
+
 - **Action bar sets:** save, load, share as text, load by dungeon, battleground or level, backups, new-rank handling, "spells on no bar", stop auto-placing spells.
 - **Macros kept current:** health, mana, food and drink, bandage, trinkets, focus. A library, a builder and sharing. **Click casting button.**
 
@@ -441,16 +448,16 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 6: Bars and macros
 
-- [ ] **Click Casting Button**
-- [ ] **Action bars: Importing**: Highest Rank; Import Macros; Import Keybinds; Fill In As You Learn; Import on New Character; Save on Logout
-- [ ] **Load on Its Own**: Entering a Dungeon or Raid; Joining a Battleground; Put Back on Leaving; On Reaching a Level; Level
-- [ ] **Action bars: New Spells**: Stop Auto Push Spells to Bars
-- [ ] **Spells on No Bar**
-- [ ] **Macros: Kept Current**
-- [ ] **Health Macro**: Health Priority
-- [ ] **Food Macro**: Food Only; Well Fed First
-- [ ] **Macros: Extra Lines**
-- [ ] **Focus Macro**: Announce Focus; Mark Focus; Focus Marker
+- [x] **Click Casting Button**
+- [x] **Action bars: Importing**: Highest Rank; Import Macros; Import Keybinds; Fill In As You Learn; Import on New Character; Save on Logout
+- [x] **Load on Its Own**: Entering a Dungeon or Raid; Joining a Battleground; Put Back on Leaving; On Reaching a Level; Level
+- [x] **Action bars: New Spells**: Stop Auto Push Spells to Bars
+- [x] **Spells on No Bar**
+- [x] **Macros: Kept Current**
+- [x] **Health Macro**: Health Priority
+- [x] **Food Macro**: Food Only; Well Fed First
+- [x] **Macros: Extra Lines**
+- [x] **Focus Macro**: Announce Focus; Mark Focus; Focus Marker
 
 ### Milestone 7: Map and travel
 
