@@ -1,6 +1,6 @@
 # ConvrgeForever
 
-A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundling small modules (Combat, Bars & macros, Training & talents, Professions, Stash, Map & travel, Fishing, Carrot, Controller, Gear, Gold, LFG, BG Timers, Turn-ins, Consumables, Class, Sixty) under one `/cf` window.
+A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundling small modules (Combat, Bars & macros, Training & talents, Professions, The market, Stash, Map & travel, Fishing, Carrot, Controller, Gear, Gold, LFG, BG Timers, Turn-ins, Consumables, Class, Sixty) under one `/cf` window.
 
 ## WoW Forever specifics
 
@@ -16,7 +16,7 @@ ConvrgeForever is a complete addon of its own: nothing else is needed or assumed
 - **One home per job**: extend the module that already does it before adding another.
 - **Our own work**: build from the idea and the game's own API and interface code. Never copy code, data files, wording, art or feature names from another addon, and don't write with one's source open. Data comes from the game's tables (wago.tools) and public databases, by scripts kept in `tools/`.
 - **Never name another all-in-one addon** in code, comments, saved keys, UI text, docs, commits or pull requests (`tools/tests/run.py` checks the files). EllesmereUI is named, since we integrate with it.
-- Prices: `CF.Items.Price(itemID)` reads what `Auctionator.API.v1` and our own shopping list know. Never start an auction house scan without a click: the 15-minute full-scan limit is shared by every addon.
+- Prices: `CF.Items.Price(itemID)` asks our own scans first (The market), then Auctionator, TSM and the Consumables shopping list; nil is unknown, never 0. Never start an auction house scan without a click: the 15-minute full-scan limit is shared by every addon.
 
 ## Shared services (`Core/`)
 
@@ -70,6 +70,11 @@ Use these instead of writing another copy.
   - `Plan.lua` (recipe finder, skill-up plan, next rank), `Window.lua` (panel, marks on the recipe list, craft timer), `Queue.lua` (`K.Queue`, reagents at vendors). All vendor buying goes through `L.Vendor` (`Modules/Loot/Supplies.lua`): one purchase at a time (`Busy`), never above the price shown.
   - `Crafters.lua`: recipes per character in `db.crafters`, the guild's over `CF.Comms` (hash first, lists on request, everything that arrives is checked), craft requests. `Gathering.lua`: node tooltips, new nodes; the tracking reminder's home is `Class/Shared.lua`.
   - `Enchanting.lua` with `EnchantData.lua` (`tools/disenchant.py`): the disenchant button's target is set in `PreClick` after checking the slot, the item and `CF.Protect` again, and cleared in `PostClick`: one click, the one item shown.
+- The market (`Modules/Market/`, key `market`): `Market.lua` has the pages, `A = CF.Market`, item keys (`A.Key`: the ID, or "ID:suffix" for gear with a random suffix) and the list of what each file exports. **Nothing is posted, bought, bid on or cancelled except by the player's click on a button that says what and for how much, checked again at the click, one per click.** Works with every other module off (`test_market_alone.lua`); `T.OpenAH()` in the stub is a small auction house to test against.
+  - `Ask.lua`: every question goes through `A.Ask`/`AskMany`/`Browse`, one at a time at the game's pace. `Prices.lua`: `db.prices["<ruleset>|<side>"][key]`, one packed string per item, a point per day for 21 days; neutral houses are a side of their own. `Scan.lua`: full scan (the 15 minutes are shared with other addons, `db.fullScanAt`), else page by page; guild prices are checked against what we know. `Tips.lua`: tooltips, bag and mailbox worth.
+  - `Panel.lua`: our own frame beside `AuctionHouseFrame`, with `A.Tab`. `Sell.lua`, `Mine.lua` (undercut, cancel). A click counts only once the button has shown its text for 0.3 s.
+  - `Buy.lua`: `A.Buying` is the only code that buys. Stacks: the click asks the price, a second click pays, never above what was shown. `Deals.lua` (deals, upgrades by plain stats until there are stat weights), `Orders.lua` with `OrdersData.lua` (`tools/market_orders.py`).
+  - `Ledger.lua`: purchases are written when made, sales only from auction mail, each mail once; Gold isn't touched. `Charts.lua`, `Farm.lua` with `FarmData.lua` (`tools/market_farm.py`).
 - Map & travel (`Modules/Map/`, key `map`): `Map.lua` has the pages and `T = CF.Map`: positions (`Where`, `WorldPos`, `ToWorld`, `ToMap`, `Yards`; world positions are continent, north, west), `T.Layer(f, draw, { at = })` for pins and textures over the world map, `T.Mini(f)` for minimap pins, `T.Command(word, fn, usage)` for `/cf <word>`. Nothing goes into the game's pin pools or data providers. The game's pins start at frame level 2000 with the explored parts lowest, so a layer names the kind of pin it's level with. `T.Go(map, x, y, name)` points somewhere; `Waypoint.lua` replaces it while the arrow is on, so call it at click time and never keep a copy.
   - `Waypoint.lua` (`T.Way`: `Set`, `Offer(key, order, ...)` for things followed when nothing was picked by hand, `Way.words` after `/way`), `Routes.lua` (`T.Route`), `Guides.lua` (RestedXP, Zygor, Polestar, read from their globals; only Polestar's is a promised interface).
   - `World.lua`: `T.Front` (text in front of the map), `T.Watch` (map shown and under the mouse), `T.Levels`, `T.Skill`. The map isn't scaled: that taints its pins. `Zone.lua`: neighbours are sampled from the continent map.
@@ -84,7 +89,7 @@ Use these instead of writing another copy.
 - Card options of kind `choice` turn into a one-button menu (`W.Pick`) by themselves when a row wouldn't fit (`W.ChoiceFits`).
 - EllesmereUI (`Modules/EUI/`, key `eui`): only there when EllesmereUI is loaded. `Palette.lua` colors it from a theme and keeps its originals, `Skins.lua` handles leftover art and windows it leaves alone.
 - Turn-ins (`Modules/TurnIn/`): repeatable item quests handed in at the NPC. `Data.lua` `CF.TURNIN.TURNINS[i] = { name, alt, ids, group, faction, items = { { itemID, count, name } }, off, why }` (order = pick order at one NPC); every quest and item ID was checked on the Forever tooltip endpoint (`/tooltip/quest/<id>?dataEnv=16`; a requirement with no "x N" is 1). `TurnIn.lua`: `GOSSIP_SHOW`/`QUEST_GREETING` pick the first switched-on entry you have every item for (matched by quest ID, then title), `QUEST_PROGRESS` completes it, `QUEST_COMPLETE` takes the reward (not with a choice or a gold cost). Account settings in `ConvrgeForeverDB.turnin`: `on[name]` (overrides `off`), `reqs[name]` (counts read from the progress page, they win over the data), `learned[name] = { ids, items }` (a quest the NPC list marked `repeatable`, handed in by hand), `done[name]`. Each talk hands in once; opening an NPC needs a click.
-- WoW Forever uses the modern auction house API (`C_AuctionHouse`, commodities): search, `StartCommoditiesPurchase` for the price, `ConfirmCommoditiesPurchase` on a click.
+- WoW Forever uses the modern auction house API (`C_AuctionHouse`, commodities): search, `StartCommoditiesPurchase` for the price, `ConfirmCommoditiesPurchase` on a click. New buying goes through `A.Buying`; Consumables still has its own from before.
 
 ## Checking the game's API
 

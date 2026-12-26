@@ -3,7 +3,8 @@
 --   CF.Items.Owned(itemID)       total across characters and the Warband bank, or nil when Stash is off
 --   CF.Items.Vendor(itemID)      what a vendor pays for one, or nil while the game loads the item
 --   CF.Items.Price(itemID)       auction price of one: copper, source name, time() it was read (if known)
---   CF.Items.AddPrices(name, fn) another source: fn(itemID) returns copper and maybe a time
+--   CF.Items.AddPrices(name, fn, place)   another source: fn(itemID) returns copper and maybe a time;
+--                                place is where in the order it's asked (1 = first), else last
 --
 -- Counting is Stash's job; nothing else should scan bags for totals. Nothing here
 -- starts an auction house scan: it reads what other addons and modules already know.
@@ -28,7 +29,7 @@ function I.Vendor(itemID)
 end
 
 local sources = {}
-function I.AddPrices(name, fn) sources[#sources + 1] = { name, fn } end
+function I.AddPrices(name, fn, place) table.insert(sources, place or #sources + 1, { name, fn }) end
 
 function I.Price(itemID)
     for _, s in ipairs(sources) do

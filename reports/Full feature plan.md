@@ -261,6 +261,13 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 13: The market
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Prices for other addons** through a function of our own, not by posing as Auctionator.
+- **Upgrades** go by item level or stats you tick, until Milestone 10 has stat weights.
+- **Crates and writs:** what they give isn't in any source, so it's learned when one is handed in.
+- **Posting many at once:** one auction per click, as the game wants a click for each.
+
 - **Prices** from our own scan: tooltips, stack prices, vendor marks, bag worth, craft costs, guild sharing. The game's full-scan limit is shared by every addon, so ours only runs on a click or an opt-in, and reads other addons' scans first.
 - **Auction panel:** sell with undercut rules, cancel undercut auctions, buy and watch list, sniper, cheap upgrades, crates and writs, ledger, mail collection, farm and reagent pages, price charts.
 
@@ -589,19 +596,19 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 13: The market
 
-- [ ] **At the Auctioneer**: Market Tools; Full Window
-- [ ] **Market: Tabs**
-- [ ] **Market: Selling**: Post With Keys; Duration; Undercut; Undercut Percent; Undercut Amount; Ask Before a Bad Post; Starting Bid; Default Quantity
-- [ ] **My Auctions**: Items Ahead Allowed; Collect Mail
-- [ ] **Bags & Tooltips**: Bag Worth; Include Bank; Tooltip Lines; Tooltip Style; Stack Prices; Shift Swaps Stack Prices; Blackwater Price; Average Price; Craft Costs; Craft Cost Line; Your Buy Price; Your Sell Rate; Your Sold and Expired; Fills Crates and Writs; Mailbox Total; Best Way to Sell; Auction Margin
-- [ ] **Disenchant Deals**
-- [ ] **Watch List**: Watch Alerts
-- [ ] **Cheap Upgrades**: Cheap Upgrades
-- [ ] **Crates & Writs**: Crates & Writs; Accept and Hand In; Writs to Hand In; Buy Up To; Ask Above Usual
-- [ ] **Sniper**: Sniper; Up to Market Value; Watch List Only; Vendor Flips; Sound on a Find
-- [ ] **Market: Ledger**: Record Gold
-- [ ] **Market: Key Binding**: Open The Market; Cancel Next Undercut Auction
-- [ ] **Auction Prices**: Scan Prices Button; Auction House Price; Waylaid Crate Prices; Craftsman's Writ Prices; Sold by Vendors; Capture Other Addons' Scans; Scan on Opening; Scan When Older Than; Page by Page Only; Prices for Other Addons; Auctionator Prices; TSM Prices; Prices From; Guild Price Data
+- [x] **At the Auctioneer**: Market Tools; Full Window
+- [x] **Market: Tabs**
+- [x] **Market: Selling**: Post With Keys; Duration; Undercut; Undercut Percent; Undercut Amount; Ask Before a Bad Post; Starting Bid; Default Quantity
+- [x] **My Auctions**: Items Ahead Allowed; Collect Mail
+- [x] **Bags & Tooltips**: Bag Worth; Include Bank; Tooltip Lines; Tooltip Style; Stack Prices; Shift Swaps Stack Prices; Blackwater Price; Average Price; Craft Costs; Craft Cost Line; Your Buy Price; Your Sell Rate; Your Sold and Expired; Fills Crates and Writs; Mailbox Total; Best Way to Sell; Auction Margin
+- [x] **Disenchant Deals**
+- [x] **Watch List**: Watch Alerts
+- [x] **Cheap Upgrades**: Cheap Upgrades
+- [x] **Crates & Writs**: Crates & Writs; Accept and Hand In; Writs to Hand In; Buy Up To; Ask Above Usual
+- [x] **Sniper**: Sniper; Up to Market Value; Watch List Only; Vendor Flips; Sound on a Find
+- [x] **Market: Ledger**: Record Gold
+- [x] **Market: Key Binding**: Open The Market; Cancel Next Undercut Auction
+- [x] **Auction Prices**: Scan Prices Button; Auction House Price; Waylaid Crate Prices; Craftsman's Writ Prices; Sold by Vendors; Capture Other Addons' Scans; Scan on Opening; Scan When Older Than; Page by Page Only; Prices for Other Addons; Auctionator Prices; TSM Prices; Prices From; Guild Price Data
 
 ### Milestone 14: Bag windows
 

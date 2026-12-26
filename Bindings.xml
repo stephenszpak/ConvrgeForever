@@ -17,4 +17,7 @@
     <Binding name="CLICK ConvrgeForeverBlessNext:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverTrainKey:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverDisenchant:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverMarket:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverMarketPost:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverMarketCancel:LeftButton" category="ADDONS"/>
 </Bindings>
