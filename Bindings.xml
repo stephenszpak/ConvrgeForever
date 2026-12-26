@@ -20,4 +20,5 @@
     <Binding name="CLICK ConvrgeForeverMarket:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverMarketPost:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverMarketCancel:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverBis:LeftButton" category="ADDONS"/>
 </Bindings>
