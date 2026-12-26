@@ -2,6 +2,14 @@
 
 A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundling small modules (Combat, Bars & macros, Training & talents, Professions, The market, Stash, Bag windows, Map & travel, Journal & discovery, Fishing, Carrot, Controller, Gear, Upgrades & best in slot, Gold, LFG, BG Timers, Turn-ins, Consumables, Class, Sixty) under one `/cf` window.
 
+## Where the project stands (26 Dec 2026)
+
+- **The plan is done.** Milestones 0 to 7 and 10 to 15 are built and merged, and so is the new look of the window and screens. **8 (Groups), 9 (PvP and raiding) and 16 (Planning and extras) are dropped by the owner: don't propose or start them.** Raid cooldowns, interrupts, boss reminders, player notes, a route planner and flight games are therefore not there on purpose.
+- **What's next is testing in the real game** and fixing what turns up. `reports/Testing in game.md` is the checklist, the known gaps and the log of what was found: read it before a bug, and add to it after. Most of Milestones 7 and 10 to 15 has never run in the real client.
+- **A bug report** usually comes as `/cf report` text and a sentence. Find the feature by its key in the report, check the API it uses on the `forever` branch (see below), fix it, add a test that fails without the fix, and say what to try again. An error-free report only means nothing threw.
+- **When the game updates:** compare the build in `/cf report` with 1.60.1.71619, which all data files were made from. Raids that open go into `OPEN` in `Modules/Best/Lists.lua`; the scripts in `tools/` rebuild the data.
+- The owner plays with EllesmereUI on. Several Claude sessions work on this repository: fetch `main` and look at what's new before starting.
+
 ## WoW Forever specifics
 
 - WoW Forever has **rulesets**, not realms: mega-servers grouped by type (PvP, Normal, RP, etc.). Say "ruleset" in anything players see.
@@ -10,7 +18,7 @@ A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundl
 
 ## Standing on its own
 
-ConvrgeForever is a complete addon of its own: nothing else is needed or assumed. `reports/Full feature plan.md` is the plan (milestones, data sources, the checklist of option groups). Rules:
+ConvrgeForever is a complete addon of its own: nothing else is needed or assumed. `reports/Full feature plan.md` is the plan it was built from (milestones, what each left out and why, data sources). Rules:
 
 - **Every new feature starts off**, and every new module sets `offByDefault = true`. A first install runs nothing until it's picked.
 - **One home per job**: extend the module that already does it before adding another.
