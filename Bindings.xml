@@ -3,10 +3,16 @@
     <Binding name="CLICK ConvrgeFishCastButton:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeGearUseButton:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeGearImbueKey:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverTrinket13:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverTrinket14:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarfood:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarwater:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarbandage:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarhealth:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarmana:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverFoodBarstone:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverLowHealthstone:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverLowHealthhealth:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverLowHealthbandage:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverBlessNext:LeftButton" category="ADDONS"/>
 </Bindings>

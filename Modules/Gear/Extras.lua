@@ -161,10 +161,10 @@ end
 -- Slayer sets that go on by themselves
 ---------------------------------------------------------------------------
 function M.OnTargetTypes()
-    if not db or not db.slayerAuto or InCombatLockdown() or M.Swapping() then return end
+    if not db or not db.slayerAuto or InCombatLockdown() or M.Swapping() or (M.AutoPaused and M.AutoPaused()) then return end
     local s = M.TargetSlayerSet and M.TargetSlayerSet()
     if not s or M.IsWorn(s) or M.IsActive(s) then return end
-    M.PutOn(s)
+    M.PutOn(s, M.AutoSkip)
     local a = charDB.active[s.id]
     if a then
         a.auto = true

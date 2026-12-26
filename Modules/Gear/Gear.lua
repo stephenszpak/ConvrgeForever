@@ -128,6 +128,7 @@ local function SetByID(id)
     for _, s in ipairs(charDB.sets) do
         if s.id == id then return s end
     end
+    return M.GuestSet and M.GuestSet(id)   -- a main set put on by itself (Swaps.lua)
 end
 
 local function SetsOf(kind)
@@ -271,6 +272,7 @@ end
 -- Swaps
 ---------------------------------------------------------------------------
 local want = {}            -- [slot] = itemID (0 = take it off)
+local asked = {}           -- [slot] = the last itemID requested, for the trinket queue
 local attempts, busyUntil = 0, 0
 local MAX_ATTEMPTS = 8
 
@@ -344,7 +346,7 @@ local function Reconcile()
 end
 
 local function Request(slots)
-    for slot, id in pairs(slots) do want[slot] = id end
+    for slot, id in pairs(slots) do want[slot], asked[slot] = id, id end
     attempts, busyUntil = 0, 0
     Reconcile()
     Changed()
@@ -355,12 +357,13 @@ end
 ---------------------------------------------------------------------------
 local function IsActive(s) return charDB.active[s.id] ~= nil end
 
-local function PutOn(s)
+-- skip(slot, itemID), if given: true leaves that slot alone.
+local function PutOn(s, skip)
     if not next(s.slots) then Say(s.name .. " has no items yet.") return end
     if InCombatLockdown() then Say("can't change gear in combat.") return end
     local req = {}
     for slot, id in pairs(s.slots) do
-        if GetInventoryItemID("player", slot) ~= id then
+        if GetInventoryItemID("player", slot) ~= id and not (skip and skip(slot, id)) then
             local saved = charDB.saved[slot]
             if saved then
                 saved.by = s.id                 -- keep the first original
@@ -560,6 +563,10 @@ M.SetByID, M.SetsOf, M.UseSlot, M.UseItem, M.SetIcon = SetByID, SetsOf, UseSlot,
 M.IsWorn, M.IsActive, M.PutOn, M.TakeOff, M.Toggle = IsWorn, IsActive, PutOn, TakeOff, Toggle
 M.MainSets, M.EquipMain, M.Cooldown, M.ItemIcon = MainSets, EquipMain, Cooldown, ItemIcon
 M.Say = Say
+M.Request, M.asked, M.Carrot, M.UseSpell, M.EQUIP_LOCK = Request, asked, Carrot, UseSpell, EQUIP_LOCK
+function M.Wanted(slot) return want[slot] end
+function M.ForgetMain() pendingMain = nil end   -- a main set clicked in combat, clicked away again
+function M.Unwant(slot) want[slot] = nil; Changed() end
 M.FITS, M.NewSet, M.Changed = FITS, NewSet, function() Changed() end
 
 ---------------------------------------------------------------------------

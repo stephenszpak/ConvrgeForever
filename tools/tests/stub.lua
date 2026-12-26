@@ -191,9 +191,12 @@ function F:Click(b) local fn = self._scripts.OnClick; if fn then fn(self, b or "
 -- Text
 function F:SetText(t) assert(t ~= SECRET or true); self._text = t ~= nil and (t == SECRET and t or tostring(t)) or nil
     if self._kind == "EditBox" and self._scripts.OnTextChanged then self._scripts.OnTextChanged(self, false) end end
-function F:SetFormattedText(f, ...) self:SetText(f:format(...)) end
+function F:SetFormattedText(f, ...)
+    for i = 1, select("#", ...) do if select(i, ...) == SECRET then return self:SetText(SECRET) end end    -- the game takes hidden values here
+    self:SetText(f:format(...))
+end
 function F:GetText() return self._text or (self._kind == "EditBox" and "" or nil) end
-function F:GetStringWidth() return #(self._text or "") * 6 end
+function F:GetStringWidth() return #(self._text == SECRET and "" or self._text or "") * 6 end
 function F:GetStringHeight() return 12 * math.max(1, math.ceil(self:GetStringWidth() / math.max(60, self:GetWidth()))) end
 function F:GetUnboundedStringWidth() return self:GetStringWidth() end
 function F:SetFont(p, s, f) assert(type(s) == "number", "SetFont needs a size"); self._font = { p, s, f }; return true end
@@ -284,6 +287,9 @@ function UnitRace() return "Orc", "Orc", 2 end
 function UnitLevel() return 60 end
 function UnitFactionGroup() return "Horde", "Horde" end
 function UnitExists() return false end
+function UnitCastingInfo() end
+function UnitChannelInfo() end
+function UnitPowerType() return 0, "MANA" end
 UnitIsPlayer, UnitIsDead, UnitIsDeadOrGhost, UnitInParty, UnitInRaid, UnitIsAFK, UnitOnTaxi, UnitAffectingCombat, UnitIsUnit =
     UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists, UnitExists
 function UnitHealth() return 100 end
@@ -361,7 +367,7 @@ Enum = setmetatable({}, { __index = function(t, k)
     rawset(t, k, e)
     return e
 end })
-rawset(Enum, "AddOnRestrictionType", { Combat = 0, Encounter = 1, Chat = 5 })
+rawset(Enum, "AddOnRestrictionType", { Combat = 0, Encounter = 1, Map = 4, Chat = 5 })
 rawset(Enum, "AddOnRestrictionState", { Inactive = 0, Activating = 1, Active = 2 })
 C_RestrictedActions = { GetAddOnRestrictionState = function(t) return (T.restricted == t) and 2 or 0 end }
 C_AddOns = { IsAddOnLoaded = function(n) return T.addons and T.addons[n] or false end, GetAddOnMetadata = function() return "1.0.0" end }

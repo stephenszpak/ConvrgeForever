@@ -169,6 +169,18 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 5: Combat HUD
 
+**Built** (26 Dec 2026), to be tried in game. Your health, and in a fight most buffs, debuffs and others' casts, are hidden from addons, so some of it can be shown but can't make a sound. Left out:
+
+- **Low health and pets:** a sound at a percentage of your choice (it follows the game's own flash, at 35%), and one for low pet health.
+- **Stealth reminder:** the night elf's Shadowmeld.
+- **Blessings:** sharing with PallyPower. Salvation, Sanctuary and Light aren't in this client.
+- **Co-tank:** anchoring to another frame, name length, icon offsets and separate text sizes.
+- **Focus cast bar:** icon side, name length, speech rate and class-colored text.
+- **Crosshair and mouse ring:** separate recolors per part, a repeating sound, and the ring's shapes, idle fading and out of range colors.
+- **Campfire:** text size and position, bar outline, alert size.
+- **Gear:** sets while gathering (it can't be seen coming), and "Weigh by the Set's Spec", which needs the stat weights of Milestone 10.
+- **Buff reminders:** Battle Shout and totems from others, and off-hand shaman imbues.
+
 - **Threat meter** with warning sound, focus tracking and tank colours.
 - **Swing timer:** main, off and ranged; queued attacks, seal colours, swing window, auto shot window, cast clip, target swings.
 - **GCD tracker**, **cooldown at cursor**, **crosshair**, **mouse ring**, keep cursor in window, spell queue window.
@@ -382,50 +394,50 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 5: Combat HUD
 
-- [ ] **Buffs & Consumables**
-- [ ] **Campfire**: Style; Show Camp Timer; Show Refresh Reminder; Glow When Refresh Needed; Click the Fire to Sit; Show Only When Low; Show Under; Show in Dungeons and Raids; Bonus Icons; Hidden Bonuses; Show Active Camp Buffs; Buff Text Size; Buff Text Position; Sleeping Bag Position; Always Show Sleeping Bag; Bar Outline; Play a Sound to Refresh
-- [ ] **Camp Nearby**: Alert Under; Fade; Alert Size
-- [ ] **Low Health**: Show Below; Item; Show When Out
-- [ ] **Blessing Bar**: Aura Button; All Auras; Righteous Fury Button; Auto Buff Button; Seal Button; Auto Buff Greater First; Player List; Player List Side; Show Tooltips; Class Buttons; Class Labels; Class Label Style; Minutes Left; Smart Blessings; Respect Blessing Time; Wait for Players; Share with PallyPower; Use in Party; Use When Solo; Hide the Bench; Hide Blessed Classes; Hide in Combat; Button Size; Button Spacing; Aura / Class Gap; Class Buttons Per Row; New Rows Below; Apply Theme to Status Colors; Button Border; Bar Background; Background Opacity; Window Size; Next Blessing; Next Greater Blessing
-- [ ] **Blessings: Anchor**
-- [ ] **Consumable bar: Bar**
-- [ ] **Consumable bar: Adding Items**
-- [ ] **Consumable bar: Anchor**
-- [ ] **Mana Bar**: Cat Form; Bear Form; Travel Form; Aquatic Form; Moonkin Form; Caster Form; Only in Combat; Format
-- [ ] **Druid mana: Anchor**
-- [ ] **Five Second Rule**: Line Under the Bar; Countdown; Regen Spark
-- [ ] **Powershifting**: Shift Cost on the Bar; Shifts Left; Show Missing Mana
-- [ ] **Gear Set Bar**: Button Size; Growth Direction; Show
-- [ ] **Equipping**: Swap Weapons in Combat; Click Again to Take Off; Weigh by the Set's Spec
-- [ ] **Automatic Swaps**
-- [ ] **Swap Exclusions**
-- [ ] **Trinket Bar**: Slots; Growth Direction; Picker Side; Show Cooldowns; Cooldown Numbers; Square Icons
-- [ ] **Trinket Queue**: Trinket Queue; Trinket Ready Alert
-- [ ] **Debuff Bar**: Show; Highlight Missing; Show Stacks; Show Time Left; Warn Before It Ends; Red Under; Blink When Red
-- [ ] **Raid debuffs: Debuffs**
-- [ ] **Swing timer: Bars**: Main Hand; Off Hand; Ranged; Show; Hide When Idle; Bar Spacing; Deplete Fill; Show Time; Show Weapon Label; Show Spark; Range Check; Out of Range Opacity; Class Colors; Apply Theme to Bar Colors
-- [ ] **Queued Attacks**
-- [ ] **Seal Colors**: Seal of Righteousness; Seal of the Crusader; Seal of Command; Seal of Justice; Seal of Light; Seal of Wisdom; Seal of Fury; Seal of Martyrdom
-- [ ] **Target Swing Timer**
-- [ ] **Swing End Window**: Window Length; Add Latency
-- [ ] **Auto Shot Window**
-- [ ] **Cast Clip Marker**
-- [ ] **Threat meter: Meter**: Focus Tracking; Track; Show; Percent Of; Ignore Pets; Maximum Entries; Window Height; Lock Window; Show Target Name; Status Line; Grow Upward; Background Opacity; Row Height; Row Spacing; Show Threat; Show Percent; Class Icons; Rank Numbers; Highlight Your Row; Bar Opacity; Color Your Bar; Apply Theme to Your Bar; Color the Tank; Aggro Line; Show It on Screen
-- [ ] **Warning Sound**: Warn At; Not While Tanking
-- [ ] **Consumable bar: Item**: Key; Hide in Combat; Hide After Use; Tracks; Show Before It Ends; Show With; Custom Text; Text; Outside the Icon
-- [ ] **Co-Tank Frame**: Show Name; Name Length; Anchor to a Frame; Co-Tank Debuffs; Filter; Max Icons; Grow; Offset X; Offset Y; Show Tooltips; Show Time Left; Time Left Size; Show Stacks; Stacks Size; Class Color Health; Class Color Name
-- [ ] **Focus Cast Bar**: Show Icon; Icon Side; Show Spell Name; Name Length; Show Cast Target; Show Time Left; Uninterruptible Shield; Show Who Interrupted; Interrupt Ready Tick; Class Color Tick; Hide Friendly Casts; Hide Uninterruptible Casts; Hide While Interrupt Is on Cooldown; Interrupted Fade; Cast Start Audio; Voice; Volume; Speech Rate; Speech Text; Apply Theme to Bar Colors; Class Color Ready; Color Uninterruptible Casts; Class Color Text
-- [ ] **GCD Tracker**: Only In Combat; Show in the World; Show in Dungeons; Show in Raids; Show in Battlegrounds; Show Icons; Direction; Time Shown; Fade From; Stack Overlapping Casts; Hidden Spells; Show Activity Bar; Downtime Summary; Activity Bar Height
-- [ ] **Healer Mana**: Show In; Show Yourself; Mark Drinking; Growth Direction
-- [ ] **Pet Tracker**: Warn While Passive; Warn While Unhappy; Warn on Low Pet Health; Low Health Below; Only In Combat; Only In Dungeons & Raids; Hide While Mounted; Missing Text; Passive Text; Unhappy Text; Low Health Text; Show Icon
-- [ ] **Spell Queue**: Spell Queue Window
-- [ ] **Stealth Reminder**: Only In a Group; Hide While Resting; Show While Stealthed; Show Cooldown; Druids; Out of Stealth Text; Stealthed Text
-- [ ] **Cooldown at Cursor**: Shown For
-- [ ] **Crosshair**: Only In Combat; Hide While Mounted; Only Out of Melee Range; Show in the World; Show in Dungeons and Raids; Show in Battlegrounds; Top Arm; Right Arm; Bottom Arm; Left Arm; Arm Length; Thickness; Gap; Centre Dot; Dot Size; Circle; Circle Size; Outline Width; Recolour Out of Melee Range; Recolour Outline; Recolour Arms; Recolour Dot; Recolour Circle; Repeat Every (s); Melee Spell ID
-- [ ] **Cursor in Window**: Keep Cursor In Window During Combat
-- [ ] **Mouse Ring**: Shape; Class Color Ring; Opacity In Combat; Opacity Out of Combat; Show Out of Combat; Hide While Right-Click Held; Hide While Away; Fade When Idle; Fade After (s); Idle Opacity; Border Width; Class Color Border; Centre Dot; Dot Size; Class Color Dot; GCD Sweep; Hide Ring Under the Sweep; Sweep Opacity; Sweep Delay (s); Class Color Sweep; Ready Matches Sweep; Cast Sweep; Class Color Cast Sweep; Trail; Trail Shape; Class Color Trail; Sparkle; Trail Size; Trail Length; Trail Duration (s); Trail Brightness; Recolour Out of Melee Range; Recolour Border; Recolour Ready Ring; Repeat Every (s)
-- [ ] **Default Damage Meter**
-- [ ] **Racial and Class Tracking**
+- [x] **Buffs & Consumables**
+- [x] **Campfire**: Style; Show Camp Timer; Show Refresh Reminder; Glow When Refresh Needed; Click the Fire to Sit; Show Only When Low; Show Under; Show in Dungeons and Raids; Bonus Icons; Hidden Bonuses; Show Active Camp Buffs; Buff Text Size; Buff Text Position; Sleeping Bag Position; Always Show Sleeping Bag; Bar Outline; Play a Sound to Refresh
+- [x] **Camp Nearby**: Alert Under; Fade; Alert Size
+- [x] **Low Health**: Show Below; Item; Show When Out
+- [x] **Blessing Bar**: Aura Button; All Auras; Righteous Fury Button; Auto Buff Button; Seal Button; Auto Buff Greater First; Player List; Player List Side; Show Tooltips; Class Buttons; Class Labels; Class Label Style; Minutes Left; Smart Blessings; Respect Blessing Time; Wait for Players; Share with PallyPower; Use in Party; Use When Solo; Hide the Bench; Hide Blessed Classes; Hide in Combat; Button Size; Button Spacing; Aura / Class Gap; Class Buttons Per Row; New Rows Below; Apply Theme to Status Colors; Button Border; Bar Background; Background Opacity; Window Size; Next Blessing; Next Greater Blessing
+- [x] **Blessings: Anchor**
+- [x] **Consumable bar: Bar**
+- [x] **Consumable bar: Adding Items**
+- [x] **Consumable bar: Anchor**
+- [x] **Mana Bar**: Cat Form; Bear Form; Travel Form; Aquatic Form; Moonkin Form; Caster Form; Only in Combat; Format
+- [x] **Druid mana: Anchor**
+- [x] **Five Second Rule**: Line Under the Bar; Countdown; Regen Spark
+- [x] **Powershifting**: Shift Cost on the Bar; Shifts Left; Show Missing Mana
+- [x] **Gear Set Bar**: Button Size; Growth Direction; Show
+- [x] **Equipping**: Swap Weapons in Combat; Click Again to Take Off; Weigh by the Set's Spec
+- [x] **Automatic Swaps**
+- [x] **Swap Exclusions**
+- [x] **Trinket Bar**: Slots; Growth Direction; Picker Side; Show Cooldowns; Cooldown Numbers; Square Icons
+- [x] **Trinket Queue**: Trinket Queue; Trinket Ready Alert
+- [x] **Debuff Bar**: Show; Highlight Missing; Show Stacks; Show Time Left; Warn Before It Ends; Red Under; Blink When Red
+- [x] **Raid debuffs: Debuffs**
+- [x] **Swing timer: Bars**: Main Hand; Off Hand; Ranged; Show; Hide When Idle; Bar Spacing; Deplete Fill; Show Time; Show Weapon Label; Show Spark; Range Check; Out of Range Opacity; Class Colors; Apply Theme to Bar Colors
+- [x] **Queued Attacks**
+- [x] **Seal Colors**: Seal of Righteousness; Seal of the Crusader; Seal of Command; Seal of Justice; Seal of Light; Seal of Wisdom; Seal of Fury; Seal of Martyrdom
+- [x] **Target Swing Timer**
+- [x] **Swing End Window**: Window Length; Add Latency
+- [x] **Auto Shot Window**
+- [x] **Cast Clip Marker**
+- [x] **Threat meter: Meter**: Focus Tracking; Track; Show; Percent Of; Ignore Pets; Maximum Entries; Window Height; Lock Window; Show Target Name; Status Line; Grow Upward; Background Opacity; Row Height; Row Spacing; Show Threat; Show Percent; Class Icons; Rank Numbers; Highlight Your Row; Bar Opacity; Color Your Bar; Apply Theme to Your Bar; Color the Tank; Aggro Line; Show It on Screen
+- [x] **Warning Sound**: Warn At; Not While Tanking
+- [x] **Consumable bar: Item**: Key; Hide in Combat; Hide After Use; Tracks; Show Before It Ends; Show With; Custom Text; Text; Outside the Icon
+- [x] **Co-Tank Frame**: Show Name; Name Length; Anchor to a Frame; Co-Tank Debuffs; Filter; Max Icons; Grow; Offset X; Offset Y; Show Tooltips; Show Time Left; Time Left Size; Show Stacks; Stacks Size; Class Color Health; Class Color Name
+- [x] **Focus Cast Bar**: Show Icon; Icon Side; Show Spell Name; Name Length; Show Cast Target; Show Time Left; Uninterruptible Shield; Show Who Interrupted; Interrupt Ready Tick; Class Color Tick; Hide Friendly Casts; Hide Uninterruptible Casts; Hide While Interrupt Is on Cooldown; Interrupted Fade; Cast Start Audio; Voice; Volume; Speech Rate; Speech Text; Apply Theme to Bar Colors; Class Color Ready; Color Uninterruptible Casts; Class Color Text
+- [x] **GCD Tracker**: Only In Combat; Show in the World; Show in Dungeons; Show in Raids; Show in Battlegrounds; Show Icons; Direction; Time Shown; Fade From; Stack Overlapping Casts; Hidden Spells; Show Activity Bar; Downtime Summary; Activity Bar Height
+- [x] **Healer Mana**: Show In; Show Yourself; Mark Drinking; Growth Direction
+- [x] **Pet Tracker**: Warn While Passive; Warn While Unhappy; Warn on Low Pet Health; Low Health Below; Only In Combat; Only In Dungeons & Raids; Hide While Mounted; Missing Text; Passive Text; Unhappy Text; Low Health Text; Show Icon
+- [x] **Spell Queue**: Spell Queue Window
+- [x] **Stealth Reminder**: Only In a Group; Hide While Resting; Show While Stealthed; Show Cooldown; Druids; Out of Stealth Text; Stealthed Text
+- [x] **Cooldown at Cursor**: Shown For
+- [x] **Crosshair**: Only In Combat; Hide While Mounted; Only Out of Melee Range; Show in the World; Show in Dungeons and Raids; Show in Battlegrounds; Top Arm; Right Arm; Bottom Arm; Left Arm; Arm Length; Thickness; Gap; Centre Dot; Dot Size; Circle; Circle Size; Outline Width; Recolour Out of Melee Range; Recolour Outline; Recolour Arms; Recolour Dot; Recolour Circle; Repeat Every (s); Melee Spell ID
+- [x] **Cursor in Window**: Keep Cursor In Window During Combat
+- [x] **Mouse Ring**: Shape; Class Color Ring; Opacity In Combat; Opacity Out of Combat; Show Out of Combat; Hide While Right-Click Held; Hide While Away; Fade When Idle; Fade After (s); Idle Opacity; Border Width; Class Color Border; Centre Dot; Dot Size; Class Color Dot; GCD Sweep; Hide Ring Under the Sweep; Sweep Opacity; Sweep Delay (s); Class Color Sweep; Ready Matches Sweep; Cast Sweep; Class Color Cast Sweep; Trail; Trail Shape; Class Color Trail; Sparkle; Trail Size; Trail Length; Trail Duration (s); Trail Brightness; Recolour Out of Melee Range; Recolour Border; Recolour Ready Ring; Repeat Every (s)
+- [x] **Default Damage Meter**
+- [x] **Racial and Class Tracking**
 
 ### Milestone 6: Bars and macros
 

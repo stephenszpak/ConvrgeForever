@@ -32,12 +32,13 @@ end
 
 -- Anything but "Inactive" counts: while a restriction is activating it isn't
 -- enforced yet, but values may already be hidden. nil when the client can't say.
-local function RestrictionOn()
+-- skipMap: leave out the one that stands for being in an instance at all.
+local function RestrictionOn(skipMap)
     local RA = C_RestrictedActions
     if not (RA and RA.GetAddOnRestrictionState and Enum and Enum.AddOnRestrictionType) then return nil end
     local inactive = Enum.AddOnRestrictionState and Enum.AddOnRestrictionState.Inactive or 0
     for _, t in pairs(Enum.AddOnRestrictionType) do
-        if t ~= Enum.AddOnRestrictionType.Chat then
+        if t ~= Enum.AddOnRestrictionType.Chat and not (skipMap and t == Enum.AddOnRestrictionType.Map) then
             local ok, state = pcall(RA.GetAddOnRestrictionState, t)
             if ok and state ~= inactive then return true end
         end
@@ -53,7 +54,11 @@ end
 
 function CF.AurasReadable()
     if InCombatLockdown() then return false end
-    return not RestrictionOn()
+    -- In an instance between fights the client may say openly that auras aren't hidden.
+    local S = C_Secrets
+    local hidden = S and S.ShouldAurasBeSecret and CF.Plain(S.ShouldAurasBeSecret())
+    if hidden then return false end
+    return not RestrictionOn(hidden == false)
 end
 
 ---------------------------------------------------------------------------

@@ -179,6 +179,33 @@ end
 Pair("xpBar", BARS, "XP Bar", "progress", "xpBar", "You'd see two bars.", DataBar("XPBar"))
 Pair("repBar", BARS, "Reputation Bar", "progress", "repBar", "You'd see two bars.", DataBar("RepBar"))
 
+-- Settings inside one of its parts' profiles, which has a global function to apply them.
+-- there(profile): whether what the setting belongs to is used at all.
+local function InProfile(addon, part, key, default, apply, there)
+    local function Part()
+        local lite = EllesmereUI.Lite
+        local a = lite and lite.GetAddon and lite.GetAddon(addon, true)
+        local p = a and a.db and a.db.profile
+        return p and (not there or there(p)) and p[part]
+    end
+    return function()
+        local s = Part()
+        if not s then return false end
+        if s[key] == nil then return default end
+        return s[key] and true or false
+    end, function()
+        Part()[key] = false
+        if _G[apply] then _G[apply]() end
+    end
+end
+Pair("swingTimer", "EllesmereUIResourceBars", "Swing Timer", "hud", "swing", "You'd see two swing timers.",
+    InProfile("EllesmereUIResourceBars", "swingTimer", "enabled", false, "_ERB_Apply"))
+Pair("focusCast", "EllesmereUIUnitFrames", "Focus cast bar", "hud", "focusCast", "Your focus's casts would show twice.",
+    InProfile("EllesmereUIUnitFrames", "focus", "showCastbar", true, "_EUF_ReloadFrames", function(p)
+        local source = p.frameSource and p.frameSource.focus        -- its focus frame may be off altogether
+        return not (p.enabledFrames and p.enabledFrames.focus == false) and source ~= "blizzard" and source ~= "hidden"
+    end))
+
 Pair("lootRolls", QOL, "Loot Roll Frame", "loot", "rollBars", "Every roll would show twice.",
     function()
         local t = EllesmereUI._LootRolls
@@ -208,6 +235,116 @@ Add("fishingClick", FOREVER, "Fishing double-click", read, stop, { module = "fis
 Pair("junkWindow", FOREVER, "Junk Items", "loot", "destroyItem", "Both offer the cheapest thing in your bags to destroy.",
     Essential("_JunkItems", "enabled"))
 Pair("lootFeed", FOREVER, "Loot Feed", "loot", "feed", "You'd see everything you loot twice.", Essential("_LootFeed", "enabled"))
+
+-- Class tools. Only for classes that have them: an entry has to point at something of ours.
+local function PowerBar()
+    local d = _G._ERB_AceDB
+    return d and d.profile and d.profile.primary
+end
+local RESOURCES, _, class = "EllesmereUIResourceBars", UnitClass("player")
+if class == "DRUID" then
+    Pair("druidMana", RESOURCES, "Mana Bar while Shapeshifted", "class", "druidMana", "You'd see two mana bars.",
+        function() local p = PowerBar(); return p and p.foreverDruidMana and p.foreverDruidMana.enabled or false end,
+        function() PowerBar().foreverDruidMana.enabled = false; _G._ERB_Apply() end)
+end
+if class ~= "WARRIOR" and class ~= "ROGUE" then
+    Pair("manaSpark", RESOURCES, "Mana Regen Spark", "class", "fiveSeconds", "You'd see the five seconds twice.",
+        function() local p = PowerBar(); return p and p.manaRegenSpark == true or false end,
+        function() PowerBar().manaRegenSpark = false; _G._ERB_Apply() end)
+end
+local function Tracking()
+    local d = _G._EABR_AceDB
+    return d and d.profile and d.profile.forever
+end
+Pair("trackingReminder", "EllesmereUIAuraBuffReminders", "Gathering Tracking and Find Treasure", "class", "tracking",
+    "You'd see two reminders.",
+    function() local t = Tracking(); return t and (t.gather or t.treasure) and true or false end,
+    function() local t = Tracking(); t.gather, t.treasure = false, false; _G._EABR_RequestRefresh() end)
+
+Pair("threat", FOREVER, "Threat Meter", "hud", "threat", "You'd see two meters.", Essential("_ThreatMeter", "enabled"))
+local meterOn = Essential("_ThreatMeter", "enabled")
+local soundOn, soundOff = Essential("_ThreatMeter", "warnSound")
+Pair("threatSound", FOREVER, "Threat Meter's Warning Sound", "hud", "threatSound", "You'd hear two warnings.",
+    function() return meterOn() and soundOn() end, soundOff)
+local function HealerMana()
+    local lite = EllesmereUI.Lite
+    local addon = lite and lite.GetAddon and lite.GetAddon("EllesmereUIRaidFrames", true)
+    local p = addon and addon.db and addon.db.profile
+    return p and p.healerMana
+end
+Pair("healerMana", "EllesmereUIRaidFrames", "Healer Mana Display", "hud", "healerMana", "You'd see two lists.",
+    function() local s = HealerMana(); return s and s.mode and s.mode ~= "none" or false end,
+    function()
+        HealerMana().mode = "none"
+        if _G._ERF_RefreshAll then _G._ERF_RefreshAll() end
+    end)
+-- Its damage meters have no switch: the whole part is on or off, and while it's on it turns the game's own meter off.
+local METERS = "EllesmereUIDamageMeters"
+local function MetersOn()
+    local get = C_AddOns and C_AddOns.GetAddOnEnableState
+    return not get or get(METERS) > 0
+end
+Pair("damageMeter", METERS, "Damage Meters", "hud", "damageMeter",
+    "Theirs hides the game's meter, so ours has nothing to restyle. Using ours switches that part of EllesmereUI off.", MetersOn,
+    function()
+        C_AddOns.DisableAddOn(METERS)
+        C_CVar.SetCVar("damageMeterEnabled", "1")
+        return true
+    end)
+O.list[#O.list].slow = true
+
+-- Its cursor circle, with the global cooldown and cast circles that go around it. All
+-- three, and the crosshair, are in its cursor settings.
+local function CursorDB() return _G._ECL_AceDB and _G._ECL_AceDB.profile end
+Pair("mouseRing", QOL, "Cursor Circle", "hud", "mouseRing", "You'd have two rings around your mouse.",
+    function()
+        local p = CursorDB()
+        return p and (p.enabled ~= false or p.gcd and p.gcd.enabled or p.castCircle and p.castCircle.enabled) and true or false
+    end,
+    function()
+        local p = CursorDB()
+        p.enabled = false
+        if p.gcd then p.gcd.enabled = false end
+        if p.castCircle then p.castCircle.enabled = false end
+        for _, name in ipairs({ "_ECL_Apply", "_ECL_UpdateVisibility", "_ECL_ApplyGCDCircle", "_ECL_ApplyCastCircle", "_ECL_RegisterUnlock" }) do
+            if _G[name] then _G[name]() end
+        end
+    end)
+Pair("crosshair", QOL, "Character Crosshair", "hud", "crosshair", "You'd see two crosshairs.",
+    function()
+        local v = EllesmereUI.GetCrosshairValue and EllesmereUI.GetCrosshairValue("crosshairSize")
+        return v ~= nil and v ~= "None"
+    end,
+    function()
+        CursorDB().crosshairSize = "None"
+        Run("_applyCrosshair")
+    end)
+local function CampDB()
+    local d = _G._EABR_AceDB
+    return d and d.profile and d.profile.forever
+end
+Pair("campBenefits", "EllesmereUIAuraBuffReminders", "Camp Benefits", "hud", "campfire", "You'd be reminded of the buff twice.",
+    function() local s = CampDB(); return s and s.camp and true or false end,
+    function()
+        CampDB().camp = false
+        if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
+    end)
+
+local function Reminders()
+    local db = _G._EABR_AceDB
+    return db and db.profile and db.profile.display
+end
+Pair("buffRemind", "EllesmereUIAuraBuffReminders", "AuraBuff Reminders", "consumes", "buffRemind", "You'd see two rows of reminders.",
+    function()
+        local d = Reminders()
+        return d and d.remindersEnabled ~= false or false
+    end,
+    function()
+        Reminders().remindersEnabled = false
+        for _, name in ipairs({ "_EABR_UpdateGroupAuraRegistration", "_EABR_RequestRefresh" }) do
+            if type(_G[name]) == "function" then _G[name]() end
+        end
+    end)
 
 -- Nothing of ours does this yet: give the entry a module, a key and `both` when it does.
 Add("flightTimer", FOREVER, "Flight Timer", Essential("_FlightTimer", "enabled"))
