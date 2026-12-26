@@ -39,6 +39,27 @@ local function Store()
     return s
 end
 
+-- Lets a registered frame be dragged where it stands, without the editor: b (the frame itself, or a button on it)
+-- takes the mouse. locked() true: not now.
+function L.Drag(b, frame, key, locked, edge)
+    b:EnableMouse(true)
+    b:RegisterForDrag("LeftButton")
+    b:SetScript("OnDragStart", function() if not (locked and locked()) then frame.moving = true; frame:StartMoving() end end)
+    b:SetScript("OnDragStop", function() L.DragStop(frame, key, edge) end)
+end
+function L.DragStop(frame, key, edge)
+    if not frame.moving then return end
+    frame.moving = nil
+    frame:StopMovingOrSizing()
+    local x, y, width, height = frame:GetRect()
+    if not x then return end
+    local s = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local pt = { L.Anchor(x * s, y * s, width * s, height * s, UIParent:GetWidth(), UIParent:GetHeight(), frame:GetScale(), edge or "TOP") }
+    Store().points[key] = pt
+    frame:ClearAllPoints()
+    frame:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4])
+end
+
 ---------------------------------------------------------------------------
 -- Positions
 ---------------------------------------------------------------------------

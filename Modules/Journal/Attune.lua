@@ -410,7 +410,7 @@ local function MakeWindow()
 end
 
 function J.OpenChains(key)
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > General.") end
+    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
     if key then chosen = Find(key) or chosen end
     window = window or MakeWindow()
     window:Open()

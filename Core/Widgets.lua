@@ -22,6 +22,7 @@ W.ACCENT_PRESETS = {
 
 W.skin = nil   -- EllesmereUI skin API (S), set at login if available
 local fontStrings, buttons, editBoxes, accentTextures, accentTexts = {}, {}, {}, {}, {}
+local accentHooks = {}   -- fn(r, g, b), for what follows the accent some other way
 
 ---------------------------------------------------------------------------
 -- Theme
@@ -174,10 +175,17 @@ end
 -- Settings are there from login on; what was drawn before then catches up.
 CF.On("PLAYER_LOGIN", function() C_Timer.After(0, W.ApplyTheme) end)
 
+-- fn(r, g, b), now and whenever the accent color changes.
+function W.OnAccent(fn)
+    accentHooks[#accentHooks + 1] = fn
+    fn(W.Accent())
+end
+
 function W.ApplyAccent()
     local r, g, b = W.Accent()
     for _, t in ipairs(accentTextures) do t:SetColorTexture(r, g, b) end
     for _, fs in ipairs(accentTexts) do fs:SetTextColor(r, g, b) end
+    for _, fn in ipairs(accentHooks) do fn(r, g, b) end
     if W.onAccent then W.onAccent() end
 end
 
@@ -263,6 +271,50 @@ function W.Header(parent, text)
     fs:SetText(text)
     W.Note(text)
     return fs
+end
+
+-- A small heading in capitals, with a line under it if it's anchored on both sides.
+function W.Section(parent, text)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetHeight(20)
+    f.text = W.AccentText(f, 11)
+    f.text:SetPoint("LEFT")
+    f.text:SetText(text:upper())
+    W.Note(text)
+    f.line = W.Divider(f)
+    f.line:SetPoint("BOTTOMLEFT")
+    f.line:SetPoint("BOTTOMRIGHT")
+    return f
+end
+
+-- One of our line icons (Icons.lua), white until tinted with SetVertexColor.
+local SHEET, CELLS = "Interface\\AddOns\\ConvrgeForever\\Media\\Icons", 8
+function W.SetIcon(t, name)
+    local n = CF.ICONS[name] or CF.ICONS.general
+    local x, y = n % CELLS, math.floor(n / CELLS)
+    t:SetTexture(SHEET)
+    t:SetTexCoord(x / CELLS, (x + 1) / CELLS, y / CELLS, (y + 1) / CELLS)
+end
+function W.Icon(parent, name, size, r, g, b)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetSize(size, size)
+    W.SetIcon(t, name)
+    t:SetVertexColor(r or 0.75, g or 0.78, b or 0.82)
+    return t
+end
+-- A button that is only an icon; lit while the mouse is over it.
+function W.IconButton(parent, name, size, onClick, tip)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.icon = W.Icon(b, name, size - 6, 0.6, 0.63, 0.67)
+    b.icon:SetPoint("CENTER")
+    b.r, b.g, b.b = 0.6, 0.63, 0.67
+    function b:Tint(r, g, bl) self.r, self.g, self.b = r, g, bl; self.icon:SetVertexColor(r, g, bl) end
+    b:SetScript("OnEnter", function(self) self.icon:SetVertexColor(1, 1, 1) end)
+    b:SetScript("OnLeave", function(self) self.icon:SetVertexColor(self.r, self.g, self.b) end)
+    b:SetScript("OnClick", onClick)
+    if tip then W.Tooltip(b, tip) end
+    return b
 end
 
 function W.Divider(parent)
@@ -359,36 +411,86 @@ function W.Button(parent, label, w, h, onClick)
     return b
 end
 
--- Checkbox: get() returns bool, set(v) stores it, onChange() after a click
+-- A button in the accent color, for the one thing a place is for.
+function W.Primary(b)
+    W.OnAccent(function(r, g, bl)
+        if not W.EUI() then W.Paint(b, r * 0.62, g * 0.62, bl * 0.62, 1, r * 0.85, g * 0.85, bl * 0.85, 1) end
+    end)
+    return b
+end
+
+-- The switch itself: :Show(on). Drawn by us, so it looks the same with EllesmereUI's skin.
+local PILL, KNOB = "Interface\\AddOns\\ConvrgeForever\\Media\\Pill", "Interface\\AddOns\\ConvrgeForever\\Media\\Knob"
+local SW, SH = 32, 16
+local function Switch(parent)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(SW, SH)
+    local back = f:CreateTexture(nil, "ARTWORK")
+    back:SetTexture(PILL)
+    back:SetAllPoints()
+    local knob = f:CreateTexture(nil, "OVERLAY")
+    knob:SetTexture(KNOB)
+    knob:SetSize(SH - 4, SH - 4)
+    local on
+    local function Color(r, g, b)
+        if on then back:SetVertexColor(r, g, b, 1) else back:SetVertexColor(0.30, 0.33, 0.37, 1) end
+    end
+    function f:Set(v)
+        on = v and true or false
+        knob:ClearAllPoints()
+        knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
+        local c = on and 1 or 0.72
+        knob:SetVertexColor(c, c, c)
+        Color(W.Accent())
+    end
+    W.OnAccent(Color)
+    return f
+end
+
+-- Puts a control in a cell of a grid: its label on the left, the rest against the right edge.
+local function Spread(self, width)
+    self:SetWidth(width)
+    self.spread = width
+    if self.Refresh then self.Refresh() end
+end
+
+-- A switch with its label: get() returns bool, set(v) stores it, onChange() after a click.
+-- An empty label is only the switch.
 function W.Check(parent, label, get, set, tip, onChange)
     local c = CreateFrame("Button", nil, parent)
     c:SetSize(260, 20)
-    local box = CreateFrame("Frame", nil, c, "BackdropTemplate")
-    box:SetSize(14, 14)
+    local box = Switch(c)
     box:SetPoint("LEFT")
-    W.Flat(box, 0.05, 0.05, 0.05, 1, 0.3, 0.3, 0.3, 1)
-    local mark = W.AccentTexture(box)
-    mark:SetPoint("TOPLEFT", 3, -3)
-    mark:SetPoint("BOTTOMRIGHT", -3, 3)
+    c.box = box
     c.label = W.Text(c, 12)
     c.label:SetPoint("LEFT", box, "RIGHT", 8, 0)
     c.label:SetText(label)
     W.Note(label)
     if type(tip) == "string" then W.Note(tip) end
-    local hl = c:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT", box, "TOPLEFT")
-    hl:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT")
-    hl:SetColorTexture(1, 1, 1, 0.1)
+    function c:Spread(width)
+        box:ClearAllPoints()
+        box:SetPoint("RIGHT")
+        self.label:ClearAllPoints()
+        self.label:SetPoint("LEFT")
+        self.label:SetPoint("RIGHT", box, "LEFT", -8, 0)
+        Spread(self, width)
+    end
     -- The clickable area follows the label, so neighbouring widgets never overlap it.
     c.Refresh = function()
-        mark:SetShown(get() and true or false)
-        c:SetWidth(22 + math.ceil(c.label:GetStringWidth()))
+        local on = get() and true or false
+        box:Set(on)
+        if not c.spread then
+            local text = c.label:GetText()
+            c:SetWidth(SW + (text and text ~= "" and 8 + math.ceil(c.label:GetStringWidth()) or 0))
+        end
     end
     c:SetScript("OnClick", function()
         set(not get())
         c.Refresh()
         if onChange then onChange() end
     end)
+    c:SetScript("OnEnter", function() c.label:SetTextColor(1, 1, 1) end)
+    c:SetScript("OnLeave", function() c.label:SetTextColor(0.9, 0.9, 0.9) end)
     if tip then W.Tooltip(c, tip) end
     c.Refresh()
     return c
@@ -453,7 +555,6 @@ function W.EditBox(parent, width, placeholder, onChange)
     return e
 end
 
--- Number stepper: [label] [-] value [+]. Shift-click steps by bigStep.
 -- The same choice as one button that opens a menu, for lists too long for a row.
 function W.Pick(parent, label, options, get, set, onChange)
     local f = CreateFrame("Frame", nil, parent)
@@ -481,24 +582,30 @@ function W.Pick(parent, label, options, get, set, onChange)
         Choose(options[at % #options + 1][1])
     end)
     f.button:SetPoint("LEFT", l, "RIGHT", 10, 0)
+    f.button.text:ClearAllPoints()
+    f.button.text:SetPoint("LEFT", 8, 0)
+    f.button.text:SetPoint("RIGHT", -20, 0)
+    f.button.text:SetJustifyH("LEFT")
+    local arrow = W.Icon(f.button, "down", 10, 0.65, 0.68, 0.72)
+    arrow:SetPoint("RIGHT", -6, 0)
+    function f:Spread(width)
+        self.button:ClearAllPoints()
+        self.button:SetPoint("RIGHT")
+        l:SetPoint("RIGHT", self.button, "LEFT", -8, 0)
+        Spread(self, width)
+    end
     f.Refresh = function()
         local text = "?"
         for _, o in ipairs(options) do if o[1] == get() then text = o[2] end end
-        f.button.text:SetText(text .. "  ...")
-        f.button:SetWidth(math.max(120, math.ceil(f.button.text:GetStringWidth()) + 20))
+        f.button.text:SetText(text)
+        local w = math.max(120, math.ceil(f.button.text:GetUnboundedStringWidth()) + 32)
+        f.button:SetWidth(f.spread and math.max(110, math.min(w, f.spread * 0.55)) or w)
     end
     f.Refresh()
     return f
 end
 
--- Would W.Choice fit in this width? Guessed from the length of the words, since the
--- font can change.
-function W.ChoiceFits(label, options, width)
-    local sum = #label * 7 + 10
-    for _, o in ipairs(options) do sum = sum + math.max(64, #o[2] * 7 + 16) + 4 end
-    return sum <= width
-end
-
+-- Number stepper: [label] [-] value [+]. Shift-click steps by bigStep.
 function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, labelWidth)
     local f = CreateFrame("Frame", nil, parent)
     f:SetSize(170 + (labelWidth or 90), 22)
@@ -524,6 +631,16 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, l
     plus:SetPoint("LEFT", value, "RIGHT", 4, 0)
     W.Tooltip(minus, "Shift-click for steps of " .. bigStep .. ".")
     W.Tooltip(plus, "Shift-click for steps of " .. bigStep .. ".")
+    function f:Spread(width)
+        plus:ClearAllPoints()
+        plus:SetPoint("RIGHT")
+        value:ClearAllPoints()
+        value:SetPoint("RIGHT", plus, "LEFT", -4, 0)
+        minus:ClearAllPoints()
+        minus:SetPoint("RIGHT", value, "LEFT", -4, 0)
+        l:SetWidth(math.max(40, width - 100))
+        Spread(self, width)
+    end
     f.Refresh = function() value:SetText(tostring(get())) end
     f.Refresh()
     return f
@@ -558,6 +675,14 @@ function W.Swatch(parent, label, get, set, onChange)
     l:SetPoint("LEFT", box, "RIGHT", 6, 0)
     l:SetText(label)
     W.Note(label)
+    function f:Spread(width)
+        box:ClearAllPoints()
+        box:SetPoint("RIGHT")
+        l:ClearAllPoints()
+        l:SetPoint("LEFT")
+        l:SetPoint("RIGHT", box, "LEFT", -8, 0)
+        Spread(self, width)
+    end
     f.Refresh = function() box:SetBackdropColor(get()) end
     local function Apply(r, g, b)
         set(r, g, b)
@@ -570,6 +695,150 @@ function W.Swatch(parent, label, get, set, onChange)
     end)
     f.Refresh()
     return f
+end
+
+---------------------------------------------------------------------------
+-- A row of tabs, or several when they don't fit: defs = { { key, label }, ... } or { { key = , label = }, ... }.
+-- t:Select(key) lights one, t:Place(width) lays them out and returns how high they are.
+---------------------------------------------------------------------------
+function W.Tabs(parent, defs, onClick)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(10, 26)
+    f.list = {}
+    local picked
+    local function Paint(b)
+        local on = b.key == picked
+        if on then
+            local r, g, bl = W.Accent()
+            W.Paint(b, r * 0.28, g * 0.28, bl * 0.28, 1, r * 0.8, g * 0.8, bl * 0.8, 1)
+        else
+            W.Flat(b, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
+        end
+        b.dot:SetShown(on)
+        b.text:ClearAllPoints()
+        b.text:SetPoint("CENTER", on and 5 or 0, 0)
+        local c = on and 1 or b.over and 0.95 or 0.65
+        b.text:SetTextColor(c, c, c)
+    end
+    for i, d in ipairs(defs) do
+        local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+        b.key = d.key or d[1]
+        b:SetHeight(26)
+        b.text = W.Text(b, 12)
+        b.text:SetJustifyH("CENTER")
+        b.text:SetText(d.label or d[2])
+        b.dot = W.AccentTexture(b)
+        b.dot:SetSize(5, 5)
+        b.dot:SetPoint("RIGHT", b.text, "LEFT", -6, 0)
+        b:SetScript("OnEnter", function(self) self.over = true; Paint(self) end)
+        b:SetScript("OnLeave", function(self) self.over = nil; Paint(self) end)
+        b:SetScript("OnClick", function(self) onClick(self.key) end)
+        f.list[i] = b
+        Paint(b)
+    end
+    function f:Select(key)
+        picked = key
+        for _, b in ipairs(self.list) do Paint(b) end
+    end
+    function f:Place(width)
+        local x, y = 0, 0
+        for _, b in ipairs(self.list) do
+            if b:IsShown() then
+                local w = math.max(56, math.ceil(b.text:GetUnboundedStringWidth()) + 28)
+                if x > 0 and x + w > width then x, y = 0, y + 30 end
+                b:SetWidth(w)
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", x, -y)
+                x = x + w + 4
+            end
+        end
+        self.wide = x - 4
+        self:SetSize(math.max(1, width), y + 26)
+        return y + 26
+    end
+    W.OnAccent(function() for _, b in ipairs(f.list) do Paint(b) end end)
+    return f
+end
+
+---------------------------------------------------------------------------
+-- Pictures from the game's own files, cut to fill a frame and faded into it
+---------------------------------------------------------------------------
+-- art = { file ID, left, right, top, bottom, wide }: the part of the file that is picture, and how wide that is for
+-- its height. fade: "bottom" darkens the bottom for text, "left" lets it come out of the background.
+-- A loading screen of the game's: the picture is a band across it. The old ones have the game's logo hanging into
+-- its top, WoW Forever's own (from this file on) are wider.
+local NEW_SCREENS = 7900000
+function W.Screen(id)
+    if id >= NEW_SCREENS then return { id, 0, 1, 0.162, 0.838, 2.6 } end
+    return { id, 0, 1, 0.25, 0.795, 2.45 }
+end
+
+function W.Art(parent, fade)
+    local a = { tex = parent:CreateTexture(nil, "BACKGROUND", nil, 3) }
+    a.tex:SetPoint("TOPLEFT", 1, -1)
+    a.tex:SetPoint("BOTTOMRIGHT", -1, 1)
+    if fade == "bottom" and CreateColor then
+        a.shade = parent:CreateTexture(nil, "BACKGROUND", nil, 4)
+        a.shade:SetTexture(WHITE)
+        a.shade:SetAllPoints(a.tex)
+        a.shade:SetGradient("VERTICAL", CreateColor(0.02, 0.03, 0.04, 0.95), CreateColor(0.02, 0.03, 0.04, 0.05))
+    end
+    -- Only while it's to be seen: these files are big, and the game keeps what's used.
+    function a:Set(art, w, h, alpha)
+        self.tex:SetShown(art and true or false)
+        if self.shade then self.shade:SetShown(art and true or false) end
+        if not art then self.tex:SetTexture(nil) return end
+        local l, r, t, b = art[2], art[3], art[4], art[5]
+        local wide = art[6]
+        local want = w / math.max(1, h)
+        if want < wide then
+            local cut = (r - l) * (1 - want / wide) / 2
+            l, r = l + cut, r - cut
+        else
+            local cut = (b - t) * (1 - wide / want) / 2
+            t, b = t + cut, b - cut
+        end
+        self.tex:SetTexture(art[1])
+        self.tex:SetTexCoord(l, r, t, b)
+        if fade == "left" and CreateColor then
+            self.tex:SetGradient("HORIZONTAL", CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, alpha or 0.5))
+        else
+            self.tex:SetAlpha(alpha or 1)
+        end
+    end
+    return a
+end
+
+-- A creature's face in a ring: p:Set(display ID or nil, r, g, b). Without one it's a skull.
+function W.Portrait(parent, size)
+    local p = CreateFrame("Frame", nil, parent)
+    p:SetSize(size, size)
+    local back = p:CreateTexture(nil, "BACKGROUND")
+    back:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Mask")
+    back:SetVertexColor(0.05, 0.06, 0.08)
+    back:SetAllPoints()
+    p.face = p:CreateTexture(nil, "ARTWORK")
+    p.face:SetPoint("TOPLEFT", 2, -2)
+    p.face:SetPoint("BOTTOMRIGHT", -2, 2)
+    p.none = W.Icon(p, "skull", size * 0.6, 0.45, 0.49, 0.54)
+    p.none:SetPoint("CENTER")
+    p.ring = p:CreateTexture(nil, "OVERLAY")
+    p.ring:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Ring")
+    p.ring:SetAllPoints()
+    function p:Set(display, r, g, b)
+        local shown = false
+        if display and SetPortraitTextureFromCreatureDisplayID then
+            if self.display ~= display then
+                SetPortraitTextureFromCreatureDisplayID(self.face, display)
+                self.display = display
+            end
+            shown = true
+        end
+        self.face:SetShown(shown)
+        self.none:SetShown(not shown)
+        self.ring:SetVertexColor(r or 0.35, g or 0.39, b or 0.44)
+    end
+    return p
 end
 
 ---------------------------------------------------------------------------
@@ -603,6 +872,7 @@ function W.Scroll(parent)
         local view, range = s:GetHeight(), Range()
         v = math.max(0, math.min(range, v))
         s:SetVerticalScroll(v)
+        if s.OnScroll then s:OnScroll(v, view) end
         track:SetShown(range > 0)
         if range > 0 then
             local th = math.max(20, view * view / content)

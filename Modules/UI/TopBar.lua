@@ -1,5 +1,6 @@
 -- Interface: the top bar. One slim bar along the top or bottom edge of the screen,
--- made of pieces that each say one thing: friends online, the time, bag space...
+-- made of pieces that each say one thing: friends online, the time, bag space... An icon and a
+-- number each, the time in the middle; or in words. As wide as the game's experience bar to begin with.
 -- Names were checked against the 1.60.1 interface code.
 
 local _, CF = ...
@@ -19,7 +20,9 @@ local function Num(fn, ...)
     return Plain(a), Plain(b), Plain(c), Plain(d)
 end
 
-local function Label(name, value) return W.C(GREY, name) .. " " .. value end
+-- With icons a piece only says its number: the icon says what it's of.
+local icons
+local function Label(name, value) return icons and tostring(value) or W.C(GREY, name) .. " " .. value end
 
 local function Money(copper)
     local G = CF.modules.gold
@@ -237,7 +240,7 @@ end
 -- text(f) returns nil when there's nothing to say.
 ---------------------------------------------------------------------------
 local PIECES = {
-    { key = "friends", label = "Friends online", side = "LEFT",
+    { key = "friends", label = "Friends online", side = "LEFT", icon = "friends",
         events = { "FRIENDLIST_UPDATE", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE", "BN_FRIEND_INFO_CHANGED" },
         text = function() return Label("Friends", #Friends()) end,
         tip = function(_, tt)
@@ -248,7 +251,7 @@ local PIECES = {
             Hint(tt, "Click: friends list")
         end,
         click = function() Window("ToggleFriendsFrame") end },
-    { key = "guild", label = "Guild online", side = "LEFT", events = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE" },
+    { key = "guild", label = "Guild online", side = "LEFT", icon = "guild", events = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE" },
         text = function()
             if not IsInGuild() then return nil end
             local _, online = Num(GetNumGuildMembers)
@@ -278,7 +281,7 @@ local PIECES = {
             Hint(tt, "Click: professions book")
         end,
         click = function() Window("ToggleProfessionsBook") end },
-    { key = "addons", label = "Addons", side = "LEFT", events = { "ADDON_LOADED" },
+    { key = "addons", label = "Addons", side = "LEFT", icon = "puzzle", events = { "ADDON_LOADED" },
         tooltip = "Their memory is read only while you hover over it.",
         text = function() return Label("Addons", CountAddOns()) end,
         tip = function(_, tt)
@@ -314,7 +317,7 @@ local PIECES = {
                 Window("ToggleTimeManager")
             end
         end },
-    { key = "speed", label = "FPS and latency", side = "RIGHT", tick = true,
+    { key = "speed", label = "FPS and latency", side = "LEFT", icon = "speed", tick = true,
         text = function()
             local _, _, home, world = Num(GetNetStats)
             return ("%d %s  %d %s"):format(Num(GetFramerate) or 0, W.C(GREY, "fps"), world or home or 0, W.C(GREY, "ms"))
@@ -359,7 +362,7 @@ local PIECES = {
             local G = CF.modules.gold
             if G and G.running then CF.Open("gold", "session") end
         end },
-    { key = "bags", label = "Bag space", side = "RIGHT", events = { "BAG_UPDATE_DELAYED" },
+    { key = "bags", label = "Bag space", side = "RIGHT", icon = "bags", events = { "BAG_UPDATE_DELAYED" },
         text = function()
             local free, total = Bags()
             if total == 0 then return nil end
@@ -373,7 +376,7 @@ local PIECES = {
             Hint(tt, "Click: bags")
         end,
         click = function() Window("ToggleAllBags") end },
-    { key = "durability", label = "Durability", side = "RIGHT", events = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" },
+    { key = "durability", label = "Durability", side = "RIGHT", icon = "anvil", events = { "UPDATE_INVENTORY_DURABILITY", "PLAYER_EQUIPMENT_CHANGED" },
         text = function()
             local low = Durability()
             return low and Label("Gear", W.C(WearColor(low), ("%d%%"):format(low)))
@@ -388,7 +391,7 @@ local PIECES = {
             Hint(tt, "Click: character window")
         end,
         click = function() Window("ToggleCharacter", "PaperDollFrame") end },
-    { key = "xp", label = "Experience", side = "RIGHT",
+    { key = "xp", label = "Experience", side = "RIGHT", icon = "progress",
         events = { "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "ENABLE_XP_GAIN", "DISABLE_XP_GAIN" },
         tooltip = "Gone at the top level.",
         text = function()
@@ -415,7 +418,8 @@ local PIECES = {
 ---------------------------------------------------------------------------
 local bar
 
-local function Full(f) return f:Opt("width") >= 100 end
+local EXP_BAR = 804         -- the game's, on its own (STATUS_BAR_MANAGER_WIDTH)
+local function Full(f) return f:Opt("full") end
 
 local function Place(f)
     local edge = f:Opt("edge")
@@ -427,7 +431,7 @@ local function Place(f)
     end
     local saved = CF.db.layout and CF.db.layout.points and CF.db.layout.points[KEY]
     local pt = saved or { edge, edge, 0, 0 }
-    bar:SetWidth(UIParent:GetWidth() * f:Opt("width") / 100)
+    bar:SetWidth(math.min(UIParent:GetWidth(), f:Opt("wide")))
     bar:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4])
 end
 
@@ -443,7 +447,10 @@ local function Arrange(f)
             widths[side] = widths[side] + b:GetWidth()
         end
     end
-    local from = { LEFT = 4, MIDDLE = -widths.MIDDLE / 2, RIGHT = -4 - widths.RIGHT }
+    -- The middle gives way when a side needs the room.
+    local half, m = bar:GetWidth() / 2, widths.MIDDLE / 2
+    local mid = math.max(-half + widths.LEFT + 6 + m, math.min(half - widths.RIGHT - 6 - m, 0))
+    local from = { LEFT = 6, MIDDLE = mid - m, RIGHT = -6 - widths.RIGHT }
     local to = { LEFT = "LEFT", MIDDLE = "CENTER", RIGHT = "RIGHT" }
     for side, list in pairs(groups) do
         local x = from[side]
@@ -470,8 +477,8 @@ local function MakePiece(f, p)
     local b = CreateFrame("Button", nil, bar)
     b.text = b:CreateFontString(nil, "OVERLAY")
     b.text:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", 12, "")
-    b.text:SetPoint("CENTER")
     b.text:SetWordWrap(false)
+    if p.icon then b.icon = W.Icon(b, p.icon, 16) end
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.08)
@@ -501,7 +508,7 @@ local function Draw(f, p)
     b:SetShown(text and true or false)
     if text then
         b.text:SetText(text)
-        b:SetWidth(math.ceil(b.text:GetStringWidth()) + 14)
+        b:SetWidth(math.ceil(b.text:GetStringWidth()) + (b.icon and icons and f:Opt("size") + 21 or 14))
     end
     return was ~= b:IsShown() or (text and width ~= b:GetWidth())
 end
@@ -525,12 +532,26 @@ end
 
 local function Restyle(f)
     local look = D.Look()
-    local a = f:Opt("opacity") / 100
+    local a, size = f:Opt("opacity") / 100, f:Opt("size")
+    icons = f:Opt("style") == "icons"
     look.bg, look.border = { look.bg[1], look.bg[2], look.bg[3], a }, { 0, 0, 0, a }
     D.Paint(bar, look)
     bar:SetHeight(f:Opt("height"))
-    for _, b in pairs(bar.pieces) do
-        D.SetFont(b.text, look, f:Opt("size"))
+    bar.line:SetColorTexture(look.accent[1], look.accent[2], look.accent[3], math.min(1, a + 0.2))
+    bar.line:ClearAllPoints()
+    local inner = f:Opt("edge") == "TOP" and "BOTTOM" or "TOP"
+    bar.line:SetPoint(inner .. "LEFT")
+    bar.line:SetPoint(inner .. "RIGHT")
+    for key, b in pairs(bar.pieces) do
+        D.SetFont(b.text, look, icons and key == "clock" and size + 5 or size)
+        b.text:ClearAllPoints()
+        if b.icon then
+            b.icon:SetShown(icons)
+            b.icon:SetSize(size + 4, size + 4)
+            b.icon:SetPoint("LEFT", 6, 0)
+            b.icon:SetVertexColor(look.accent[1], look.accent[2], look.accent[3])
+        end
+        if b.icon and icons then b.text:SetPoint("LEFT", b.icon, "RIGHT", 5, 0) else b.text:SetPoint("CENTER") end
         b.text:SetTextColor(look.text[1], look.text[2], look.text[3])
         b.text:SetShadowOffset(1, -1)
         b:SetHeight(f:Opt("height"))
@@ -554,9 +575,11 @@ end
 
 local options = {
     { key = "edge", label = "Edge of the screen", kind = "choice", choices = { { "TOP", "Top" }, { "BOTTOM", "Bottom" } }, default = "TOP" },
-    { key = "width", label = "Width, % of the screen", kind = "stepper", min = 30, max = 100, step = 5, big = 20, default = 100 },
-    { kind = "note", label = "Narrower than 100, it sits in the middle and can be moved with /cf move." },
-    { key = "height", label = "Height", kind = "stepper", min = 14, max = 40, step = 1, big = 5, default = 20 },
+    { key = "style", label = "Looks", kind = "choice", choices = { { "icons", "Icons and numbers" }, { "words", "Words" } }, default = "icons" },
+    { key = "wide", label = "Width", kind = "stepper", min = 300, max = 2600, step = 10, big = 100, default = EXP_BAR,
+      tip = "804 is the game's experience bar.", when = function(f) return not f:Opt("full") end },
+    { key = "full", label = "As wide as the screen", default = false, tip = "Otherwise it can be moved with /cf move." },
+    { key = "height", label = "Height", kind = "stepper", min = 14, max = 48, step = 1, big = 5, default = 28, was = 20 },
     { key = "size", label = "Text size", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 12 },
     { key = "opacity", label = "Background, %", kind = "stepper", min = 0, max = 100, step = 5, big = 25, default = 70 },
     { key = "hideCombat", label = "Hide in combat", default = false },
@@ -564,6 +587,7 @@ local options = {
       choices = { { "SPREAD", "Spread out" }, { "LEFT", "Left" }, { "MIDDLE", "Middle" }, { "RIGHT", "Right" } } },
     { key = "time", label = "Clock shows", kind = "choice", choices = { { "LOCAL", "Your time" }, { "SERVER", "Server time" } }, default = "LOCAL" },
     { key = "h24", label = "24-hour clock", default = true },
+    { kind = "head", label = "What's on it" },
 }
 local events = {
     PLAYER_ENTERING_WORLD = function(f)
@@ -586,13 +610,15 @@ CF:NewFeature("ui", {
     key = "topbar", label = "Top bar", page = "topbar",
     tip = "A slim bar with what you like to keep an eye on. Hover for more, click to open the window it's about. "
         .. "EllesmereUI's Data Bars does much the same: one of the two is enough.",
-    options = options, events = events,
+    options = options, events = events, version = 2,
     Enable = function(f)
         f.dirty, f.soon = {}, nil
         if not bar then
             bar = CreateFrame("Frame", "ConvrgeForeverTopBar", UIParent, "BackdropTemplate")
             bar:SetFrameStrata("BACKGROUND")    -- behind the game's own frames, so it never covers them
             bar.pieces = {}
+            bar.line = bar:CreateTexture(nil, "BORDER")
+            bar.line:SetHeight(1)
             W.OnSkinChanged(function() if f.active then Redraw(f) end end)
             CF.Layout.Register(KEY, {
                 frame = bar, label = "Top bar", default = { "TOP", "TOP", 0, 0 }, fixedSize = true,

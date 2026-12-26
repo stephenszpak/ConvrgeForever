@@ -594,7 +594,7 @@ local function MakeWindow()
 end
 
 function J.OpenRares(text)
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > General.") end
+    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
     window = window or MakeWindow()
     window.box:SetText(text or "")
     window:Open()

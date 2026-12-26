@@ -14,6 +14,8 @@
 --   J.RunLog(key)                finished and unfinished runs, newest first (all of them without a key)
 --   J.RunBest(key)               { secs, t, bosses = { { name, seconds } }, parts = { ["<boss before>><boss>"] = seconds } }
 --   J.RunClock(seconds, sign)    "1:02:03", "4:05", "+0:07"
+--   J.RunValue(run)              what its items are worth: at the auction house if that's known, else to a vendor
+--   J.RunEnd()                   it's over because you say so; the next one starts when you go in again
 --   J.RunAdopt(state, from)      takes over the leader's start and kills
 --   J.OpenRuns(key), J.ResetDungeons()
 --
@@ -341,7 +343,7 @@ local function Close(at)
 end
 
 local function Begin(at, part)
-    if S or not here then return end
+    if S or not here or here.over then return end
     local i = Wings(here.map)
     i = #i == 1 and i[1] or nil
     S = { instance = i and i.key or "i" .. here.map, name = i and i.name or here.name, game = here.name, map = here.map, raid = here.raid,
@@ -426,6 +428,7 @@ local function Kill(id, name)
     id, name = Num(id), Text(name)
     if not here or not (id or name) then return end
     if not S then Begin(nil, true) end
+    if not S then return end
     local b, i = Boss(S.map, id, name)
     name = b and b.name or name or "Boss " .. id
     local now = Now()
@@ -533,10 +536,22 @@ end
 local function Fight(id, name)
     if not here then return end
     if not S then Begin() end
-    if id then
+    if id and S then
         local b = Boss(S.map, Num(id), Text(name))
         S.fight = b and b.name or Text(name) or Num(id) and "Boss " .. Num(id) or nil
     end
+end
+
+function J.RunEnd()
+    if not S then return end
+    if here then here.over = true end
+    Close(Now())
+end
+
+function J.RunValue(run)
+    local sum = 0
+    for id, n in pairs(run.items) do sum = sum + (CF.Items.Price(id) or CF.Items.Vendor(id) or 0) * n end
+    return sum
 end
 
 local EVENTS = {
@@ -552,6 +567,7 @@ local EVENTS = {
         if won == 1 then return Kill(id, name) end
         if won ~= 0 then return end
         if not S then Begin(nil, true) end
+        if not S then return end
         local b = Boss(S.map, Num(id), Text(name))
         name = b and b.name or Text(name) or S.fight or "A boss"
         S.wipes[name], S.fight = (S.wipes[name] or 0) + 1, nil

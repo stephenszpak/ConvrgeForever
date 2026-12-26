@@ -12,6 +12,7 @@
 Core\Client.lua
 Core\Core.lua
 Core\Themes.lua
+Core\Icons.lua
 Core\Widgets.lua
 Core\Display.lua
 Core\Layout.lua

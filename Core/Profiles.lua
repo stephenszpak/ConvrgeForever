@@ -24,6 +24,8 @@ local DEFAULT = "Default"
 local GENERAL = {
     { path = "general.minimap.hide", like = false },
     { path = "general.minimap.angle", like = 200 },
+    { path = "general.menuButton.hide", like = false },
+    { path = "general.pins", like = { "" } },
     { path = "general.accent", like = { 1, 1, 1 }, optional = true },
     { path = "general.theme", like = "", optional = true },
     { path = "general.font", like = "", optional = true },
@@ -124,7 +126,7 @@ local function Clean(values)
             for key, opts in pairs(v) do
                 local f = s.module.featureByKey[key]
                 if f then
-                    local t = { on = opts.on == true }
+                    local t = { on = opts.on == true, version = type(opts.version) == "number" and opts.version or nil }
                     for _, o in ipairs(f.options or {}) do
                         if o.key and o.default ~= nil and Alike(opts[o.key], o.default) then t[o.key] = opts[o.key] end
                     end

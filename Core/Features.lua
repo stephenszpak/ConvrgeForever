@@ -8,8 +8,11 @@
 --       options   { { key, label, tip, kind, default, ... }, ... }
 --                 kind = "check" | "choice" (choices = { { value, label } })
 --                      | "stepper" (min, max, step, big) | "color" ({ r, g, b })
---                      | "text" (width) | "button" (click = fn(f)) | "note"
+--                      | "text" (width) | "button" (click = fn(f)) | "note" | "head" (a heading)
 --                 when = fn(f): the option is greyed out while it returns false
+--                 was = an older default: see `version`
+--       version   2 or more: goes up when defaults change. Whoever still has an option's `was`
+--                 gets its new default, once
 --       events    { EVENT = function(f, ...) end }   only while it's on
 --       Enable(f), Disable(f)    for anything that has to be set up and undone
 --       Changed(f, option)       an option changed while it's on
@@ -59,8 +62,10 @@ function CF.LoadFeatures(m)
         if type(db) ~= "table" then db = {}; m.db.features[f.key] = db end
         db.on = db.on == true
         for _, o in ipairs(f.options or {}) do
+            if f.version and (db.version or 1) < f.version and o.was ~= nil and db[o.key] == o.was then db[o.key] = nil end
             if o.key and o.default ~= nil and type(db[o.key]) ~= type(o.default) then db[o.key] = CF.DeepCopy(o.default) end
         end
+        if f.version then db.version = f.version end
         f.db = db
     end
 end

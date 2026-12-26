@@ -614,15 +614,15 @@ followed = CF:NewFeature("training", {
             DrawSoon(f)
             f:After(1, function()
                 local b, group = T.Followed(), T.Group()
-                if group == f.group then return end
-                f.group = group
+                if group == f.talents then return end
+                f.talents = group
                 local set = b and T.BarSet(b)
                 if b then Say(("following %s with these talents.%s"):format(b.name, set and (" Its bar set: /cf bars load " .. set.name) or "")) end
             end)
         end,
     },
     Enable = function(f)
-        f.soon, f.group = nil, T.Group()
+        f.soon, f.talents = nil, T.Group()
         f.text = f.text or D.Text("training.nextTalent", { label = "Next talent", point = { "TOP", "TOP", 0, -250 }, size = 15,
             width = 300, active = function() return f.active and f:Opt("line") ~= "never" end })
         f.text:SetSizeOf(f:Opt("size"))

@@ -54,6 +54,10 @@ local bar = ConvrgeForeverTopBar
 local function P(key) return bar.pieces[key] end
 local function Text(key) return P(key).text:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
 assert(bar:IsShown() and asked > 0)
+assert(bar:GetWidth() == 804 and bar:GetHeight() == 28 and #bar._points == 1, "as wide as the game's experience bar")
+assert(Text("friends") == "3" and Text("bags") == "10/32" and Text("xp") == "25.0% +10%" and P("friends").icon:IsShown(), "icons and numbers")
+f:SetOpt("style", "words"); assert(not P("friends").icon:IsShown())
+f:SetOpt("full", true)
 assert(Text("friends") == "Friends 3", Text("friends"))
 assert(Text("guild") == "Guild 7", Text("guild"))
 assert(Text("professions"):find("120") and not Text("professions"):find("40"), "main ones only")
@@ -94,7 +98,7 @@ T.fire("FRIENDLIST_UPDATE"); T.run(1); assert(not P("friends"):IsShown())
 -- Place
 assert(#bar._points == 2 and bar._points[1][1] == "TOPLEFT")
 f:SetOpt("edge", "BOTTOM"); assert(bar._points[1][1] == "BOTTOMLEFT")
-f:SetOpt("width", 50); assert(#bar._points == 1 and bar:GetWidth() == 960 and bar._points[1][1] == "BOTTOM")
+f:SetOpt("full", false); f:SetOpt("wide", 960); assert(#bar._points == 1 and bar:GetWidth() == 960 and bar._points[1][1] == "BOTTOM")
 CF.db.layout.points = { ["ui.topbar"] = { "BOTTOM", "BOTTOM", 40, 5 } }
 f:SetOpt("height", 24); assert(bar._points[1][4] == 40, "keeps where it was moved")
 f:SetOpt("edge", "TOP"); assert(bar._points[1][1] == "TOP" and bar._points[1][4] == 0)

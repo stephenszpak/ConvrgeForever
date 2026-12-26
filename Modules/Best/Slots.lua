@@ -3,6 +3,7 @@
 --
 --   X.GEAR                       the 17 slots that count, in the order they're listed
 --   X.SlotName(slot)             in the player's language
+--   X.SlotButton(prefix, slot)   the name of the game's button: "Character" or "Inspect", then the slot
 --   X.Worn(unit)                 { [slot] = link }, and true when an item's link isn't loaded yet;
 --                                without a unit your own gear, kept (Stats.lua)
 --   X.LinkID(link)               item ID, enchant ID (nil: none)
@@ -37,6 +38,7 @@ local BUTTON = { "HeadSlot", "NeckSlot", "ShoulderSlot", nil, "ChestSlot", "Wais
     "HandsSlot", "Finger0Slot", "Finger1Slot", "Trinket0Slot", "Trinket1Slot", "BackSlot", "MainHandSlot", "SecondaryHandSlot", "RangedSlot" }
 local ENGLISH = { "Head", "Neck", "Shoulders", nil, "Chest", "Waist", "Legs", "Feet", "Wrists", "Hands", "Ring 1", "Ring 2",
     "Trinket 1", "Trinket 2", "Back", "Main hand", "Off hand", "Ranged" }
+function X.SlotButton(prefix, slot) return prefix .. BUTTON[slot] end
 function X.SlotName(slot)
     local b = BUTTON[slot]
     local two = slot >= 11 and slot <= 14
@@ -183,8 +185,9 @@ end
 ---------------------------------------------------------------------------
 local feature
 local marks = {}        -- [the game's button] = our frame over it
--- Text beside a slot goes to the side the model is on; over the slot for the weapons.
-local RIGHT = { [1] = true, [2] = true, [3] = true, [15] = true, [5] = true, [9] = true }
+-- Text beside a slot goes to the side the model is on. The weapons are close together: the first one's to its
+-- left, the second one's over it, the last one's to its right.
+local RIGHT = { [18] = true, [1] = true, [2] = true, [3] = true, [15] = true, [5] = true, [9] = true }
 local WINDOWS = {
     character = { prefix = "Character", items = "PaperDollItemsFrame", unit = function() return "player" end },
     inspect = { prefix = "Inspect", items = "InspectPaperDollItemsFrame", unit = function() return InspectFrame and InspectFrame.unit end },
@@ -205,22 +208,22 @@ local function Mark(host, button, slot)
     m.star:SetTexture(STAR)
     m.star:SetPoint("TOPRIGHT", 3, 3)
     m.dot = m:CreateTexture(nil, "ARTWORK")
-    m.dot:SetPoint("BOTTOMRIGHT", -1, 1)
+    m.dot:SetPoint("BOTTOMLEFT", 2, 2)
     m.level = m:CreateFontString(nil, "OVERLAY")
-    m.level:SetPoint("TOPLEFT", 1, -1)
+    m.level:SetPoint("BOTTOMRIGHT", -1, 2)
     m.worn = m:CreateFontString(nil, "OVERLAY")
-    m.worn:SetPoint("BOTTOMLEFT", 1, 1)
+    m.worn:SetPoint("TOPLEFT", 1, -2)
     m.text = m:CreateFontString(nil, "OVERLAY")
     m.text:SetWordWrap(false)
-    m.text:SetWidth(100)
-    if slot >= 16 then
-        m.text:SetPoint("BOTTOM", m, "TOP", 0, 2)
+    m.text:SetWidth(128)
+    if slot == 17 then
+        m.text:SetPoint("BOTTOM", m, "TOP", 0, 3)
         m.text:SetJustifyH("CENTER")
     elseif RIGHT[slot] then
-        m.text:SetPoint("LEFT", m, "RIGHT", 6, -11)
+        m.text:SetPoint("LEFT", m, "RIGHT", 8, 0)
         m.text:SetJustifyH("LEFT")
     else
-        m.text:SetPoint("RIGHT", m, "LEFT", -6, -11)
+        m.text:SetPoint("RIGHT", m, "LEFT", -8, 0)
         m.text:SetJustifyH("RIGHT")
     end
     marks[button] = m
@@ -267,7 +270,7 @@ local function DrawSlot(f, m, slot, link, w)
 
     local how, lacks = f:Opt("enchant"), w.lacks[slot] and f:Opt("missing")
     local _, enchant = X.LinkID(link)
-    local dot = lacks or how == "dot" and enchant
+    local dot = lacks and how ~= "text" or how == "dot" and enchant
     m.dot:SetShown(dot and true or false)
     if dot then
         m.dot:SetSize(lacks and 7 or 5, lacks and 7 or 5)
@@ -342,7 +345,7 @@ local function Attach(f)
 end
 
 feature = CF:NewFeature("best", {
-    key = "slotMarks", label = "Marks on gear slots", page = "character", group = "On the slots",
+    key = "slotMarks", version = 2, label = "Marks on gear slots", page = "character", group = "On the slots",
     tip = "Item level, best in slot, enchants and wear, on the slots of the character and inspect windows.",
     options = {
         { key = "character", label = "In the character window", default = true },
@@ -353,16 +356,16 @@ feature = CF:NewFeature("best", {
             when = function(f) return f:Opt("itemLevel") end },
         { key = "star", label = "Star on the best for its slot", default = true,
             tip = "Gold: first in our list for the spec. Blue: on your own list." },
-        { key = "enchant", label = "Enchants", kind = "choice", default = "dot",
-            choices = { { "dot", "A green dot" }, { "text", "What it does" }, { "off", "Nothing" } },
+        { key = "enchant", label = "Enchants", kind = "choice", default = "text", was = "dot",
+            choices = { { "text", "In words, beside the slot" }, { "dot", "A green dot" }, { "off", "Nothing" } },
             tip = "EllesmereUI can write enchants beside the slots too; use the dot with that." },
-        { key = "missing", label = "Red dot where an enchant is missing", default = true },
+        { key = "missing", label = "Say where an enchant is missing", default = true },
         { key = "empty", label = "Red shade on empty slots", default = true },
         { key = "from", label = "Missing and empty from level", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 40 },
         { key = "durability", label = "Low durability", default = true, tip = "Only on your own gear." },
         { key = "durabilityBelow", label = "Low is (percent)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 50,
             when = function(f) return f:Opt("durability") end },
-        { key = "size", label = "Text size", kind = "stepper", min = 8, max = 18, step = 1, big = 2, default = 11 },
+        { key = "size", label = "Text size", kind = "stepper", min = 8, max = 18, step = 1, big = 2, default = 13, was = 11 },
     },
     events = {
         ADDON_LOADED = function(f, name) if name == "Blizzard_InspectUI" then f:After(0, Attach) end end,
