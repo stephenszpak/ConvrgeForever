@@ -1,0 +1,3 @@
+-- Bars & macros: macros that keep themselves up to date (page macros).
+
+local _, CF = ...

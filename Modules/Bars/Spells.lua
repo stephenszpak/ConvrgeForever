@@ -1,0 +1,3 @@
+-- Bars & macros: spells on no bar, new ranks, new spells (page spells).
+
+local _, CF = ...

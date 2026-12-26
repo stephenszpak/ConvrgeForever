@@ -1,0 +1,3 @@
+-- Bars & macros: bar sets that load by themselves (page sets).
+
+local _, CF = ...

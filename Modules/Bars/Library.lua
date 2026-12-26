@@ -1,0 +1,3 @@
+-- Bars & macros: macro library, builder and sharing (page library).
+
+local _, CF = ...

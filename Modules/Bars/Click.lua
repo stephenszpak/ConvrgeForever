@@ -1,0 +1,3 @@
+-- Bars & macros: click casting button (page library).
+
+local _, CF = ...
