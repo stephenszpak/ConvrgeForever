@@ -166,6 +166,15 @@ Modules\Best\Lists.lua
 Modules\Best\Window.lua
 Modules\Best\DropAlert.lua
 
+Modules\Bags\Bags.lua
+Modules\Bags\Buttons.lua
+Modules\Bags\Window.lua
+Modules\Bags\Sections.lua
+Modules\Bags\Sort.lua
+Modules\Bags\Marks.lua
+Modules\Bags\Bank.lua
+Modules\Bags\Guild.lua
+
 Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua

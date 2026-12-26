@@ -109,15 +109,20 @@ local function MarkedToStay(id)
     return marks and (marks.Get("bank", id) or marks.Get("mail", id) or marks.NotJunk(id)) or false
 end
 
+-- The one rule for grey items: the coin on junk in Bag windows asks this too. Gives what one sells for, or nil.
+function Q.IsJunk(info, bag, slot)
+    if CF.IsSecret(info.quality) or info.quality ~= 0 or info.hasNoValue then return nil end
+    local price = CF.Items.Vendor(info.itemID)
+    if price and price > 0 and not MarkedToStay(info.itemID) and not CF.Protect.Why(info.itemID, bag, slot) then return price end
+end
+
 local function JunkList(limit)
     local list = {}
     EachStack(function(info, bag, slot)
-        if info.quality == 0 and not info.hasNoValue and not info.isLocked and #list < limit then
-            local price = CF.Items.Vendor(info.itemID)
-            if price and price > 0 and not MarkedToStay(info.itemID) and not CF.Protect.Why(info.itemID, bag, slot) then
-                local n = info.stackCount or 1
-                list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, n = n, value = price * n }
-            end
+        local price = not info.isLocked and #list < limit and Q.IsJunk(info, bag, slot)
+        if price then
+            local n = info.stackCount or 1
+            list[#list + 1] = { bag = bag, slot = slot, id = info.itemID, n = n, value = price * n }
         end
     end)
     return list

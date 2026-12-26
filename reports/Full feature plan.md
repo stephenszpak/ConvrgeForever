@@ -280,6 +280,12 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 14: Bag windows
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Buying and renaming guild bank tabs** stays with the game's own window.
+- **The padlock** covers what this addon does, and can stop destroying by hand; it can't stop a sale by hand or another addon.
+- **Marks** also work on the game's bags and EllesmereUI's.
+
 - Bags, bank and guild bank in one window with sections, sorting, themes, item marks and a padlock. Offered only when EllesmereUI's bags are off, or if you choose ours.
 
 ## Milestone 15: Journal and discovery
@@ -619,10 +625,10 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 14: Bag windows
 
-- [ ] **Bag Window**: Group by Type; Columns; Show Reagent Bag; Show Keyring Button; Use for the Bank; Use for the Guild Bank; Dock Bag Space
-- [ ] **Bags: Look**: Theme; Sections; Slot Size; Fold Empty Slots; Fill From the Top
-- [ ] **Bags: Sorting**: Sorter; Order; Sort on Close
-- [ ] **Item Marks**: Item Level; Bind on Equip; Junk Coin; Padlock
+- [x] **Bag Window**: Group by Type; Columns; Show Reagent Bag; Show Keyring Button; Use for the Bank; Use for the Guild Bank; Dock Bag Space
+- [x] **Bags: Look**: Theme; Sections; Slot Size; Fold Empty Slots; Fill From the Top
+- [x] **Bags: Sorting**: Sorter; Order; Sort on Close
+- [x] **Item Marks**: Item Level; Bind on Equip; Junk Coin; Padlock
 
 ### Milestone 15: Journal and discovery
 

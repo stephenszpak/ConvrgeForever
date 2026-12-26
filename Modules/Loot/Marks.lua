@@ -14,6 +14,7 @@
 --                                   click = fn returning "LEFT" or "RIGHT": Alt-clicking an item
 --                                   in the bags with that button marks it,
 --                                   color = { r, g, b }, letter: the little mark on the bag slot
+--   L.Marks.Sells(bag, slot)        marked as junk, and nothing would keep it from being sold
 --
 -- A mark only says what the player wants. Whoever acts on it still asks CF.Protect.Why.
 -- Saved in db.marks[kind][itemID] and char.marks[kind][itemID]: true, or false = exception.
@@ -107,7 +108,7 @@ local function Say(msg) CF.Print(msg, "Loot & Bags") end
 local NAMES = { junk = "junk", bank = "the bank", mail = "the mail" }
 
 ---------------------------------------------------------------------------
--- The little mark on bag slots: the game's bags, and EllesmereUI's through its
+-- The little mark on bag slots: the game's bags, our bag windows, and EllesmereUI's through its
 -- public overlay hook. Kept in our own table, never on the button.
 ---------------------------------------------------------------------------
 Marks.Def("junk", { icon = "Interface\\MoneyFrame\\UI-GoldIcon" })
@@ -145,6 +146,11 @@ local function Paint(button, over, bag, slot)
     t:Show()
 end
 
+-- Our own bag windows
+local function PaintOurs()
+    CF.Bags.EachButton(function(button, bag, slot) Paint(button, button, bag, slot) end)
+end
+
 local function PaintFrame(frame)
     if not (frame.IsShown and frame:IsShown() and frame.EnumerateValidItems) then return end
     for _, button in frame:EnumerateValidItems() do Paint(button, button, button:GetBagID(), button:GetID()) end
@@ -164,6 +170,14 @@ end
 -- Call after a feature with marks was switched or changed.
 function Marks.Repaint()
     local on = Showing()
+    local ours = CF.Bags
+    if ours and ours.EachButton and (on or hooked.ours) then
+        if not hooked.ours then
+            hooked.ours = true
+            ours.OnDraw(function() if Showing() then CF.Try("marks", PaintOurs) end end)
+        end
+        CF.Try("marks", PaintOurs)
+    end
     for _, frame in pairs(GameBags()) do
         if on and not hooked[frame] and type(frame.UpdateItems) == "function" then
             hooked[frame] = true
@@ -472,6 +486,12 @@ Marks.Def("junk", { rule = JunkRule, stays = function(bag, slot)
     return s and NoSale(junk, s)
 end })
 
+-- Marked as junk, and the sale would go through: for the coin in Bag windows.
+function Marks.Sells(bag, slot)
+    local s = junk.active and L.Stack(bag, slot)
+    return s and Marks.Get("junk", s.id) and not NoSale(junk, s) or false
+end
+
 local BUYBACK = 12
 
 local function VendorOpen(f)
@@ -684,7 +704,7 @@ end
 local function BankButton(f)
     if f.open and f:Opt("how") == "BUTTON" then
         Above(f, "Put marked items away", "Puts what you marked for the bank in it, one stack after another.",
-            function() Deposit(f, true) end, "BankFrame", "EUI_BankFrame")
+            function() Deposit(f, true) end, "ConvrgeForeverBank", "EUI_BankFrame", "BankFrame")
     elseif f.button then f.button:Hide() end
 end
 

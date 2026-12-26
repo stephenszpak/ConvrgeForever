@@ -11,6 +11,8 @@
 --   L.ItemWindow(key, def)   a window with a list of items to drop things on:
 --                            def = { title, hint, items = fn returning { [itemID] = true }, add = fn(id), remove = fn(id) }
 --                            :Open(), :Refresh()
+--   L.DockRow(frame)         puts the bag space row under a frame (our bag window) while it's on; nil: back to its
+--                            own place
 --
 -- Destroying: one stack per click of the player's own mouse, straight from our button
 -- (the game wants a real click for DeleteCursorItem), and everything is checked again in
@@ -449,6 +451,7 @@ end
 -- Bag space
 ---------------------------------------------------------------------------
 local row, space
+local dock, Docked          -- the frame the row is under, remembered so a row switched on later goes there too
 local ICON = 134400
 
 local function Short(copper)
@@ -584,12 +587,26 @@ local function MakeRow(f)
     row.destroy = W.Button(row, "Destroy", 64, 22, function() AskedFor(destroy) end)
     W.Tooltip(row.destroy, "Offers the cheapest item in your bags to destroy. It asks first.")
     W.OnSkinChanged(function() if f.active then Redraw(f) end end)
-    CF.Layout.Register("loot.bagspace", {
+    row.place = CF.Layout.Register("loot.bagspace", {
         frame = row, label = "Bag space", default = { "BOTTOMRIGHT", "BOTTOMRIGHT", -60, 160 }, place = true,
         active = function() return f.active end,
         preview = function(on) f.preview = on or nil; if f.active then Redraw(f) end end,
+        changed = function() if dock then Docked() end end,         -- put in its place while it's under our bags
     })
     W.ApplySkin()
+end
+
+function Docked()
+    if not row then return end
+    if dock then
+        row:ClearAllPoints()
+        row:SetPoint("TOPRIGHT", dock, "BOTTOMRIGHT", 0, -4)
+    else CF.Layout.Register("loot.bagspace", row.place) end
+end
+function L.DockRow(frame)
+    if dock == frame then return end
+    dock = frame
+    Docked()
 end
 
 local ANCHOR = { RIGHT = "LEFT", LEFT = "RIGHT", DOWN = "TOP", UP = "BOTTOM" }
@@ -712,7 +729,7 @@ space = CF:NewFeature("loot", {
     },
     Enable = function(f)
         f.soon, f.waiting, f.stacking = nil, nil, nil
-        if not row then MakeRow(f) end
+        if not row then MakeRow(f); if dock then Docked() end end
         Redraw(f)
     end,
     Changed = function(f) Redraw(f) end,

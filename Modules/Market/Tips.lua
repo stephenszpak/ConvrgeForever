@@ -372,11 +372,11 @@ local function BankWorth()
     return sum
 end
 
-local BAGS = { "ContainerFrameCombinedBags", "ContainerFrame1", "EUI_MainBagFrame" }     -- the last is EllesmereUI's
+local BAGS = { "ConvrgeForeverBagWindow", "ContainerFrameCombinedBags", "ContainerFrame1", "EUI_MainBagFrame" }     -- ours, the game's, EllesmereUI's
 local function OpenBag()
     for _, name in ipairs(BAGS) do
         local f = _G[name]
-        if f and f.IsShown and f:IsShown() then return f end
+        if f and f.IsVisible and f:IsVisible() then return f end      -- the game's count as shown while ours stands in for them
     end
 end
 
@@ -400,7 +400,21 @@ local function DrawBags(f)
     text:Show()
 end
 
-local function Soon(f)
+-- Our own window is only made once it's switched on, so this is looked at again now and then.
+local watched, Soon = {}, nil
+local function Watch(f)
+    for _, name in ipairs(BAGS) do
+        local bag = _G[name]
+        if bag and bag.HookScript and not watched[name] then
+            watched[name] = true
+            bag:HookScript("OnShow", function() if f.active then Soon(f) end end)
+            bag:HookScript("OnHide", function() if f.active then DrawBags(f) end end)
+        end
+    end
+end
+
+function Soon(f)
+    Watch(f)
     if f.soon then return end
     f.soon = true
     f:After(0.4, function() f.soon = nil; DrawBags(f) end)
@@ -449,13 +463,6 @@ bags = CF:NewFeature("market", {
         end
         if not bagHooks then
             bagHooks = true
-            for _, name in ipairs(BAGS) do
-                local bag = _G[name]
-                if bag and bag.HookScript then
-                    bag:HookScript("OnShow", function() if f.active then Soon(f) end end)
-                    bag:HookScript("OnHide", function() if f.active then DrawBags(f) end end)
-                end
-            end
             local button = MainMenuBarBackpackButton
             -- The game writes that tooltip again and again while the mouse is on it, always through this.
             if button and not (type(button.OnEnterInternal) == "function" and f:Hook(button, "OnEnterInternal", BackpackLines)) and button.HookScript then

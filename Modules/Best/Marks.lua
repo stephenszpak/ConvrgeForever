@@ -163,12 +163,26 @@ local function PaintBag(frame)
         Paint(button, Link(C_Container.GetContainerItemLink(button:GetBagID(), button:GetID())), "bags")
     end
 end
+local function PaintOurs()
+    CF.Bags.EachButton(function(button, bag, slot)
+        Paint(button, Link(C_Container.GetContainerItemLink(bag, slot)), "bags")
+    end)
+end
 local function Bags(f)
     local list = { ContainerFrameCombinedBags }
     for i = 1, NUM_CONTAINER_FRAMES or 13 do list[#list + 1] = _G["ContainerFrame" .. i] end
     for _, frame in pairs(list) do
         if f:Opt("bags") then f:Hook(frame, "UpdateItems", function(_, self) if f:Opt("bags") then PaintBag(self) end end) end
         PaintBag(frame)
+    end
+    -- Our own bag windows
+    local ours = CF.Bags
+    if ours and ours.EachButton then
+        if not hooked.ours then
+            hooked.ours = true
+            ours.OnDraw(function() if not Off("bags") then CF.Try("upgrade marks", PaintOurs) end end)
+        end
+        PaintOurs()
     end
     -- EllesmereUI's bags and bank call us for each button they draw.
     local eui = _G.EUI_Bags
