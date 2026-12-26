@@ -1,4 +1,4 @@
--- before: ConvrgeForeverDB = { modules = { qol = true, ui = true, progress = true, loot = true, hud = true, bars = true, map = true, turnin = false, stash = false, gold = false, lfg = false, bg = false, gear = true, consumes = true, played = true, carrot = false, class = true } }
+-- before: ConvrgeForeverDB = { modules = { qol = true, ui = true, progress = true, loot = true, hud = true, bars = true, map = true, training = true, turnin = false, stash = false, gold = false, lfg = false, bg = false, gear = true, consumes = true, played = true, carrot = false, class = true } }
 -- Every feature on at once: the usual events, with plain, missing and hidden values,
 -- in and out of combat, then all of them off again.
 local CF = CF_NS
@@ -40,7 +40,7 @@ Round()
 Round(SECRET, SECRET, SECRET)
 Fight()
 Fight(SECRET, SECRET, SECRET)
-for _, key in ipairs({ "qol", "fishing", "ui", "progress", "loot", "hud", "bars", "map", "gear", "consumes", "class" }) do
+for _, key in ipairs({ "qol", "fishing", "ui", "progress", "loot", "hud", "bars", "map", "training", "gear", "consumes", "class" }) do
     for _, page in ipairs(CF.modules[key].pages) do CF.Open(key, page.key); T.run(0.1) end
 end
 CF.Layout.Open(); T.run(0.2); CF.Layout.Close()

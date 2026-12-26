@@ -15,4 +15,5 @@
     <Binding name="CLICK ConvrgeForeverLowHealthhealth:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverLowHealthbandage:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverBlessNext:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverTrainKey:LeftButton" category="ADDONS"/>
 </Bindings>
