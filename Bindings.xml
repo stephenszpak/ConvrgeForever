@@ -22,4 +22,7 @@
     <Binding name="CLICK ConvrgeForeverMarketCancel:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverBis:LeftButton" category="ADDONS"/>
     <Binding name="CLICK ConvrgeForeverBags:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverQuests:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverDungeons:LeftButton" category="ADDONS"/>
+    <Binding name="CLICK ConvrgeForeverBossLoot:LeftButton" category="ADDONS"/>
 </Bindings>

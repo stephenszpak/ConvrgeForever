@@ -241,6 +241,8 @@ local function Look(f, unit)
     if not Plain(UnitCanAttack("player", unit)) or Plain(UnitIsDead(unit)) ~= false then return end
     if not f:Opt("instances") and Plain((IsInInstance())) then return end
     local r = RANKS[Plain(UnitClassification(unit)) or ""]
+    local theirs = r and r[1] == "rare" and CF:Feature("journal", "rareAlert")
+    if theirs and theirs.active then return end        -- Journal's own alert says it
     local level, mine = Plain(UnitLevel(unit)), Plain(UnitLevel("player"))
     if not r or not level or not mine or not f:Opt(r[1]) then return end
     if level >= 0 and level < mine + f:Opt("above") then return end

@@ -193,6 +193,25 @@ Modules\Map\Waypoint.lua
 Modules\Map\Routes.lua
 Modules\Map\Guides.lua
 
+Modules\Journal\Journal.lua
+Modules\Journal\QuestData.lua
+Modules\Journal\Quests.lua
+Modules\Journal\QuestList.lua
+Modules\Journal\QuestMarks.lua
+Modules\Journal\DungeonData.lua
+Modules\Journal\Dungeons.lua
+Modules\Journal\DungeonWindow.lua
+Modules\Journal\DungeonTips.lua
+Modules\Journal\Runs.lua
+Modules\Journal\RunPanel.lua
+Modules\Journal\Splits.lua
+Modules\Journal\RareData.lua
+Modules\Journal\Rares.lua
+Modules\Journal\CollectionData.lua
+Modules\Journal\Attune.lua
+Modules\Journal\Books.lua
+Modules\Journal\Collections.lua
+
 Modules\EUI\EUI.lua
 Modules\EUI\Palette.lua
 Modules\EUI\Skins.lua
