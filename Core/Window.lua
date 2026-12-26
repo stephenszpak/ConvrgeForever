@@ -17,7 +17,7 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 -- Sidebar groups, in order. A module goes in the group that lists it, or the
 -- one its `group` field names; anything else lands in "Other".
 local GROUPS = {
-    { key = "character", title = "Character",  modules = { "class", "hud", "progress", "gear", "consumes", "carrot", "controller", "sixty" } },
+    { key = "character", title = "Character",  modules = { "class", "hud", "bars", "progress", "gear", "consumes", "carrot", "controller", "sixty" } },
     { key = "account",   title = "Account",    modules = { "played", "gold", "stash", "loot" } },
     { key = "world",     title = "Activities", modules = { "qol", "ui", "fishing", "lfg", "bg", "turnin" } },
     { key = "other",     title = "Other",      modules = {} },

@@ -288,6 +288,69 @@ function UnitLevel() return 60 end
 function UnitFactionGroup() return "Horde", "Horde" end
 function UnitExists() return false end
 function UnitCastingInfo() end
+-- Action bars, the cursor and macros: T.actions[slot] = { kind, id, sub }; T.macros.account / .char = { { name, icon, body } }.
+-- The game keeps macros sorted by name, so numbers change; character macros start at 121.
+T.actions, T.macros, T.cursor = {}, { account = {}, char = {} }, nil
+function GetActionInfo(slot) local a = T.actions[slot]; if a then return a[1], a[2], a[3] end end
+function GetCursorInfo() if T.cursor then return unpack(T.cursor) end end
+function ClearCursor() T.cursor = nil end
+local function Free(what) assert(not T.combat, what .. " in combat") end
+function PickupAction(slot) Free("PickupAction"); T.cursor, T.actions[slot] = T.actions[slot], T.cursor end
+function PlaceAction(slot)
+    Free("PlaceAction")
+    local c = T.cursor
+    if not c then return end
+    T.cursor = T.actions[slot]
+    T.actions[slot] = c[1] == "spell" and c[4] and { "spell", c[4], "spell" } or c
+end
+function PickupMacro(i) Free("PickupMacro"); T.cursor = { "macro", type(i) == "number" and i or GetMacroIndexByName(i) } end
+function PickupItem(id) Free("PickupItem"); T.cursor = { "item", id } end
+local function Macros(i) if i > 120 then return T.macros.char, i - 120 end return T.macros.account, i end
+local function Sort(list) table.sort(list, function(a, b) return a[1] < b[1] end) end
+function GetNumMacros() return #T.macros.account, #T.macros.char end
+function GetMacroInfo(i)
+    if type(i) == "string" then i = GetMacroIndexByName(i) end
+    local list, n = Macros(i)
+    if list[n] then return unpack(list[n]) end
+end
+function GetMacroIndexByName(name)
+    for n, m in ipairs(T.macros.char) do if m[1] == name then return n + 120 end end
+    for n, m in ipairs(T.macros.account) do if m[1] == name then return n end end
+    return 0
+end
+local function Moved(change)       -- bars follow a macro to its new number
+    local at = {}
+    for slot, a in pairs(T.actions) do if a[1] == "macro" then local l, n = Macros(a[2]); at[slot] = l[n] end end
+    local out = change()
+    for slot, m in pairs(at) do
+        T.actions[slot] = nil
+        for from, l in pairs({ [0] = T.macros.account, [120] = T.macros.char }) do
+            for n, x in ipairs(l) do if x == m then T.actions[slot] = { "macro", from + n } end end
+        end
+    end
+    return out
+end
+function CreateMacro(name, icon, body, char)
+    Free("CreateMacro")
+    assert(#name <= 16 and #body <= 255, "macro too long")
+    return Moved(function()
+        local list = char and T.macros.char or T.macros.account
+        list[#list + 1] = { name, icon, body }
+        Sort(list)
+        return GetMacroIndexByName(name)
+    end)
+end
+function EditMacro(i, name, icon, body)
+    Free("EditMacro")
+    return Moved(function()
+        local list, n = Macros(i)
+        local m = assert(list[n], "no such macro")
+        m[1], m[2], m[3] = name or m[1], icon or m[2], body or m[3]
+        Sort(list)
+        return GetMacroIndexByName(m[1])
+    end)
+end
+function DeleteMacro(i) Free("DeleteMacro"); Moved(function() local list, n = Macros(i); table.remove(list, n) end) end
 function UnitChannelInfo() end
 function UnitPowerType() return 0, "MANA" end
 UnitIsPlayer, UnitIsDead, UnitIsDeadOrGhost, UnitInParty, UnitInRaid, UnitIsAFK, UnitOnTaxi, UnitAffectingCombat, UnitIsUnit =
@@ -347,8 +410,6 @@ function SetCVar() end
 function GetNumLootItems() return 0 end
 function GetGameTime() return 12, 0 end
 function CursorHasItem() return false end
-function GetCursorInfo() end
-function ClearCursor() end
 function UseContainerItem() end
 function ChatFrame_AddMessageEventFilter() end
 function ChatFrame_RemoveMessageEventFilter() end

@@ -98,6 +98,15 @@ Modules\HUD\Cursor.lua
 Modules\HUD\Group.lua
 Modules\HUD\Health.lua
 
+Modules\Bars\Bars.lua
+Modules\Bars\Sets.lua
+Modules\Bars\Auto.lua
+Modules\Bars\Spells.lua
+Modules\Bars\Kept.lua
+Modules\Bars\LibraryData.lua
+Modules\Bars\Library.lua
+Modules\Bars\Click.lua
+
 Modules\EUI\EUI.lua
 Modules\EUI\Palette.lua
 Modules\EUI\Skins.lua

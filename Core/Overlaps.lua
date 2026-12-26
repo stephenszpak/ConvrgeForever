@@ -346,6 +346,9 @@ Pair("buffRemind", "EllesmereUIAuraBuffReminders", "AuraBuff Reminders", "consum
         end
     end)
 
+Pair("newRanks", FOREVER, "Auto Uprank Spells on Bars", "bars", "newRanks", "Both would change your buttons, and theirs doesn't ask first.",
+    Essential("_SpellUprank", "enabled"))
+
 -- Nothing of ours does this yet: give the entry a module, a key and `both` when it does.
 Add("flightTimer", FOREVER, "Flight Timer", Essential("_FlightTimer", "enabled"))
 

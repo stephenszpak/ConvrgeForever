@@ -335,25 +335,37 @@ local function Read(s, i, depth)
     return nil
 end
 
+-- Any table of plain values as text to share, and back. tag says what kind it is. Unpack returns
+-- the table, or nil and "kind" (something else) or "broken". What's in it is somebody else's: check it.
+function P.Pack(tag, value)
+    local out = {}
+    Write(value, out)
+    local text = table.concat(out)
+    return tag .. ":" .. Sum(text) .. ":" .. Encode64(text)
+end
+function P.Unpack(tag, text)
+    text = (text or ""):gsub("%s+", "")
+    if #text > 400000 then return nil, "kind" end
+    local kind, sum, body = text:match("^(%w+):(%x+):(.+)$")
+    if kind ~= tag then return nil, "kind" end
+    local raw = Decode64(body)
+    if not raw or Sum(raw) ~= sum then return nil, "broken" end
+    local t, stop = Read(raw, 1, 0)
+    if type(t) ~= "table" or stop ~= #raw + 1 then return nil, "broken" end
+    return t
+end
+
 function P.Export(name)
     local s = Store()
     local values = name == s.active and P.Capture(CF.DeepCopy(s.list[name])) or s.list[name]
-    local out = {}
-    Write({ name = name, values = values }, out)
-    local text = table.concat(out)
-    return "CF1:" .. Sum(text) .. ":" .. Encode64(text)
+    return P.Pack("CF1", { name = name, values = values })
 end
 
 -- Returns name, values, how many settings were left out; or nil and why.
 function P.Read(text)
-    text = (text or ""):gsub("%s+", "")
-    if #text > 400000 then return nil, "That text is too long to be a profile." end
-    local sum, body = text:match("^CF1:(%x+):(.+)$")
-    if not sum then return nil, "That isn't a ConvrgeForever profile." end
-    local raw = Decode64(body)
-    if not raw or Sum(raw) ~= sum then return nil, "The text is damaged or cut off. Copy all of it and try again." end
-    local t, stop = Read(raw, 1, 0)
-    if type(t) ~= "table" or stop ~= #raw + 1 or type(t.values) ~= "table" then
+    local t, why = P.Unpack("CF1", text)
+    if why == "kind" then return nil, "That isn't a ConvrgeForever profile." end
+    if not t or type(t.values) ~= "table" then
         return nil, "The text is damaged or cut off. Copy all of it and try again."
     end
     local values, dropped = Clean(t.values)
