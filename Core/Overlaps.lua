@@ -413,6 +413,24 @@ for _, t in ipairs({ { "bagWindow", "bagWindow", "Two bag windows would open, so
     O.list[#O.list].slow = true
 end
 
+-- Its nameplates say themselves whether the quest mark is on, which hangs on several of its settings.
+local function Plates()
+    local ns = _G.EllesmereNameplates_NS
+    return ns and ns.NP_QuestIconOn and ns.db and ns.db.profile and ns or nil
+end
+Pair("questNameplates", "EllesmereUINameplates", "Quest Indicator", "journal", "questNameplates", "Quest creatures would be marked twice.",
+    function()
+        local ns = Plates()
+        return ns and ns.NP_QuestIconOn() and true or false
+    end,
+    function()
+        local ns = Plates()
+        if not ns then return end
+        ns.db.profile.classificationHideQuest = true
+        if ns.RefreshQuestObjective then ns.RefreshQuestObjective() end
+        if _G._ENP_RefreshAllSettings then _G._ENP_RefreshAllSettings() end
+    end)
+
 -- Marks on the items in its bags: only that place of ours gives way.
 local function BagSetting(key, default)
     local function Profile()

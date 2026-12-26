@@ -203,6 +203,17 @@ Each switch is off until you tick it.
 
 Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
 
+### Journal & discovery
+Each switch is off until you tick it.
+
+- **Quests** (`/cf quests`): every quest for your character by zone, what you can take now, chains step by step and your history. On the map, on tooltips and on nameplates of what you need, and shared with your party if you like.
+- **Dungeons & raids** (`/cf dungeons`): bosses, loot with your upgrades marked, quests, lockouts and kill counts, a loot finder, and where an item drops on its tooltip.
+- **Runs** (`/cf runs`): a panel with your time, bosses and dungeon quests, a log with best times, and raid splits (`/cf splits`).
+- **Rares** (`/cf rares`) on the map, with an alert and a button to target one that's near.
+- **Attunements & collections**: keys and raid access with your next step (`/cf attune`), library books (`/cf books`), the sleeping bag, and the fish, herbs, ore and dishes you have.
+
+Quests new to WoW Forever, the exact entrances of its new dungeons and their bosses are learned as you meet them.
+
 ### Gear
 Situational gear sets on a small bar. A set covers only the slots it needs and goes on top of whatever you're wearing; taking it off puts back what was there.
 

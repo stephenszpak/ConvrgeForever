@@ -19,7 +19,7 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 local GROUPS = {
     { key = "character", title = "Character",  modules = { "class", "hud", "bars", "training", "crafts", "progress", "gear", "best", "consumes", "carrot", "controller", "sixty" } },
     { key = "account",   title = "Account",    modules = { "played", "gold", "stash", "loot", "bags", "market" } },
-    { key = "world",     title = "Activities", modules = { "qol", "ui", "map", "fishing", "lfg", "bg", "turnin" } },
+    { key = "world",     title = "Activities", modules = { "qol", "ui", "map", "journal", "fishing", "lfg", "bg", "turnin" } },
     { key = "other",     title = "Other",      modules = {} },
     { key = "addon",     title = "Addon",      sections = { "general" } },
 }

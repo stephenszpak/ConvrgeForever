@@ -63,7 +63,7 @@ Probed on 25 Dec 2026 against client build 1.60.1.71619.
 | Boss tips | None | Written by us |
 | Herb, ore and chest spots | Object tooltip endpoint, one zone per object | **Partial.** The rest is learned as you gather |
 | Quest names, levels, objectives | Quest tooltip endpoint (6,715 quest IDs in `QuestV2`) | Good |
-| Quest givers, chains, locations | None found in the sources above | **Gap.** See decision 2 |
+| Quest givers, chains, locations | CMaNGOS' Classic database | Good for Classic's quests; new ones are learned |
 | Best in slot | Our own scoring over `ItemSparse`, using weights we choose | Ours; checked by hand against public guides |
 
 ---
@@ -289,6 +289,12 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 - Bags, bank and guild bank in one window with sections, sorting, themes, item marks and a padlock. Offered only when EllesmereUI's bags are off, or if you choose ours.
 
 ## Milestone 15: Journal and discovery
+
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Quests new to WoW Forever** (up to 2,900) have no source for who gives them: learned as they're met. The rest is CMaNGOS' Classic data (decision 2).
+- **Dungeon maps:** the client has no art for them. **Boss tips** aren't written.
+- **Hyjal Summit:** no attunement known.
 
 - **Dungeon journal:** dungeons, raids, bosses, loot, your best in slot, quests, kill counts, maps, factions and quartermasters, favourites, loot finder, item sources.
 - **Run panel**, best times and **speedrun splits**, run sharing, **dungeon quest tracker**.
@@ -632,32 +638,32 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 15: Journal and discovery
 
-- [ ] **Discovery: Tracker**
-- [ ] **Discovery: Tracker**
-- [ ] **Field Journal**
-- [ ] **Library books: Tracker**: Always Show
-- [ ] **Nearby Alert**: Range; Ping Sound; Chat Line
-- [ ] **Library books: Waypoints**: Open the Map; Nearest Book
-- [ ] **Library books: Key Binding**: Open Discovery
-- [ ] **Quest list: Key Binding**: Open Quest List
-- [ ] **Quest list: Quests**: Hide Done; Keep Quest History
-- [ ] **Quest Tooltips**
-- [ ] **Quest Nameplates**
-- [ ] **Share Quest Progress**
-- [ ] **Rares**: Hide Killed Rares
-- [ ] **Rare Alerts**: Alert for Killed Rares; Skull on Click; Sound in Dungeons and Raids; Test Alert
-- [ ] **Dungeon journal: What It Lists**
-- [ ] **Dungeon Pages**: Map Size
-- [ ] **Item Tooltips**
-- [ ] **Dungeon journal: Favourites**
-- [ ] **Dungeon journal: Rare Alert**
-- [ ] **Run Panel**: Compact; Lock Window; Window Scale; Runs Tab; Show or Hide Run Panel; Run Sharing; Follow the Group Leader's Run
-- [ ] **Speedrun Splits**: Window Scale
-- [ ] **Dungeon journal: Key Binding**: Open Dungeon Journal
-- [ ] **Dungeon journal: Quests**: Hide at Max Level; Hide the Game's Quest Tracker
-- [ ] **Dungeon journal: Window**: Window Scale
-- [ ] **Beside the World Map**
-- [ ] **Boss Loot at Cursor**: Boss Loot at Cursor
+- [x] **Discovery: Tracker**
+- [x] **Discovery: Tracker**
+- [x] **Field Journal**
+- [x] **Library books: Tracker**: Always Show
+- [x] **Nearby Alert**: Range; Ping Sound; Chat Line
+- [x] **Library books: Waypoints**: Open the Map; Nearest Book
+- [x] **Library books: Key Binding**: Open Discovery
+- [x] **Quest list: Key Binding**: Open Quest List
+- [x] **Quest list: Quests**: Hide Done; Keep Quest History
+- [x] **Quest Tooltips**
+- [x] **Quest Nameplates**
+- [x] **Share Quest Progress**
+- [x] **Rares**: Hide Killed Rares
+- [x] **Rare Alerts**: Alert for Killed Rares; Skull on Click; Sound in Dungeons and Raids; Test Alert
+- [x] **Dungeon journal: What It Lists**
+- [x] **Dungeon Pages**: Map Size
+- [x] **Item Tooltips**
+- [x] **Dungeon journal: Favourites**
+- [x] **Dungeon journal: Rare Alert**
+- [x] **Run Panel**: Compact; Lock Window; Window Scale; Runs Tab; Show or Hide Run Panel; Run Sharing; Follow the Group Leader's Run
+- [x] **Speedrun Splits**: Window Scale
+- [x] **Dungeon journal: Key Binding**: Open Dungeon Journal
+- [x] **Dungeon journal: Quests**: Hide at Max Level; Hide the Game's Quest Tracker
+- [x] **Dungeon journal: Window**: Window Scale
+- [x] **Beside the World Map**
+- [x] **Boss Loot at Cursor**: Boss Loot at Cursor
 
 ### Milestone 16: Planning, routes and extras
 

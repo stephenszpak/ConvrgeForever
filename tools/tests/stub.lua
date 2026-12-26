@@ -361,6 +361,9 @@ function UnitHealth() return 100 end
 UnitHealthMax, UnitPower, UnitPowerMax = UnitHealth, UnitHealth, UnitHealth
 function UnitCreatureType() end
 function UnitCreatureFamily() end
+function UnitClassification() return "normal" end
+function UnitPlayerControlled() return false end
+function UnitCanAttack() return true end
 function UnitPosition() end
 function UnitGroupRolesAssigned() return "NONE" end
 function GetPlayerFacing() end
