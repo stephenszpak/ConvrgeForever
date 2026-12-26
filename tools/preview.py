@@ -211,7 +211,7 @@ class Canvas:
                     x += s
                     continue
                 wide = length(p[0], size, bold)
-                tile = Image.new("RGBA", (round(wide * k) + 8, round(high * k) + 8))
+                tile = Image.new("RGBA", (round(max(wide * k, f.getlength(p[0]))) + 8, round(high * k) + 8))
                 draw = ImageDraw.Draw(tile)
                 col = p[1] or tuple(round(255 * max(0, min(1, c))) for c in base[:3])
                 kw = {"stroke_width": max(1, round(k)), "stroke_fill": (0, 0, 0, 255)} if d["outline"] else {}
