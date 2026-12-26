@@ -178,6 +178,22 @@ local function AddItem(id, name, want, who)
     return Put(e, who == "EACH" and "EACH" or "MINE")
 end
 
+-- For other modules. AddToShopping puts `missing` more of an item than you have on the list; what's
+-- already wanted is never lowered. Returns the number wanted now, and false when nobody sees the list
+-- because it's off. ShoppingMissing() is what's still missing of it, { { item, need } }: empty when off.
+function L.AddToShopping(id, missing, name)
+    local want = (Have(id) or 0) + missing
+    local old = Entry("i" .. id)
+    if old then want = math.max(old.want, want) end
+    AddItem(id, name, want)
+    return want, feature.active or false
+end
+function L.ShoppingMissing()
+    local out = {}
+    for _, x in ipairs(feature.active and Missing() or {}) do out[#out + 1] = { x.e.item, x.need } end
+    return out
+end
+
 local function Remove(key)
     local _, list, i = Entry(key)
     if not list then return end

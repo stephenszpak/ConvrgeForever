@@ -249,6 +249,13 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 12: Professions
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Profession window:** panels and marks beside the game's own window, not a replacement for it.
+- **Prices** come from Auctionator or Consumables until Milestone 13 has scans. **Buying on the auction house** from here waits for it too: a click searches, no more.
+- **New recipes:** most new WoW Forever recipes don't say where they're from until a vendor or trainer shows them.
+- **Enchants in the queue** open in the window, where the player picks the item.
+
 - **Profession window:** unlearned recipes, thresholds and chances, skill-up plan, recipe finder, reagents in bags and bank, favourites, craft queue, shopping list, gathering plan, vendor buys, alts' and guild crafters, craft orders, profit, price history, craft timer.
 - **Gathering** reminder, node tooltips, new herbs and ores. **Disenchant** window and deals. **Trade enchants.**
 
@@ -568,17 +575,17 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 12: Professions
 
-- [ ] **Recipe Window**: Skill-up Thresholds; Skill-up Chances; Skill-up Plan; Plan Recipes You Can Train Later; Plan by Best Sale Price; Skill-up Plan to 300; Plan Recipes You Can Buy; Unlearned Recipes; Learned Recipe Vendors; Recipes to Learn; Next Rank Alert; Reagents in Bags; Reagents in Bank; Train Favorites; Favorites at the Top; Create Selected Recipe
-- [ ] **Craft Orders**: Suggested Tip
-- [ ] **Buying and Selling**: Crafting Profit; Profit in Recipe List; Price History; Recipe Availability Marks; Show ROI; Grey Below; Green From; Shift-Click Searches AH; Search AH Button; Buy on AH; Search Favorites AH; Manual Favorite Scans; Favorite Recipe Marks; Your Auctions; Shopping List; Dock Shopping List; Crafting Queue; Gathering Plan; Vendor Items on Shopping List; Buy Vendor Items Automatically; Make Your Own Reagents; Reagents; Your Alts' Professions; Alts on Recipe Tooltips; Crafts with Vendor Buys; Buy at Vendor
-- [ ] **Guild Crafters**
-- [ ] **Tracking Reminder**: Show in Dungeons and Raids; Include Find Fish
-- [ ] **Minimap Node Tooltips**
-- [ ] **New Herbs and Ores**
-- [ ] **Total Craft Timer**: Show Normal Cast Bar
-- [ ] **Disenchant Window**: Disenchant Next Item
-- [ ] **Trade Enchants**
-- [ ] **Disenchant Deals**: Detailed Deal Tooltips; Show on All Characters; Only At Auction House; Only When Worth Disenchanting
+- [x] **Recipe Window**: Skill-up Thresholds; Skill-up Chances; Skill-up Plan; Plan Recipes You Can Train Later; Plan by Best Sale Price; Skill-up Plan to 300; Plan Recipes You Can Buy; Unlearned Recipes; Learned Recipe Vendors; Recipes to Learn; Next Rank Alert; Reagents in Bags; Reagents in Bank; Train Favorites; Favorites at the Top; Create Selected Recipe
+- [x] **Craft Orders**: Suggested Tip
+- [x] **Buying and Selling**: Crafting Profit; Profit in Recipe List; Price History; Recipe Availability Marks; Show ROI; Grey Below; Green From; Shift-Click Searches AH; Search AH Button; Buy on AH; Search Favorites AH; Manual Favorite Scans; Favorite Recipe Marks; Your Auctions; Shopping List; Dock Shopping List; Crafting Queue; Gathering Plan; Vendor Items on Shopping List; Buy Vendor Items Automatically; Make Your Own Reagents; Reagents; Your Alts' Professions; Alts on Recipe Tooltips; Crafts with Vendor Buys; Buy at Vendor
+- [x] **Guild Crafters**
+- [x] **Tracking Reminder**: Show in Dungeons and Raids; Include Find Fish
+- [x] **Minimap Node Tooltips**
+- [x] **New Herbs and Ores**
+- [x] **Total Craft Timer**: Show Normal Cast Bar
+- [x] **Disenchant Window**: Disenchant Next Item
+- [x] **Trade Enchants**
+- [x] **Disenchant Deals**: Detailed Deal Tooltips; Show on All Characters; Only At Auction House; Only When Worth Disenchanting
 
 ### Milestone 13: The market
 

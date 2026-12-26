@@ -267,14 +267,14 @@ local BY_CLASS = {
     HUNTER = { 1494, 19883, 19884, 19885, 19880, 19878, 19882, 19879 },
     DRUID = { TRACK_HUMANOIDS_CAT }, WARLOCK = { 5500 }, PALADIN = { 5502 },
 }
-local FISH = 43308
+local FISH, HERBS, MINERALS = 43308, 2383, 2580
 local LATER_RANK = { [8388] = 2580, [8387] = 2383 }
 local TRACKERS = {}
 for _, id in ipairs(BY_CLASS[TOKEN] or {}) do TRACKERS[#TRACKERS + 1] = id end
 for _, id in ipairs({ 2580, 2383, FISH }) do TRACKERS[#TRACKERS + 1] = id end
 
 do
-    local choices = { { "OFF", "No reminder" }, { "ANY", "Any tracking" } }
+    local choices = { { "OFF", "No reminder" }, { "ANY", "Any tracking" }, { "GATHER", "Herbs or minerals" } }
     for _, id in ipairs(TRACKERS) do choices[#choices + 1] = { tostring(id), LABELS[id] } end
 
     -- Settings are shared by your characters, but what there is to track isn't: a set per class.
@@ -288,6 +288,10 @@ do
         options[#options + 1] = { key = "treasure", label = "Find Treasure as well", default = true,
             tip = "It works beside any other tracking, so it gets a reminder of its own." }
     end
+    options[#options + 1] = { key = "gather", label = "Any tracking: offer herbs or minerals first", default = false,
+        tip = "When nothing is on, the button offers what your gathering profession tracks before anything else. If you have both, the one you used last." }
+    options[#options + 1] = { key = "fish", label = "Any tracking: offer Find Fish too", default = false,
+        tip = "Find Fish always counts as tracking while it's on. This lets the button switch it on when you know nothing better." }
     options[#options + 1] = { key = "resting", label = "Not in cities and inns", default = true }
     options[#options + 1] = { key = "size", label = "Size", kind = "stepper", min = 20, max = 80, step = 2, big = 8, default = 40 }
 
@@ -315,6 +319,12 @@ do
         return Known(id) or (id == 2580 and Known(8388)) or (id == 2383 and Known(8387))
     end
 
+    -- Herbs or minerals: the one used last, else whichever you know.
+    local function Gathering(store)
+        if store.lastGathering and CanUse(store.lastGathering) then return store.lastGathering end
+        return CanUse(HERBS) and HERBS or CanUse(MINERALS) and MINERALS or nil
+    end
+
     local function Offer(f)
         if not f.active or InCombatLockdown() or Away() or Plain(IsMounted()) then return nil end
         if f:Opt("resting") and Plain(IsResting()) then return nil end
@@ -328,12 +338,16 @@ do
             if id ~= FIND_TREASURE then any = true end
             if LABELS[id] and id ~= FISH then store.lastTracking = id end
         end
-        local id = tonumber(want)
+        for _, t in ipairs({ HERBS, MINERALS }) do if on[t] then store.lastGathering = t end end
+        local id, gather = tonumber(want), Gathering(store)
         if id and CanUse(id) then
             if not on[id] then return id end
+        elseif want == "GATHER" and gather then
+            if not (on[HERBS] or on[MINERALS]) then return gather end
         elseif not any then
+            if f:Opt("gather") and gather then return gather end
             if store.lastTracking and CanUse(store.lastTracking) then return store.lastTracking end
-            for _, t in ipairs(TRACKERS) do if t ~= FISH and CanUse(t) then return t end end
+            for _, t in ipairs(TRACKERS) do if (t ~= FISH or f:Opt("fish")) and CanUse(t) then return t end end
         end
         if f:Opt("treasure") and not on[FIND_TREASURE] and Known(FIND_TREASURE) then return FIND_TREASURE end
     end

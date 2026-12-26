@@ -370,6 +370,10 @@ Pair("flightTimer", FOREVER, "Flight Timer", "map", "flightTimer", "You'd see tw
 Pair("trainAll", QOL, "Train All Button", "training", "trainerPanel", "You'd see two buttons that learn everything. Theirs doesn't ask first and knows nothing of spells you ignore.",
     Plain("trainAllButton", false, "_applyTrainAllButton"))
 
+Pair("gatherSkill", FOREVER, "Gathering Skill in Tooltips", "crafts", "nodeTooltips", "Herbs and ore in the world would show the skill twice. Theirs doesn't do the minimap.",
+    Essential("_GatherSkill", "enabled"))
+O.list[#O.list].option = "world"
+
 ---------------------------------------------------------------------------
 -- Who's on
 ---------------------------------------------------------------------------

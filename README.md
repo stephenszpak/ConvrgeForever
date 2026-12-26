@@ -151,6 +151,17 @@ Each switch is off until you tick it.
 - **Weapon skills**: how far along each is, what you could still learn, who teaches it and what it costs (`/cf weapons`). Warlocks also see which books each demon lacks (`/cf demonbooks`).
 - **Talents**: plan builds on your class's trees, share them as text or as the game's own talent string, and follow one as you level (`/cf builds`). It can put your points into the game's talent window for you; nothing is spent until you press Apply there.
 
+### Professions
+Each switch is off until you tick it.
+
+- **Recipes**: every recipe of a profession, what it needs, where it's from and the skill it gives (`/cf recipes`), the cheapest way to your next ranks (`/cf skillplan`), and a word when the next rank can be trained.
+- **Profession window**: beside the game's own: cost, profit, skill-up chance and what you have, marks and favorites in the recipe list, a craft queue that makes reagents first (`/cf crafts queue`), reagents at vendors with one button, and the time left on a run of crafts.
+- **Crafters**: which of your characters and guildmates can make something (`/cf crafters`), and help with craft requests. Guildmates need ConvrgeForever with this switched on too.
+- **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
+- **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
+
+Auction prices come from Auctionator or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
+
 ### Map & travel
 Each switch is off until you tick it.
 
