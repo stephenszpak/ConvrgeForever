@@ -7,7 +7,8 @@
 --   D.Icon(parent)     an icon with border, count and cooldown: :Style(size), :SetIcon(id), :SetCooldown(start, dur)
 --
 -- Everything here restyles itself when our theme changes, or EllesmereUI's skin arrives or changes.
--- SetRaw, SetText and SetCooldown may be given hidden values (see Client.lua).
+-- SetRaw and SetText may be given hidden values (see Client.lua). The game doesn't take those for
+-- cooldowns: SetCooldown then shows none.
 
 local _, CF = ...
 local W = CF.W
@@ -232,7 +233,7 @@ function D.Icon(parent)
     end
     function f:Style(newSize, borderColor) size, border = newSize or size, borderColor; self:Restyle() end
     function f:SetIcon(id) self.tex:SetTexture(id or 134400) end
-    function f:SetCooldown(start, duration) self.cd:SetCooldown(start, duration) end
+    function f:SetCooldown(start, duration) self.cd:SetCooldown(CF.Plain(start) or 0, CF.Plain(start) and CF.Plain(duration) or 0) end
     styled[f] = true
     f:Restyle()
     return f

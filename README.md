@@ -121,6 +121,18 @@ This module is **off by default**. Turn it on under `/cf` > General, then `/relo
 
 Don't run it next to another controller addon (ConsolePort, Forever Controller Tweaks, Gamepad Unlocked): it pauses when it sees one. `/cf controller status` prints what each button does.
 
+### Combat
+Each switch is off until you tick it. Move everything with `/cf move`.
+
+- **Threat**: a threat meter for your target (and focus) with the room you have left, and a warning sound before you pull.
+- **Swing timer**: main hand, off hand and ranged, with marks for queued attacks, seals, the end of a swing, Auto Shot and casts that hold a swing back. Your target's swings too, worked out from the hits you take.
+- **Casts**: your recent casts with the gaps between them, a focus cast bar that marks when your interrupt is ready, and the spell queue window set from your latency.
+- **Cursor**: time left at your mouse when you press a spell that isn't ready, a ring around the mouse, a crosshair on your character, and the cursor kept in the window during fights.
+- **Group**: the other tank's health and debuffs, healers' mana, and the game's damage meter in this addon's look.
+- **Health & camp**: a low health warning with healthstone, potion and bandage buttons, how long your Camp Benefits last, and an alert when there's a campfire nearby.
+
+The game hides a lot from addons in a fight. Your health is always hidden, so the low health warning can be seen but can't make its own sound; the optional sound follows the game's red flash at 35%. Where something can't be known you see a **?** or a grey number, never a guess.
+
 ### Gear
 Situational gear sets on a small bar. A set covers only the slots it needs and goes on top of whatever you're wearing; taking it off puts back what was there.
 
@@ -139,6 +151,9 @@ Situational gear sets on a small bar. A set covers only the slots it needs and g
   - Slayer sets can go on by themselves when you target a match, out of combat. They come off after combat unless your next target is the same type. Off by default.
   - Pick a main set per group role (Tank, Healer, Damage). When a group gives you that role, you're asked whether to equip it.
   - **Shaman weapon imbues**: give each set (in the set editor) or main set (on the Extras tab) its imbue. When your weapon is missing it, the bar's imbue button glows; click it to cast. Keybind: **Gear: weapon imbue**.
+
+- **Trinkets & bars tab**: both trinkets as buttons with a picker, a queue that puts on the next ready trinket once you've used one, an alert when a trinket is ready, and a button for each set. Weapons can be swapped in combat from the set buttons if you allow it.
+- **Automatic tab**: sets for dungeons, raids, battlegrounds, forms, stances, swimming, resting and talents, and what automatic swaps leave alone. Out of combat only, and never over a set you put on yourself.
 
 Commands: `/cf gear` opens the page; `/cf gear <set name>` puts a set on or takes it off; `/cf gear off` takes every set off; `/cf gear bar` shows or hides the bar. `/cf gear teach <type>` and `/cf gear forget` teach or forget what your target is. Keybind: **Options → Keybindings → AddOns → ConvrgeForever → Gear: put on / use on-use set**.
 
@@ -194,10 +209,17 @@ A raid kit for each character: what your spec brings to a raid and how many to c
 
 Buffs are only read out of combat (the game hides them from addons in combat and during encounters). In that case a row shows the last thing seen, or **?**, never "Missing". The defaults come from guides written before the first raids opened, so expect to adjust them.
 
-Commands: `/cf consumes` opens the page; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
+- **Bar page**: your own row of usable items, each with a key and rules for when it shows.
+- **Reminders page**: icons for missing food, flask, elixirs, weapon enchants, scrolls and class buffs (click to use or cast), and when transmutes, Mooncloth and the Salt Shaker are ready on all your characters.
+
+Commands: `/cf consumes` opens the page; `/cf consumes bar` picks the bar's items; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
 
 ### Class
-A section named after your class with quality-of-life tools for it. It only shows up for classes that have something so far.
+A section named after your class with quality-of-life tools for it. Each of these starts switched off:
+
+**Every class**: a reminder when your tracking is off, the five-second rule for mana users, and which raid debuffs your target has and lacks. In a fight the game draws those debuffs itself, so no sound can hang on them. Hunters and warlocks get a pet reminder (missing, passive, unhappy), rogues and druids a stealth one.
+
+**Druid**: your mana in every form, and what shifting costs you. **Paladin**: a blessing bar with a button per class in your group (left click for a greater blessing, right click for a single one), a button and key for whoever is next, your aura, seal and Righteous Fury, and a window for who gives what, shared with other paladins who run ConvrgeForever. Clicks are chosen out of combat.
 
 **Shaman: totem range.** A small movable frame with a row per totem you have down:
 

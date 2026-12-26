@@ -290,6 +290,7 @@ local function AuraStatus(spells, wellFed)
         local ok, a = pcall(get, sid)
         if not ok then return "unknown" end
         if a then return AuraResult(a) end
+        if M.SecretAura and M.SecretAura(sid) then return "unknown" end      -- this one is hidden by itself
     end
     if wellFed then return WellFedStatus() end
     return "off"
@@ -1050,6 +1051,19 @@ function M:slash(args)
         print("   /cf consumes check  - list missing buffs now")
         print("   /cf consumes reset  - reset to your spec's default list")
     end
+end
+
+---------------------------------------------------------------------------
+-- For Bar.lua and Reminders.lua
+---------------------------------------------------------------------------
+M.AuraStatus = AuraStatus            -- (spell IDs, Well Fed too): "on", seconds left | "off" | "unknown"
+M.WeaponEnchants = WeaponEnchants    -- { mh = { [enchantID] = seconds left or true }, oh = ... }
+M.ItemLabel = ItemLabel
+
+-- The kit's and raid extras' rows as they are now (see EntryState). Out of combat only.
+function M.KitRows()
+    Compute()
+    return state.rows
 end
 
 ---------------------------------------------------------------------------
