@@ -168,9 +168,9 @@ Each switch is off until you switch it on. Nothing is ever posted, bought or can
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
 - **Bags & tooltips**: auction, stack, usual, vendor and craft prices on tooltips, the best way to get rid of an item, and what your bags and mailbox are worth.
-- **Selling**: a panel beside the auction house (`/cf ah`) that suggests a price by your undercut rules and posts one auction per click, and your auctions with who undercut them and a button to take the next one back.
-- **Buying**: search and buy up to a price, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
-- **Ledger**: what you bought and sold and what it earned (`/cf ledger`), a button that takes auction mail, price charts (`/cf chart <item>`), what's worth gathering (`/cf worth`) and material prices (`/cf materials`).
+- **Selling**: a panel beside the auction house (`/cf ah`) that lists what in your bags is worth posting, suggests a price by your undercut rules and posts one auction per click, and your auctions with who undercut them and a button to take the next one back.
+- **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
+- **A big window** for the rest: what you bought and sold with your gold over time (`/cf ledger`), price graphs (`/cf chart <item>`), what's worth gathering and where on the map (`/cf worth`) and material prices (`/cf materials`). A button at the mailbox takes auction mail.
 
 ### Upgrades & best in slot
 Each switch is off until you switch it on. The rankings are our own estimates from stat weights you can change.

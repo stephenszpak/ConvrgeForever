@@ -66,6 +66,8 @@ H.WINDOWS = {
     { key = "macros", label = "Macro library", icon = "bars", kind = "Character", module = "bars", feature = "macroLibrary", art = 7963781, open = function() CF.modules.bars:slash("library") end },
     { key = "recipes", label = "Recipes", icon = "crafts", kind = "Professions", module = "crafts", feature = "recipeWindow", art = 7963781, open = function() CF.Crafts.OpenRecipes(nil, "") end },
     { key = "gold", label = "Gold", icon = "gold", kind = "Account", module = "gold", art = 7963782, open = function() CF.Open("gold") end, line = GoldLine },
+    { key = "ledger", label = "Market ledger", icon = "list", kind = "Market", module = "market", feature = "ledger", art = 7963781, open = function() CF.Market.OpenBook("ledger") end },
+    { key = "prices", label = "Price graph", icon = "market", kind = "Market", module = "market", feature = "charts", art = 7963782, open = function() CF.Market.OpenBook("chart") end },
     { key = "stash", label = "Find an item", icon = "stash", kind = "Account", module = "stash", art = 7963777, open = function() CF.Open("stash", "search") end },
     { key = "sets", label = "Gear sets", icon = "gear", kind = "Gear", module = "gear", art = 7963782, open = function() CF.Open("gear", "sets") end },
 }

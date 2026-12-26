@@ -369,3 +369,83 @@ fade = CF:NewFeature("map", {
 })
 -- Switched off by a new profile, or with the whole module: nothing told the feature.
 CF.On("PLAYER_ENTERING_WORLD", function() if M.db and M.db.cvars and not fade.active then HoldFade() end end)
+
+---------------------------------------------------------------------------
+-- A zone's map in a frame of ours
+---------------------------------------------------------------------------
+-- T.Picture(parent): p:Set(map) draws it, all of it whether explored or not, as wide as p is and as high as that takes
+-- (returned). p:Pins({ { x, y, r, g, b, size }, ... }) puts dots on it. The game's own map isn't touched.
+function T.Picture(parent)
+    local p = CreateFrame("Frame", nil, parent)
+    p.tiles, p.pins, p.high = {}, {}, 0
+    p.none = W.Text(p, 12, 0.55, 0.58, 0.62)
+    p.none:SetPoint("CENTER")
+    p.none:SetText("The game has no map of it.")
+    p.over = CreateFrame("Frame", nil, p)
+    p.over:SetAllPoints()
+    local used
+    local function Tile(file, x, y, w, h, u, v, level)
+        used = used + 1
+        local t = p.tiles[used]
+        if not t then t = p:CreateTexture(nil, "ARTWORK"); p.tiles[used] = t end
+        t:SetDrawLayer("ARTWORK", level)
+        t:SetTexture(file, nil, nil, "TRILINEAR")
+        t:SetTexCoord(0, u, 0, v)
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", x, -y)
+        t:SetSize(w, h)
+        t:Show()
+    end
+    function p:Set(map)
+        used = 0
+        self.map = map
+        local art = map and C_Map.GetMapArtLayers and C_Map.GetMapArtLayers(map)
+        art = art and art[1]
+        local files = art and C_Map.GetMapArtLayerTextures and C_Map.GetMapArtLayerTextures(map, 1)
+        local width = self:GetWidth()
+        if art and files and #files > 0 and width > 0 then
+            local k = width / art.layerWidth
+            local across = math.ceil(art.layerWidth / art.tileWidth)
+            for i, file in ipairs(files) do
+                local column, row = (i - 1) % across, floor((i - 1) / across)
+                local w = math.min(art.tileWidth, art.layerWidth - column * art.tileWidth)
+                local h = math.min(art.tileHeight, art.layerHeight - row * art.tileHeight)
+                if h > 0 then Tile(file, column * art.tileWidth * k, row * art.tileHeight * k, w * k, h * k, w / art.tileWidth, h / art.tileHeight, 0) end
+            end
+            -- The parts that are uncovered by exploring are pictures of their own.
+            local pieces = T.OVERLAYS[Number(C_Map.GetMapArtID and C_Map.GetMapArtID(map)) or 0]
+            for w, h, x, y, list in (pieces or ""):gmatch("(%d+),(%d+),(%d+),(%d+),([%d,]+)") do
+                w, h, x, y = tonumber(w), tonumber(h), tonumber(x), tonumber(y)
+                local wide, i = math.ceil(w / TILE), 0
+                for file in list:gmatch("%d+") do
+                    local column, row = i % wide, floor(i / wide)
+                    local tw, th = math.min(TILE, w - column * TILE), math.min(TILE, h - row * TILE)
+                    Tile(tonumber(file), (x + column * TILE) * k, (y + row * TILE) * k, tw * k, th * k, tw / FileSize(tw), th / FileSize(th), 1)
+                    i = i + 1
+                end
+            end
+            self.high = art.layerHeight * k
+        else self.high = width * 0.667 end
+        self.none:SetShown(used == 0)
+        for i = used + 1, #self.tiles do self.tiles[i]:Hide(); self.tiles[i]:SetTexture(nil) end
+        self:SetHeight(math.max(1, self.high))
+        return self.high
+    end
+    function p:Pins(list)
+        for i, q in ipairs(list) do
+            local t = self.pins[i]
+            if not t then
+                t = self.over:CreateTexture(nil, "OVERLAY")
+                t:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Knob")
+                self.pins[i] = t
+            end
+            t:SetSize(q[6] or 6, q[6] or 6)
+            t:SetVertexColor(q[3], q[4], q[5])
+            t:ClearAllPoints()
+            t:SetPoint("CENTER", self, "TOPLEFT", q[1] * self:GetWidth(), -q[2] * self.high)
+            t:Show()
+        end
+        for i = #list + 1, #self.pins do self.pins[i]:Hide() end
+    end
+    return p
+end

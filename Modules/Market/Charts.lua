@@ -27,40 +27,8 @@ local function Short(copper) return CF.Crafts.Short(copper) end
 ---------------------------------------------------------------------------
 local charts = setmetatable({}, { __mode = "k" })
 
-local function Pool(c, name, make)
-    local pool = c[name]
-    pool.used = pool.used + 1
-    local o = pool[pool.used]
-    if not o then o = make(c); pool[pool.used] = o end
-    o:Show()
-    return o
-end
-
-local function MakeLine(c) return c.plot:CreateLine(nil, "ARTWORK") end
-local function MakeBar(c) return c.plot:CreateTexture(nil, "BORDER") end
-local function MakeText(c) return W.Text(c.plot, 10, 0.6, 0.6, 0.6) end
-
-local function Line(c, x1, y1, x2, y2, thick, color, alpha)
-    local l = Pool(c, "lines", MakeLine)
-    l:SetThickness(thick)
-    l:SetColorTexture(color[1], color[2], color[3], alpha or 1)
-    l:SetStartPoint("BOTTOMLEFT", c.plot, x1, y1)
-    l:SetEndPoint("BOTTOMLEFT", c.plot, x2, y2)
-end
-local function Box(c, x, y, w, h, color, alpha)
-    local b = Pool(c, "bars", MakeBar)
-    b:SetColorTexture(color[1], color[2], color[3], alpha or 1)
-    b:ClearAllPoints()
-    b:SetPoint("BOTTOMLEFT", c.plot, "BOTTOMLEFT", x, y)
-    b:SetSize(max(1, w), max(1, h))
-end
-local function Label(c, text, point, x, y, color)
-    local t = Pool(c, "texts", MakeText)
-    t:ClearAllPoints()
-    t:SetPoint(point, c.plot, "BOTTOMLEFT", x, y)
-    t:SetText(text)
-    t:SetTextColor(unpack(color or { 0.6, 0.6, 0.6 }))
-end
+local Pen = A.Pen
+local Line, Box, Label = Pen.Line, Pen.Box, Pen.Label
 
 local function DayTip(self)
     local c = self.chart
@@ -100,11 +68,7 @@ local function Marks(key, from)
 end
 
 local function Draw(c)
-    for _, name in ipairs({ "lines", "bars", "texts" }) do
-        c[name].used = 0
-        for _, o in ipairs(c[name]) do o:Hide() end
-    end
-    for _, h in ipairs(c.hovers) do h:Hide() end
+    Pen.Start(c)
     c.points, c.marks = {}, {}
     local width, height = c:GetWidth() - LEFT - RIGHT, c:GetHeight() - TOP - FOOT
     if width < 40 or height < 40 then return end
@@ -191,9 +155,10 @@ end
 
 function A.Chart(parent, key, days)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    W.Flat(c, 0.04, 0.04, 0.04, 1, 0.2, 0.2, 0.2, 1)
+    W.Flat(c, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
     c:SetSize(360, 180)
-    c.lines, c.bars, c.texts, c.hovers, c.points, c.marks = { used = 0 }, { used = 0 }, { used = 0 }, {}, {}, {}
+    Pen.Ready(c)
+    c.points, c.marks = {}, {}
     c.plot = CreateFrame("Frame", nil, c)
     c.plot:SetPoint("TOPLEFT", LEFT, -TOP)
     c.plot:SetPoint("BOTTOMRIGHT", -RIGHT, FOOT)
@@ -328,61 +293,141 @@ local function Facts(key)
     return rows
 end
 
-local function Show(p, key)
-    p.key = key
-    p.picking = false
-    p.title:SetText(A.NameOf(key))
-    p.icon:SetTexture(Plain(C_Item.GetItemIconByID(A.ItemID(key))) or 134400)
-    p.icon:Show()
-    p.chart:Show()
-    p.chart:Set(key, DAYS)
-    p.list:ClearAllPoints()
-    p.list:SetPoint("TOPLEFT", 0, -246)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 0)
-    p.list:SetData(Facts(key))
+local function Icon(key) return Plain(C_Item.GetItemIconByID(A.ItemID(key))) or 134400 end
+
+-- The lists on the left: { { key, name }, ... }
+local LISTS = {}
+function LISTS.bags()
+    local out, seen = {}, {}
+    CF.Loot.EachStack(function(info)
+        if CF.IsSecret(info.isBound) or info.isBound then return end
+        local key = A.Key(Plain(info.hyperlink) or Plain(info.itemID))
+        if key and not seen[key] then seen[key] = true; out[#out + 1] = { key, A.NameOf(key) } end
+    end)
+    table.sort(out, function(a, b)
+        local x, y = A.PriceOf(a[1]) or -1, A.PriceOf(b[1]) or -1
+        if x ~= y then return x > y end
+        return a[2] < b[2]
+    end)
+    return out, "Nothing in your bags can be sold."
+end
+function LISTS.watched()
+    local out = {}
+    for _, x in ipairs(A.Watch and A.Watch.All() or {}) do out[#out + 1] = { x.key, x.name } end
+    return out, "Nothing on your watch list yet. Set a price for an item here and press Watch."
+end
+function LISTS.traded()
+    local out, seen = {}, {}
+    for _, e in ipairs(A.Ledger.Entries()) do
+        if e.key and not seen[e.key] and #out < 80 then seen[e.key] = true; out[#out + 1] = { e.key, e.name } end
+    end
+    return out, "What you buy and sell is listed here."
 end
 
-local function Pick(p, text)
-    if text == "" then
-        if p.key then Show(p, p.key) end
-        return
-    end
+local Show
+local function DrawItems(p)
+    local text = p.search:GetText()
+    local list, why
+    if text ~= "" then list, why = A.FindItems(text), #text < 2 and "Two letters at least." or "Nothing we know the name of. Try the item's link or number."
+    else list, why = LISTS[p.from]() end
     local rows = {}
-    for i, t in ipairs(A.FindItems(text)) do
+    for i, t in ipairs(list) do
         local price = A.PriceOf(t[1])
-        rows[i] = { cols = { t[2], price and A.Copper(price) or W.C(W.GREY, "not known") }, itemID = A.ItemID(t[1]),
-            onClick = function() GameTooltip:Hide(); p.search:SetText(""); p.search:ClearFocus(); Show(p, t[1]) end }
+        rows[i] = { title = t[2], icon = Icon(t[1]), itemID = A.ItemID(t[1]), value = price and A.Copper(price) or "", mark = p.key == t[1],
+            onClick = function() GameTooltip:Hide(); p.search:ClearFocus(); Show(p, t[1]) end }
     end
-    p.picking = true
-    p.chart:Hide()
-    p.icon:Hide()
-    p.title:SetText("Which one?")
-    p.list:ClearAllPoints()
-    p.list:SetPoint("TOPLEFT", 0, -56)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 0)
-    p.list:SetData(rows, #text < 2 and "Two letters at least." or "Nothing we know the name of. Try the item's link or number.")
+    p.items:SetData(rows, why)
+    p.lists:Select(text == "" and p.from or nil)
+end
+
+function Show(p, key)
+    local other = p.key ~= key
+    p.key = key
+    p.right:Show()
+    p.pick:Hide()
+    p.title:SetText(A.NameOf(key))
+    p.icon:SetTexture(Icon(key))
+    local price, when = A.PriceOf(key)
+    local usual = A.Average and A.Average(key, DAYS)
+    p.now:SetText(price and A.Copper(price) .. " each" .. (when and W.C(W.GREY, "  ·  seen " .. A.Age(when) .. " ago") or "") or "No price known yet")
+    local off = price and usual and usual > 0 and floor(price / usual * 100 - 100 + 0.5)
+    p.off:SetText(off and off ~= 0 and W.C(off < 0 and W.GREEN or W.RED, ("%+d%% against the usual"):format(off)) or usual and "At its usual price" or "")
+    p.chart:Set(key, DAYS)
+    p.list:SetData(Facts(key))
+    local on = A.Watch ~= nil and A.Watch.On()
+    for _, w in ipairs(p.watching) do w:SetShown(on) end
+    if on then
+        local e
+        for _, x in ipairs(A.Watch.All()) do if x.key == key then e = x end end
+        p.watch.text:SetText(A.Watch.Has(key) and "Change" or "Watch")
+        if other then p.most:SetText(e and e.max and A.Buying.Coins(e.max) or price and A.Buying.Coins(floor(price * 0.9)) or "") end
+    end
+    DrawItems(p)
 end
 
 local function Build(p)
-    p.search = W.EditBox(p, 260, "Item name, link or number", function(text) if p.list then Pick(p, text) end end)
-    p.search:SetPoint("TOPLEFT")
-    p.icon = p:CreateTexture(nil, "ARTWORK")
-    p.icon:SetSize(18, 18)
-    p.icon:SetPoint("TOPLEFT", 0, -32)
-    p.icon:Hide()
-    p.title = W.Text(p, 13, 1, 1, 1)
-    p.title:SetPoint("TOPLEFT", 24, -34)
-    p.title:SetPoint("TOPRIGHT", 0, -34)
-    p.title:SetText("Look an item up, or shift-click one while the box is active.")
-    p.chart = A.Chart(p, nil, DAYS)
+    p.from = "bags"
+    local side = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    side:SetPoint("TOPLEFT")
+    side:SetPoint("BOTTOMLEFT")
+    side:SetWidth(272)
+    W.Flat(side, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
+    p.lists = W.Tabs(side, { { "bags", "Your bags" }, { "watched", "Watched" }, { "traded", "Traded" } }, function(key)
+        p.from = key
+        p.search:SetText("")
+        DrawItems(p)
+    end)
+    p.lists.tight = true
+    p.lists:SetPoint("TOPLEFT", 7, -7)
+    p.lists:Place(262)
+    p.search = W.EditBox(side, 260, "Any item: name, link or number", function() if p.items then DrawItems(p) end end)
+    p.search:SetPoint("TOPLEFT", 7, -40)
+    p.search:SetPoint("TOPRIGHT", -7, -40)
+    p.items = W.Rows(side, 32, 10)
+    p.items:SetPoint("TOPLEFT", 1, -70)
+    p.items:SetPoint("BOTTOMRIGHT", -1, 2)
+
+    p.pick = W.Text(p, 13, 0.6, 0.63, 0.67)
+    p.pick:SetPoint("TOPLEFT", 296, -12)
+    p.pick:SetText("Pick an item on the left, or search any.")
+    local f = CreateFrame("Frame", nil, p)
+    p.right = f
+    f:SetPoint("TOPLEFT", 284, 0)
+    f:SetPoint("BOTTOMRIGHT")
+    f:Hide()
+    p.icon = f:CreateTexture(nil, "ARTWORK")
+    p.icon:SetSize(38, 38)
+    p.icon:SetPoint("TOPLEFT")
+    p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    p.title = W.Text(f, 17, 1, 1, 1)
+    p.title:SetPoint("TOPLEFT", 48, 0)
+    p.title:SetPoint("TOPRIGHT", -290, 0)
+    p.now = W.Text(f, 12, 0.85, 0.88, 0.92)
+    p.now:SetPoint("TOPLEFT", 48, -23)
+    p.off = W.Text(f, 11, 0.6, 0.63, 0.67)
+    p.off:SetPoint("TOPLEFT", 48, -40)
+    local l = W.Text(f, 11, 0.6, 0.63, 0.67)
+    l:SetPoint("TOPRIGHT", -78, -1)
+    l:SetText("Tell me at this price or less")
+    p.watch = W.Primary(W.Button(f, "Watch", 72, 24, function()
+        if not p.key then return end
+        A.Watch.Add(p.key, A.Buying.Parse(p.most:GetText()))
+        Show(p, p.key)
+    end))
+    p.watch:SetPoint("TOPRIGHT", 0, -17)
+    p.most = W.MoneyBox(f)
+    p.most:SetPoint("RIGHT", p.watch, "LEFT", -6, 0)
+    p.watching = { l, p.watch, p.most }
+    p.chart = A.Chart(f, nil, DAYS)
     p.chart:ClearAllPoints()
-    p.chart:SetPoint("TOPLEFT", 0, -56)
-    p.chart:SetPoint("TOPRIGHT", 0, -56)
-    p.chart:SetHeight(182)
-    p.chart:Hide()
-    p.list = W.List(p, COLUMNS, 20, 10)
-    p.list:SetPoint("TOPLEFT", 0, -56)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 0)
+    p.chart:SetPoint("TOPLEFT", 0, -60)
+    p.chart:SetPoint("TOPRIGHT", 0, -60)
+    p.list = W.List(f, COLUMNS, 20, 7)
+    p.list:SetPoint("BOTTOMLEFT")
+    p.list:SetPoint("BOTTOMRIGHT")
+    local function Place() p.chart:SetHeight(max(150, (f:GetHeight() - 68) * 0.56)); p.list:SetHeight(max(80, f:GetHeight() - 68 - p.chart:GetHeight())) end
+    f:SetScript("OnSizeChanged", Place)
+    Place()
 end
 
 local wanted
@@ -396,7 +441,7 @@ end
 
 feature = CF:NewFeature("market", {
     key = "charts", label = "Price charts", page = "ledger",
-    tip = "A page to look an item up: its lowest and usual price and how many there were over the last 14 days, today against the usual, "
+    tip = "A page with what's in your bags, what you watch and what you traded, and any item you look up: its lowest and usual price and how many there were over the last 14 days, today against the usual, "
         .. "what you paid and got for it, and where it comes from. It shows what your scans have seen and searches for nothing.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("chart") end, when = function(f) return f.active end },
@@ -419,13 +464,18 @@ feature = CF:NewFeature("market", {
 
 local function Again()
     for p in pairs(shown) do
-        if p:IsVisible() and p.key and not p.picking then CF.Try("prices page", Show, p, p.key) end
+        if p:IsVisible() then
+            if p.key then CF.Try("prices page", Show, p, p.key) else DrawItems(p) end
+        end
     end
 end
 CF.On("PLAYER_LOGIN", function() if A.OnPrices then A.OnPrices(Again) end end)
 
-A.Book({ key = "chart", label = "Charts", order = 80, feature = feature, when = function() return feature.active end, build = Build,
-    show = function(p) shown[p] = true; index = nil; if p.key and not p.picking then Show(p, p.key) end end, hide = function(p) shown[p] = nil end })
+A.Book({ key = "chart", label = "Price graph", order = 80, feature = feature, when = function() return feature.active end, build = Build,
+    show = function(p) shown[p] = true; index = nil
+        if not p.key then local first = LISTS[p.from]()[1]; if first then return Show(p, first[1]) end end
+        if p.key then Show(p, p.key) else DrawItems(p) end
+    end, hide = function(p) shown[p] = nil end })
 A.Command("chart", function(rest)
     local list = rest ~= "" and A.FindItems(rest) or {}
     if list[1] then return A.OpenChart(list[1][1]) end

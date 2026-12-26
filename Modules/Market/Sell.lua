@@ -432,6 +432,8 @@ local function Posted(form, auctionID)
     end
     Back()[e.key] = nil
     form.made, form.times = form.made + 1, form.times - 1
+    S.visit = S.visit or { n = 0, copper = 0 }
+    S.visit.n, S.visit.copper = S.visit.n + 1, S.visit.copper + sent.price * sent.qty
     if S.form ~= form then return end
     local on = Next(e.key)
     local left = S.Has(e.key)
@@ -499,9 +501,8 @@ end
 ---------------------------------------------------------------------------
 -- The tab
 ---------------------------------------------------------------------------
-local LIST_COLS = { { 150, "LEFT", flex = true }, { 44, "RIGHT" }, { 96, "RIGHT" } }
-local OFFER_COLS = { { 110, "RIGHT" }, { 50, "RIGHT" }, { 60, "LEFT", flex = true } }
-local FORM_H = 292
+local OFFER_COLS = { { 120, "RIGHT" }, { 60, "RIGHT" }, { 60, "LEFT", flex = true } }
+local WIDE, FORM_W, FORM_H = 600, 356, 312     -- from this width on the list is beside the form
 
 -- The game tells about a changed text a moment later, ours too: what we wrote isn't typed by the player.
 local function Fill(box, text)
@@ -524,8 +525,10 @@ local function DrawList()
         if want == "" or e.name:lower():find(want, 1, true) then
             local each = A.Price(e.key)
             local side = e.why and C(W.GREY, e.kept and "kept" or "protected") or each and Coins(each) or C(W.GREY, "no price")
-            rows[#rows + 1] = { cols = { (e.back and C(W.YELLOW, "back: ") or "") .. (e.why and e.name or Named(e)), e.n, side },
-                r = e.why and 0.55 or nil, g = e.why and 0.55 or nil, b = e.why and 0.55 or nil,
+            rows[#rows + 1] = { cols = { e.name, e.n, side }, icon = e.icon or 134400, dim = e.why ~= nil,
+                title = (e.why and e.name or Named(e)) .. (e.n > 1 and C(W.GREY, " x" .. e.n) or ""),
+                sub = e.why and (e.kept and "Kept" or "Protected") or each and (e.n > 1 and Coins(each) .. " each" or "") or "No price yet",
+                value = not e.why and each and Coins(each * e.n) or "", tag = e.back and { "Back", 1, 0.8, 0.25 } or nil,
                 mark = S.form ~= nil and S.form.e.key == e.key,
                 onClick = function() S.Select(e.key) end,
                 tip = function(tt)
@@ -537,6 +540,10 @@ local function DrawList()
     end
     page.list:SetData(rows, S.loading and "Reading your bags..." or want ~= "" and "Nothing in your bags is called that."
         or "Nothing in your bags can be sold here.")
+    local n, sum = 0, 0
+    for _, e in ipairs(S.list) do if not e.why then n, sum = n + 1, sum + (e.worth or 0) end end
+    page.upNext:SetText(("%d to post, about %s"):format(n, Coins(sum)))
+    page.visit:SetText(S.visit and ("Posted this visit: %d for %s"):format(S.visit.n, Coins(S.visit.copper)) or "")
     page.kept:SetShown(S.hidden > 0 or S.showKept or false)
     page.kept.text:SetText(S.showKept and "Hide kept" or ("Kept: %d"):format(S.hidden))
 end
@@ -564,41 +571,44 @@ function Draw()
     local form = S.form
     DrawList()
     DrawOffers(form)
-    for _, w in ipairs(page.needs) do w:SetShown(form ~= nil) end
+    page.needs:SetShown(form ~= nil)
     page.pick:SetShown(form == nil)
     if not form then
         page.pick:SetText(S.last and "That was the last one." or "Click something in the list" .. (feature:Opt("shiftClick") and ", Shift-click it in your bags" or "") .. " or drop it here.")
         return
     end
     local e = form.e
-    page.name:SetText(Named(e))
-    page.never.text:SetText(e.kept and "Not kept" or "Never sell")
-    local facts, last = {}, Remembered(e.key)
-    facts[#facts + 1] = "Usual: " .. (form.usual and Coins(form.usual) or C(W.GREY, "not known"))
-    if form.vendor then facts[#facts + 1] = "Vendor: " .. Coins(form.vendor) end
-    if last and last.price then facts[#facts + 1] = "Last time: " .. Coins(last.price) end
-    page.facts:SetText(table.concat(facts, "   "))
+    page.icon:SetTexture(e.icon or 134400)
+    page.name:SetText(Named(e) .. (e.n > 1 and C(W.GREY, " x" .. e.n) or ""))
+    if e.kept then page.never:Tint(1, 0.76, 0.3) else page.never:Tint(0.6, 0.63, 0.67) end
+    local facts, last, listed = {}, Remembered(e.key), 0
+    for _, o in ipairs(form.offers or {}) do listed = listed + (o.quantity or 1) end
+    page.listed:SetText(form.offers and listed .. " listed" or "")
+    facts[#facts + 1] = "Usually " .. (form.usual and Coins(form.usual) or "not known")
+    if form.vendor then facts[#facts + 1] = "vendor " .. Coins(form.vendor) end
+    if last and last.price then facts[#facts + 1] = "last time " .. Coins(last.price) end
+    page.facts:SetText(table.concat(facts, "  ·  "))
 
     Fill(page.price, form.price and S.Money(form.price) or "")
     page.bidLabel:SetShown(not e.commodity)
     page.bid:SetShown(not e.commodity)
     Fill(page.bid, form.bid and S.Money(form.bid) or "")
-    page.qtyLabel:SetShown(e.commodity)
-    page.qty:SetShown(e.commodity)
-    page.max:SetShown(e.commodity)
+    for _, w in ipairs(page.stacks) do w:SetShown(e.commodity) end
     Fill(page.qty, tostring(form.qty or ""))
-    page.timesLabel:SetText(e.commodity and "Auctions" or "How many")
+    page.timesLabel:SetText("Auctions")
     Fill(page.times, tostring(form.times or ""))
-    page.dur.Refresh()
+    page.dur:Select(form.dur)
 
     local why, _, deposit = S.Problem(form)
     if not deposit then deposit = DepositOf(form, not e.commodity and (Stack(form) or {}).loc or nil) end
     local warn = form.price and form.floor and form.price < form.floor and C(W.RED, "Under what a vendor pays.")
         or form.usual and form.price and form.price < form.usual * (1 - feature:Opt("badPercent") / 100) and C(W.YELLOW, "Far below the usual price.")
         or form.bid and not e.commodity and form.price and form.bid >= form.price and C(W.YELLOW, "The starting bid has to be below the price, so it's left out.")
-    page.note:SetText((form.trouble and C(W.YELLOW, form.trouble:gsub("^%l", string.upper) .. ".") .. " " or "")
-        .. (deposit and "Deposit: " .. Coins(deposit) .. ". " or "")
-        .. (warn and warn .. " " or "") .. (form.note and "Price: " .. form.note .. "." or ""))
+    page.why:SetText(form.trouble and C(W.YELLOW, form.trouble:gsub("^%l", string.upper) .. ".")
+        or form.note and (form.note:gsub("^%l", string.upper)) .. "." or form.asking and "Asking what others want for it..." or "")
+    local all = form.price and Total(form) or 0
+    page.note:SetText((all > 0 and ("You get %s after the cut of %d%%. "):format(Coins(math.floor(all * (1 - A.Cut()))), A.Cut() * 100 + 0.5) or "")
+        .. (deposit and "Deposit " .. Coins(deposit) .. ". " or "") .. (warn or ""))
     local what, cost = Words(form)
     page.post.text:SetText(form.posting and "Posting..." or why and why:gsub("^%l", string.upper)
         or ("%s %s\n%s"):format(form.confirm == Mark(form) and "The game warns of maintenance. Still post" or "Post", what, cost))
@@ -626,23 +636,37 @@ local function Edit(name, fn)
     end
 end
 
+local function Skip()
+    local form = S.form
+    if form and not form.posting then S.Select(Next(form.e.key)) end
+end
+
 local function Layout()
-    local wide = page:GetWidth() > 620
+    local wide = page:GetWidth() >= WIDE
     page.form:ClearAllPoints()
-    page.list:ClearAllPoints()
-    page.list:SetPoint("TOPLEFT", 0, -28)
+    page.side:ClearAllPoints()
     if wide then
-        local half = math.floor(page:GetWidth() / 2)
-        page.form:SetPoint("TOPRIGHT", 0, 0)
-        page.form:SetPoint("BOTTOMRIGHT", 0, 0)
-        page.form:SetWidth(half - 10)
-        page.list:SetPoint("BOTTOMRIGHT", -half, 0)
+        page.form:SetPoint("TOPLEFT")
+        page.form:SetPoint("BOTTOMLEFT")
+        page.form:SetWidth(FORM_W)
+        page.side:SetPoint("TOPLEFT", FORM_W + 12, 0)
+        page.side:SetPoint("BOTTOMRIGHT")
     else
-        page.form:SetPoint("BOTTOMLEFT", 0, 0)
-        page.form:SetPoint("BOTTOMRIGHT", 0, 0)
+        page.form:SetPoint("BOTTOMLEFT")
+        page.form:SetPoint("BOTTOMRIGHT")
         page.form:SetHeight(FORM_H)
-        page.list:SetPoint("BOTTOMRIGHT", 0, FORM_H + 6)
+        page.side:SetPoint("TOPLEFT")
+        page.side:SetPoint("BOTTOMRIGHT", 0, FORM_H + 8)
     end
+    -- Over the form there's room for little but the list.
+    page.head:SetShown(wide)
+    page.upNext:SetShown(wide)
+    page.visit:SetShown(wide)
+    page.search:ClearAllPoints()
+    page.search:SetPoint("TOPLEFT", 6, wide and -42 or -5)
+    page.search:SetPoint("TOPRIGHT", wide and -6 or -88, wide and -42 or -5)
+    page.list:SetPoint("TOPLEFT", 1, wide and -70 or -33)
+    page.list:SetPoint("BOTTOMRIGHT", -1, wide and 24 or 1)
 end
 
 local function DropItem()
@@ -654,96 +678,139 @@ end
 
 local function Build(p)
     page, S.page = p, p
-    p.search = W.EditBox(p, 150, "Search your bags", function() if page and page.list then DrawList() end end)
-    p.search:SetPoint("TOPLEFT")
-    p.kept = W.Button(p, "Kept", 76, 22, function() S.showKept = not S.showKept; S.Read(); Draw() end)
-    p.kept:SetPoint("TOPRIGHT")
+    -- What's in the bags
+    local side = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    p.side = side
+    W.Flat(side, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
+    local head = W.Text(side, 13, 1, 1, 1)
+    p.head = head
+    head:SetPoint("TOPLEFT", 10, -8)
+    head:SetText("Up next")
+    p.upNext = W.Text(side, 11, 0.6, 0.63, 0.67)
+    p.upNext:SetPoint("TOPLEFT", 10, -25)
+    p.kept = W.Button(side, "Kept", 76, 20, function() S.showKept = not S.showKept; S.Read(); Draw() end)
+    p.kept:SetPoint("TOPRIGHT", -6, -7)
     W.Tooltip(p.kept, "Things on your keep list, which are left out here")
-    local f = CreateFrame("Frame", nil, p)
-    p.form = f
-    p.list = W.List(p, LIST_COLS, 18, 7)
+    p.search = W.EditBox(side, 150, "Search your bags", function() if page and page.list then DrawList() end end)
+    p.list = W.Rows(side, 38, 4)
+    p.visit = W.Text(side, 11, 0.6, 0.63, 0.67)
+    p.visit:SetPoint("BOTTOMLEFT", 10, 7)
+    p.visit:SetPoint("BOTTOMRIGHT", -10, 7)
     p:EnableMouse(true)
     p:SetScript("OnReceiveDrag", DropItem)
     p:SetScript("OnMouseUp", function() if CursorHasItem() then DropItem() end end)
 
-    p.pick = W.Text(f, 12, 0.6, 0.6, 0.6)
-    W.Span(p.pick, f, 4, 30, nil, 4)
-    p.name = W.AccentText(f, 13)
-    p.name:SetPoint("TOPLEFT", 4, -4)
-    p.name:SetPoint("TOPRIGHT", -166, -4)
-    p.never = W.Button(f, "Never sell", 78, 20, function()
+    p.form = CreateFrame("Frame", nil, p)
+    p.pick = W.Text(p.form, 12, 0.6, 0.63, 0.67)
+    W.Span(p.pick, p.form, 4, 30, nil, 4)
+    local f = CreateFrame("Frame", nil, p.form)
+    p.needs = f
+    f:SetAllPoints()
+    p.icon = f:CreateTexture(nil, "ARTWORK")
+    p.icon:SetSize(34, 34)
+    p.icon:SetPoint("TOPLEFT")
+    p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    p.name = W.Text(f, 14, 1, 1, 1)
+    p.name:SetPoint("TOPLEFT", 43, -1)
+    p.name:SetPoint("TOPRIGHT", -132, -1)
+    p.facts = W.Text(f, 11, 0.6, 0.63, 0.67)
+    p.facts:SetPoint("TOPLEFT", 43, -20)
+    p.facts:SetPoint("TOPRIGHT", 0, -20)
+    p.never = W.IconButton(f, "lock", 22, function()
         local form = S.form
         if not form or form.posting then return end
         local on = Next(form.e.key)
         CF.Protect.Keep(form.e.id, not form.e.kept)
         S.Read()
         if form.e.kept then S.Select(form.e.key) else S.Select(on) end
-    end)
-    p.never:SetPoint("TOPRIGHT", 0, 0)
-    W.Tooltip(p.never, "Puts it on your keep list: nothing here sells, mails or destroys it")
-    p.again = W.Button(f, "Look again", 78, 20, function()
+    end, "Never sell it: puts it on your keep list, or takes it off. Nothing here sells, mails or destroys what's on it.")
+    p.never:SetPoint("TOPRIGHT", 0, 3)
+    p.again = W.IconButton(f, "reload", 22, function()
         if S.form and not S.form.posting then S.form.typed, S.form.confirm, S.form.trouble = nil, nil, nil; Ask(S.form); Draw() end
-    end)
-    p.again:SetPoint("RIGHT", p.never, "LEFT", -4, 0)
-    W.Tooltip(p.again, "Asks again what others sell it for, and suggests a price")
-    p.offers = W.List(f, OFFER_COLS, 17, 5)
-    p.offers:SetPoint("TOPLEFT", 0, -26)
-    p.offers:SetPoint("BOTTOMRIGHT", 0, 184)
-    p.facts = W.Text(f, 11, 0.7, 0.7, 0.7)
-    p.facts:SetPoint("BOTTOMLEFT", 4, 166)
-    p.facts:SetPoint("BOTTOMRIGHT", -4, 166)
+    end, "Asks again what others sell it for, and suggests a price")
+    p.again:SetPoint("RIGHT", p.never, "LEFT", -2, 0)
+    p.listed = W.Text(f, 11, 0.6, 0.63, 0.67)
+    p.listed:SetPoint("RIGHT", p.again, "LEFT", -6, 0)
+    p.listed:SetJustifyH("RIGHT")
+    p.why = W.Text(f, 12, 0.85, 0.88, 0.92)
+    W.Span(p.why, f, 0, 42, nil, 0)
+    p.why:SetHeight(28)
 
-    local function Label(text, x, y)
-        local l = W.Text(f, 12)
-        l:SetPoint("BOTTOMLEFT", x, y + 6)
+    local function Label(text, x)
+        local l = W.Text(f, 11, 0.6, 0.63, 0.67)
+        l:SetPoint("TOPLEFT", x, -74)
         l:SetText(text)
         return l
     end
-    local function Box(name, width, x, y, fn, tip)
-        local b = W.EditBox(f, width, "", Edit(name, fn))
-        b:SetPoint("BOTTOMLEFT", x, y)
-        W.Tooltip(b, tip)
-        b:HookScript("OnEditFocusLost", function() Draw() end)
+    local function Box(name, b, x, fn, tip)
+        b:SetPoint("TOPLEFT", x, -89)
+        if b.boxes then
+            for _, one in ipairs(b.boxes) do W.Tooltip(one, tip) end
+            b:OnBlur(function() Draw() end)
+        else
+            W.Tooltip(b, tip)
+            b:HookScript("OnEditFocusLost", function() Draw() end)
+        end
         return b
     end
-    p.priceLabel = Label("Each", 4, 136)
-    p.price = Box("price", 100, 36, 136, function(form, text)
+    Label("Price each", 0)
+    p.price = Box("price", W.MoneyBox(f, Edit("price", function(form, text)
         form.price, form.typed, form.note = S.ReadMoney(text), true, nil
-    end, "For one: 1g 20s 5c. A number alone is gold.")
-    p.bidLabel = Label("Bid", 146, 136)
-    p.bid = Box("bid", 84, 170, 136, function(form, text)
+    end)), 0, nil, "For one of them")
+    p.bidLabel = Label("Bids from", 156)
+    p.bid = Box("bid", W.MoneyBox(f, Edit("bid", function(form, text)
         form.bid = S.ReadMoney(text)
         if form.bid then form.bid = math.floor(form.bid / Step()) * Step() end
-    end, "Where bids start. Empty: it can only be bought outright.")
-    p.qtyLabel = Label("Count", 4, 108)
-    p.qty = Box("qty", 50, 44, 108, function(form, text)
+    end)), 156, nil, "Where bids start. Empty: it can only be bought outright.")
+    p.qtyLabel = Label("In each auction", 156)
+    p.qty = Box("qty", W.EditBox(f, 46, "", Edit("qty", function(form, text)
         form.qty = math.floor(tonumber(text) or 0)
         if form.qty > 0 then form.times = math.max(1, math.min(form.times, math.floor(form.e.n / form.qty))) end
-    end, "How many in one auction")
-    p.max = W.Button(f, "All", 38, 22, function()
-        local form = S.form
-        if form and not form.posting then form.qty, form.times, form.confirm = form.e.n, 1, nil; Draw() end
-    end)
-    p.max:SetPoint("BOTTOMLEFT", 98, 109)
-    p.timesLabel = Label("Auctions", 146, 108)
-    p.times = Box("times", 44, 206, 108, function(form, text)
+    end)), 156, nil, "How many in one auction")
+    local function Many(label, x, n)
+        local b = W.Button(f, label, 28, 22, function()
+            local form = S.form
+            if not form or form.posting then return end
+            form.qty = math.min(n or form.e.n, form.e.n)
+            form.times, form.confirm = n and math.max(1, math.floor(form.e.n / form.qty)) or 1, nil
+            Draw()
+        end)
+        b:SetPoint("TOPLEFT", x, -90)
+        return b
+    end
+    p.one, p.twenty, p.max = Many("1", 206, 1), Many("20", 236, 20), Many("All", 266)
+    p.stacks = { p.qtyLabel, p.qty, p.one, p.twenty, p.max }
+    p.timesLabel = Label("Auctions", 310)
+    p.times = Box("times", W.EditBox(f, 44, "", Edit("times", function(form, text)
         local most = form.e.commodity and math.floor(form.e.n / math.max(1, form.qty or 1)) or form.e.n
         form.times = math.max(1, math.min(most, math.floor(tonumber(text) or 1)))
-    end, "How many auctions, one click for each")
-    p.dur = W.Choice(f, "For", { { 1, Hours(1) .. " h" }, { 2, Hours(2) .. " h" }, { 3, Hours(3) .. " h" } },
-        function() return S.form and S.form.dur end, function(v)
-            local form = S.form
-            if form and not form.posting then form.dur, form.confirm = v, nil end
-        end, function() Draw() end)
-    p.dur:SetPoint("BOTTOMLEFT", 4, 82)
-    p.note = W.Text(f, 11, 0.7, 0.7, 0.7)
-    W.Span(p.note, f, 4, 44, "BOTTOM", 4)
-    p.post = W.Button(f, "Post", 200, 38, function() Click() end)
-    p.post:SetPoint("BOTTOMLEFT", 0, 0)
-    p.post:SetPoint("BOTTOMRIGHT", 0, 0)
+    end)), 310, nil, "How many auctions, one click for each")
+    local l = W.Text(f, 11, 0.6, 0.63, 0.67)
+    l:SetPoint("TOPLEFT", 0, -128)
+    l:SetText("Duration")
+    p.dur = W.Tabs(f, { { 1, Hours(1) .. " hours" }, { 2, Hours(2) .. " hours" }, { 3, Hours(3) .. " hours" } }, function(v)
+        local form = S.form
+        if form and not form.posting then form.dur, form.confirm = v, nil end
+        Draw()
+    end)
+    p.dur:SetPoint("TOPLEFT", 60, -121)
+    p.dur:Place(296)
+    p.skip = W.Button(f, "Skip", 60, 38, Skip)
+    p.skip:SetPoint("TOPLEFT", 0, -155)
+    W.Tooltip(p.skip, "On to the next one, without posting this")
+    p.post = W.Primary(W.Button(f, "Post", 200, 38, function() Click() end))
+    p.post:SetPoint("TOPLEFT", 66, -155)
+    p.post:SetPoint("TOPRIGHT", 0, -155)
     p.post.text:SetWordWrap(true)
-    p.needs = { p.name, p.never, p.again, p.offers, p.facts, p.priceLabel, p.price, p.bidLabel, p.bid, p.qtyLabel, p.qty, p.max,
-        p.timesLabel, p.times, p.dur, p.note, p.post }
+    p.note = W.Text(f, 11, 0.6, 0.63, 0.67)
+    W.Span(p.note, f, 0, 198, nil, 0)
+    p.note:SetHeight(28)
+    p.offers = W.List(f, OFFER_COLS, 17, 4)
+    local h = W.ListHeader(f, OFFER_COLS, { "Others ask, each", "How many", "" })
+    h:SetPoint("TOPLEFT", 0, -228)
+    h:SetPoint("TOPRIGHT", 0, -228)
+    p.offers:SetPoint("TOPLEFT", 0, -247)
+    p.offers:SetPoint("BOTTOMRIGHT")
     p:SetScript("OnSizeChanged", Layout)
     Layout()
 end
@@ -763,7 +830,16 @@ function S.Open(key)
     return true
 end
 
-A.Tab({ key = "sell", label = "Sell", order = 10, build = Build,
+A.Tab({ key = "sell", label = "Sell", order = 20, wide = 660, build = Build,
+    count = function()
+        if not A.Open() then return nil end
+        -- The bags are looked through now and then only: this is asked twice a second.
+        if not S.counted or GetTime() - S.counted > 5 then
+            S.counted, S.many = GetTime(), 0
+            for _, e in pairs((Scan())) do if not CF.Protect.Why(e.id, e.bag, e.slot) then S.many = S.many + 1 end end
+        end
+        return S.many
+    end,
     show = function()
         S.last = nil
         S.Read(true)
@@ -844,7 +920,7 @@ feature = CF:NewFeature("market", {
                 if form and form.confirm then StaticPopup_Hide("AUCTION_HOUSE_POST_WARNING") end
             end)
         end,
-        AUCTION_HOUSE_CLOSED = function(f) f.soon = nil; Drop() end,
+        AUCTION_HOUSE_CLOSED = function(f) f.soon, S.visit, S.counted = nil, nil, nil; Drop() end,
     },
     Enable = function(f)
         f:Hook(nil, "HandleModifiedItemClick", function(_, link)

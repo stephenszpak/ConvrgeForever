@@ -131,6 +131,7 @@ Modules\Crafts\Plan.lua
 
 Modules\Market\Market.lua
 Modules\Market\FarmData.lua
+Modules\Market\Book.lua
 Modules\Market\Ledger.lua
 Modules\Market\Charts.lua
 Modules\Market\Farm.lua

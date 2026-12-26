@@ -228,9 +228,6 @@ end
 ---------------------------------------------------------------------------
 -- The tab
 ---------------------------------------------------------------------------
-local COLS = { { 90, "LEFT", flex = true }, { 88, "RIGHT" }, { 82, "LEFT" }, { 38, "RIGHT" } }
-local BOTTOM = 112
-
 local function Left(seconds)
     if not seconds then return "" end
     if seconds < 3600 then return math.max(1, math.ceil(seconds / 60)) .. "m" end
@@ -238,13 +235,20 @@ local function Left(seconds)
     return math.floor(seconds / 86400 + 0.5) .. "d"
 end
 
-local function StateText(a)
-    if a.sold then return C(W.GREEN, "sold") end
-    if a.state == "undercut" then return C(W.RED, a.ahead .. " ahead") end
-    if a.state == "close" then return C(W.YELLOW, a.ahead .. " ahead") end
-    if a.state == "matched" then return C(W.YELLOW, "matched") end
-    if a.state == "lowest" then return C(W.GREEN, "lowest") end
-    return C(W.GREY, a.each and "not checked" or "bids only")
+local TAGS = { undercut = { "Undercut", 1, 0.42, 0.36 }, close = { "Almost", 1, 0.76, 0.3 }, matched = { "Matched", 1, 0.62, 0.25 }, lowest = { "Lowest", 0.45, 0.85, 0.45 },
+    sold = { "Sold", 0.45, 0.85, 0.45 } }
+
+-- "Yours 10s, lowest 9s" and "26 ahead, 8h left"
+local function Lines(a)
+    if a.sold then return a.each and Coins(a.each * a.qty) .. " on its way" or "", a.left and "in " .. Left(a.left) or "" end
+    local seen = Mine.seen[a.key]
+    local low = seen and seen.offers and seen.offers[1]
+    local first = a.each and "Yours " .. Coins(a.each) .. (low and ", lowest " .. Coins(low.price) or "") or a.bid and "Bids from " .. Coins(a.bid) or "?"
+    local rest = {}
+    if a.ahead and a.ahead > 0 then rest[1] = a.ahead .. " ahead" end
+    if not a.state then rest[#rest + 1] = a.each and "not checked" or "bids only" end
+    if a.left then rest[#rest + 1] = Left(a.left) end
+    return first, table.concat(rest, ", ")
 end
 
 -- What's up for sale, and what sold money is still on its way.
@@ -259,9 +263,14 @@ end
 
 function Draw()
     if not page or not page:IsVisible() then return end
-    local rows = {}
+    local rows, want = {}, page.search:GetText():lower()
     for _, a in ipairs(Mine.list) do
-        rows[#rows + 1] = { cols = { a.name .. (a.qty > 1 and " x" .. a.qty or ""), a.each and Coins(a.each) or a.bid and Coins(a.bid) or "?", StateText(a), Left(a.left) },
+        local first, rest = Lines(a)
+        if want == "" or a.name:lower():find(want, 1, true) then rows[#rows + 1] = { title = a.name .. (a.qty > 1 and C(W.GREY, " x" .. a.qty) or ""),
+            icon = Plain(C_Item.GetItemIconByID(A.ItemID(a.key))) or 134400, sub = first .. (rest ~= "" and C(W.GREY, "  ·  ") .. rest or ""),
+            tag = TAGS[a.sold and "sold" or a.state or ""], dim = a.sold,
+            button = not a.sold and not going and May(a) and { "Cancel", function() Mine.CancelOne(a) end, "Takes back this one. "
+                .. (A.Sell.Deposit(a.id) and "You lose the deposit, " .. Coins(A.Sell.Deposit(a.id)) .. "." or "You lose its deposit.") } or nil,
             mark = Mine.picked[a.id],
             onClick = function()
                 if a.sold or going then return end
@@ -276,10 +285,10 @@ function Draw()
                 if a.ahead and a.ahead > 0 then tt:AddLine(("%d for sale at a lower price"):format(a.ahead), 1, 0.8, 0.2) end
                 if a.same and a.same > 0 then tt:AddLine(("%d from others at the same price"):format(a.same), 1, 1, 1) end
                 if a.bidder then tt:AddLine("Somebody bid on it", 1, 0.8, 0.2) end
-                tt:AddLine(Mine.picked[a.id] and "Click: don't cancel it" or "Click: pick it for the Cancel button", 0.6, 0.6, 0.6)
-            end }
+                tt:AddLine(Mine.picked[a.id] and "Click: don't cancel it" or "Click: pick it for the button above", 0.6, 0.6, 0.6)
+            end } end
     end
-    page.list:SetData(rows, Mine.known and "You have nothing up for sale." or A.Open() and "Asking the auction house..."
+    page.list:SetData(rows, want ~= "" and "None of your auctions is called that." or Mine.known and "You have nothing up for sale." or A.Open() and "Asking the auction house..."
         or "You see your auctions here at the auction house.")
     local n, value, sold, coming = Mine.Totals()
     page.totals:SetText(("%d on sale for %s"):format(n, Coins(value)) .. (sold > 0 and ("   %d sold, about %s on its way"):format(sold, Coins(coming)) or ""))
@@ -308,36 +317,54 @@ function Draw()
     page.cancel:SetAlpha(a and 1 or 0.5)
 end
 
+-- The button on a line: that auction, as it stood there.
+function Mine.CancelOne(a)
+    if going then return end
+    wipe(Mine.picked)
+    Mine.picked[a.id] = true
+    shown = { id = a.id, qty = a.qty, each = a.each, cost = Cost(a), at = GetTime() }
+    Mine.Cancel()
+end
+
 -- As under Sell: not for something the button only just started to say.
 local function Click()
     if shown and GetTime() - shown.at >= 0.3 then Mine.Cancel() end
 end
 
 local function Build(p)
-    page = p
-    p.check = W.Button(p, "Check prices", 200, 22, function() if run then StopCheck(); Draw() else Mine.Check() end end)
-    p.check:SetPoint("TOPLEFT")
-    W.Tooltip(p.check, "Looks up what others ask for each of your items, one after another")
-    p.repost = W.Button(p, "Post again", 110, 22, function() A.Sell.Open() end)
-    p.repost:SetPoint("TOPRIGHT")
-    W.Tooltip(p.repost, "What you cancelled is back in your bags. It's at the top of the Sell tab.")
-    p.head = W.ListHeader(p, COLS, { "Item", "Each", "", "Left" })
-    p.head:SetPoint("TOPLEFT", 0, -28)
-    p.head:SetPoint("TOPRIGHT", 0, -28)
-    p.list = W.List(p, COLS, 18, 14)
-    p.list:SetPoint("TOPLEFT", 0, -48)
-    p.list:SetPoint("BOTTOMRIGHT", 0, BOTTOM)
-    p.totals = W.Text(p, 12)
-    W.Span(p.totals, p, 4, 78, "BOTTOM", 4)
-    p.note = W.Text(p, 11, 0.7, 0.7, 0.7)
-    W.Span(p.note, p, 4, 46, "BOTTOM", 4)
-    p.cancel = W.Button(p, "", 200, 38, function() Click() end)
-    p.cancel:SetPoint("BOTTOMLEFT")
-    p.cancel:SetPoint("BOTTOMRIGHT")
+    page, Mine.page = p, p
+    p.cancel = W.Primary(W.Button(p, "", 200, 38, function() Click() end))
+    p.cancel:SetPoint("TOPLEFT")
+    p.cancel:SetPoint("TOPRIGHT")
     p.cancel.text:SetWordWrap(true)
+    p.totals = W.Text(p, 11, 0.7, 0.73, 0.77)
+    p.totals:SetPoint("TOPLEFT", 0, -46)
+    p.totals:SetPoint("TOPRIGHT", 0, -46)
+    p.search = W.EditBox(p, 200, "Filter by name", function() if page and page.list then Draw() end end)
+    p.search:SetPoint("TOPLEFT", 0, -64)
+    p.search:SetPoint("TOPRIGHT", -170, -64)
+    p.check = W.Button(p, "Check prices", 162, 24, function() if run then StopCheck(); Draw() else Mine.Check() end end)
+    p.check:SetPoint("TOPRIGHT", 0, -64)
+    W.Tooltip(p.check, "Looks up what others ask for each of your items, one after another")
+    p.list = W.Rows(p, 44, 7)
+    p.list:SetPoint("TOPLEFT", 0, -96)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 32)
+    p.repost = W.Button(p, "Post again", 110, 24, function() A.Sell.Open() end)
+    p.repost:SetPoint("BOTTOMRIGHT")
+    W.Tooltip(p.repost, "What you cancelled is back in your bags. It's at the top of the Sell tab.")
+    p.note = W.Text(p, 11, 0.6, 0.63, 0.67)
+    p.note:SetPoint("BOTTOMLEFT", 0, 0)
+    p.note:SetPoint("BOTTOMRIGHT", -118, 0)
+    p.note:SetHeight(28)
+    p.note:SetWordWrap(true)
 end
 
-A.Tab({ key = "mine", label = "My auctions", order = 20, build = Build,
+A.Tab({ key = "mine", label = "My auctions", order = 30, build = Build,
+    count = function()
+        local n = 0
+        for _, a in ipairs(Mine.list) do if a.state == "undercut" then n = n + 1 end end
+        return n
+    end,
     show = function()
         Mine.trouble = nil
         if A.Open() then

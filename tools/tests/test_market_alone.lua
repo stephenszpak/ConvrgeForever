@@ -7,8 +7,8 @@ for _, key in ipairs(CF.moduleOrder) do assert(key == "market" or not CF.modules
 for _, f in ipairs(m.features or {}) do f:Set(true); assert(f.active and not f.failed, f.key) end
 for _, p in ipairs(m.pages) do CF.Open("market", p.key); T.run(1) end
 T.OpenAH(); T.run(2)
-for _, key in ipairs({ "sell", "mine", "buy", "watch", "deals", "upgrades", "orders" }) do assert(CF.Market.OpenTab(key) and CF.Market.TabShown(key), key); T.run(2) end
-for _, key in ipairs({ "ledger", "chart", "farm", "materials" }) do assert(CF.Market.OpenTab(key) and CF.Market.TabShown(key), key); T.run(2) end
+for _, key in ipairs({ "sell", "mine", "buy", "watch", "deals", "upgrades", "orders", "shopping" }) do assert(CF.Market.OpenTab(key) and CF.Market.TabShown(key), key); T.run(2) end
+assert(ConvrgeForeverMarketPanel.books:IsShown() and #CF.Market.Books() == 4)
 T.ShutAH(); T.run(1)
 for _, key in ipairs({ "ledger", "chart", "farm", "materials" }) do CF.Market.OpenBook(key); T.run(1) end
 CF.Market.OpenChart(2589); T.run(1); CF.Market.OpenChart(2770); T.run(1)

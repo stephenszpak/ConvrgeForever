@@ -66,6 +66,11 @@ T.ah.owned[1].quantity = 20; Mine.Read(); f:SetOpt("allowed", 0)
 Mine.Cancel(); Mine.Cancel(); assert(Did() == 1); T.run(2)
 assert(#Mine.list == 3 and S.Waiting()[2589].n == 20 and Mine.Next() == nil)
 
+-- The button on a line takes back that one, as it stands there
+Own(16, 777, 3, 50); Mine.Read(); f:SetOpt("allowed", 0); local rows, before16 = Mine.page.list.data, Did()
+for _, r in ipairs(rows) do if r.title:find("777") then assert(r.button[1] == "Cancel"); r.button[2]() end end
+assert(Did() == before16 + 1); T.run(2); for _, a in ipairs(Mine.list) do assert(a.id ~= 16) end; T.ah.did = { T.ah.did[1] }
+
 -- One with a bid, picked: it costs money, so that's asked
 C_AuctionHouse.GetCancelCost = function(id) return id == 13 and 12 or 0 end
 Mine.picked[13] = true; f:SetOpt("allowed", 0)

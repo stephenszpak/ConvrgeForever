@@ -641,7 +641,7 @@ local function Buy()
 end
 
 local OFFERS = { { 90, "RIGHT" }, { 50, "RIGHT" }, { 60, "LEFT" }, { 60, "LEFT", flex = true } }
-local LEFT = { { 120, "LEFT", flex = true }, { 90, "RIGHT" }, { 80, "RIGHT" } }
+local function Icon(key) return Plain(C_Item.GetItemIconByID(A.ItemID(key))) or 134400 end
 
 local function Left(seconds)
     if not seconds then return "" end
@@ -699,6 +699,8 @@ function TabDraw()
         rows[#rows + 1] = {
             cols = { Name(key) .. Better(key), need and need .. (got > 0 and W.C(W.GREEN, " (" .. got .. " bought)") or "") or x[3] and "up to " .. B.Coins(x[3]) or "",
                 price and Coins(price) or "?" },
+            icon = Icon(key), sub = need and ("Need %d%s"):format(need, got > 0 and W.C(W.GREEN, (", %d bought"):format(got)) or "") or x[3] and "Up to " .. B.Coins(x[3]) or "",
+            value = price and Coins(price) or "?", below = price and need and need > 1 and Coins(price * need) .. " in all" or "",
             itemID = A.ItemID(key), mark = pick and pick.key == key or false,
             onClick = function() B.Show(key, need and max(1, need - got), x[3]) end,
         }
@@ -709,6 +711,7 @@ function TabDraw()
     local p = pick
     tab.right:SetShown(p ~= nil)
     if not p then return end
+    tab.icon:SetTexture(Icon(p.key))
     tab.name:SetText(Name(p.key) .. Better(p.key))
     local usual, days = A.Average(p.key)
     tab.usual:SetText(usual and ("Usually %s each (%d days)"):format(Coins(usual), days) or "Not enough scans yet to say what's usual")
@@ -737,11 +740,11 @@ end
 
 local function Build(p)
     tab = p
-    p.box = W.EditBox(p, 200, "Item name, ID or link")
+    p.box = W.EditBox(p, 200, "Search an item: name, ID or link")
     p.box:ClearAllPoints()
     p.box:SetPoint("TOPLEFT")
     p.box:SetPoint("TOPRIGHT", -76, 0)
-    p.go = W.Button(p, "Search", 70, 24, function() p.box:ClearFocus(); Search(p.box:GetText()) end)
+    p.go = W.Primary(W.Button(p, "Search", 70, 24, function() p.box:ClearFocus(); Search(p.box:GetText()) end))
     p.go:SetPoint("TOPRIGHT")
     B.ItemBox(p.box, Search)
     p.found = W.Text(p, 11, 1, 0.8, 0.2)
@@ -750,26 +753,30 @@ local function Build(p)
     p.source = W.Choice(p, "", { { "shopping", "Shopping" }, { "reagents", "Reagents" }, { "watched", "Watched" }, { "recent", "Recent" } },
         function() return view end, function(v) view = v; TabDraw() end)
     p.source:SetPoint("TOPLEFT", -10, -44)
-    p.left = W.List(p, LEFT, 20, 5)
+    p.left = W.Rows(p, 36, 3)
 
     local r = CreateFrame("Frame", nil, p)
     p.right = r
-    p.name = W.Text(r, 13, 1, 1, 1)
-    p.name:SetPoint("TOPLEFT")
+    p.icon = r:CreateTexture(nil, "ARTWORK")
+    p.icon:SetSize(30, 30)
+    p.icon:SetPoint("TOPLEFT")
+    p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    p.name = W.Text(r, 14, 1, 1, 1)
+    p.name:SetPoint("TOPLEFT", 38, 0)
     p.name:SetPoint("TOPRIGHT")
-    p.usual = W.Text(r, 11, 0.6, 0.6, 0.6)
-    p.usual:SetPoint("TOPLEFT", 0, -17)
-    p.usual:SetPoint("TOPRIGHT", 0, -17)
+    p.usual = W.Text(r, 11, 0.6, 0.63, 0.67)
+    p.usual:SetPoint("TOPLEFT", 38, -18)
+    p.usual:SetPoint("TOPRIGHT", 0, -18)
     local head = W.ListHeader(r, OFFERS, { "Each", "How many", "Ends in", "" })
-    head:SetPoint("TOPLEFT", 0, -34)
-    head:SetPoint("TOPRIGHT", 0, -34)
+    head:SetPoint("TOPLEFT", 0, -36)
+    head:SetPoint("TOPRIGHT", 0, -36)
     p.offers = W.List(r, OFFERS, 18, 6)
-    p.offers:SetPoint("TOPLEFT", 0, -52)
-    p.offers:SetPoint("BOTTOMRIGHT", 0, 92)
+    p.offers:SetPoint("TOPLEFT", 0, -55)
+    p.offers:SetPoint("BOTTOMRIGHT", 0, 100)
     local l1 = W.Text(r, 12)
     l1:SetText("Buy")
-    l1:SetPoint("BOTTOMLEFT", 0, 70)
-    p.many = W.EditBox(r, 58, "", function(text)
+    l1:SetPoint("BOTTOMLEFT", 0, 77)
+    p.many = W.EditBox(r, 50, "", function(text)
         if p.filling or not pick then return end
         pick.n, pick.row = max(0, min(MOST, floor(tonumber(text) or 0))), nil
         TabDraw()
@@ -778,7 +785,7 @@ local function Build(p)
     local l2 = W.Text(r, 12)
     l2:SetText("at up to")
     l2:SetPoint("LEFT", p.many, "RIGHT", 6, 0)
-    p.most = W.EditBox(r, 96, "any price", function(text)
+    p.most = W.MoneyBox(r, function(text)
         if p.filling or not pick then return end
         pick.max, pick.row = B.Parse(text), nil
         -- Something that can't be read isn't "any price".
@@ -786,30 +793,31 @@ local function Build(p)
         TabDraw()
     end)
     p.most:SetPoint("LEFT", l2, "RIGHT", 6, 0)
-    W.Tooltip(p.most, "The most to pay for one, like 1g 20s or 90s. A number alone is gold.")
+    for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "The most to pay for one. Empty: any price.") end
     local l3 = W.Text(r, 12)
     l3:SetText("each")
     l3:SetPoint("LEFT", p.most, "RIGHT", 6, 0)
     p.sum = W.Text(r, 11, 0.7, 0.7, 0.7)
-    p.sum:SetPoint("BOTTOMLEFT", 0, 30)
-    p.sum:SetPoint("BOTTOMRIGHT", 0, 30)
+    p.sum:SetPoint("BOTTOMLEFT", 0, 40)
+    p.sum:SetPoint("BOTTOMRIGHT", 0, 40)
     p.sum:SetHeight(28)
     p.sum:SetWordWrap(true)
-    p.buy = W.Button(r, "Buy", 190, 24, Buy)
+    p.buy = W.Primary(W.Button(r, "Buy", 190, 32, Buy))
     p.buy:SetPoint("BOTTOMLEFT")
-    p.watch = W.Button(r, "Watch it", 70, 24, function()
+    p.buy:SetPoint("BOTTOMRIGHT", -166, 0)
+    p.watch = W.Button(r, "Watch it", 72, 32, function()
         if not pick then return end
         if A.Watch.Has(pick.key) then A.OpenTab("watch") else A.Watch.Add(pick.key, pick.max) end
         TabDraw()
     end)
     p.watch:SetPoint("BOTTOMRIGHT")
-    p.again = W.Button(r, "Look again", 80, 24, function() if pick then pick.note = nil; Look(pick) end end)
+    p.again = W.Button(r, "Look again", 82, 32, function() if pick then pick.note = nil; Look(pick) end end)
     p.again:SetPoint("RIGHT", p.watch, "LEFT", -4, 0)
 
     -- One over the other, or side by side where there's room.
     local wide
     local function Place(w)
-        local now2 = (w or 0) >= 640
+        local now2 = (w or 0) >= 600
         if wide == now2 then return end
         wide = now2
         p.left:ClearAllPoints()
@@ -821,8 +829,8 @@ local function Build(p)
             r:SetPoint("TOPLEFT", 284, -44)
         else
             p.left:SetPoint("TOPRIGHT", 0, -72)
-            p.left:SetHeight(100)
-            r:SetPoint("TOPLEFT", 0, -182)
+            p.left:SetHeight(72)
+            r:SetPoint("TOPLEFT", 0, -154)
         end
         r:SetPoint("BOTTOMRIGHT")
     end
@@ -844,13 +852,78 @@ feature = CF:NewFeature("market", {
     Changed = function() Draw() end,
 })
 
-A.Tab({ key = "buy", label = "Buy", order = 30, when = function() return feature.active end,
+A.Tab({ key = "buy", label = "Search", order = 10, group = "buy", when = function() return feature.active end,
     build = Build,
     show = function() TabDraw() end,
     hide = function() if pick and pick.asked then A.Stop(pick.asked); pick.asked = nil; pick.why = "Look again to see what's on sale." end end,
 })
-A.OnPrices(function() TabDraw() end)
-CF.On("BAG_UPDATE_DELAYED", function() if feature.active then TabDraw() end end)
+---------------------------------------------------------------------------
+-- The shopping list, and what the craft queue lacks
+---------------------------------------------------------------------------
+local shop
+local function Wants()
+    local out, seen = {}, {}
+    for _, from in ipairs({ "shopping", "reagents" }) do
+        for _, x in ipairs((SOURCES[from]())) do
+            if not seen[x[1]] then seen[x[1]] = true; out[#out + 1] = { x[1], x[2], from } end
+        end
+    end
+    return out
+end
+local function ShopDraw()
+    if not (shop and shop:IsVisible()) then return end
+    local rows, sum, unknown = {}, 0, 0
+    for _, x in ipairs(Wants()) do
+        local key, need = x[1], max(1, (x[2] or 1) - B.Bought(x[1]))
+        local price = A.Price(key) or CF.Items.Price(A.ItemID(key))
+        if price then sum = sum + price * need else unknown = unknown + 1 end
+        rows[#rows + 1] = { title = Name(key), icon = Icon(key), itemID = A.ItemID(key), sub = ("Need %d%s"):format(need, price and ", " .. Coins(price) .. " each" or ""),
+            value = price and Coins(price * need) or "?", tag = x[3] == "reagents" and { "Craft queue", 0.55, 0.75, 1 } or nil,
+            button = { "Buy", function() B.Show(key, need) end, "Shows what's on sale, under Buy. Nothing is bought yet." }, onClick = function() B.Show(key, need) end }
+    end
+    local _, why = SOURCES.shopping()
+    shop.list:SetData(rows, why)
+    shop.total:SetText(#rows > 0 and ("%d to buy, about %s%s"):format(#rows, Coins(sum), unknown > 0 and (", %d without a price"):format(unknown) or "") or "")
+end
+local function AddWanted(text)
+    B.Find(text, function(key, name)
+        if key then
+            local n = max(1, floor(tonumber(shop.many:GetText()) or 1))
+            CF.Loot.AddToShopping(A.ItemID(key), n, name or Plain(C_Item.GetItemNameByID(A.ItemID(key))))
+            shop.box:SetText("")
+        end
+        shop.found:SetText(key and "" or name)
+        ShopDraw()
+    end)
+end
+A.Tab({ key = "shopping", label = "Shopping list", order = 40, when = function() return feature.active end,
+    count = function() return #Wants() end,
+    build = function(p)
+        shop = p
+        p.box = W.EditBox(p, 200, "Add an item: name, ID or link")
+        p.box:ClearAllPoints()
+        p.box:SetPoint("TOPLEFT")
+        p.box:SetPoint("TOPRIGHT", -112, 0)
+        B.ItemBox(p.box, AddWanted)
+        p.many = W.EditBox(p, 44, "1")
+        p.many:SetPoint("TOPRIGHT", -62, 0)
+        W.Tooltip(p.many, "How many")
+        p.add = W.Button(p, "Add", 56, 24, function() p.box:ClearFocus(); AddWanted(p.box:GetText()) end)
+        p.add:SetPoint("TOPRIGHT")
+        p.found = W.Text(p, 11, 1, 0.8, 0.2)
+        p.found:SetPoint("TOPLEFT", 0, -28)
+        p.found:SetPoint("TOPRIGHT", 0, -28)
+        p.list = W.Rows(p, 40, 8)
+        p.list:SetPoint("TOPLEFT", 0, -44)
+        p.list:SetPoint("BOTTOMRIGHT", 0, 22)
+        p.total = W.Text(p, 11, 0.7, 0.73, 0.77)
+        p.total:SetPoint("BOTTOMLEFT", 0, 3)
+        p.total:SetPoint("BOTTOMRIGHT", 0, 3)
+    end,
+    show = function() ShopDraw() end,
+})
+A.OnPrices(function() TabDraw(); ShopDraw() end)
+CF.On("BAG_UPDATE_DELAYED", function() if feature.active then TabDraw(); ShopDraw() end end)
 
 A.Command("buy", function(text)
     if not feature.active then return Say("the Buy tab is off: switch it on in /cf > The market > Buying.") end

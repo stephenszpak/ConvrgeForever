@@ -117,8 +117,6 @@ function Watch.Check(fn)
     return true
 end
 
-local WATCH_COLS = { { 120, "LEFT", flex = true }, { 84, "RIGHT" }, { 84, "RIGHT" }, { 44, "RIGHT" } }
-
 function WatchDraw()
     local p = watchPage
     if p and p:IsVisible() then
@@ -128,7 +126,8 @@ function WatchDraw()
             local hit = Hit(x)
             rows[#rows + 1] = {
                 cols = { Name(x.key), x.gone and "none" or x.price and Coins(x.price) or "?", x.max and Coins(x.max) or "-", x.quantity and tostring(x.quantity) or "" },
-                r = hit and 0.4 or 0.9, g = hit and 0.87 or 0.9, b = hit and 0.4 or 0.9, mark = x.key == watchPick,
+                icon = Icon(x.key), dim = x.gone, value = x.gone and "none" or x.price and Coins(x.price) or "?", below = x.quantity and x.quantity .. " on sale" or x.t and A.Age(x.t) .. " ago" or "",
+                sub = x.max and "Tell me at " .. Coins(x.max) or "Only watched, no price set", tag = hit and { "Now", 0.45, 0.85, 0.45 } or nil, mark = x.key == watchPick,
                 tip = function(tt)
                     tt:SetItemByID(A.ItemID(x.key))
                     if x.t then tt:AddLine(("Price seen %s ago"):format(A.Age(x.t)), 0.7, 0.7, 0.7) end
@@ -176,7 +175,7 @@ local function AddTyped(text)
     end)
 end
 
-A.Tab({ key = "watch", label = "Watch list", order = 40, when = function() return watch.active end,
+A.Tab({ key = "watch", label = "Watch list", order = 11, group = "buy", when = function() return watch.active end,
     build = function(p)
         watchPage = p
         p.box = W.EditBox(p, 200, "Add an item: name, ID or link")
@@ -191,11 +190,8 @@ A.Tab({ key = "watch", label = "Watch list", order = 40, when = function() retur
         p.found = W.Text(p, 11, 1, 0.8, 0.2)
         p.found:SetPoint("TOPLEFT", 0, -28)
         p.found:SetPoint("TOPRIGHT", 0, -28)
-        local head = W.ListHeader(p, WATCH_COLS, { "Item", "Cheapest", "Your price", "On sale" })
-        head:SetPoint("TOPLEFT", 0, -44)
-        head:SetPoint("TOPRIGHT", 0, -44)
-        p.list = W.List(p, WATCH_COLS, 20, 10)
-        p.list:SetPoint("TOPLEFT", 0, -62)
+        p.list = W.Rows(p, 40, 6)
+        p.list:SetPoint("TOPLEFT", 0, -44)
         p.list:SetPoint("BOTTOMRIGHT", 0, 62)
         local e = CreateFrame("Frame", nil, p)
         p.edit = e
@@ -208,19 +204,19 @@ A.Tab({ key = "watch", label = "Watch list", order = 40, when = function() retur
         local l = W.Text(e, 12)
         l:SetText("Tell me at")
         l:SetPoint("BOTTOMLEFT", 0, 6)
-        p.most = W.EditBox(e, 100, "no price", function(text)
+        p.most = W.MoneyBox(e, function(text)
             local w = watchPick and List()[watchPick]
             if p.filling or not w then return end
             w.max = B.Parse(text)
             WatchDraw()
         end)
         p.most:SetPoint("LEFT", l, "RIGHT", 6, 0)
-        W.Tooltip(p.most, "Or less, for one. Like 1g 20s or 90s; a number alone is gold. Leave it empty to only see its price here.")
-        p.buy = W.Button(e, "Buy", 60, 24, function()
+        for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "Or less, for one. Leave it empty to only see its price here.") end
+        p.buy = W.Button(e, "Buy", 54, 24, function()
             local w = watchPick and List()[watchPick]
             if w then Shop(watchPick, 1, w.max) end
         end)
-        p.buy:SetPoint("BOTTOMRIGHT", -66, 0)
+        p.buy:SetPoint("BOTTOMRIGHT", -64, 0)
         p.gone = W.Button(e, "Remove", 60, 24, function() if watchPick then Watch.Remove(watchPick) end end)
         p.gone:SetPoint("BOTTOMRIGHT")
     end,
@@ -400,7 +396,6 @@ local function Start()
 end
 
 local WHY = { vendor = "A vendor pays", usual = "Usually", watch = "Your price" }
-local DEAL_COLS = { { 120, "LEFT", flex = true }, { 76, "RIGHT" }, { 58, "RIGHT" }, { 76, "RIGHT" }, { 40, "RIGHT" } }
 
 function DealsDraw()
     local p = dealsPage
@@ -418,7 +413,8 @@ function DealsDraw()
         local under = floor((1 - f.price / f.worth) * 100 + 0.5)
         rows[#rows + 1] = {
             cols = { Name(f.key), Coins(f.price), tostring(f.quantity), Coins(f.worth), "-" .. under .. "%" },
-            r = f.why == "vendor" and 0.4 or 0.9, g = f.why == "vendor" and 0.87 or 0.9, b = f.why == "vendor" and 0.4 or 0.9,
+            icon = Icon(f.key), sub = ("%s %s"):format(WHY[f.why], Coins(f.worth)), value = Coins(f.price), below = f.quantity .. " on sale",
+            tag = f.why == "vendor" and { "Vendor -" .. under .. "%", 0.45, 0.85, 0.45 } or { "-" .. under .. "%", 1, 0.76, 0.3 },
             tip = function(tt)
                 tt:SetItemByID(A.ItemID(f.key))
                 tt:AddLine(("%s %s, this is %s"):format(WHY[f.why], Coins(f.worth), Coins(f.price)), 0.4, 0.87, 0.4)
@@ -429,7 +425,7 @@ function DealsDraw()
             onClick = function() Small(f.key, B.Stacks(f.key) == false and 1 or f.quantity, f.most) end,      -- never above what makes it a deal
         }
     end
-    p.list:SetData(rows, hunt and "Nothing yet." or "Vendor finds are shown in green.")
+    p.list:SetData(rows, hunt and "Nothing yet." or "What a vendor pays more for comes first, in green.")
     p.start.text:SetText(hunt and "Stop" or "Start")
     if hunt then
         local left = max(0, hunt.ends - GetTime())
@@ -437,21 +433,18 @@ function DealsDraw()
     else p.note:SetText(dealsNote) end
 end
 
-A.Tab({ key = "deals", label = "Deals", order = 50, when = function() return sniper.active end,
+A.Tab({ key = "deals", label = "Deals", order = 12, group = "buy", when = function() return sniper.active end,
     build = function(p)
         dealsPage = p
-        p.start = W.Button(p, "Start", 80, 24, Start)
+        p.start = W.Primary(W.Button(p, "Start", 80, 26, Start))
         p.start:SetPoint("TOPLEFT")
         p.note = W.Text(p, 11, 0.7, 0.7, 0.7)
         p.note:SetPoint("TOPLEFT", 90, 0)
         p.note:SetPoint("TOPRIGHT")
         p.note:SetHeight(26)
         p.note:SetWordWrap(true)
-        local head = W.ListHeader(p, DEAL_COLS, { "Item", "From", "How many", "Worth", "Under" })
-        head:SetPoint("TOPLEFT", 0, -32)
-        head:SetPoint("TOPRIGHT", 0, -32)
-        p.list = W.List(p, DEAL_COLS, 20, 16)
-        p.list:SetPoint("TOPLEFT", 0, -50)
+        p.list = W.Rows(p, 40, 8)
+        p.list:SetPoint("TOPLEFT", 0, -36)
         p.list:SetPoint("BOTTOMRIGHT")
         p:SetScript("OnUpdate", function(self, elapsed)
             self.wait = (self.wait or 0) - elapsed
@@ -650,7 +643,6 @@ local function Search()
     UpDraw()
 end
 
-local UP_COLS = { { 130, "LEFT", flex = true }, { 70, "LEFT" }, { 60, "RIGHT" }, { 80, "RIGHT" } }
 local SLOT_NAME = { "Head", "Neck", "Shoulder", "", "Chest", "Waist", "Legs", "Feet", "Wrist", "Hands", "Finger", "Finger", "Trinket", "Trinket", "Back", "Main hand", "Off hand", "Ranged" }
 
 function UpDraw()
@@ -666,6 +658,8 @@ function UpDraw()
     for _, x in ipairs(better) do
         rows[#rows + 1] = {
             cols = { Name(x.key), SLOT_NAME[x.slot] or "", x.percent and ("+%.1f%%"):format(x.percent) or ("+%d%s"):format(floor(x.gain + 0.5), unit), Coins(x.price) },
+            icon = Icon(x.key), sub = SLOT_NAME[x.slot] or "", value = Coins(x.price),
+            tag = { x.percent and ("+%.1f%%"):format(x.percent) or ("+%d%s"):format(floor(x.gain + 0.5), unit), 0.45, 0.85, 0.45 },
             tip = function(tt)
                 if tt.SetHyperlink then tt:SetHyperlink(x.link) end
                 if x.value then tt:AddLine(("Counts for %d, what you wear there for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
@@ -690,10 +684,10 @@ function UpDraw()
     p.Place(by)
 end
 
-A.Tab({ key = "upgrades", label = "Upgrades", order = 60, when = function() return upgrades.active end,
+A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = function() return upgrades.active end,
     build = function(p)
         upPage = p
-        p.go = W.Button(p, "Look", 80, 24, Search)
+        p.go = W.Primary(W.Button(p, "Look", 80, 26, Search))
         p.go:SetPoint("TOPLEFT")
         p.note = W.Text(p, 11, 0.7, 0.7, 0.7)
         p.note:SetPoint("TOPLEFT", 90, -6)
@@ -711,19 +705,16 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 60, when = function() retu
                 upNote = "Click Look again to count with these."
                 UpDraw()
             end)
-            c:SetPoint("TOPLEFT", (i - 1) % 3 * 118, -62 - floor((i - 1) / 3) * 20)
+            c:SetPoint("TOPLEFT", (i - 1) % 3 * 122, -62 - floor((i - 1) / 3) * 20)
             p.checks[i] = c
         end
-        p.head = W.ListHeader(p, UP_COLS, { "Item", "Slot", "Better by", "Price" })
-        p.list = W.List(p, UP_COLS, 20, 12)
+        p.list = W.Rows(p, 40, 6)
         function p.Place(by)
             if p.by == by then return end
             p.by = by
             local y = by and 146 or 62
-            for _, w in ipairs({ p.head, p.list }) do w:ClearAllPoints() end
-            p.head:SetPoint("TOPLEFT", 0, -y)
-            p.head:SetPoint("TOPRIGHT", 0, -y)
-            p.list:SetPoint("TOPLEFT", 0, -y - 18)
+            p.list:ClearAllPoints()
+            p.list:SetPoint("TOPLEFT", 0, -y)
             p.list:SetPoint("BOTTOMRIGHT")
         end
         p.Place(false)
