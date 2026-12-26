@@ -202,7 +202,9 @@ function W.ApplySkin(shell)
         S.Shell(shell)
         if shell.close and S.CloseButton then S.CloseButton(shell.close) end
     end
-    for _, b in ipairs(buttons) do S.Button(b, { "bar" }); skinned[b] = true end   -- keep our accent underline
+    for _, b in ipairs(buttons) do
+        if not b.primary then S.Button(b, { "bar" }); skinned[b] = true end   -- keep our accent underline
+    end
     for _, e in ipairs(editBoxes) do S.EditBox(e, { padInput = true }); skinned[e] = true end
     for _, fs in ipairs(fontStrings) do S.Font(fs) end
     W.ApplyAccent()
@@ -411,11 +413,10 @@ function W.Button(parent, label, w, h, onClick)
     return b
 end
 
--- A button in the accent color, for the one thing a place is for.
+-- A button in the accent color, for the one thing a place is for. It's ours with EllesmereUI's skin too.
 function W.Primary(b)
-    W.OnAccent(function(r, g, bl)
-        if not W.EUI() then W.Paint(b, r * 0.62, g * 0.62, bl * 0.62, 1, r * 0.85, g * 0.85, bl * 0.85, 1) end
-    end)
+    b.primary = true
+    W.OnAccent(function(r, g, bl) W.Paint(b, r * 0.62, g * 0.62, bl * 0.62, 1, r * 0.85, g * 0.85, bl * 0.85, 1) end)
     return b
 end
 
@@ -646,6 +647,63 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, l
     return f
 end
 
+-- Gold, silver and copper in a box each. It answers to what an edit box does, in text like "1g 20s 5c" ("" when
+-- all three are empty): SetText, GetText, HasFocus, ClearFocus, and onChange(text).
+local COIN = { { "g", "Interface\\MoneyFrame\\UI-GoldIcon", 58 }, { "s", "Interface\\MoneyFrame\\UI-SilverIcon", 40 }, { "c", "Interface\\MoneyFrame\\UI-CopperIcon", 40 } }
+function W.MoneyBox(parent, onChange)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(146, 24)
+    f.boxes = {}
+    local x, quiet = 0, false
+    for i, c in ipairs(COIN) do
+        local b = W.EditBox(f, c[3], "", function() if not quiet and f.boxes[3] and onChange then onChange(f:GetText()) end end)
+        b:SetPoint("LEFT", x, 0)
+        b:SetTextInsets(5, 17, 0, 0)
+        b:SetJustifyH("RIGHT")
+        local t = b:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(c[2])
+        t:SetSize(11, 11)
+        t:SetPoint("RIGHT", -4, 0)
+        b:SetScript("OnTabPressed", function() f.boxes[i % 3 + 1]:SetFocus() end)
+        f.boxes[i], x = b, x + c[3] + 4
+    end
+    function f:GetText()
+        local out = {}
+        for i, c in ipairs(COIN) do
+            local n = strtrim(self.boxes[i]:GetText() or "")
+            if n ~= "" and n ~= "0" then out[#out + 1] = n .. c[1] end
+        end
+        return table.concat(out, " ")
+    end
+    function f:SetText(text)
+        text = text or ""
+        quiet = true
+        for i, c in ipairs(COIN) do self.boxes[i]:SetText(text:match("(%d+)" .. c[1]) or "") end
+        if text ~= "" and not text:find("%d+[gsc]") then self.boxes[1]:SetText(text) end    -- a number alone is gold
+        quiet = false
+        if onChange then onChange(self:GetText()) end
+    end
+    function f:HasFocus() for _, b in ipairs(self.boxes) do if b:HasFocus() then return true end end return false end
+    function f:ClearFocus() for _, b in ipairs(self.boxes) do b:ClearFocus() end end
+    function f:SetCursorPosition() end
+    function f:OnBlur(fn) for _, b in ipairs(self.boxes) do b:HookScript("OnEditFocusLost", fn) end end
+    return f
+end
+
+-- The strip at the top of a small window, in the accent color.
+function W.Band(parent, height)
+    local band = parent:CreateTexture(nil, "BACKGROUND", nil, 5)
+    band:SetTexture(WHITE)
+    band:SetPoint("TOPLEFT", 1, -1)
+    band:SetPoint("TOPRIGHT", -1, -1)
+    band:SetHeight(height)
+    W.OnAccent(function(r, g, b)
+        if CreateColor then band:SetGradient("HORIZONTAL", CreateColor(r * 0.45, g * 0.45, b * 0.45, 0.75), CreateColor(r * 0.2, g * 0.2, b * 0.2, 0.35))
+        else band:SetColorTexture(r * 0.3, g * 0.3, b * 0.3, 0.6) end
+    end)
+    return band
+end
+
 -- The game's color picker. onPick(r, g, b) runs as you move about in it;
 -- onCancel() has to put back what was there before.
 function W.PickColor(r, g, b, onPick, onCancel)
@@ -699,7 +757,7 @@ end
 
 ---------------------------------------------------------------------------
 -- A row of tabs, or several when they don't fit: defs = { { key, label }, ... } or { { key = , label = }, ... }.
--- t:Select(key) lights one, t:Place(width) lays them out and returns how high they are.
+-- t.tight = true makes them narrower. t:Select(key) lights one, t:Place(width) lays them out and returns how high they are.
 ---------------------------------------------------------------------------
 function W.Tabs(parent, defs, onClick)
     local f = CreateFrame("Frame", nil, parent)
@@ -720,21 +778,30 @@ function W.Tabs(parent, defs, onClick)
         local c = on and 1 or b.over and 0.95 or 0.65
         b.text:SetTextColor(c, c, c)
     end
-    for i, d in ipairs(defs) do
+    local function Make()
         local b = CreateFrame("Button", nil, f, "BackdropTemplate")
-        b.key = d.key or d[1]
         b:SetHeight(26)
         b.text = W.Text(b, 12)
         b.text:SetJustifyH("CENTER")
-        b.text:SetText(d.label or d[2])
         b.dot = W.AccentTexture(b)
         b.dot:SetSize(5, 5)
         b.dot:SetPoint("RIGHT", b.text, "LEFT", -6, 0)
         b:SetScript("OnEnter", function(self) self.over = true; Paint(self) end)
         b:SetScript("OnLeave", function(self) self.over = nil; Paint(self) end)
         b:SetScript("OnClick", function(self) onClick(self.key) end)
-        f.list[i] = b
-        Paint(b)
+        f.list[#f.list + 1] = b
+        return b
+    end
+    -- Other tabs than before; the frames are used again.
+    function f:SetDefs(new)
+        for i, d in ipairs(new) do
+            local b = self.list[i] or Make()
+            b.key = d.key or d[1]
+            b.text:SetText(d.label or d[2])
+            b:Show()
+            Paint(b)
+        end
+        for i = #new + 1, #self.list do self.list[i]:Hide() end
     end
     function f:Select(key)
         picked = key
@@ -744,18 +811,19 @@ function W.Tabs(parent, defs, onClick)
         local x, y = 0, 0
         for _, b in ipairs(self.list) do
             if b:IsShown() then
-                local w = math.max(56, math.ceil(b.text:GetUnboundedStringWidth()) + 28)
-                if x > 0 and x + w > width then x, y = 0, y + 30 end
+                local w = math.max(self.tight and 40 or 56, math.ceil(b.text:GetUnboundedStringWidth()) + (self.tight and 21 or 28))
+                if x > 0 and x + w > width + 1 then x, y = 0, y + 30 end
                 b:SetWidth(w)
                 b:ClearAllPoints()
                 b:SetPoint("TOPLEFT", x, -y)
-                x = x + w + 4
+                x = x + w + (self.tight and 2 or 4)
             end
         end
         self.wide = x - 4
         self:SetSize(math.max(1, width), y + 26)
         return y + 26
     end
+    f:SetDefs(defs)
     W.OnAccent(function() for _, b in ipairs(f.list) do Paint(b) end end)
     return f
 end
@@ -1028,11 +1096,12 @@ local function LayoutCells(cells, columns, flex, width)
     end
 end
 
-function W.List(parent, columns, rowH, nRows)
+-- What both kinds of list share: as many rows as fit, the wheel, the thumb and an empty text. make(f, i) gives a
+-- row its pieces, fill(row, item) writes one, resize(row, width) is for when the width changes.
+local function Lister(parent, rowH, nRows, make, fill, resize)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(rowH * nRows)
     f.rows, f.data, f.offset, f.visible = {}, {}, 0, nRows
-    local flex = FlexColumn(columns)
 
     local function MakeRow(i)
         local row = CreateFrame("Button", nil, f)
@@ -1052,13 +1121,8 @@ function W.List(parent, columns, rowH, nRows)
         local hl = row:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
         hl:SetColorTexture(1, 1, 1, 0.06)
-        row.cols = {}
-        for c, col in ipairs(columns) do
-            local fs = W.Text(row, 12)
-            fs:SetJustifyH(col[2] or "LEFT")
-            row.cols[c] = fs
-        end
-        LayoutCells(row.cols, columns, flex, f:GetWidth() - ROW_INSET)
+        make(row)
+        resize(row, f:GetWidth() - ROW_INSET)
         row:SetScript("OnClick", function(self)
             if self.item and self.item.onClick then self.item.onClick() end
         end)
@@ -1105,10 +1169,7 @@ function W.List(parent, columns, rowH, nRows)
             local item = i <= self.visible and self.data[i + self.offset]
             row.item = item or nil
             if item then
-                for c, fs in ipairs(row.cols) do
-                    fs:SetText(item.cols[c] or "")
-                    fs:SetTextColor(item.r or 0.9, item.g or 0.9, item.b or 0.9)
-                end
+                fill(row, item)
                 row.mark:SetShown(item.mark and true or false)
                 row.markBar:SetShown(item.mark and true or false)
                 row:Show()
@@ -1144,7 +1205,7 @@ function W.List(parent, columns, rowH, nRows)
             self.visible = want
         end
         if w and w > 0 then
-            for _, row in ipairs(self.rows) do LayoutCells(row.cols, columns, flex, w - ROW_INSET) end
+            for _, row in ipairs(self.rows) do resize(row, w - ROW_INSET) end
         end
         self:Refresh()
     end)
@@ -1155,6 +1216,111 @@ function W.List(parent, columns, rowH, nRows)
         self:Refresh()
     end)
     return f
+end
+
+function W.List(parent, columns, rowH, nRows)
+    local flex = FlexColumn(columns)
+    return Lister(parent, rowH, nRows, function(row)
+        row.cols = {}
+        for c, col in ipairs(columns) do
+            local fs = W.Text(row, 12)
+            fs:SetJustifyH(col[2] or "LEFT")
+            row.cols[c] = fs
+        end
+    end, function(row, item)
+        for c, fs in ipairs(row.cols) do
+            fs:SetText(item.cols[c] or "")
+            fs:SetTextColor(item.r or 0.9, item.g or 0.9, item.b or 0.9)
+        end
+    end, function(row, width) LayoutCells(row.cols, columns, flex, width) end)
+end
+
+-- The same list with a picture and two lines to a row, for things rather than numbers. An item may have cols too
+-- (the first is its title then), and any of:
+--   { icon, title, sub, value, below = under the value, tag = { text, r, g, b }, button = { text, fn, tip },
+--     bar = 0 to 1 along the bottom, dim = true, and mark, onClick, tip, itemID as above }
+function W.Rows(parent, rowH, nRows)
+    local size = rowH - 12
+    return Lister(parent, rowH, nRows, function(row)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+        row.icon:SetSize(size, size)
+        row.icon:SetPoint("LEFT", 8, 0)
+        row.title = W.Text(row, 12)
+        row.sub = W.Text(row, 11, 0.58, 0.61, 0.65)
+        row.value = W.Text(row, 12, 1, 1, 1)
+        row.value:SetJustifyH("RIGHT")
+        row.below = W.Text(row, 11, 0.58, 0.61, 0.65)
+        row.below:SetJustifyH("RIGHT")
+        row.tag = CreateFrame("Frame", nil, row, "BackdropTemplate")
+        row.tag:SetHeight(15)
+        row.tag.text = W.Text(row.tag, 10)
+        row.tag.text:SetPoint("CENTER")
+        row.button = W.Button(row, "", 60, 22, function(self) if self.fn then self.fn() end end)
+        row.button:SetPoint("RIGHT", -6, 0)
+        row.button:HookScript("OnEnter", function(self)
+            if not self.tip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        row.button:HookScript("OnLeave", GameTooltip_Hide)
+        row.bar = W.AccentTexture(row, "OVERLAY")
+        row.bar:SetHeight(2)
+        row.bar:SetPoint("BOTTOMLEFT")
+        row.cols = { row.title, row.sub }
+    end, function(row, item)
+        local cols = item.cols or {}
+        local left = item.icon and size + 16 or 8
+        row.icon:SetShown(item.icon ~= nil)
+        row.icon:SetTexture(item.icon)
+        row.icon:SetDesaturated(item.dim or false)
+        local b = item.button
+        row.button:SetShown(b ~= nil)
+        if b then
+            row.button.text:SetText(b[1])
+            row.button.fn, row.button.tip = b[2], b[3]
+            row.button:SetWidth(math.ceil(row.button.text:GetStringWidth()) + 18)
+        end
+        local right = b and row.button:GetWidth() + 14 or 8
+        local two, twoRight = item.sub ~= nil and item.sub ~= "", item.below ~= nil and item.below ~= ""
+        local up, down = 8, -8
+        row.value:SetText(item.value or "")
+        row.below:SetText(item.below or "")
+        for fs, y in pairs({ [row.value] = twoRight and up or 0, [row.below] = down }) do
+            fs:ClearAllPoints()
+            fs:SetPoint("RIGHT", -right, y)
+        end
+        local t = item.tag
+        row.tag:SetShown(t ~= nil)
+        local tagged = 0
+        if t then
+            row.tag.text:SetText(t[1])
+            row.tag.text:SetTextColor(t[2], t[3], t[4])
+            row.tag:SetWidth(math.ceil(row.tag.text:GetStringWidth()) + 10)
+            W.Paint(row.tag, t[2] * 0.2, t[3] * 0.2, t[4] * 0.2, 1, t[2] * 0.7, t[3] * 0.7, t[4] * 0.7, 1)
+            tagged = row.tag:GetWidth() + 6
+        end
+        local width = row:GetWidth()
+        local function Room(fs) return (fs:GetText() or "") ~= "" and math.ceil(fs:GetStringWidth()) + 10 or 0 end
+        row.title:SetText(item.title or cols[1] or "")
+        row.sub:SetText(item.sub or "")
+        local room = math.max(30, width - left - right - Room(row.value) - tagged)
+        for fs, y in pairs({ [row.title] = two and up or 0, [row.sub] = down }) do
+            fs:ClearAllPoints()
+            fs:SetPoint("LEFT", left, y)
+        end
+        row.title:SetWidth(room)
+        row.sub:SetWidth(math.max(30, width - left - right - Room(row.below)))
+        if t then
+            row.tag:ClearAllPoints()
+            row.tag:SetPoint("LEFT", left + math.min(room, math.ceil(row.title:GetUnboundedStringWidth())) + 6, two and up or 0)
+        end
+        local c = item.dim and 0.55 or 0.92
+        row.title:SetTextColor(item.r or c, item.g or c, item.b or c)
+        row.bar:SetShown((item.bar or 0) > 0)
+        if item.bar and item.bar > 0 then row.bar:SetWidth(math.max(1, width * math.min(1, item.bar))) end
+    end, function() end)       -- written again anyway when the width changes
 end
 
 -- Column titles for a W.List. Anchor it with the same left and right edges as the list.

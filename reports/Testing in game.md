@@ -15,6 +15,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 ## First, because it spends or destroys something
 
 - [ ] Buy one cheap stack at the auction house (two clicks), then one cheap piece of gear: the price paid is the one shown
+- [ ] Post one cheap stack from the Sell tab, then take it back with the Cancel button on its line under My auctions: the price, the count and the auction are the ones shown
 - [ ] Post one cheap item, cancel it, fetch it from the mail. `/cf ledger` has each once
 - [ ] Trainer panel: "Learn all" with two cheap spells
 - [ ] Reagents at a vendor: the button buys what it lists for the price it says

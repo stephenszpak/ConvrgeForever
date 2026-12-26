@@ -23,7 +23,8 @@
 --   A.Stop(def), A.Busy(), A.Hold(seconds) (no questions for a moment), A.Browse(def), A.OnOpen(fn), A.OnClose(fn)
 -- Panel.lua: the panel beside the auction house
 --   A.Tab{ key, label, order, build = fn(page), show = fn(page), hide = fn(page), when = fn() }
---   A.OpenTab(key), A.TabShown(key), A.PanelChanged(); A.Book(def) also gives a tab a window of its own (Ledger.lua)
+--   A.OpenTab(key), A.TabShown(key), A.PanelChanged()
+-- Book.lua: the big window: A.Book(def), A.OpenBook(key), A.Plot(parent)
 -- Buy.lua: A.Buying (.Look, .Start, .Confirm, .Cheapest, .Find) is the only way anything here buys; A.Watch the watch list
 -- Sell.lua: A.Sell; Mine.lua: A.Mine; Charts.lua: A.Chart(parent, key, days), A.OpenChart(key)
 -- Ledger.lua:

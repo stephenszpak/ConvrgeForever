@@ -77,7 +77,7 @@ S.Post(); assert(Did("PostCommodity") == 0)
 T.run(1)
 local box = A.Sell.page.price
 assert(box:GetText() == "1s" and not S.form.typed)
-box._scripts.OnTextChanged(box, false); assert(not S.form.typed)       -- the game tells about our own text later
+for _, b in ipairs(box.boxes) do b._scripts.OnTextChanged(b, false) end; assert(not S.form.typed)       -- the game tells about our own text later
 box:SetText("2s"); assert(S.form.typed and S.form.price == 200)
 S.Select(2589); T.run(1); assert(not S.form.typed and box:GetText() == "1s")
 assert(S.form.price == 100 and S.form.qty == 35 and #S.form.offers == 2)
@@ -118,6 +118,10 @@ n = Did("PostCommodity")
 S.Post(); T.run(1); assert(S.form.e.key == 4306 and S.form.times == 1 and S.form.price == 30)
 S.Post(); T.run(1); assert(Did("PostCommodity") == n + 2)
 assert(CF.db.market.sold[4306].times == 2 and CF.db.market.sold[4306].n == 4)
+
+-- Skipped without a post; the three quick amounts; what went out on this visit
+n = Did("PostCommodity"); S.Select(4306); T.run(1); S.page.one:Click(); assert(S.form.qty == 1 and S.form.times == S.form.e.n); S.page.max:Click(); assert(S.form.times == 1 and S.form.qty == S.form.e.n)
+S.page.skip:Click(); T.run(1); assert(not (S.form and S.form.e.key == 4306) and Did("PostCommodity") == n and S.visit.n > 0)
 
 -- Gear with a suffix goes by its own price, with a bid if you like
 f:SetOpt("bid", true); f:SetOpt("mode", "match")

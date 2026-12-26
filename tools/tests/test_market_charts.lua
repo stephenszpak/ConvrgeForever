@@ -41,8 +41,11 @@ for _, r in ipairs(page.list.data) do text[#text + 1] = r.cols[1] .. "=" .. r.co
 text = table.concat(text, "\n")
 assert(text:find("20%% more") and text:find("Usual over 5 days") and text:find("2 h ago"), text)
 for _, r in ipairs(page.list.data) do if r.tip then T.try("tip", r.tip, GameTooltip) end end
-page.search:SetText("cop"); assert(not page.chart:IsShown() and #page.list.data > 0)
-page.list.data[1].onClick(); assert(page.chart:IsShown() and page.search:GetText() == "")
+page.search:SetText("cop"); assert(#page.items.data > 0 and page.items.data[1].title:lower():find("cop"))
+page.items.data[1].onClick(); assert(page.key ~= 2589 and page.right:IsShown()); page.search:SetText("")
+CF:Feature("market", "watchList"):Set(true); A.OpenChart(2589); page.most:SetText("1g 5s"); page.watch:Click()
+assert(A.Watch.Has(2589) and CF.db.market.watch[2589].max == 10500 and page.watch.text:GetText() == "Change")
+for _, b in ipairs(page.lists.list) do b:Click() end; for _, b in ipairs(page.lists.list) do if b.key == "watched" then b:Click() end end; assert(#page.items.data == 1)
 T.run(6)
 
 -- Professions' own prices give way to a longer history

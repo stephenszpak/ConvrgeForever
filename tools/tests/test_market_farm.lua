@@ -30,8 +30,13 @@ assert(page.list.data[#page.list.data].cols[4]:find("not known"))
 assert(#page.runs.data == 1 and page.runs.data[1].cols[1] == "Durotar" and page.runs.data[1].cols[2] == "2" and page.runs.data[1].cols[4]:find("0g 80s"), page.runs.data[1].cols[4])
 local opened
 C_Map.OpenWorldMap = function(map) opened = map end
-page.list.data[1].tip(GameTooltip); page.list.data[1].onClick(); assert(opened == where[1].map)
-opened = nil; T.combat = true; page.list.data[1].onClick(); assert(not opened); T.combat = false
+local copper; for _, r in ipairs(page.list.data) do if r.id == 2770 then copper = r end end
+copper.tip(GameTooltip); copper.onClick(); assert(not opened and page.item == 2770 and page.map == where[1].map and #page.zones.data == #where)
+page.zones.data[2].onClick(); assert(page.map == where[2].map); page.open:Click(); assert(opened == where[2].map)
+C_Map.GetMapArtLayerTextures = function() local t = {}; for i = 1, 12 do t[i] = i end return t end
+assert(page.picture:Set(1411) > 0 and not page.picture.none:IsShown()); page.zones.data[1].onClick()
+local pins = 0; for _, t in ipairs(page.picture.pins) do if t:IsShown() then pins = pins + 1 end end; assert(pins == where[1].n, pins)
+opened = nil; T.combat = true; page.open:Click(); assert(not opened); T.combat = false
 -- The other kinds
 for _, kind in ipairs({ "cloth", "leather", "fish", "herb" }) do
     page.kind = kind; f:SetOpt("mine", false); T.run(0.2)
@@ -54,4 +59,6 @@ assert(bolt.name == "Item 2996" and bolt.cols[4]:find("make it") and cloth.cols[
 assert(odd.cols[2]:find("not known") and mats.note:GetText():find("1 of 3"), mats.note:GetText())
 for _, r in ipairs(mats.list.data) do T.try("tip", r.tip, GameTooltip) end
 price[2996] = 90; mats.search:SetText("2996"); assert(#mats.list.data == 1 and mats.list.data[1].cols[4]:find("buy it"))
+-- What you carry, whatever it's for
+price[2996] = 150; C_Item.GetItemCount = function(id) return id == 2589 and 7 or 0 end; mats.line = 0; mats.search:SetText(""); assert(#mats.list.data == 1 and mats.list.data[1].title:find("x7"), #mats.list.data)
 f:Set(false)

@@ -11,9 +11,6 @@
 --     Days()           { [day] = { spent, sold, cut, deposits, returned, fees, nBought, nSold, nExpired, nCancelled } }
 --     Profit(filter)   { { key, name, sold, each, bought, paid, profit }, ... } for things both bought and sold
 --     OnChange(fn)
---   A.Book{ key, label, order, build, show, hide, when, feature }   a page: a tab in the panel, and one in our
---     own window. build runs once for each of the two, so nothing about the page is kept outside the frame.
---   A.OpenBook(key)    opens that window
 --   A.PriceOf(key), A.Copper(copper or nil), A.NameOf(key), A.FindKey(name)
 --
 -- Saved, for all characters together, in ConvrgeForeverDB.market.ledger:
@@ -494,110 +491,12 @@ local function Read(f, final)
 end
 
 ---------------------------------------------------------------------------
--- Pages: in the panel, and in our own window
----------------------------------------------------------------------------
-local books, bookBy, win = {}, {}, nil
-
-function A.Book(def)
-    books[#books + 1], bookBy[def.key] = def, def
-    table.sort(books, function(a, b) return a.order < b.order end)
-end
--- The panel's file may be loaded after this one.
-CF.On("PLAYER_LOGIN", function()
-    if A.Tab then
-        for _, b in ipairs(books) do A.Tab({ key = b.key, label = b.label, order = b.order, build = b.build, show = b.show, hide = b.hide, when = b.when }) end
-    end
-end)
-
-local function Turn(key)
-    for _, b in ipairs(books) do
-        local page, on = win.pages[b.key], b.key == key
-        if on and not page then
-            page = CreateFrame("Frame", nil, win.body)
-            page:SetAllPoints()
-            win.pages[b.key] = page
-            b.build(page)
-        end
-        if page then
-            if page:IsShown() and not on and b.hide and win.at == b.key then b.hide(page) end
-            page:SetShown(on)
-        end
-    end
-    win.at = key
-    local x = 0
-    for _, b in ipairs(books) do
-        local tab = win.tabs[b.key]
-        local there = b.when()
-        tab:SetShown(there or b.key == key)
-        tab.bar:SetShown(b.key == key)
-        local c = b.key == key and 1 or 0.6
-        tab.text:SetTextColor(c, c, c)
-        if tab:IsShown() then
-            tab:SetWidth(math.ceil(tab.text:GetStringWidth()) + 20)
-            tab:SetPoint("TOPLEFT", 14 + x, -38)
-            x = x + tab:GetWidth() + 4
-        end
-    end
-    W.ApplySkin(win)
-    if bookBy[key].show then CF.Try("market page " .. key, bookBy[key].show, win.pages[key]) end
-end
-
-function A.OpenBook(key)
-    local def = bookBy[key]
-    if not def then return end
-    if def.feature and not def.when() then
-        CF.Open("market", "ledger")
-        return CF.Print(("switch %s on first, on this page."):format(def.feature.label), M.title)
-    end
-    if not win then
-        win = CreateFrame("Frame", "ConvrgeForeverMarketBook", UIParent, "BackdropTemplate")
-        win:SetSize(min(720, UIParent:GetWidth() - 20), min(560, UIParent:GetHeight() - 20))
-        win:SetPoint("CENTER")
-        win:SetFrameStrata("HIGH")
-        win:SetClampedToScreen(true)
-        win:EnableMouse(true)
-        win:SetMovable(true)
-        win:RegisterForDrag("LeftButton")
-        win:SetScript("OnDragStart", win.StartMoving)
-        win:SetScript("OnDragStop", win.StopMovingOrSizing)
-        W.Flat(win, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
-        win:Hide()
-        tinsert(UISpecialFrames, "ConvrgeForeverMarketBook")
-        win.title = W.Text(win, 14, 1, 1, 1)
-        win.title:SetPoint("TOPLEFT", 14, -12)
-        win.title:SetText(M.title)
-        win.close = W.Button(win, "x", 22, 20, function() win:Hide() end)
-        win.close:SetPoint("TOPRIGHT", -8, -8)
-        win.body = CreateFrame("Frame", nil, win)
-        win.body:SetPoint("TOPLEFT", 14, -68)
-        win.body:SetPoint("BOTTOMRIGHT", -14, 12)
-        win.pages, win.tabs = {}, {}
-        for _, b in ipairs(books) do
-            local t = W.Button(win, b.label, 80, 22, function() Turn(b.key) end)
-            t.bar = W.AccentTexture(t)
-            t.bar:SetHeight(2)
-            t.bar:SetPoint("BOTTOMLEFT", 1, 1)
-            t.bar:SetPoint("BOTTOMRIGHT", -1, 1)
-            win.tabs[b.key] = t
-        end
-        win:SetScript("OnHide", function(self)
-            local b = bookBy[self.at]
-            if b and b.hide and self.pages[self.at] then b.hide(self.pages[self.at]) end
-        end)
-    end
-    win:Show()
-    Turn(key)
-    return win.pages[key]
-end
-
----------------------------------------------------------------------------
 -- The ledger's page
 ---------------------------------------------------------------------------
 local WORDS = { posted = "Posted", bought = "Bought", sold = "Sold", expired = "Expired", cancelled = "Cancelled" }
-local KINDS = { { false, "Everything" }, { "bought", "Bought" }, { "sold", "Sold" }, { "expired", "Expired" }, { "cancelled", "Cancelled" }, { "posted", "Posted" },
-    { "profit", "Profit per item" } }
+local VIEWS = { { "summary", "Summary" }, { "sold", "Sales" }, { "bought", "Purchases" }, { "failed", "Didn't sell" }, { "posted", "Posted" }, { "all", "Everything" }, { "profit", "Profit per item" } }
 local TIMES = { { 1, "Last day" }, { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { false, "All of it" } }
-local COLUMNS = { { 44 }, { 62 }, { 100, "LEFT", flex = true }, { 36, "RIGHT" }, { 104, "RIGHT" } }
+local COLUMNS = { { 60 }, { 74 }, { 160, "LEFT", flex = true }, { 120 }, { 50, "RIGHT" }, { 130, "RIGHT" } }
 
 local function CharName(key) return (key:gsub("%-[^%-]*$", "")) end
 
@@ -620,7 +519,7 @@ local function EntryTip(e)
 end
 
 local function ProfitRow(s)
-    return { cols = { "", "x" .. min(s.sold, s.bought), s.name, "", W.C(s.profit < 0 and W.RED or W.GREEN, A.Copper(s.profit)) },
+    return { cols = { "", "", s.name, "", "x" .. min(s.sold, s.bought), W.C(s.profit < 0 and W.RED or W.GREEN, A.Copper(s.profit)) },
         tip = function(tt)
             tt:SetText(s.name, 1, 1, 1)
             tt:AddDoubleLine(("Sold %d, each after the cut"):format(s.sold), A.Copper(s.each), 0.7, 0.7, 0.7, 1, 1, 1)
@@ -642,22 +541,161 @@ local function Totals(p)
         A.Copper(max(0, t.deposit - t.back)), W.C(all < 0 and W.RED or W.GREEN, A.Copper(all)), t.unknown > 0 and (" (%d without a price)"):format(t.unknown) or "")
 end
 
+local function Pickers(p) return { char = p.char or nil, days = p.days or nil, text = p.text } end
+local function List(p, kinds)
+    local out = {}
+    for _, kind in ipairs(kinds) do
+        local f = Pickers(p)
+        f.kind = kind
+        for _, e in ipairs(L.Entries(f)) do out[#out + 1] = e end
+    end
+    table.sort(out, function(a, b) if a.t ~= b.t then return a.t > b.t end return a.at > b.at end)
+    return out
+end
+
+---------------------------------------------------------------------------
+-- The summary: gold over time, and what it came from
+---------------------------------------------------------------------------
+-- { { day's name, copper }, ... } and what it shows. Gold knows what you held; without it, it's what the auction house
+-- left you, added up day by day.
+local function Course(p)
+    local G, points = CF.modules.gold, {}
+    local days = p.days or 90
+    if G and G.running and G.WealthSeries then
+        local keys = G.RangeDays(max(2, days))
+        for i, d in ipairs(G.WealthSeries(keys, p.char or "all")) do
+            -- Days before anything was known only repeat the first balance.
+            local known = false
+            for _, c in ipairs(d.chars) do known = known or not c.est end
+            if known then
+                local y, m, n = keys[i]:match("(%d+)-(%d+)-(%d+)")
+                points[#points + 1] = { date("%b %d", time({ year = y, month = m, day = n, hour = 12 })), d.total }
+            end
+        end
+        return points, "Gold held"
+    end
+    local all, sum, today = L.Days(), 0, floor(time() / DAY)
+    for day = today - max(2, days) + 1, today do
+        local d = all[day]
+        if d then sum = sum + d.sold - d.cut + d.returned - d.spent - d.deposits - d.fees end
+        if d or #points > 0 then points[#points + 1] = { date("%b %d", day * DAY + DAY / 2), sum } end
+    end
+    return points, "What the auction house left you, all characters"
+end
+
+-- Totals of the entries: { sold, bought, cut, lost = deposits, n..., top = { sold = name, bought = name } }
+local function Sum(p)
+    local t = { sold = 0, bought = 0, cut = 0, posted = 0, back = 0, nSold = 0, nBought = 0, nFailed = 0, unknown = 0, by = { sold = {}, bought = {} }, top = {} }
+    for _, e in ipairs(L.Entries(Pickers(p))) do
+        if e.kind == "sold" or e.kind == "bought" then
+            local n = e.kind == "sold" and "nSold" or "nBought"
+            t[n] = t[n] + 1
+            if e.copper then
+                t[e.kind] = t[e.kind] + e.copper
+                t.by[e.kind][e.name] = (t.by[e.kind][e.name] or 0) + e.copper
+            else t.unknown = t.unknown + 1 end
+        elseif e.kind == "expired" or e.kind == "cancelled" then t.nFailed = t.nFailed + 1 end
+        t.cut = t.cut + (e.cut or 0)
+        if e.kind == "posted" then t.posted = t.posted + (e.deposit or 0) elseif e.kind == "sold" then t.back = t.back + (e.deposit or 0) end
+    end
+    for kind, by in pairs(t.by) do
+        local best
+        for name, copper in pairs(by) do if not best or copper > by[best] or copper == by[best] and name < best then best = name end end
+        t.top[kind] = best
+    end
+    t.lost = max(0, t.posted - t.back)
+    t.left = t.sold - t.cut - t.bought - t.lost
+    return t
+end
+
+local function MakeCard(parent, title)
+    local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    W.Flat(c, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
+    c.title = W.AccentText(c, 12)
+    c.title:SetPoint("TOPLEFT", 10, -9)
+    c.title:SetText(title)
+    c.lines = {}
+    for i = 1, 3 do
+        local v = W.Text(c, 12, 1, 1, 1)
+        v:SetPoint("TOPRIGHT", -10, -13 - i * 18)
+        v:SetJustifyH("RIGHT")
+        local l = W.Text(c, 11, 0.6, 0.63, 0.67)
+        l:SetPoint("TOPLEFT", 10, -14 - i * 18)
+        c.lines[i] = { l, v }
+    end
+    function c:Say(list)
+        for i, x in ipairs(self.lines) do
+            local t = list[i]
+            x[1]:SetText(t and t[1] or "")
+            x[2]:SetText(t and t[2] or "")
+            x[2]:SetWidth(max(20, self:GetWidth() - 28 - math.ceil(x[1]:GetStringWidth())))
+        end
+    end
+    return c
+end
+
+local function PlaceCards(p)
+    local w, h = p.summary:GetWidth(), p.summary:GetHeight()
+    if not w or w <= 0 then return end
+    local n = p.cards[5]:IsShown() and 5 or 4
+    local cw = floor((w - (n - 1) * 8) / n)
+    for i = 1, n do
+        local c = p.cards[i]
+        c:ClearAllPoints()
+        c:SetPoint("BOTTOMLEFT", (i - 1) * (cw + 8), 0)
+        c:SetSize(cw, 94)
+    end
+end
+
+local function DrawSummary(p)
+    local t, days = Sum(p), p.days or 90
+    local points, what = Course(p)
+    p.plot.title:SetText(what)
+    p.plot.empty:SetText("Two days of it are needed for a line.")
+    local last = #points > 1 and points[#points][2] - points[#points - 1][2]
+    p.plot.note:SetText(last and "Last day " .. W.C(last < 0 and W.RED or W.GREEN, (last < 0 and "" or "+") .. A.Copper(last)) or "")
+    p.plot:Set(points, function(v, short) return short and (CF.Crafts.Short(v)) or A.Copper(v) end)
+    local gold = what == "Gold held" and #points > 0
+    p.cards[5]:SetShown(gold)
+    PlaceCards(p)
+    local function Day(copper) return A.Copper(copper / days) end
+    p.cards[1]:Say({ { "Total", A.Copper(t.sold) }, { "Per day", Day(t.sold) }, { "Most from", t.top.sold or "-" } })
+    p.cards[2]:Say({ { "Total", A.Copper(t.bought) }, { "Per day", Day(t.bought) }, { "Most on", t.top.bought or "-" } })
+    p.cards[3]:Say({ { "The cut", A.Copper(t.cut) }, { "Deposits lost or out", A.Copper(t.lost) }, { "Didn't sell", tostring(t.nFailed) } })
+    local color = t.left < 0 and W.RED or W.GREEN
+    p.cards[4]:Say({ { "Left over", W.C(color, A.Copper(t.left)) }, { "Per day", W.C(color, Day(t.left)) }, t.unknown > 0 and { "Without a price", tostring(t.unknown) } or nil })
+    if gold then
+        local lo, hi = points[1][2], points[1][2]
+        for _, x in ipairs(points) do lo, hi = min(lo, x[2]), max(hi, x[2]) end
+        p.cards[5]:Say({ { "Now", A.Copper(points[#points][2]) }, { "Most", A.Copper(hi) }, { "Least", A.Copper(lo) } })
+    end
+end
+
+local FAILED = { expired = true, cancelled = true }
+local ORDER = { "posted", "bought", "sold", "expired", "cancelled" }
 local function Draw(p)
+    local summary = p.kind == "summary"
+    p.summary:SetShown(summary)
+    p.details:SetShown(not summary)
+    p.search:SetShown(not summary)
+    p.views:Select(p.kind or "all")
+    p.total:SetText(Totals(p))
+    if summary then return DrawSummary(p) end
     local rows = {}
     if p.kind == "profit" then
-        for _, s in ipairs(L.Profit({ char = p.char or nil, days = p.days or nil, text = p.text })) do rows[#rows + 1] = ProfitRow(s) end
+        for _, s in ipairs(L.Profit(Pickers(p))) do rows[#rows + 1] = ProfitRow(s) end
         p.list:SetData(rows, "Nothing was both bought and sold in that time.")
     else
-        for _, e in ipairs(L.Entries({ kind = p.kind or nil, char = p.char or nil, days = p.days or nil, text = p.text })) do
-            local money = e.kind ~= "expired" and e.kind ~= "cancelled"
-            rows[#rows + 1] = { cols = { date("%b %d", e.t), WORDS[e.kind], e.name, tostring(e.n), money and A.Copper(e.copper) or "" }, tip = EntryTip(e),
+        local kinds = p.kind == "failed" and { "expired", "cancelled" } or p.kind and p.kind ~= "all" and { p.kind } or ORDER
+        for _, e in ipairs(List(p, kinds)) do
+            local money = not FAILED[e.kind]
+            rows[#rows + 1] = { cols = { date("%b %d", e.t), WORDS[e.kind], e.name, CharName(e.char), tostring(e.n), money and A.Copper(e.copper) or "" }, tip = EntryTip(e),
                 r = money and 0.9 or 0.6, g = money and 0.9 or 0.6, b = money and 0.9 or 0.6,
                 onClick = e.key and A.OpenChart and function() A.OpenChart(e.key) end or nil }
         end
         p.list:SetData(rows, ledger.active and "Nothing yet. Buying and posting are written down as you do them, sales when you open a mailbox."
             or "The ledger is off: switch it on in /cf > The market > Ledger.")
     end
-    p.total:SetText(Totals(p))
 end
 
 local function Refresh(p)
@@ -672,30 +710,50 @@ local function Refresh(p)
     Draw(p)
 end
 
-local shown = {}        -- the pages on the screen, for changes
+local shown = {}        -- the page while it's on the screen, for changes
 local function BuildLedger(p)
-    p.kind, p.char, p.days, p.text, p.chars = false, false, 30, "", {}
-    p.search = W.EditBox(p, 150, "Search", function(text) p.text = text; if p.list then Draw(p) end end)
-    p.search:SetPoint("TOPLEFT")
-    local function Pick(options, field, x, y)
+    p.kind, p.char, p.days, p.text, p.chars = "summary", false, 30, "", {}
+    p.views = W.Tabs(p, VIEWS, function(key) p.kind = key; Draw(p) end)
+    p.views.tight = true
+    p.views:SetPoint("TOPLEFT")
+    p.views:Place(600)
+    local function Pick(options, field, x)
         local w = W.Pick(p, "", options, function() return p[field] end, function(v) p[field] = v; Draw(p) end)
-        w:SetWidth(130)
-        w:SetPoint("TOPLEFT", x, y)
+        w:SetSize(150, 24)
+        w:SetPoint("TOPRIGHT", x, -1)
         w.button:ClearAllPoints()
-        w.button:SetPoint("LEFT")
+        w.button:SetPoint("RIGHT")
         return w
     end
-    p.picks = { Pick(KINDS, "kind", 160, -2), Pick(TIMES, "days", 0, -30), Pick(p.chars, "char", 160, -30) }
-    p.head = W.ListHeader(p, COLUMNS, { "When", "What", "Item", "Count", "Money" })
-    p.head:SetPoint("TOPLEFT", 0, -58)
-    p.head:SetPoint("TOPRIGHT", 0, -58)
-    p.list = W.List(p, COLUMNS, 20, 14)
-    p.list:SetPoint("TOPLEFT", 0, -78)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 62)
-    p.total = W.Text(p, 11, 0.8, 0.8, 0.8)
-    W.Span(p.total, p, 0, 16, "BOTTOM", 0)
-    p.old = W.Text(p, 11, 0.6, 0.6, 0.6)
-    W.Span(p.old, p, 0, 0, "BOTTOM", 0)
+    p.picks = { Pick(TIMES, "days", 0), Pick(p.chars, "char", -128) }
+
+    p.summary = CreateFrame("Frame", nil, p)
+    p.summary:SetPoint("TOPLEFT", 0, -36)
+    p.summary:SetPoint("BOTTOMRIGHT", 0, 20)
+    p.cards = {}
+    for i, title in ipairs({ "Sales", "Purchases", "Costs", "Profit", "Gold" }) do p.cards[i] = MakeCard(p.summary, title) end
+    p.plot = A.Plot(p.summary)
+    p.plot:SetPoint("TOPLEFT")
+    p.plot:SetPoint("BOTTOMRIGHT", 0, 102)
+    p.summary:SetScript("OnSizeChanged", function() if p:IsVisible() and p.kind == "summary" then DrawSummary(p) end end)
+
+    p.details = CreateFrame("Frame", nil, p)
+    p.details:SetPoint("TOPLEFT", 0, -36)
+    p.details:SetPoint("BOTTOMRIGHT", 0, 20)
+    p.search = W.EditBox(p.details, 240, "Filter by name", function(text) p.text = text; if p.list then Draw(p) end end)
+    p.search:SetPoint("TOPLEFT")
+    p.head = W.ListHeader(p.details, COLUMNS, { "When", "What", "Item", "Who", "Count", "Money" })
+    p.head:SetPoint("TOPLEFT", 0, -30)
+    p.head:SetPoint("TOPRIGHT", 0, -30)
+    p.list = W.List(p.details, COLUMNS, 22, 14)
+    p.list:SetPoint("TOPLEFT", 0, -50)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 22)
+    p.total = W.Text(p.details, 11, 0.8, 0.83, 0.87)
+    p.total:SetPoint("BOTTOMLEFT", 0, 3)
+    p.total:SetPoint("BOTTOMRIGHT", 0, 3)
+    p.old = W.Text(p, 11, 0.55, 0.58, 0.62)
+    p.old:SetPoint("BOTTOMLEFT")
+    p.old:SetPoint("BOTTOMRIGHT")
 end
 
 local queued

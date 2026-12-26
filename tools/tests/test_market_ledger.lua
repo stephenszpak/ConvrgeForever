@@ -151,8 +151,13 @@ Mailbox(false)
 SlashCmdList.CONVRGEFOREVER("ledger"); T.run(0.5)
 local page
 for _, x in ipairs(T.frames) do if x.picks and x.total and x.list then page = x end end
-assert(page and #page.list.data > 0 and page.total:GetText():find("Left over"))
-for _, kind in ipairs({ "bought", "profit", "posted", false }) do page.kind = kind; page.picks[1].Refresh(); page.search:SetText(kind and "" or "dagger"); T.run(0.2) end
+assert(page and page.summary:IsShown() and not page.details:IsShown() and page.total:GetText():find("Left over"))
+assert(page.cards[1].lines[1][2]:GetText():find("%d") and page.cards[1].lines[3][2]:GetText() ~= "-")
+for _, b in ipairs(page.views.list) do if b.key == "all" then b:Click() end end; assert(page.details:IsShown() and #page.list.data > 0)
+local whole = #page.list.data; local parts = 0
+for _, k in ipairs({ "sold", "bought", "posted", "failed" }) do for _, b in ipairs(page.views.list) do if b.key == k then b:Click() end end; parts = parts + #page.list.data end
+assert(parts == whole, parts .. " of " .. whole)
+for _, kind in ipairs({ "bought", "profit", "posted", "all" }) do page.kind = kind; page.picks[1].Refresh(); page.search:SetText(kind and "" or "dagger"); T.run(0.2) end
 for _, row in ipairs(page.list.rows) do if row:IsShown() then T.try("tip", row:GetScript("OnEnter"), row) end end
 -- Older details go, the sums stay
 for i, line in ipairs(M.db.ledger.log) do M.db.ledger.log[i] = line end

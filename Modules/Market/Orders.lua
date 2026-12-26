@@ -294,8 +294,6 @@ local function BuyNext(x)
     if not ok then note = why; Draw() end
 end
 
-local COLS = { { 150, "LEFT", flex = true }, { 90, "RIGHT" }, { 60, "RIGHT" } }
-
 local function NeedText(b)
     local parts = {}
     for _, x in ipairs(b.needs) do
@@ -316,7 +314,9 @@ function Draw()
         local done = #best.missing == 0
         rows[#rows + 1] = {
             cols = { Label(o), done and "ready" or best.cost and Coins(best.cost) or "?", x.mine > 0 and "have " .. x.mine or "" },
-            r = done and 0.4 or 0.9, g = done and 0.87 or 0.9, b = done and 0.4 or 0.9, mark = o.id == pick,
+            icon = Plain(C_Item.GetItemIconByID(o.item or best.needs[1] and best.needs[1][1] or 0)) or 134400, sub = NeedText(best),
+            value = done and "" or best.cost and Coins(best.cost) or "?", below = x.mine > 0 and "have " .. x.mine or "",
+            tag = done and { "Ready", 0.45, 0.85, 0.45 } or nil, mark = o.id == pick,
             tip = function(tt)
                 tt:SetText(Label(o), 1, 1, 1)
                 tt:AddLine(o.grade, 0.6, 0.6, 0.6)
@@ -355,7 +355,7 @@ function Draw()
     p.shop.missing = best
 end
 
-A.Tab({ key = "orders", label = "Orders", order = 70, when = function() return feature.active end,
+A.Tab({ key = "orders", label = "Orders", order = 14, group = "buy", when = function() return feature.active end,
     build = function(p)
         page = p
         p.views = W.Choice(p, "", { { "crates", "Crates" }, { "writs", "Writs" }, { "handins", "Hand-ins" }, { "mine", "Mine" } },
@@ -366,11 +366,8 @@ A.Tab({ key = "orders", label = "Orders", order = 70, when = function() return f
         p.note = W.Text(p, 11, 1, 0.8, 0.2)
         p.note:SetPoint("TOPLEFT", 0, -26)
         p.note:SetPoint("TOPRIGHT", 0, -26)
-        local head = W.ListHeader(p, COLS, { "Order", "To buy", "" })
-        head:SetPoint("TOPLEFT", 0, -42)
-        head:SetPoint("TOPRIGHT", 0, -42)
-        p.list = W.List(p, COLS, 20, 10)
-        p.list:SetPoint("TOPLEFT", 0, -60)
+        p.list = W.Rows(p, 38, 6)
+        p.list:SetPoint("TOPLEFT", 0, -42)
         p.list:SetPoint("BOTTOMRIGHT", 0, 112)
         local d = CreateFrame("Frame", nil, p)
         p.pick = d
@@ -386,7 +383,7 @@ A.Tab({ key = "orders", label = "Orders", order = 70, when = function() return f
         p.gives = W.Text(d, 11, 0.6, 0.6, 0.6)
         W.Span(p.gives, d, 0, 46)
         p.gives:SetHeight(28)
-        p.buy = W.Button(d, "Buy", 200, 24, function(self) if self.next then BuyNext(self.next) end end)
+        p.buy = W.Primary(W.Button(d, "Buy", 200, 24, function(self) if self.next then BuyNext(self.next) end end))
         p.buy:SetPoint("BOTTOMLEFT")
         W.Tooltip(p.buy, "Opens our window with the cheapest ones. You see the price and click again to buy; then the next item.")
         p.shop = W.Button(d, "Shopping list", 100, 24, function(self) if self.missing then ToList(self.missing) end end)

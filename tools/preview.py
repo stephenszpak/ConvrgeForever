@@ -164,6 +164,19 @@ class Canvas:
             tile.putalpha(tile.getchannel("A").point(lambda n: round(n * d["alpha"])))
         self.paste(tile, x, y, clip)
 
+    def line(self, d, clip):
+        k, up = self.k, 4
+        pad = d["thick"] * k + 2
+        x0, y0 = (d["l"] - self.l) * k - pad, (self.t - d["t"]) * k - pad
+        w, h = round((d["r"] - d["l"]) * k + 2 * pad), round((d["t"] - d["b"]) * k + 2 * pad)
+        at = lambda x, y: (((x - self.l) * k - round(x0)) * up, ((self.t - y) * k - round(y0)) * up)
+        big = Image.new("L", (w * up, h * up))
+        c = [float(v) for v in d["color"].split(",")]
+        ImageDraw.Draw(big).line((*at(d["x1"], d["y1"]), *at(d["x2"], d["y2"])), fill=round(255 * c[3] * d["alpha"]), width=max(1, round(d["thick"] * k * up)))
+        tile = Image.new("RGBA", (w, h), tuple(round(255 * v) for v in c[:3]) + (255,))
+        tile.putalpha(big.resize((w, h), Image.LANCZOS))
+        self.paste(tile, round(x0), round(y0), clip)
+
     def backdrop(self, d, clip):
         x, y, x2, y2 = self.box(d)
         w, h = max(1, x2 - x), max(1, y2 - y)

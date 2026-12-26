@@ -28,7 +28,7 @@ local win = ConvrgeForeverMarketPanel
 assert(win:IsShown() and A.TabShown("one") and seen.built == 1 and seen.shown == 1)
 assert(win:GetLeft() >= AuctionHouseFrame:GetRight() and win:GetWidth() == 380)
 local n = 0
-for _, b in ipairs(win.tabs) do if b:IsShown() then n = n + 1 end end
+for _, b in ipairs(win.tabs.list) do if b:IsShown() then n = n + 1 end end
 assert(n == 2, n)
 assert(A.OpenTab("bad") == false and A.TabShown("one"))
 assert(A.OpenTab("two") and A.TabShown("two") and seen.hidden == 1)
@@ -60,3 +60,10 @@ f:SetOpt("fullWindow", false)
 T.ShutAH(); assert(A.OpenTab("one") and win:IsShown()); T.run(1); assert(win:IsShown())
 win.fold:Click(); assert(not win:IsShown())
 A.OpenTab("one"); f:Set(false); assert(not win:IsShown())
+
+-- Tabs of a group: one above, their own row below, and the group remembers which was open. A wide one gets its room.
+f:Set(true); T.OpenAH()
+A.Tab({ key = "g1", label = "G1", order = 4, group = "buy", build = function() end }); A.Tab({ key = "g2", label = "G2", order = 5, group = "buy", wide = 500, count = function() return 7 end, build = function() end })
+A.OpenTab("g2"); T.run(1); assert(win.subs:IsShown() and win:GetWidth() == 500 and win.subs.list[2].text:GetText():find("7"), win:GetWidth())
+A.OpenTab("one"); T.run(1); assert(not win.subs:IsShown() and win:GetWidth() == 380)
+for _, b in ipairs(win.tabs.list) do if b.key == "group:buy" then b:Click() break end end; assert(A.TabShown("g2"))

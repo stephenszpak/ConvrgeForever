@@ -28,6 +28,9 @@ function F:SetAtlas(a) self._atlas = a end
 function F:SetVertexColor(r, g, b, a) self._vertex = { r, g, b, a or 1 } end
 function F:SetTexCoord(...) if select("#", ...) == 4 then self._coord = { ... } end end
 function F:SetGradient(way, a, b) self._gradient = { way, a, b } end
+function F:SetThickness(n) self._thick = n end
+function F:SetStartPoint(p, to, x, y) self._from = { p, to, x or 0, y or 0 } end
+function F:SetEndPoint(p, to, x, y) self._to = { p, to, x or 0, y or 0 } end
 function F:SetRotation(r) self._turn = r end
 function F:SetDrawLayer(l, s) self._layer, self._sub = l, s or 0 end
 function F:AddMaskTexture(m) self._mask = m end
@@ -36,6 +39,7 @@ function F:SetTextColor(r, g, b, a) self._textColor = { r, g, b, a or 1 } end
 function F:GetTextColor() local c = self._textColor or { 1, 1, 1, 1 } return c[1], c[2], c[3], c[4] end
 function F:SetJustifyH(j) self._justify = j end
 function F:SetJustifyV(j) self._justifyV = j end
+function F:SetTextInsets(l, r) self._insets = { l, r } end
 function F:SetWordWrap(on) self._wrap = on end
 function F:SetBackdrop(b) self._backdrop = b end
 function F:SetBackdropColor(r, g, b, a) self._bg = { r, g, b, a or 1 } end
@@ -209,6 +213,12 @@ function T.draw()
         if l and f._backdrop and r > l and t > b then
             Put(f, order, 0, "backdrop", { l, b, r, t }, clip, alpha, { bg = f._backdrop.bgFile and Color(f._bg or { 1, 1, 1, 1 }) or "", edge = f._backdrop.edgeFile and Color(f._edge or { 1, 1, 1, 1 }) or "" })
         end
+        if l and f._kind == "EditBox" and f._text and f._text ~= "" then
+            local s = f:GetEffectiveScale()
+            local i = f._insets or { 0, 0 }
+            Put(f, order, 4, "text", { l + i[1] * s, b, r - i[2] * s, t }, clip, alpha, { text = f._text, size = Size(f) * s, bold = false, color = Color(f._textColor),
+                justify = f._justify or "LEFT", wrap = false, outline = false, top = false })
+        end
         if l and f._kind == "StatusBar" then
             local lo, hi = f:GetMinMaxValues()
             local v = hi > lo and math.max(0, math.min(1, (f:GetValue() - lo) / (hi - lo))) or 0
@@ -236,6 +246,18 @@ function T.draw()
                             vertex = Color(k._vertex), coord = k._coord and table.concat(k._coord, ",") or "", turn = k._turn or 0, grey = k._grey and true or false, mask = k._mask and true or false,
                             way = g and g[1] or "", from = g and Color({ g[2].r, g[2].g, g[2].b, g[2].a }) or "", to = g and Color({ g[3].r, g[3].g, g[3].b, g[3].a }) or "" })
                     end
+                end
+            elseif kind == "Line" then
+                if k._shown and k._from and k._to then
+                    local function At(e)
+                        local l1, b1, r1, t1 = Rect(e[2])
+                        local sc = e[2]:GetEffectiveScale()
+                        return l1 + (r1 - l1) * (X[e[1]] or 0.5) + e[3] * sc, b1 + (t1 - b1) * (Y[e[1]] or 0.5) + e[4] * sc
+                    end
+                    local x1, y1 = At(k._from)
+                    local x2, y2 = At(k._to)
+                    Put(k, order, (LAYER[k._layer] or 3), "line", { math.min(x1, x2), math.min(y1, y2), math.max(x1, x2), math.max(y1, y2) }, clip, alpha * k._alpha,
+                        { color = Color(k._color), x1 = x1, y1 = y1, x2 = x2, y2 = y2, thick = (k._thick or 1) * k:GetEffectiveScale() })
                 end
             elseif kind ~= "MaskTexture" and kind ~= "AnimationGroup" then
                 Walk(k, alpha, k._scrollOf == f and inside or f._kind == "ScrollFrame" and clip or inside)

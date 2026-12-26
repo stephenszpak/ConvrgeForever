@@ -155,7 +155,6 @@ end
 ---------------------------------------------------------------------------
 -- The Farm page
 ---------------------------------------------------------------------------
-local COLUMNS = { { 90, "LEFT", flex = true }, { 88 }, { 58, "RIGHT" }, { 100, "RIGHT" } }
 local RUNS = { { 90, "LEFT", flex = true }, { 34, "RIGHT" }, { 50, "RIGHT" }, { 100, "RIGHT" } }
 local shown = {}
 local farm, reagents
@@ -167,19 +166,25 @@ local function Best(item)
     for _, z in ipairs(where) do if Suits(item, z) then return z end end
 end
 
-local function MaterialRows(kind)
+local function Icon(id) return Plain(C_Item.GetItemIconByID(id)) or 134400 end
+
+local DrawFarm
+local function MaterialRows(p, kind)
     local rows = {}
     for id, item in pairs(items) do
         if item.kind == kind then
             local z, price = Best(item), A.PriceOf(id)
             if z then
-                rows[#rows + 1] = { worth = price and price * z.n or -1, name = item.name,
+                rows[#rows + 1] = { worth = price and price * z.n or -1, name = item.name, icon = Icon(id), sub = z.name .. ", " .. z.text,
+                    value = price and A.Copper(price * z.n) or "", mark = p.item == id, id = id, map = z.map,
                     cols = { A.NameOf(id), z.name, z.text, price and A.Copper(price * z.n) or W.C(W.GREY, "price not known") },
-                    tip = G.ZoneTip(z), onClick = function() G.Show(z.map) end }
+                    tip = G.ZoneTip(z), onClick = function() p.item, p.map = id, z.map; DrawFarm(p) end }
             end
         end
     end
     table.sort(rows, function(a, b) if a.worth ~= b.worth then return a.worth > b.worth end return a.name < b.name end)
+    local most = rows[1] and rows[1].worth or 0
+    for _, row in ipairs(rows) do row.bar = most > 0 and row.worth > 0 and row.worth / most or nil end
     return rows
 end
 
@@ -204,9 +209,68 @@ local function RunRows()
     return rows
 end
 
-local function DrawFarm(p)
+-- The spots of a herb or ore in a zone, for the picture of its map.
+local COLOR = { herb = { 0.45, 0.9, 0.4 }, ore = { 1, 0.72, 0.3 } }
+local function Pins(item, map)
+    local N, out = CF.Map.Nodes, {}
+    if not (N and COLOR[item.kind]) then return out end
+    local mine, c = {}, COLOR[item.kind]
+    for name in item.from:gmatch("[^,]+") do mine[name] = true end
+    for _, spot in ipairs(N.Spots(map)) do
+        for _, node in ipairs(spot.nodes) do
+            if mine[node.name] then
+                local x, y = CF.Map.ToMap(map, spot[1], spot[2], spot[3])
+                if x then out[#out + 1] = { x, y, c[1], c[2], c[3], 6 } end
+                break
+            end
+        end
+    end
+    return out
+end
+
+-- What's picked on the left: its zones, the map of one of them, and its price over time.
+local function DrawPlace(p)
+    local item = items[p.item or 0]
+    p.right:SetShown(item ~= nil)
+    if not item then return end
+    local id = item.id
+    local price = A.PriceOf(id)
+    p.icon:SetTexture(Icon(id))
+    p.name:SetText(A.NameOf(id))
+    local bags, bank, others = CF.Crafts.Have(id)
+    local own = bags + bank + others
+    p.about:SetText(("%s%s"):format(price and A.Copper(price) .. " each" or "No price known yet",
+        own > 0 and ("  ·  you have %d%s"):format(own, price and ", worth " .. A.Copper(price * own) or "") or ""))
+    local rows, zone = {}, nil
+    for i, z in ipairs(G.Where(id) or {}) do
+        if i <= 30 then
+            if z.map == p.map then zone = z end
+            rows[#rows + 1] = { title = z.name, sub = z.text .. (z.lo and (z.lo == z.hi and ", level %d" or ", level %d-%d"):format(z.lo, z.hi) or ""),
+                dim = not Suits(item, z), mark = z.map == p.map, tip = G.ZoneTip(z), onClick = function() p.map = z.map; DrawPlace(p) end }
+        end
+    end
+    p.zones:SetData(rows, "Nobody has seen it anywhere.")
+    -- As big as fits between the header and the graph
+    local wide = min(p.right:GetWidth() - 212, (p.right:GetHeight() - 48 - 138) * 1.5)
+    p.picture:SetWidth(max(120, wide))
+    p.picture:Set(p.map)
+    p.picture:Pins(Pins(item, p.map))
+    p.where:SetText(zone and MEANS[item.kind] .. "." or "")
+    local points = {}
+    for _, d in ipairs(A.History and A.History(id) or {}) do if d[2] then points[#points + 1] = { date("%b %d", d[1] * 86400 + 43200), d[2] } end end
+    p.plot.title:SetText("Lowest price each day")
+    p.plot.empty:SetText("Two days of prices are needed for a line.")
+    p.plot:Set(points, function(v, short) return short and CF.Crafts.Short(v) or A.Copper(v) end)
+end
+
+function DrawFarm(p)
     local kind = p.kind
-    local rows = MaterialRows(kind)
+    if p.item and items[p.item].kind ~= kind then p.item, p.map = nil, nil end
+    local rows = MaterialRows(p, kind)
+    if not p.item and rows[1] then
+        p.item, p.map = rows[1].id, rows[1].map
+        rows[1].mark = true
+    end
     local empty = "Nothing for your skill and level."
     if (kind == "herb" or kind == "ore") and not counts then
         empty = "Counting the known spots of every zone..."
@@ -217,51 +281,81 @@ local function DrawFarm(p)
         end
         if counts then return DrawFarm(p) end
     elseif farm:Opt("mine") and LINE[kind] and not Skill(kind) then
-        empty = ("You haven't learned %s. Untick the box above to see it all."):format(CF.Crafts.LineName(LINE[kind]))
+        empty = ("You haven't learned %s. Switch off the filter above to see it all."):format(CF.Crafts.LineName(LINE[kind]))
     end
     p.list:SetData(rows, empty)
     p.runs:SetData(RunRows(), "No runs of 5 minutes or more yet: Gold per hour in Loot & Bags measures them.")
-    p.pick.Refresh()
+    p.pick:Select(kind)
     p.mine.Refresh()
     p.loop:SetShown(kind == "herb" or kind == "ore")
+    DrawPlace(p)
 end
 
 local function BuildFarm(p)
     p.kind = "cloth"
     for _, k in ipairs({ "herb", "ore", "leather" }) do if Skill(k) then p.kind = k break end end
-    p.pick = W.Pick(p, "", KINDS, function() return p.kind end, function(v) p.kind = v; DrawFarm(p) end)
-    p.pick:SetWidth(125)
-    p.pick:SetPoint("TOPLEFT", 0, -2)
-    p.pick.button:ClearAllPoints()
-    p.pick.button:SetPoint("LEFT")
-    p.mine = W.Check(p, "For my skill and level", function() return farm:Opt("mine") end, function(v) farm:SetOpt("mine", v) end)
-    p.mine:SetPoint("TOPLEFT", 130, -2)
-    p.head = W.ListHeader(p, COLUMNS, { "Material", "Best zone", "Common", "Worth of a round" })
-    p.head:SetPoint("TOPLEFT", 0, -30)
-    p.head:SetPoint("TOPRIGHT", 0, -30)
-    p.list = W.List(p, COLUMNS, 20, 10)
-    p.list:SetPoint("TOPLEFT", 0, -50)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 172)
-    p.loop = W.Button(p, "Gathering loop here", 150, 22, function()
+    local side = CreateFrame("Frame", nil, p, "BackdropTemplate")
+    side:SetPoint("TOPLEFT")
+    side:SetPoint("BOTTOMLEFT")
+    side:SetWidth(296)
+    W.Flat(side, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
+    p.pick = W.Tabs(side, KINDS, function(v) p.kind, p.item, p.map = v, nil, nil; DrawFarm(p) end)
+    p.pick.tight = true
+    p.pick:SetPoint("TOPLEFT", 7, -7)
+    p.pick:Place(286)
+    p.mine = W.Check(side, "Only for my skill and level", function() return farm:Opt("mine") end, function(v) farm:SetOpt("mine", v) end)
+    p.mine:SetPoint("TOPLEFT", 9, -41)
+    p.list = W.Rows(side, 40, 6)
+    p.list:SetPoint("TOPLEFT", 1, -68)
+    p.list:SetPoint("BOTTOMRIGHT", -1, 118)
+    p.runHead = W.ListHeader(side, RUNS, { "Your own runs", "Runs", "Time", "Per hour" })
+    p.runHead:SetPoint("BOTTOMLEFT", 2, 94)
+    p.runHead:SetPoint("BOTTOMRIGHT", -2, 94)
+    p.runs = W.List(side, RUNS, 18, 5)
+    p.runs:SetHeight(90)
+    p.runs:SetPoint("BOTTOMLEFT", 2, 2)
+    p.runs:SetPoint("BOTTOMRIGHT", -2, 2)
+
+    local f = CreateFrame("Frame", nil, p)
+    p.right = f
+    f:SetPoint("TOPLEFT", 308, 0)
+    f:SetPoint("BOTTOMRIGHT")
+    p.icon = f:CreateTexture(nil, "ARTWORK")
+    p.icon:SetSize(36, 36)
+    p.icon:SetPoint("TOPLEFT")
+    p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    p.name = W.Text(f, 17, 1, 1, 1)
+    p.name:SetPoint("TOPLEFT", 46, 0)
+    p.name:SetPoint("TOPRIGHT", -250, 0)
+    p.about = W.Text(f, 11, 0.7, 0.73, 0.77)
+    p.about:SetPoint("TOPLEFT", 46, -23)
+    p.about:SetPoint("TOPRIGHT", -250, -23)
+    p.loop = W.Primary(W.Button(f, "Gathering loop here", 136, 26, function()
         local F = CF.Map.Gather and CF.Map.Gather.Farm
         if F then F.Toggle() end
-    end)
-    p.loop:SetPoint("BOTTOMLEFT", 0, 142)
+    end))
+    p.loop:SetPoint("TOPRIGHT", 0, -4)
     W.Tooltip(p.loop, "Starts or stops a round trip of the spots near where you stand. The same as /cf farm.")
-    p.runHead = W.ListHeader(p, RUNS, { "Your own runs", "Runs", "Time", "Per hour" })
-    p.runHead:SetPoint("BOTTOMLEFT", 0, 118)
-    p.runHead:SetPoint("BOTTOMRIGHT", 0, 118)
-    p.runs = W.List(p, RUNS, 20, 4)
-    p.runs:SetHeight(114)
-    p.runs:SetPoint("BOTTOMLEFT")
-    p.runs:SetPoint("BOTTOMRIGHT")
+    p.open = W.Button(f, "Open the map", 100, 26, function() if p.map then G.Show(p.map) end end)
+    p.open:SetPoint("RIGHT", p.loop, "LEFT", -6, 0)
+    p.picture = CF.Map.Picture(f)
+    p.picture:SetPoint("TOPLEFT", 0, -46)
+    p.zones = W.Rows(f, 34, 6)
+    p.zones:SetPoint("TOPLEFT", p.picture, "TOPRIGHT", 8, 0)
+    p.zones:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 150)
+    p.where = W.Text(f, 10, 0.5, 0.53, 0.57)
+    p.where:SetPoint("BOTTOMLEFT", 0, 133)
+    p.where:SetPoint("BOTTOMRIGHT", 0, 133)
+    p.plot = A.Plot(f)
+    p.plot:SetPoint("BOTTOMLEFT")
+    p.plot:SetPoint("BOTTOMRIGHT")
+    p.plot:SetHeight(126)
+    f:SetScript("OnSizeChanged", function() if p:IsVisible() then DrawPlace(p) end end)
 end
 
 ---------------------------------------------------------------------------
 -- The Materials page
 ---------------------------------------------------------------------------
-local PRICES = { { 110, "LEFT", flex = true }, { 92, "RIGHT" }, { 92, "RIGHT" }, { 58 } }
-
 -- The cheapest way to make one, of the recipes whose costs are all known.
 local function Make(id)
     local K, best, with = CF.Crafts, nil, nil
@@ -275,14 +369,18 @@ local function Make(id)
     return best, with
 end
 
+local BAGS = 0          -- in place of a profession: what you carry, for any of them
 local function ReagentRows(line)
     local K, seen, rows = CF.Crafts, {}, {}
-    for _, r in ipairs(K.List(line) or {}) do
+    local list = line ~= BAGS and K.List(line) or {}
+    for _, one in ipairs(line == BAGS and K.LINES or {}) do for _, r in ipairs(K.List(one) or {}) do list[#list + 1] = r end end
+    for _, r in ipairs(list) do
         for _, g in ipairs(r.reagents) do
             local id = g[1]
             local s = seen[id]
+            if s == nil and line == BAGS and (K.Have(id)) == 0 then s = false; seen[id] = false end
             if s then s.used = s.used + 1
-            else
+            elseif s == nil then
                 local market, when = A.PriceOf(id)
                 local vendor, made, recipe = K.VendorPrice(id), Make(id)
                 local buy = vendor and min(vendor, market or vendor) or market
@@ -290,7 +388,11 @@ local function ReagentRows(line)
                 if vendor and buy == vendor and not (made and made < vendor) then hint, color = "vendor", "ffffff"
                 elseif made and buy then hint, color = made < buy and "make it" or "buy it", made < buy and W.GREEN or "ffffff"
                 elseif made then hint, color = "make it", W.GREEN end
-                s = { used = 1, sort = buy or made or -1, name = A.NameOf(id),
+                local save = made and buy and buy - made
+                s = { used = 1, sort = buy or made or -1, name = A.NameOf(id), icon = Icon(id), have = (K.Have(id)),
+                    value = hint ~= "" and W.C(color, hint:sub(1, 1):upper() .. hint:sub(2)) or "", below = save and math.abs(save) >= 1 and
+                        ("%s %s each"):format(A.Copper(math.abs(save)), save > 0 and "less" or "more to make") or "",
+                    prices = (buy and "Buy " .. A.Copper(buy) or "No price known") .. (made and ", make " .. A.Copper(made) or ""),
                     cols = { A.NameOf(id), A.Copper(buy), made and A.Copper(made) or "", W.C(color, hint) } }
                 s.tip = function(tt)
                     tt:SetItemByID(id)
@@ -316,6 +418,10 @@ local function ReagentRows(line)
             end
         end
     end
+    for _, s in ipairs(rows) do
+        s.title = s.name .. (s.have > 0 and W.C(W.GREY, " x" .. s.have) or "")
+        s.sub = ("%s  ·  used in %d recipe%s"):format(s.prices, s.used, s.used == 1 and "" or "s")
+    end
     table.sort(rows, function(a, b) if a.sort ~= b.sort then return a.sort > b.sort end return a.name < b.name end)
     return rows
 end
@@ -327,7 +433,7 @@ local function DrawReagents(p)
         if r.sort < 0 then unknown = unknown + 1 end
         if text == "" or r.name:lower():find(text, 1, true) then rows[#rows + 1] = r end
     end
-    p.list:SetData(rows, #all == 0 and "No materials known for it." or "No material with that in its name.")
+    p.list:SetData(rows, #all == 0 and (p.line == BAGS and "You carry nothing any recipe we know takes." or "No materials known for it.") or "No material with that in its name.")
     p.note:SetText(unknown > 0 and ("%d of %d have no price yet: scan the auction house to learn them."):format(unknown, #all)
         or ("%d materials. What making one costs is worked out from the same prices."):format(#all))
     p.pick.Refresh()
@@ -337,21 +443,18 @@ local function BuildReagents(p)
     local K = CF.Crafts
     p.text, p.line = "", K.LINES[1]
     for _, line in ipairs(K.Mine() or {}) do p.line = line break end
-    local lines = {}
-    for i, line in ipairs(K.LINES) do lines[i] = { line, K.LineName(line) } end
+    local lines = { { BAGS, "What I carry" } }
+    for _, line in ipairs(K.LINES) do lines[#lines + 1] = { line, K.LineName(line) } end
     p.pick = W.Pick(p, "", lines, function() return p.line end, function(v) p.line = v; DrawReagents(p) end)
-    p.pick:SetWidth(160)
+    p.pick:SetWidth(180)
     p.pick:SetPoint("TOPLEFT", 0, -2)
     p.pick.button:ClearAllPoints()
     p.pick.button:SetPoint("LEFT")
-    p.search = W.EditBox(p, 150, "Search", function(text) p.text = text; if p.list and p.note then DrawReagents(p) end end)
-    p.search:SetPoint("TOPLEFT", 170, 0)
-    p.head = W.ListHeader(p, PRICES, { "Material", "Buy one", "Make one", "Better" })
-    p.head:SetPoint("TOPLEFT", 0, -30)
-    p.head:SetPoint("TOPRIGHT", 0, -30)
-    p.list = W.List(p, PRICES, 20, 14)
-    p.list:SetPoint("TOPLEFT", 0, -50)
-    p.list:SetPoint("BOTTOMRIGHT", 0, 34)
+    p.search = W.EditBox(p, 260, "Search a material", function(text) p.text = text; if p.list and p.note then DrawReagents(p) end end)
+    p.search:SetPoint("TOPRIGHT")
+    p.list = W.Rows(p, 40, 10)
+    p.list:SetPoint("TOPLEFT", 0, -34)
+    p.list:SetPoint("BOTTOMRIGHT", 0, 22)
     p.note = W.Text(p, 11, 0.6, 0.6, 0.6)
     W.Span(p.note, p, 0, 0, "BOTTOM", 0)
 end
@@ -362,7 +465,7 @@ end
 farm = CF:NewFeature("market", {
     key = "farmPrices", label = "What's worth gathering", page = "ledger",
     tip = "Herbs, ore, cloth, leather and fish by what they sell for now and how common they are: the best zone for each, for your skill and level, "
-        .. "and what you made in an hour in each zone. A click opens the map there.",
+        .. "and what you made in an hour in each zone. A click shows where on the map, and its price over time.",
     options = {
         { key = "mine", label = "Only what my skill and level are enough for", default = true },
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("farm") end, when = function(f) return f.active end },

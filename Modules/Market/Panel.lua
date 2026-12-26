@@ -2,11 +2,13 @@
 -- the other files here do. It's our own frame: nothing of the game's window is changed or
 -- written into, so it lives next to other addons that add to that window.
 --
---   A.Tab{ key, label, order, build = fn(page), show = fn(page), hide = fn(page), when = fn() }
+--   A.Tab{ key, label, order, build = fn(page), show = fn(page), hide = fn(page), when = fn(), group, wide, count = fn() }
 --       a tab, lowest order first (10, 20, ...). build runs once, the first time the tab is
 --       opened; page is a frame that fills the panel, about 360 wide and 440 high, more with
 --       options or on other screens: anchor to its edges. show runs each time the tab comes up,
 --       hide when it goes. when: the tab is only there while it returns true (its feature is on).
+--       group: tabs of one group are one tab above, and a second row of their own below it (GROUPS).
+--       wide: the panel takes this much room for it, where there is. count: a number after its name.
 --   A.OpenTab(key)      opens the panel at a tab (nil: the last one). Away from the auction house it's a
 --                       window of its own, so check A.Open() before asking the auction house anything.
 --                       Returns true when it opened
@@ -17,13 +19,14 @@ local _, CF = ...
 local M, A = CF.modules.market, CF.Market
 local W = CF.W
 
-local GAP, STRIP, HEAD, TAB_H, LEAST = 4, 22, 30, 22, 280
+local GAP, STRIP, HEAD, LEAST = 4, 22, 30, 280
 local tabs, byKey = {}, {}
 local win, strip
 local current       -- the tab whose page shows
 local feature
 
 local function Say(msg) CF.Print(msg, M.title) end
+local GROUPS = { buy = "Buy" }
 -- What it remembers isn't a setting: the last tab, and folded away or not.
 local function Saved()
     M.db.panel = M.db.panel or {}
@@ -76,50 +79,75 @@ local function Enter(t)
     end
     current = t
     Saved().tab = t.key
+    if t.group then
+        Saved().last = Saved().last or {}
+        Saved().last[t.group] = t.key
+    end
+    A.PlacePanel()
     t.page:Show()
     if t.show then CF.Try("market tab " .. t.key, t.show, t.page) end
 end
 
 function A.TabShown(key) return current ~= nil and current.key == key and win:IsVisible() end
 
--- The row of tabs, on as many lines as they need.
+local function Named(t)
+    local n = t.count and select(2, CF.Try("market count " .. t.key, t.count))
+    return n and n ~= 0 and t.label .. "  " .. W.C("8fc7ff", n) or t.label
+end
+
+-- The row of tabs, on as many lines as they need, and under it the ones of the group that's open.
 local function DrawTabs()
-    local width, x, y, n = win:GetWidth() - 20, 0, 0, 0
-    local first, there
+    local width, first, there = win:GetWidth() - 20, nil, nil
+    local top, subs, group, seen = {}, {}, current and current.group, {}
     for _, t in ipairs(tabs) do
         if There(t) then
             first = first or t
             there = there or t == current
-            n = n + 1
-            local b = win.tabs[n]
-            if not b then
-                b = W.Button(win, "", 60, TAB_H, function(self) A.OpenTab(self.key) end)
-                b.bar = W.AccentTexture(b)
-                b.bar:SetHeight(2)
-                b.bar:SetPoint("BOTTOMLEFT", 1, 1)
-                b.bar:SetPoint("BOTTOMRIGHT", -1, 1)
-                win.tabs[n] = b
+            if not t.group then top[#top + 1] = { t.key, Named(t) }
+            elseif not seen[t.group] then
+                seen[t.group] = true
+                top[#top + 1] = { "group:" .. t.group, GROUPS[t.group] or t.group }
             end
-            b.key = t.key
-            b.text:SetText(t.label)
-            local w = math.ceil(b.text:GetStringWidth()) + 18
-            if x > 0 and x + w > width then x, y = 0, y + TAB_H + 3 end
-            b:SetWidth(w)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", win, "TOPLEFT", 10 + x, -HEAD - y)
-            b.bar:SetShown(t == current)
-            local c = t == current and 1 or 0.6
-            b.text:SetTextColor(c, c, c)
-            b:Show()
-            x = x + w + 3
+            if t.group and t.group == group then subs[#subs + 1] = { t.key, Named(t) } end
         end
     end
-    for i = n + 1, #win.tabs do win.tabs[i]:Hide() end
-    win.none:SetShown(n == 0)
+    win.tabs:SetDefs(top)
+    win.tabs:Select(current and (group and "group:" .. group or current.key))
+    local y = HEAD + 8 + win.tabs:Place(width)
+    win.subs:SetShown(#subs > 1)
+    if #subs > 1 then
+        win.subs:SetDefs(subs)
+        win.subs:Select(current.key)
+        win.subs:SetPoint("TOPLEFT", 10, -y - 8)
+        y = y + 8 + win.subs:Place(width)
+    end
+    win.none:SetShown(#top == 0)
+    -- The big window's pages
+    local books = {}
+    for _, b in ipairs(A.Books and A.Books() or {}) do books[#books + 1] = { b.key, b.label } end
+    win.books:SetShown(#books > 0)
+    win.foot:SetShown(#books > 0)
+    local low = 10
+    if #books > 0 then
+        win.books:SetDefs(books)
+        low = 18 + win.books:Place(width)
+    end
+    win.foot:ClearAllPoints()
+    win.foot:SetPoint("BOTTOMLEFT", 1, low)
+    win.foot:SetPoint("BOTTOMRIGHT", -1, low)
     win.body:ClearAllPoints()
-    win.body:SetPoint("TOPLEFT", 10, -HEAD - y - TAB_H - 8)
-    win.body:SetPoint("BOTTOMRIGHT", -10, 10)
+    win.body:SetPoint("TOPLEFT", 10, -y - 10)
+    win.body:SetPoint("BOTTOMRIGHT", -10, low + (#books > 0 and 8 or 0))
     return first, there
+end
+
+-- A tab, or the one of a group that was open last.
+local function Turn(key)
+    local group = key:match("^group:(.+)$")
+    if not group then return A.OpenTab(key) end
+    local last = Saved().last and byKey[Saved().last[group] or ""]
+    if There(last) then return A.OpenTab(last.key) end
+    for _, t in ipairs(tabs) do if t.group == group and There(t) then return A.OpenTab(t.key) end end
 end
 
 -- Which tabs there are changes with the features that are on.
@@ -175,21 +203,24 @@ local function Place()
         return
     end
     if strip then strip:Hide() end
-    win.fold.text:SetText(ah and "<" or "x")
+    W.SetIcon(win.fold.icon, ah and "left" or "close")
+    local want = math.max(feature:Opt("width"), current and current.wide or 0)
     if not ah then
         win:ClearAllPoints()
         win:SetPoint("CENTER")
-        win:SetSize(math.min(feature:Opt("width"), UIParent:GetWidth() - 20), math.min(540, UIParent:GetHeight() - 20))
+        win:SetSize(math.min(want, UIParent:GetWidth() - 20), math.min(540, UIParent:GetHeight() - 20))
     elseif feature:Opt("fullWindow") then
         win:ClearAllPoints()
         win:SetPoint("TOPLEFT", ah, "TOPLEFT", 0, 0)
         win:SetPoint("BOTTOMRIGHT", ah, "BOTTOMRIGHT", 0, 0)
         win:SetWidth(ah:GetWidth())
     else
-        Dock(win, ah, feature:Opt("width"), LEAST)
+        Dock(win, ah, want, LEAST)
     end
     win:Show()
 end
+
+function A.PlacePanel() if win and win:IsShown() then Place() end end
 
 local function Fold(on)
     Saved().folded = on and true or nil
@@ -220,20 +251,27 @@ local function Make()
     win:SetFrameStrata("HIGH")
     win:SetClampedToScreen(true)
     win:EnableMouse(true)
-    W.Flat(win, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
+    W.Flat(win, 0.067, 0.067, 0.067, 0.98, 0.2, 0.2, 0.2, 1)
+    W.Band(win, HEAD - 2)
     tinsert(UISpecialFrames, "ConvrgeForeverMarketPanel")
-    win.title = W.Text(win, 14, 1, 1, 1)
-    win.title:SetPoint("TOPLEFT", 12, -9)
+    win.title = W.AccentText(win, 14)
+    win.title:SetPoint("TOPLEFT", 12, -8)
     win.title:SetText(M.title)
-    win.fold = W.Button(win, "<", 22, 20, function() if Window() then Fold(true) else win:Hide() end end)
-    win.fold:SetPoint("TOPRIGHT", -8, -6)
+    win.fold = W.IconButton(win, "left", 24, function() if Window() then Fold(true) else win:Hide() end end)
+    win.fold:SetPoint("TOPRIGHT", -5, -3)
     W.Tooltip(win.fold, "Fold it away, or close it when you're not at the auction house")
-    win.gear = W.Button(win, "Settings", 66, 20, function() CF.Open("market", "selling") end)
-    win.gear:SetPoint("RIGHT", win.fold, "LEFT", -4, 0)
-    win.tabs = {}
+    win.gear = W.IconButton(win, "general", 24, function() CF.Open("market", "selling") end, "Settings")
+    win.gear:SetPoint("RIGHT", win.fold, "LEFT", -2, 0)
+    win.tabs = W.Tabs(win, {}, Turn)
+    win.tabs:SetPoint("TOPLEFT", 10, -HEAD - 8)
+    win.subs = W.Tabs(win, {}, Turn)
+    win.books = W.Tabs(win, {}, function(key) A.OpenBook(key) end)
+    win.books:SetPoint("BOTTOMLEFT", 10, 9)
+    win.tabs.tight, win.subs.tight, win.books.tight = true, true, true
+    win.foot = W.Divider(win)
     win.body = CreateFrame("Frame", nil, win)
     win.none = W.Text(win, 12, 0.6, 0.6, 0.6)
-    W.Span(win.none, win, 14, 66, nil, 14)
+    W.Span(win.none, win, 14, 50, nil, 14)
     win.none:SetText("Nothing to show yet: switch on what you want to use here under Settings.")
     win:SetScript("OnUpdate", Look)
     win:SetScript("OnSizeChanged", function(self) if self:IsShown() then DrawTabs() end end)
@@ -243,7 +281,7 @@ local function Make()
     strip:Hide()
     strip:SetSize(STRIP, 120)
     strip:SetFrameStrata("HIGH")
-    W.Flat(strip, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
+    W.Flat(strip, 0.067, 0.067, 0.067, 0.98, 0.2, 0.2, 0.2, 1)
     strip.text = W.AccentText(strip, 12)
     strip.text:SetPoint("CENTER")
     strip.text:SetJustifyH("CENTER")
@@ -304,7 +342,7 @@ end
 
 feature = CF:NewFeature("market", {
     key = "panel", page = "selling", label = "Panel at the auction house",
-    tip = "A panel of our own beside the auction house, with a tab for each thing you switch on: selling, your auctions, what you watch, the ledger. Fold it away and it stays that way. It opens anywhere with /cf ah or a key (Options, Keybindings, AddOns).",
+    tip = "A panel of our own beside the auction house, with a tab for each thing you switch on: selling, your auctions, what you watch and shop for, and the way to the big window with the ledger, price graphs and what to farm. Fold it away and it stays that way. It opens anywhere with /cf ah or a key (Options, Keybindings, AddOns).",
     events = {
         -- The game's window is loaded and shown by this same event.
         AUCTION_HOUSE_SHOW = function(f) f:After(0, function() if Window() then Open() end end) end,
