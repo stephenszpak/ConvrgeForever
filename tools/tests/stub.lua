@@ -410,8 +410,6 @@ function SetCVar() end
 function GetNumLootItems() return 0 end
 function GetGameTime() return 12, 0 end
 function CursorHasItem() return false end
-function GetCursorInfo() end
-function ClearCursor() end
 function UseContainerItem() end
 function ChatFrame_AddMessageEventFilter() end
 function ChatFrame_RemoveMessageEventFilter() end
