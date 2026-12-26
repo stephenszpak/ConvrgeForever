@@ -10,7 +10,7 @@
 --   K.UnderMouse()            the spell ID of the recipe the mouse is over in the list
 --   K.OpenLine()              the skill line of the window that's open, nil without one of your own
 --   K.WindowOpen(), K.Clock(seconds), K.ItemName(itemID), K.ItemTip(itemID)
---   K.Notice(itemID)          remembers today's price, if it's known; K.History(itemID) = { { day, copper }, ... }
+--   K.Notice(itemID)          remembers today's price, if it's known; K.History(itemID) = { { day, copper }, ... }, the market's own when it has more days
 --   K.SearchAH(itemID)        searches the auction house for it; only from a click
 --   K.ItemClick(itemID)       a click on an item in one of our lists
 --
@@ -202,7 +202,18 @@ function K.Makes(r, withBank)
 end
 
 local DAY = 86400
-function K.History(id) return M.db.history and M.db.history[id] or {} end
+-- What the market's scans saw, when that's more days than we happened to see here: { { day, lowest }, ... }.
+local function Scanned(id)
+    local A, out = CF.Market, {}
+    for _, d in ipairs(A and A.History and A.History(id) or {}) do
+        if d[2] and d[1] > floor(time() / DAY) - BARS then out[#out + 1] = { d[1], d[2] } end
+    end
+    return out
+end
+function K.History(id)
+    local own, scans = M.db.history and M.db.history[id] or {}, Scanned(id)
+    return #scans > #own and scans or own
+end
 function K.Notice(id)
     local copper, _, when = CF.Items.Price(id)
     if not copper then return end

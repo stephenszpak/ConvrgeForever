@@ -503,7 +503,7 @@ C_UnitAuras = { GetPlayerAuraBySpellID = function() end, GetAuraDataBySpellName 
 C_QuestLog = { GetNumQuestLogEntries = function() return 0, 0 end, GetInfo = function() end, GetQuestTagInfo = function() end,
     IsQuestFlaggedCompleted = function() return false end, GetTitleForQuestID = function() end }
 C_EquipmentSet = { GetEquipmentSetIDs = function() return {} end, GetEquipmentSetInfo = function() end }
-C_AuctionHouse, C_LFGList = {}, { GetAvailableCategories = function() return {} end, GetAvailableActivities = function() return {} end,
+C_LFGList = { GetAvailableCategories = function() return {} end, GetAvailableActivities = function() return {} end,
     GetSearchResults = function() return 0, {} end }
 C_ChatInfo = { RegisterAddonMessagePrefix = function() return true end,
     InChatMessagingLockdown = function() return T.locked or false end,
@@ -515,6 +515,211 @@ C_TooltipInfo = { GetItemByID = function() end }
 TooltipDataProcessor = { AddTooltipPostCall = function() end }
 C_VignetteInfo = { GetVignettes = function() return {} end }
 C_NamePlate = { GetNamePlates = function() return {} end }
+
+-- The auction house. T.ah.goods[itemID] = { { price, quantity, mine, others, owners }, ... } for what stacks, T.ah.gear[itemID] =
+-- { { price, suffix, quantity, mine, level, bid }, ... } for the rest (price nil: only a bid). Answers come T.ah.delay
+-- seconds after a question; T.ah.asked lists the questions ({ name, itemID or keys or query }), T.ah.did what was posted,
+-- bought or cancelled. T.ah.silent[itemID]: never answers; .unknown[itemID]: the client doesn't know the item yet
+-- (T.LearnItem(id) tells it); .busy: the game takes no questions; .page: results per page. T.ah.owned = own auctions
+-- (OwnedAuctionInfo); T.ah.replica = { { itemID, count, buyout, link }, ... } what a full scan gives. T.OpenAH(), T.ShutAH().
+function T.NewAH()
+    T.ah = { goods = {}, gear = {}, silent = {}, unknown = {}, asked = {}, did = {}, owned = {}, bids = {}, replica = {}, page = 50, delay = 0.1, shown = {}, nextID = 9000, browse = {} }
+    return T.ah
+end
+T.NewAH()
+rawset(Enum, "AuctionHouseSortOrder", { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4, TimeRemaining = 5 })
+rawset(Enum, "ItemCommodityStatus", { Unknown = 0, Item = 1, Commodity = 2 })
+rawset(Enum, "AuctionStatus", { Active = 0, Sold = 1 })
+local function AHSoon(fn) C_Timer.After(T.ah.delay, function() if T.ah.open then fn() end end) end
+local function AHAsk(name, what) T.ah.asked[#T.ah.asked + 1] = { name, what } end
+local function AHDo(...) T.ah.did[#T.ah.did + 1] = { ... } end
+local function AHKey(id, level, suffix, pet) return { itemID = id, itemLevel = level or 0, itemSuffix = suffix or 0, battlePetSpeciesID = pet or 0 } end
+local function AHSame(k) return k.itemID .. ":" .. (k.itemLevel or 0) .. ":" .. (k.itemSuffix or 0) end
+-- Rows of an item key; a key without level and suffix finds every kind, as the sell search does.
+local function AHGear(k)
+    local out = {}
+    for i, r in ipairs(T.ah.gear[k.itemID] or {}) do
+        if ((k.itemSuffix or 0) == 0 and (k.itemLevel or 0) == 0) or (r[2] or 0) == (k.itemSuffix or 0) then r.id = r.id or k.itemID * 100 + i; out[#out + 1] = r end
+    end
+    table.sort(out, function(a, b) return (a[1] or math.huge) < (b[1] or math.huge) end)
+    return out
+end
+local function AHGoods(id)
+    local out = {}
+    for i, r in ipairs(T.ah.goods[id] or {}) do r.id = r.id or id * 100 + i; out[i] = r end
+    table.sort(out, function(a, b) return a[1] < b[1] end)
+    return out
+end
+local function AHSearch(name, sell)
+    return function(k)
+        AHAsk(name, k.itemID)
+        if T.ah.silent[k.itemID] then return end
+        AHSoon(function()
+            if T.ah.goods[k.itemID] or not T.ah.gear[k.itemID] and not T.ah.gearIDs then
+                T.ah.shown[k.itemID] = T.ah.page
+                T.fire("COMMODITY_SEARCH_RESULTS_UPDATED", k.itemID)
+            else
+                T.ah.shown[AHSame(k)] = T.ah.page
+                T.fire("ITEM_SEARCH_RESULTS_UPDATED", AHKey(k.itemID, k.itemLevel, k.itemSuffix))
+            end
+        end)
+    end
+end
+local function AHOwners(r) return r.owners or r[3] and (r[4] and { "player", "Other" } or { "player" }) or { "Other" } end
+-- What a browse question finds, as BrowseResultInfo.
+local function AHBuckets(keys)
+    local out, want = {}, nil
+    if keys then want = {}; for _, k in ipairs(keys) do want[k.itemID .. ":" .. (k.itemSuffix or 0)] = true end end
+    for id in pairs(T.ah.goods) do
+        local rows, n = AHGoods(id), 0
+        for _, r in ipairs(rows) do n = n + r[2] end
+        if #rows > 0 and (not want or want[id .. ":0"]) then out[#out + 1] = { itemKey = AHKey(id), totalQuantity = n, minPrice = rows[1][1], containsOwnerItem = false } end
+    end
+    for id, list in pairs(T.ah.gear) do
+        local by = {}
+        for _, r in ipairs(list) do
+            local s = r[2] or 0
+            local b = by[s]
+            if not b and (not want or want[id .. ":" .. s]) then b = { itemKey = AHKey(id, r[5] or 20, s), totalQuantity = 0, containsOwnerItem = false }; by[s] = b; out[#out + 1] = b end
+            if b then b.totalQuantity = b.totalQuantity + (r[3] or 1); if r[1] then b.minPrice = math.min(b.minPrice or r[1], r[1]) end end
+        end
+        for _, b in pairs(by) do b.minPrice = b.minPrice or 1 end
+    end
+    table.sort(out, function(a, b) if a.itemKey.itemID ~= b.itemKey.itemID then return a.itemKey.itemID < b.itemKey.itemID end return a.itemKey.itemSuffix < b.itemKey.itemSuffix end)
+    return out
+end
+local function AHBrowse(keys)
+    AHSoon(function() T.ah.browse, T.ah.browsed = AHBuckets(keys), T.ah.page; T.fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") end)
+end
+C_AuctionHouse = {
+    SupportsCopperValues = function() return true end,
+    IsThrottledMessageSystemReady = function() return not T.ah.busy end,
+    MakeItemKey = AHKey,
+    GetItemKeyInfo = function(k)
+        if T.ah.unknown[k.itemID] then return nil end
+        return { itemID = k.itemID, itemName = "Item " .. k.itemID, quality = 1, iconFileID = 134400, battlePetSpeciesID = 0, isPet = false,
+            isCommodity = not T.ah.gear[k.itemID], isEquipment = T.ah.gear[k.itemID] ~= nil }
+    end,
+    SendSearchQuery = AHSearch("SendSearchQuery"), SendSellSearchQuery = AHSearch("SendSellSearchQuery"),
+    HasSearchResults = function(k) return (T.ah.shown[k.itemID] or T.ah.shown[AHSame(k)]) ~= nil end,
+    GetNumCommoditySearchResults = function(id) return math.min(T.ah.shown[id] or 0, #AHGoods(id)) end,
+    GetCommoditySearchResultsQuantity = function(id) local n = 0; for _, r in ipairs(AHGoods(id)) do n = n + r[2] end return n end,
+    GetCommoditySearchResultInfo = function(id, i)
+        local r = i <= (T.ah.shown[id] or 0) and AHGoods(id)[i]
+        if r then
+            return { itemID = id, quantity = r[2], unitPrice = r[1], auctionID = r.id, owners = AHOwners(r), totalNumberOfOwners = #AHOwners(r), timeLeftSeconds = r.left or 7200,
+                numOwnerItems = r[3] and (r[4] and 1 or r[2]) or 0, containsOwnerItem = r[3] and true or false, containsAccountItem = false }
+        end
+    end,
+    HasFullCommoditySearchResults = function(id) return (T.ah.shown[id] or 0) >= #AHGoods(id) end,
+    RequestMoreCommoditySearchResults = function(id)
+        AHAsk("RequestMoreCommoditySearchResults", id)
+        if (T.ah.shown[id] or 0) >= #AHGoods(id) then return true end
+        AHSoon(function() T.ah.shown[id] = (T.ah.shown[id] or 0) + T.ah.page; T.fire("COMMODITY_SEARCH_RESULTS_ADDED", id) end)
+        return false
+    end,
+    GetNumItemSearchResults = function(k) return math.min(T.ah.shown[AHSame(k)] or 0, #AHGear(k)) end,
+    GetItemSearchResultsQuantity = function(k) local n = 0; for _, r in ipairs(AHGear(k)) do n = n + (r[3] or 1) end return n end,
+    GetItemSearchResultInfo = function(k, i)
+        local r = i <= (T.ah.shown[AHSame(k)] or 0) and AHGear(k)[i]
+        if r then
+            return { itemKey = AHKey(k.itemID, r[5] or 20, r[2]), owners = AHOwners({ owners = r.owners, nil, nil, r[4] }), totalNumberOfOwners = 1, timeLeft = 2, timeLeftSeconds = r.left, auctionID = r.id,
+                quantity = r[3] or 1, itemLink = r.link or ("|Hitem:%d::::::%s::60|h[Item %d]|h"):format(k.itemID, r[2] or "", k.itemID), containsOwnerItem = r[4] and true or false, containsAccountItem = false,
+                containsSocketedItem = false, minBid = r[6], bidAmount = nil, buyoutAmount = r[1] }
+        end
+    end,
+    HasFullItemSearchResults = function(k) return (T.ah.shown[AHSame(k)] or 0) >= #AHGear(k) end,
+    RequestMoreItemSearchResults = function(k)
+        AHAsk("RequestMoreItemSearchResults", k.itemID)
+        local s = AHSame(k)
+        if (T.ah.shown[s] or 0) >= #AHGear(k) then return true end
+        AHSoon(function() T.ah.shown[s] = (T.ah.shown[s] or 0) + T.ah.page; T.fire("ITEM_SEARCH_RESULTS_ADDED", AHKey(k.itemID, k.itemLevel, k.itemSuffix)) end)
+        return false
+    end,
+    RefreshCommoditySearchResults = function(id) AHSearch("RefreshCommoditySearchResults")(AHKey(id)) end,
+    RefreshItemSearchResults = function(k) AHSearch("RefreshItemSearchResults")(k) end,
+    SearchForItemKeys = function(keys) assert(#keys <= 100, "too many item keys"); AHAsk("SearchForItemKeys", keys); AHBrowse(keys) end,
+    SendBrowseQuery = function(q) AHAsk("SendBrowseQuery", q); AHBrowse() end,
+    SearchForFavorites = function() AHAsk("SearchForFavorites"); AHBrowse({}) end,
+    HasFavorites = function() return false end,
+    GetBrowseResults = function() local t = {}; for i = 1, math.min(T.ah.browsed or 0, #T.ah.browse) do t[i] = T.ah.browse[i] end return t end,
+    HasFullBrowseResults = function() return (T.ah.browsed or 0) >= #T.ah.browse end,
+    RequestMoreBrowseResults = function()
+        AHAsk("RequestMoreBrowseResults")
+        AHSoon(function()
+            local new, from = {}, T.ah.browsed or 0
+            T.ah.browsed = from + T.ah.page
+            for i = from + 1, math.min(T.ah.browsed, #T.ah.browse) do new[#new + 1] = T.ah.browse[i] end
+            T.fire("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", new)
+        end)
+    end,
+    ReplicateItems = function() AHAsk("ReplicateItems"); if not T.ah.noReplica then AHSoon(function() T.ah.replicated = true; T.fire("REPLICATE_ITEM_LIST_UPDATE") end) end end,
+    GetNumReplicateItems = function() return T.ah.replicated and #T.ah.replica or 0 end,
+    GetReplicateItemInfo = function(i)
+        local r = T.ah.replicated and T.ah.replica[i + 1]
+        if r then return "Item " .. r[1], 134400, r[2], 1, true, 1, "", 1, 0, r[3] or 0, 0, nil, nil, nil, nil, 0, r[1], true end
+    end,
+    GetReplicateItemLink = function(i) local r = T.ah.replicated and T.ah.replica[i + 1]; return r and (r[4] == nil and "|Hitem:" .. r[1] .. "|h[Item]|h" or r[4] or nil) end,
+    GetReplicateItemTimeLeft = function() return 3 end,
+    CalculateCommodityDeposit = function(id, duration, n) return T.ah.deposit and T.ah.deposit * n * duration or nil end,
+    CalculateItemDeposit = function(_, duration, n) return T.ah.deposit and T.ah.deposit * n * duration or nil end,
+    QueryOwnedAuctions = function() AHAsk("QueryOwnedAuctions"); AHSoon(function() T.fire("OWNED_AUCTIONS_UPDATED") end) end,
+    GetOwnedAuctions = function() return T.ah.owned end, GetNumOwnedAuctions = function() return #T.ah.owned end,
+    GetOwnedAuctionInfo = function(i) return T.ah.owned[i] end, HasFullOwnedAuctionResults = function() return true end,
+    QueryBids = function() AHAsk("QueryBids"); AHSoon(function() T.fire("BIDS_UPDATED") end) end,
+    GetBids = function() return T.ah.bids end, GetNumBids = function() return #T.ah.bids end, GetBidInfo = function(i) return T.ah.bids[i] end,
+    IsSellItemValid = function() return true end, CanCancelAuction = function() return true end, GetCancelCost = function() return 0 end,
+    GetItemCommodityStatus = function(loc) local id = C_Container.GetContainerItemID(loc.bagID, loc.slotIndex); return id and (T.ah.gear[id] and 1 or 2) or 0 end,
+    GetItemKeyFromItem = function(loc) return AHKey(C_Container.GetContainerItemID(loc.bagID, loc.slotIndex)) end,
+    GetAvailablePostCount = function(loc) local i = C_Container.GetContainerItemInfo(loc.bagID, loc.slotIndex); return i and i.stackCount or 0 end,
+    CloseAuctionHouse = function() T.ShutAH() end, CancelSell = function() end, CancelCommoditiesPurchase = function() AHDo("CancelCommoditiesPurchase") end,
+}
+local function AHPosted() T.ah.nextID = T.ah.nextID + 1; local id = T.ah.nextID; AHSoon(function() T.fire("AUCTION_HOUSE_AUCTION_CREATED", id) end) end
+-- T.ah.warn: a posting has to be confirmed first.
+function C_AuctionHouse.PostCommodity(loc, duration, n, price) AHDo("PostCommodity", loc, duration, n, price); if T.ah.warn then return true end AHPosted(); return false end
+function C_AuctionHouse.PostItem(loc, duration, n, bid, buyout) AHDo("PostItem", loc, duration, n, bid, buyout); if T.ah.warn then return true end AHPosted(); return false end
+function C_AuctionHouse.ConfirmPostCommodity(...) AHDo("ConfirmPostCommodity", ...); AHPosted() end
+function C_AuctionHouse.ConfirmPostItem(...) AHDo("ConfirmPostItem", ...); AHPosted() end
+function C_AuctionHouse.CancelAuction(id)
+    AHDo("CancelAuction", id)
+    AHSoon(function()
+        for i, o in ipairs(T.ah.owned) do if o.auctionID == id then table.remove(T.ah.owned, i) break end end
+        T.fire("AUCTION_CANCELED", id)
+    end)
+end
+function C_AuctionHouse.PlaceBid(id, amount) AHDo("PlaceBid", id, amount); AHSoon(function() T.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", id) end) end
+-- T.ah.quote: seconds the asked price holds. T.ah.fail: what's paid for or bid on doesn't go through.
+function C_AuctionHouse.GetQuoteDurationRemaining() return T.ah.quote or 30 end
+function C_AuctionHouse.GetAuctionInfoByID(id)
+    for item, list in pairs(T.ah.gear) do for _, r in ipairs(list) do if r.id == id then return { itemKey = AHKey(item, r[5], r[2]), buyoutAmount = r[1] } end end end
+end
+local function AHQuote(id, n)      -- copper for n of them, nil when there aren't so many
+    local sum = 0
+    for _, r in ipairs(AHGoods(id)) do local take = math.min(n, r[2]); sum, n = sum + take * r[1], n - take end
+    return n <= 0 and sum or nil
+end
+function C_AuctionHouse.StartCommoditiesPurchase(id, n)
+    AHDo("StartCommoditiesPurchase", id, n)
+    AHSoon(function()
+        local sum = AHQuote(id, n)
+        if sum then T.fire("COMMODITY_PRICE_UPDATED", math.ceil(sum / n), sum) else T.fire("COMMODITY_PRICE_UNAVAILABLE") end
+    end)
+end
+function C_AuctionHouse.ConfirmCommoditiesPurchase(id, n)
+    AHDo("ConfirmCommoditiesPurchase", id, n)
+    AHSoon(function() T.fire("COMMODITY_PURCHASE_SUCCEEDED"); T.fire("COMMODITY_PURCHASED", id, n) end)
+end
+function T.LearnItem(id) T.ah.unknown[id] = nil; T.fire("ITEM_KEY_ITEM_INFO_RECEIVED", id) end
+function T.OpenAH()
+    if not AuctionHouseFrame then
+        CreateFrame("Frame", "AuctionHouseFrame", UIParent):SetSize(800, 538)
+        AuctionHouseFrame:SetPoint("CENTER")
+    end
+    T.ah.open = true
+    AuctionHouseFrame:Show()
+    T.fire("AUCTION_HOUSE_SHOW")
+end
+function T.ShutAH() T.ah.open = false; if AuctionHouseFrame then AuctionHouseFrame:Hide() end T.fire("AUCTION_HOUSE_CLOSED") end
 
 ---------------------------------------------------------------------------
 -- What tests drive

@@ -160,7 +160,16 @@ Each switch is off until you tick it.
 - **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
 - **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
 
-Auction prices come from Auctionator or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
+Auction prices come from The market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
+
+### The market
+Each switch is off until you tick it. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
+
+- **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
+- **Bags & tooltips**: auction, stack, usual, vendor and craft prices on tooltips, the best way to get rid of an item, and what your bags and mailbox are worth.
+- **Selling**: a panel beside the auction house (`/cf ah`) that suggests a price by your undercut rules and posts one auction per click, and your auctions with who undercut them and a button to take the next one back.
+- **Buying**: search and buy up to a price, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
+- **Ledger**: what you bought and sold and what it earned (`/cf ledger`), a button that takes auction mail, price charts (`/cf chart <item>`), what's worth gathering (`/cf worth`) and material prices (`/cf materials`).
 
 ### Map & travel
 Each switch is off until you tick it.

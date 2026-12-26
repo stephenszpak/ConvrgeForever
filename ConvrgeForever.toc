@@ -128,6 +128,23 @@ Modules\Crafts\Window.lua
 Modules\Crafts\Queue.lua
 Modules\Crafts\Plan.lua
 
+Modules\Market\Market.lua
+Modules\Market\FarmData.lua
+Modules\Market\Ledger.lua
+Modules\Market\Charts.lua
+Modules\Market\Farm.lua
+Modules\Market\Prices.lua
+Modules\Market\Ask.lua
+Modules\Market\Scan.lua
+Modules\Market\Tips.lua
+Modules\Market\Panel.lua
+Modules\Market\Sell.lua
+Modules\Market\Mine.lua
+Modules\Market\Buy.lua
+Modules\Market\Deals.lua
+Modules\Market\OrdersData.lua
+Modules\Market\Orders.lua
+
 Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua

@@ -18,7 +18,7 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 -- one its `group` field names; anything else lands in "Other".
 local GROUPS = {
     { key = "character", title = "Character",  modules = { "class", "hud", "bars", "training", "crafts", "progress", "gear", "consumes", "carrot", "controller", "sixty" } },
-    { key = "account",   title = "Account",    modules = { "played", "gold", "stash", "loot" } },
+    { key = "account",   title = "Account",    modules = { "played", "gold", "stash", "loot", "market" } },
     { key = "world",     title = "Activities", modules = { "qol", "ui", "map", "fishing", "lfg", "bg", "turnin" } },
     { key = "other",     title = "Other",      modules = {} },
     { key = "addon",     title = "Addon",      sections = { "general" } },
