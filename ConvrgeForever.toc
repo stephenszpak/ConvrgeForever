@@ -103,6 +103,7 @@ Modules\Bars\Sets.lua
 Modules\Bars\Auto.lua
 Modules\Bars\Spells.lua
 Modules\Bars\Kept.lua
+Modules\Bars\LibraryData.lua
 Modules\Bars\Library.lua
 Modules\Bars\Click.lua
 

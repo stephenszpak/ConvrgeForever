@@ -112,6 +112,8 @@ local function FirstAid()
     end
 end
 
+L.FirstAid = FirstAid        -- your skill, or nil when it isn't known
+
 -- The one to use from your bags: conjured before the rest, as long as it's at least half as
 -- good, then whatever restores the most.
 local function PickItems(f)
