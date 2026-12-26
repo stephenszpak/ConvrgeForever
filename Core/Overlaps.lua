@@ -395,6 +395,51 @@ Pair("slotLevels", SKIN, "Item Level on the character and inspect windows", "bes
 O.list[#O.list].option = "itemLevel"
 O.list[#O.list].set = function(_, on) CF:Feature("best", "slotMarks"):SetOpt("itemLevel", on) end
 
+-- Its bags and bank are one part, switched off as a whole the way its options do it, and only gone after a reload:
+-- Modules/Bags looks at what's loaded and stays shut until then. It has no guild bank.
+local BAGS = "EllesmereUIBags"
+local function BagsOn()
+    local A = C_AddOns
+    return not (A and A.GetAddOnEnableState) or (CF.Plain(A.GetAddOnEnableState(BAGS)) or 0) > 0
+end
+local function BagsOff()
+    if DB() then DB().bagsUserChosen = true end       -- or it might turn itself on or off again at the next login
+    C_AddOns.DisableAddOn(BAGS)
+    return true
+end
+for _, t in ipairs({ { "bagWindow", "bagWindow", "Two bag windows would open, so ours stays shut." },
+    { "bankWindow", "bankWindow", "Two bank windows would open, so ours stays shut." } }) do
+    Pair(t[1], BAGS, "Bags module", "bags", t[2], t[3] .. " Its bags and bank go together: using ours turns off both.", BagsOn, BagsOff)
+    O.list[#O.list].slow = true
+end
+
+-- Marks on the items in its bags: only that place of ours gives way.
+local function BagSetting(key, default)
+    local function Profile()
+        local db = EllesmereUI._bagsDB
+        return db and db.profile
+    end
+    return function()
+        local p = Profile()
+        if not p then return false end
+        if p[key] == nil then return default end
+        return p[key] and true or false
+    end, function()
+        Profile()[key] = false
+        local bags, bank = _G.EUI_Bags, _G.EUI_BankFrame
+        if bags and bags.RefreshInventory then bags:RefreshInventory() end
+        if bank and bank.RefreshBank then bank:RefreshBank() end
+    end
+end
+for _, t in ipairs({ { "bagLevels", "Show Item Level", "itemLevel", "Gear in its bags would say its item level twice.", "showItemlevelInBags", true },
+    { "bagBoe", "Show BoE / Warbound Text", "boeMark", "Gear in its bags would say it twice.", "bagDisplayBindType", false },
+    { "bagCoin", "Junk Item Visuals: Coin Icon", "junkCoin", "Junk in its bags could have two coins.", "bagShowJunkCoin", false } }) do
+    Pair(t[1], BAGS, t[2], "bags", t[3], t[4], BagSetting(t[5], t[6]))
+    local e = O.list[#O.list]
+    e.option = "eui"
+    e.set = function(_, on) CF:Feature("bags", t[3]):SetOpt("eui", on) end
+end
+
 ---------------------------------------------------------------------------
 -- Who's on
 ---------------------------------------------------------------------------

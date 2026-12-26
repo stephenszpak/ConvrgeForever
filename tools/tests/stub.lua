@@ -108,6 +108,8 @@ function F:IsObjectType(k) return self._kind == k end
 function F:GetParent() return self._parent end
 function F:SetParent(p) self._parent = p end
 function F:GetName() return self._name end
+function F:SetID(id) self._id = id end
+function F:GetID() return self._id or 0 end
 function F:SetSize(w, h) self:SetWidth(w); self:SetHeight(h or w) end
 local function Sized(self)
     local fn = self._scripts.OnSizeChanged
@@ -720,6 +722,96 @@ function T.OpenAH()
     T.fire("AUCTION_HOUSE_SHOW")
 end
 function T.ShutAH() T.ah.open = false; if AuctionHouseFrame then AuctionHouseFrame:Hide() end T.fire("AUCTION_HOUSE_CLOSED") end
+
+---------------------------------------------------------------------------
+-- Bags to move things in. T.Bags(items, bags) sets them up: items[id] = { name, quality, class, subclass, equip, stack, level,
+-- bind type }, bags[bag] = { size = n, family = bits, [slot] = { id, count, bound =, new =, locked = } }. T.bags is that table;
+-- T.Give(bag, slot, stack) changes a slot and says so. Two pickups move, swap or merge, after 0.1 s; T.moves counts them.
+-- The game's bag frames and functions (T.GameBags()) only remember whether they're open.
+---------------------------------------------------------------------------
+function T.Give(bag, slot, stack) T.bags[bag][slot] = stack; T.fire("BAG_UPDATE", bag); T.fire("BAG_UPDATE_DELAYED") end
+function T.Bags(items, bags)
+    T.items, T.bags, T.moves = items, bags, 0
+    local held
+    local function At(b, s) return T.bags[b] and T.bags[b][s] or nil end
+    local function Link(id) return "|cffffffff|Hitem:" .. id .. "|h[" .. items[id][1] .. "]|h|r" end
+    local function ID(v) return type(v) == "number" and v or tonumber(tostring(v):match("item:(%d+)")) end
+    local C = C_Container
+    C.GetContainerNumSlots = function(b) return T.bags[b] and T.bags[b].size or 0 end
+    C.GetContainerNumFreeSlots = function(b)
+        local bag, n = T.bags[b], 0
+        if not bag then return 0, 0 end
+        for s = 1, bag.size do if not bag[s] then n = n + 1 end end
+        return n, bag.family or 0
+    end
+    C.GetContainerItemInfo = function(b, s)
+        local i = At(b, s)
+        return i and { itemID = i[1], stackCount = i[2] or 1, quality = items[i[1]][2], isBound = i.bound or false, isLocked = i.locked or false,
+            hasNoValue = false, hasLoot = false, hyperlink = Link(i[1]), iconFileID = 134400, isFiltered = i.filtered or false }
+    end
+    C.GetContainerItemID = function(b, s) local i = At(b, s); return i and i[1] end
+    C.GetContainerItemLink = function(b, s) local i = At(b, s); return i and Link(i[1]) end
+    C.ContainerIDToInventoryID = function(b) return 30 + b end
+    C.PickupContainerItem = function(b, s)
+        assert(not T.combat, "moved in combat")
+        local i = At(b, s)
+        if not held then
+            if i and not i.locked then held = { b, s, i }; T.cursor = { "item", i[1], Link(i[1]) } end
+            return
+        end
+        local fb, fs, fi = held[1], held[2], held[3]
+        held, T.cursor = nil, nil
+        if fb == b and fs == s then return end
+        local family = T.bags[b].family or 0
+        assert(family == 0 or bit.band(items[fi[1]].family or 0, family) ~= 0, "put in a bag that doesn't take it")
+        family = T.bags[fb].family or 0
+        assert(not i or family == 0 or bit.band(items[i[1]].family or 0, family) ~= 0, "swapped into a bag that doesn't take it")
+        T.moves = T.moves + 1
+        fi.locked = true
+        if i then i.locked = true end
+        T.fire("ITEM_LOCK_CHANGED", b, s)
+        C_Timer.After(0.1, function()
+            fi.locked = nil
+            if i then i.locked = nil end
+            local most = items[fi[1]][6] or 1
+            if i and i[1] == fi[1] and (i[2] or 1) < most then
+                local n = math.min(most - i[2], fi[2])
+                i[2], fi[2] = i[2] + n, fi[2] - n
+                if fi[2] == 0 then T.bags[fb][fs] = nil end
+            else T.bags[b][s], T.bags[fb][fs] = fi, i end
+            T.fire("ITEM_LOCK_CHANGED", b, s); T.fire("BAG_UPDATE", b); T.fire("BAG_UPDATE", fb); T.fire("BAG_UPDATE_DELAYED")
+        end)
+    end
+    C.SortBags = function() T.gameSorts = (T.gameSorts or 0) + 1 end
+    C.SetItemSearch = function(text) T.itemSearch = text end
+    ClearCursor = function() held, T.cursor = nil, nil end
+    CursorHasItem = function() return T.cursor ~= nil and T.cursor[1] == "item" end
+    C_NewItems = { IsNewItem = function(b, s) local i = At(b, s); return i and i.new or false end, RemoveNewItem = function(b, s) local i = At(b, s); if i then i.new = nil end end }
+    C_Item.GetItemInfo = function(v)
+        local i = items[ID(v)]
+        if i then return i[1], Link(ID(v)), i[2], i[7] or 1, 1, "", "", i[6] or 1, i[5], 134400, 25, i[3], i[4], i[8] or 0 end
+    end
+    C_Item.GetItemInfoInstant = function(v) local id = ID(v); local i = items[id]; if i then return id, "Kind" .. i[3], "", i[5], 134400, i[3], i[4] end end
+    C_Item.GetDetailedItemLevelInfo = function(v) local i = items[ID(v)]; return i and i[7] or 1 end
+    C_Item.GetItemFamily = function(v) local i = items[ID(v)]; return i and i.family or 0 end
+end
+function T.GameBags()
+    NUM_CONTAINER_FRAMES = 6
+    local f = CreateFrame("Frame", "ContainerFrameCombinedBags", UIParent)
+    f:Hide()
+    for i = 1, 6 do CreateFrame("Frame", "ContainerFrame" .. i, UIParent):Hide() end
+    function OpenBag() f:Show() end
+    function CloseBag() f:Hide() end
+    function OpenBackpack() OpenBag(0) end
+    function CloseBackpack() f:Hide() end
+    function ToggleBackpack() if f:IsShown() then f:Hide() else OpenBackpack() end end
+    function ToggleBag() ToggleBackpack() end
+    local opener
+    function OpenAllBags(frame) if f:IsShown() then return end opener = opener or frame and frame:GetName(); OpenBackpack() end
+    function CloseAllBags(frame) if frame and frame:GetName() ~= opener then return end opener = nil; CloseBackpack() end
+    -- With single bags the game closes what's open and opens all again unless all of them were: once more in this one if told so.
+    function ToggleAllBags() local open = f:IsShown(); CloseBackpack(); if not open or T.partly then OpenBackpack() end end
+end
 
 ---------------------------------------------------------------------------
 -- What tests drive

@@ -182,6 +182,15 @@ Each switch is off until you tick it. The rankings are our own estimates from st
 
 Gear the data lacks is learned as you meet it. Drops known only from WoW Classic are marked `*`.
 
+### Bag windows
+Each switch is off until you tick it.
+
+- **Bags** in one window, opened by your bag keys: search (also `boe`, `quest` or `>60`), sections you can order, fold, rename or make yourself, and sorting (`/cf bags open`, `/cf bags sort`, `/cf bags sections`).
+- **Bank and guild bank** in the same kind of window, with trade goods put away in one click, and `/cf bank` for a look at what's in the bank from anywhere.
+- **Item marks**: item level, bind on equip, a coin on what would be sold as junk, and a padlock (Ctrl-right-click): what's locked is never sold, mailed, banked or destroyed by ConvrgeForever, or stays in its place when sorting. They work on the game's bags and EllesmereUI's too.
+
+With EllesmereUI's bags on, our windows stay shut unless you choose them.
+
 ### Map & travel
 Each switch is off until you tick it.
 
