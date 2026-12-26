@@ -23,7 +23,7 @@ for _, e in ipairs(O.list) do
     if e.key then assert(CF:Feature(e.module, e.key), "no feature " .. e.key) end
     assert(not e.module or e.shared or e.both, e.id .. " doesn't say what goes wrong")
 end
-assert(O.For("loot", "feed") == O.Find("lootFeed") and O.Find("flightTimer") and not O.Find("flightTimer").module)
+assert(O.For("loot", "feed") == O.Find("lootFeed") and O.For("map", "flightTimer") == O.Find("flightTimer"))
 
 local function Chat()
     local n = 0

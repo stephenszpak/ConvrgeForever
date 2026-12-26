@@ -103,7 +103,7 @@ Done when a case-insensitive search of the repository finds nothing. A test keep
 | Profiles | Copy, switch, export and import as text; a setup per character; **Reset everything to off** |
 | First run | A picker listing features by area with a one-line description. Nothing is pre-ticked |
 
-**Packaging.** Code stays in one addon folder. Large data goes into load-on-demand folders (`ConvrgeForever_Data_*`) that only load when a page needs them. The release workflow, the updater and the auto-update scripts assume one folder today and must handle several before Milestone 7.
+**Packaging.** Code stays in one addon folder. Large data goes into load-on-demand folders (`ConvrgeForever_Data_*`) that only load when a page needs them. The release workflow, the updater and the auto-update scripts assume one folder. Milestone 7's data turned out small enough (about 210 KB) for that, so they only have to change if a later milestone's data is much larger. An auto-updater already installed doesn't update itself, so that change needs a step from the player.
 
 **Tests.** `tools/tests/` runs the logic outside the game with a stubbed API (as the everyday switches were tested), plus a syntax check, a check for forbidden names and a check that every feature defaults to off. All of it runs on every pull request.
 
@@ -205,6 +205,14 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 7: Map and travel
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Zone exits as pins:** no source says where the crossings are. Zone info lists which zones touch.
+- **Map size:** scaling the map from an addon taints its pins. **Quest area tint:** the color is in the game's picture, so only its strength changes.
+- **Chest alert** goes by what the game's Interact key finds, or by known spots. **Fishing pools** are learned only.
+- **New zones:** herbs and ore are only partly known, people there not at all, nor seven dungeons' entrances.
+- **Added:** routes, a gathering loop, map coordinates.
+
 - **World map:** reveal unexplored areas, zone and fishing levels, quest area tint, town pins, exits, map size.
 - **Zone info** panel, **waypoint pin** with arrow and arrival sound, **find a place or NPC**.
 - **Waypoints from other guides:** RestedXP, Polestar and Zygor, plus the RestedXP window theme.
@@ -282,7 +290,7 @@ Sizes are rough guesses from our existing modules (18,600 lines today).
 | 4 Loot, vendors, mail | 5,000 | Small | 0 |
 | 5 Combat HUD | 8,000 | Medium | 0, in-game probes |
 | 6 Bars and macros | 3,000 | Small | 0 |
-| 7 Map and travel | 5,000 | Large | 0, multi-folder packaging |
+| 7 Map and travel | 5,000 | Large | 0 |
 | 8 Groups | 3,000 | Small | 0 |
 | 9 PvP and raiding | 6,000 | Medium | 5 |
 | 10 Gear | 6,000 | Large | 0 |
@@ -461,22 +469,22 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 7: Map and travel
 
-- [ ] **Object Highlights**: Effect; Brightness; Skill-Up Colors; Show Skill and Quest Line; Hide Icon Above Objects; Quest Item Sparkle
-- [ ] **Object highlights: Objects**
-- [ ] **Object highlights: When to Hide**: In Dungeons and Raids; On Nodes Your Skill Is Too Low For
-- [ ] **Object highlights: Detection**: Range; Look For Objects; Only Name What Is Lit; Interact Key
-- [ ] **Minimap Icons**: Only My Professions
-- [ ] **Gathered on the Map**
-- [ ] **Object highlights: Chests**: Chest Spots; Chest Alert
-- [ ] **Object highlights: Game Settings**: Put My Game Settings Back
-- [ ] **Map Options**
-- [ ] **Map Pins**
-- [ ] **Zone Info**: Recommended Details; Map Text Only; On-map Summary; Current-Zone Panel; Hide Panel in Combat; Current Zone Details; Dungeons & Raids; Fishing Details; Travel Connections; Herbs & Mining; Only My Professions; Map Text Size; Panel Scale
-- [ ] **Waypoint Pin**
-- [ ] **Flight Timer**: Land Early Button; Flight Time on Map
-- [ ] **Flight Point Reminder**: Color Flight Masters on the Map
-- [ ] **Lava Jumps**
-- [ ] **Boat and Zeppelin Timers**: Share Timings; Zone Timer
+- [x] **Object Highlights**: Effect; Brightness; Skill-Up Colors; Show Skill and Quest Line; Hide Icon Above Objects; Quest Item Sparkle
+- [x] **Object highlights: Objects**
+- [x] **Object highlights: When to Hide**: In Dungeons and Raids; On Nodes Your Skill Is Too Low For
+- [x] **Object highlights: Detection**: Range; Look For Objects; Only Name What Is Lit; Interact Key
+- [x] **Minimap Icons**: Only My Professions
+- [x] **Gathered on the Map**
+- [x] **Object highlights: Chests**: Chest Spots; Chest Alert
+- [x] **Object highlights: Game Settings**: Put My Game Settings Back
+- [x] **Map Options**
+- [x] **Map Pins**
+- [x] **Zone Info**: Recommended Details; Map Text Only; On-map Summary; Current-Zone Panel; Hide Panel in Combat; Current Zone Details; Dungeons & Raids; Fishing Details; Travel Connections; Herbs & Mining; Only My Professions; Map Text Size; Panel Scale
+- [x] **Waypoint Pin**
+- [x] **Flight Timer**: Land Early Button; Flight Time on Map
+- [x] **Flight Point Reminder**: Color Flight Masters on the Map
+- [x] **Lava Jumps**
+- [x] **Boat and Zeppelin Timers**: Share Timings; Zone Timer
 
 ### Milestone 8: Groups
 

@@ -213,6 +213,7 @@ end)
 ---------------------------------------------------------------------------
 -- Slash commands
 ---------------------------------------------------------------------------
+CF.words = {}      -- [word] = module: "/cf way 52 41" is "/cf map way 52 41"
 SLASH_CONVRGEFOREVER1 = "/cf"
 SLASH_CONVRGEFOREVER2 = "/convrge"
 SlashCmdList.CONVRGEFOREVER = function(msg)
@@ -230,6 +231,7 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
     if cmd == "report" then
         return CF.W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
     end
+    if CF.words[cmd] then cmd, rest = CF.words[cmd], cmd .. " " .. rest end
     local m = CF.modules[cmd]
     if m and m.slash then
         if m.running then

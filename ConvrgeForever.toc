@@ -107,6 +107,24 @@ Modules\Bars\LibraryData.lua
 Modules\Bars\Library.lua
 Modules\Bars\Click.lua
 
+Modules\Map\Map.lua
+Modules\Map\GatherData.lua
+Modules\Map\Objects.lua
+Modules\Map\Gather.lua
+Modules\Map\FlightData.lua
+Modules\Map\Flights.lua
+Modules\Map\BoatData.lua
+Modules\Map\Boats.lua
+Modules\Map\PlacesData.lua
+Modules\Map\Places.lua
+Modules\Map\WorldData.lua
+Modules\Map\World.lua
+Modules\Map\ZoneData.lua
+Modules\Map\Zone.lua
+Modules\Map\Waypoint.lua
+Modules\Map\Routes.lua
+Modules\Map\Guides.lua
+
 Modules\EUI\EUI.lua
 Modules\EUI\Palette.lua
 Modules\EUI\Skins.lua

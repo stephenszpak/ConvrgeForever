@@ -349,8 +349,23 @@ Pair("buffRemind", "EllesmereUIAuraBuffReminders", "AuraBuff Reminders", "consum
 Pair("newRanks", FOREVER, "Auto Uprank Spells on Bars", "bars", "newRanks", "Both would change your buttons, and theirs doesn't ask first.",
     Essential("_SpellUprank", "enabled"))
 
--- Nothing of ours does this yet: give the entry a module, a key and `both` when it does.
-Add("flightTimer", FOREVER, "Flight Timer", Essential("_FlightTimer", "enabled"))
+Pair("worldMarker", FOREVER, "Show Waypoints in the World", "map", "worldMarker", "You'd see two markers on the same spot.",
+    Essential("_InGameNavigation", "enabled"))
+
+Pair("mapReveal", FOREVER, "Reveal Unexplored Areas", "map", "reveal", "Every area would be drawn twice.", Essential("_MapReveal", "enabled"))
+Pair("mapFade", FOREVER, "Fade Map While Moving", "map", "mapFade", "Both hold the same game setting.", Essential("_MapFade", "enabled"))
+local levelsOn, levelsOff = Essential("_ZoneLevels", "enabled")
+local fishingOn, fishingOff = Essential("_ZoneLevels", "fishing")
+Pair("zoneLevels", FOREVER, "Show Zone Levels and Fishing Skill", "map", "levels", "They'd be written over each other.",
+    function() return levelsOn() or fishingOn() end, function() levelsOff(); fishingOff() end)
+Pair("mapCoords", QOL, "Map Coordinates", "map", "coords", "You'd see them twice.", Plain("mapCoords", false, "_applyMapCoords"))
+
+local markersOn = Essential("_MapTravel", "enabled")
+local instancesOn, instancesOff = Essential("_MapTravel", "instances")
+Pair("mapEntrances", FOREVER, "Map Markers: Instances", "map", "entrances", "You'd see each entrance twice.",
+    function() return markersOn() and instancesOn() end, instancesOff)
+Pair("flightTimer", FOREVER, "Flight Timer", "map", "flightTimer", "You'd see two flight timers.",
+    Essential("_FlightTimer", "enabled"))
 
 ---------------------------------------------------------------------------
 -- Who's on
