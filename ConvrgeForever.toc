@@ -117,6 +117,17 @@ Modules\Training\Learned.lua
 Modules\Training\SkillData.lua
 Modules\Training\Skills.lua
 
+Modules\Crafts\Crafts.lua
+Modules\Crafts\RecipeData.lua
+Modules\Crafts\Recipes.lua
+Modules\Crafts\Crafters.lua
+Modules\Crafts\Gathering.lua
+Modules\Crafts\EnchantData.lua
+Modules\Crafts\Enchanting.lua
+Modules\Crafts\Window.lua
+Modules\Crafts\Queue.lua
+Modules\Crafts\Plan.lua
+
 Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua

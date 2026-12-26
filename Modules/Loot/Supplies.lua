@@ -242,12 +242,13 @@ local function Pick(e, offers)
 end
 
 -- { buy = { { o, n, cost } }, cost, poor = there's more, but not the money or the room }
-local function Plan(f)
+-- short: what's missing, as Short() gives it.
+local function Plan(short)
     local plan = { buy = {}, cost = 0 }
     local offers = Offers()
     if #offers == 0 then return plan end
     local money, taken, used = GetMoney(), 0, {}
-    for _, s in ipairs(Short(f)) do
+    for _, s in ipairs(short) do
         local o = Pick(s.e, offers)
         if o and not used[o.index] then
             used[o.index] = true
@@ -278,6 +279,8 @@ end
 
 local DrawBuy
 
+-- f is the feature that buys: its purchase is f.job, f.says goes before the chat line, and f.Bought(f), if
+-- it has one, is told at the end.
 local function BuyDone(f, note)
     local job = f.job
     f.job = nil
@@ -293,8 +296,8 @@ local function BuyDone(f, note)
         if n > 0 then words[#words + 1] = n .. " " .. (Link(b.o.id) or Name(b.o.id)) end
     end
     local said = #words > 0 and ("Bought %s for %s"):format(List(words), L.Money(job.paid)) or "Nothing was bought"
-    Say(said .. (note and ": " .. note or "") .. ".")
-    if f.open then DrawBuy(f) end
+    CF.Print(said .. (note and ": " .. note or "") .. ".", f.says or "Restock")
+    if f.Bought then f.Bought(f) elseif f.open then DrawBuy(f) end
 end
 
 -- One purchase at a time; the next one waits until the last is in your bags.
@@ -331,19 +334,37 @@ local function BuyStep(f)
     f:After(0.2, BuyStep)
 end
 
+-- The same buying for other modules, with everything above it: whole lots, bag space, money, one
+-- purchase after another, and a line in chat about what came of it.
+--   Plan(list)     list = { { e = { id = itemID }, missing = n } }: { buy = { { o, n, cost } }, cost, poor }
+--   Same(a, b)     do two plans buy the same for the same price
+--   Buy(f, plan)   for feature f, at the vendor that's open; Stop(f, why) when it closes
+--   Busy()         is anything of ours being bought
+local V = { Plan = Plan, Same = SamePlan, Stop = BuyDone }
+L.Vendor = V
+function V.Busy()
+    for _, who in ipairs({ { "loot", "restock" }, { "qol", "bulkBuy" }, { "crafts", "vendorBuy" } }) do
+        local f = CF:Feature(who[1], who[2])
+        if f and f.job then return true end
+    end
+    return false
+end
+function V.Buy(f, plan)
+    f.job = { plan = plan, at = 0, left = 0, got = {}, paid = 0 }
+    BuyStep(f)
+end
+
 local function BuyClick(f)
     if not (f.active and f.open) or f.job or InCombatLockdown() then return end
-    local bulk = CF:Feature("qol", "bulkBuy")
-    if bulk and bulk.job then return Say("Something else is still being bought, one moment.") end
-    local plan = Plan(f)
+    if V.Busy() then return Say("Something else is still being bought, one moment.") end
+    local plan = Plan(Short(f))
     if not f.plan or not SamePlan(plan, f.plan) then      -- never pay anything but the price on the button
         DrawBuy(f)
         return Say("What you need or what it costs has changed. Look at the button again.")
     end
     if #plan.buy == 0 then return end
-    f.job = { plan = plan, at = 0, left = 0, got = {}, paid = 0 }
     f.button:Hide()
-    BuyStep(f)
+    V.Buy(f, plan)
 end
 
 local function BuyButton(f)
@@ -371,7 +392,7 @@ end
 
 function DrawBuy(f)
     if f.job then return end
-    f.plan = f.open and f:Opt("buy") and Plan(f) or nil
+    f.plan = f.open and f:Opt("buy") and Plan(Short(f)) or nil
     if not f.plan or #f.plan.buy == 0 then
         f.plan = nil
         if f.button then f.button:Hide() end

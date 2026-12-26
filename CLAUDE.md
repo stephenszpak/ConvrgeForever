@@ -1,6 +1,6 @@
 # ConvrgeForever
 
-A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundling small modules (Combat, Bars & macros, Training & talents, Stash, Map & travel, Fishing, Carrot, Controller, Gear, Gold, LFG, BG Timers, Turn-ins, Consumables, Class, Sixty) under one `/cf` window.
+A World of Warcraft addon for **WoW Forever** (TOC `## Interface: 16001`), bundling small modules (Combat, Bars & macros, Training & talents, Professions, Stash, Map & travel, Fishing, Carrot, Controller, Gear, Gold, LFG, BG Timers, Turn-ins, Consumables, Class, Sixty) under one `/cf` window.
 
 ## WoW Forever specifics
 
@@ -65,6 +65,11 @@ Use these instead of writing another copy.
   - `Learned.lua`: what was just learned. Replacing ranks is Bars' job (`B.NewsPlan`, `PutRanks`, `PutBack`); `B.Offered` keeps both from asking.
   - `Skills.lua` with `SkillData.lua` (`tools/training_skills.py`): `R.Skills`, `R.Books`; what a weapon master teaches is learned in `db.masters`, what a demon knows in `char.demons`.
   - `Talents.lua` (`R.Talents`: rules, builds in `db.builds`, the followed one in `char.follow[group]`) and `Builds.lua` (planner, overlay on the game's window). Trees come from the client. Points are only staged on a click, in the game's window: the player presses its Apply, and we never commit.
+- Professions (`Modules/Crafts/`, key `crafts`): `Crafts.lua` has the pages, `K = CF.Crafts`, `K.Command` and the list of what `Recipes.lua` exports. Everything sits beside the game's `ProfessionsFrame`; nothing is written into it. Works with every other module off (`test_crafts_alone.lua`).
+  - `Recipes.lua` with `RecipeData.lua` (`tools/recipes.py`): thresholds and reagents are the game's tables, sources and prices Classic's (marked `*`) until a profession, trainer or vendor window shows better. Forever changed many numbers: don't "correct" them to Classic's.
+  - `Plan.lua` (recipe finder, skill-up plan, next rank), `Window.lua` (panel, marks on the recipe list, craft timer), `Queue.lua` (`K.Queue`, reagents at vendors). All vendor buying goes through `L.Vendor` (`Modules/Loot/Supplies.lua`): one purchase at a time (`Busy`), never above the price shown.
+  - `Crafters.lua`: recipes per character in `db.crafters`, the guild's over `CF.Comms` (hash first, lists on request, everything that arrives is checked), craft requests. `Gathering.lua`: node tooltips, new nodes; the tracking reminder's home is `Class/Shared.lua`.
+  - `Enchanting.lua` with `EnchantData.lua` (`tools/disenchant.py`): the disenchant button's target is set in `PreClick` after checking the slot, the item and `CF.Protect` again, and cleared in `PostClick`: one click, the one item shown.
 - Map & travel (`Modules/Map/`, key `map`): `Map.lua` has the pages and `T = CF.Map`: positions (`Where`, `WorldPos`, `ToWorld`, `ToMap`, `Yards`; world positions are continent, north, west), `T.Layer(f, draw, { at = })` for pins and textures over the world map, `T.Mini(f)` for minimap pins, `T.Command(word, fn, usage)` for `/cf <word>`. Nothing goes into the game's pin pools or data providers. The game's pins start at frame level 2000 with the explored parts lowest, so a layer names the kind of pin it's level with. `T.Go(map, x, y, name)` points somewhere; `Waypoint.lua` replaces it while the arrow is on, so call it at click time and never keep a copy.
   - `Waypoint.lua` (`T.Way`: `Set`, `Offer(key, order, ...)` for things followed when nothing was picked by hand, `Way.words` after `/way`), `Routes.lua` (`T.Route`), `Guides.lua` (RestedXP, Zygor, Polestar, read from their globals; only Polestar's is a promised interface).
   - `World.lua`: `T.Front` (text in front of the map), `T.Watch` (map shown and under the mouse), `T.Levels`, `T.Skill`. The map isn't scaled: that taints its pins. `Zone.lua`: neighbours are sampled from the continent map.

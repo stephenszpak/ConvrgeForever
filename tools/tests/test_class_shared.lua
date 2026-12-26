@@ -80,6 +80,13 @@ T.combat = true; types[2].active = true; Go(); assert(b:GetAttribute("spell"), "
 T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); T.run(1); assert(not Offers())
 CF.Layout.Open(); assert(b:IsShown() and not b:GetAttribute("spell")); CF.Layout.Close(); assert(not b:IsShown())
 types[2].active = nil; Go(); assert(Offers())
+-- Herbs and minerals, and fish
+for _, x in ipairs(types) do x.active = nil end
+known[2580] = true; t:SetOpt("treasure", false); t:SetOpt("worldHUNTER", "GATHER"); assert(Offers() == "Spell 2580", "the one you know, or used last")
+types[2].active = true; Go(); assert(Offers() == "Spell 2580", "beasts won't do")
+types[5].active = true; Go(); assert(not Offers()); types[5].active, types[2].active = nil, nil
+t:SetOpt("worldHUNTER", "ANY"); CF.char.class.lastTracking = 1494; Go(); assert(Offers() == "Spell 1494")
+t:SetOpt("gather", true); assert(Offers() == "Spell 2580"); t:SetOpt("gather", false); known[2580] = nil
 T.combat = true; t:Set(false); T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); assert(not b:IsShown() and not driver)
 
 -- Five second rule
