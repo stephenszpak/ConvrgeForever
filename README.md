@@ -143,6 +143,18 @@ Each switch is off until you tick it. Nothing here changes in combat.
 
 `/cf bars sets`, `/cf bars save <name>`, `/cf bars load <name>` (shows it first) and `/cf bars undo`; `/cf bars library`, `build`, `mine` and `shared` open the macros.
 
+### Map & travel
+Each switch is off until you tick it.
+
+- **World map**: unexplored areas shown, zone levels and the fishing skill a zone needs, coordinates, how strongly quest areas show, and how the map fades while you move.
+- **Places**: trainers, mailboxes, banks, inns and more on the map for your faction, dungeon and raid entrances, and `/cf find mage trainer` or `/cf find nearest mailbox`.
+- **Zone info**: a panel, a box on the world map, or both, with levels, dungeons, ships, herbs, ore and neighbouring zones. What nobody knows says so.
+- **Waypoint**: an arrow with distance and time, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
+- **Flights & boats**: time left on a flight and its stops, landing early, a word when you pass a flight master you don't know, boat, zeppelin and tram times (learned by riding, or click the bar when one docks), and a lava timer.
+- **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you.
+
+Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
+
 ### Gear
 Situational gear sets on a small bar. A set covers only the slots it needs and goes on top of whatever you're wearing; taking it off puts back what was there.
 

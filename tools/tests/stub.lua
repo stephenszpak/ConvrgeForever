@@ -362,6 +362,7 @@ function UnitCreatureFamily() end
 function UnitPosition() end
 function UnitGroupRolesAssigned() return "NONE" end
 function GetPlayerFacing() end
+function GetUnitSpeed() return 0, 7, 7, 4.7 end
 function IsMounted() return false end
 function IsFlying() return false end
 function IsSwimming() return false end
@@ -447,8 +448,54 @@ C_Container = {
     GetContainerNumSlots = function() return 0 end, GetContainerItemInfo = function() end, GetContainerItemID = function() end,
     GetContainerItemLink = function() end, GetContainerNumFreeSlots = function() return 0, 0 end, GetContainerItemCooldown = function() return 0, 0, 1 end,
 }
-C_Map = { GetBestMapForUnit = function() end, GetMapInfo = function() end, GetMapChildrenInfo = function() return {} end,
-    GetPlayerMapPosition = function() end }
+-- The map: T.map (where the player is), T.pos = { x, y } on it, T.rects[map] = { continent, north, west,
+-- height, width } in yards (top left corner). T.OpenMap(map) and T.ShutMap() open and close the world map.
+function CreateVector2D(x, y) return { x = x, y = y, GetXY = function(v) return v.x, v.y end } end
+UiMapPoint = { CreateFromCoordinates = function(map, x, y) return { uiMapID = map, position = CreateVector2D(x, y) } end }
+T.rects = { [1411] = { 1, 1800, -1962.5, 3525, 5287.5 }, [1413] = { 1, 1612.5, 2622.9, 6756.25, 10133.3 }, [1429] = { 0, -7939.6, 1535.4, 2314.6, 3470.8 } }
+T.mapNames = { [1411] = "Durotar", [1413] = "The Barrens", [1429] = "Elwynn Forest", [1414] = "Kalimdor", [1415] = "Eastern Kingdoms" }
+C_Map = {
+    GetBestMapForUnit = function() return T.map end,
+    GetMapInfo = function(id) return T.mapNames[id] and { mapID = id, name = T.mapNames[id], mapType = id > 1413 and id < 1416 and 2 or 3, parentMapID = id == 1429 and 1415 or 1414 } or nil end,
+    GetMapChildrenInfo = function() return {} end,
+    GetPlayerMapPosition = function(map) return map == T.map and T.pos and CreateVector2D(T.pos[1], T.pos[2]) or nil end,
+    GetWorldPosFromMapPos = function(map, v)
+        local r = T.rects[map]
+        if r then return r[1], CreateVector2D(r[2] - v.y * r[4], r[3] - v.x * r[5]) end
+    end,
+    CanSetUserWaypointOnMap = function(map) return T.rects[map] ~= nil end,
+    SetUserWaypoint = function(p) T.userWaypoint = p; T.fire("USER_WAYPOINT_UPDATED") end,
+    ClearUserWaypoint = function() T.userWaypoint = nil; T.fire("USER_WAYPOINT_UPDATED") end,
+    HasUserWaypoint = function() return T.userWaypoint ~= nil end, GetUserWaypoint = function() return T.userWaypoint end,
+}
+-- Zone maps' art: T.art[map] = its art ID. T.explored[map] = what GetExploredMapTextures gives.
+T.art, T.explored = {}, {}
+C_Map.GetMapArtID = function(map) return T.art[map] end
+C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
+C_MapExplorationInfo = { GetExploredMapTextures = function(map) return T.explored[map] end }
+C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) T.superTracked = on end, IsSuperTrackingUserWaypoint = function() return T.superTracked or false end }
+C_Minimap = { GetViewRadius = function() return T.viewRadius or 200 end }
+WorldMapFrame = CreateFrame("Frame", "WorldMapFrame", UIParent)
+WorldMapFrame:Hide()
+WorldMapFrame:SetSize(702, 534)
+WorldMapFrame.BorderFrame = CreateFrame("Frame", nil, WorldMapFrame)
+WorldMapFrame.BorderFrame.TitleContainer = CreateFrame("Frame", nil, WorldMapFrame.BorderFrame)
+WorldMapFrame.ScrollContainer = CreateFrame("Frame", nil, WorldMapFrame)
+WorldMapFrame.ScrollContainer.Child = CreateFrame("Frame", nil, WorldMapFrame.ScrollContainer)
+WorldMapFrame.ScrollContainer.Child:SetSize(1002, 668)
+function WorldMapFrame:GetCanvas() return self.ScrollContainer.Child end
+function WorldMapFrame:GetCanvasContainer() return self.ScrollContainer end
+WorldMapFrame.levels = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2002, PIN_FRAME_LEVEL_AREA_POI = 2022, PIN_FRAME_LEVEL_MAP_LINK = 2025, PIN_FRAME_LEVEL_WAYPOINT_LOCATION = 2900,
+    GetFrameLevelStart = function(l, k) return l[k] or 2000 end }
+function WorldMapFrame:GetPinFrameLevelsManager() return self.levels end
+function WorldMapFrame:GetCanvasScale() return T.zoom or 1 end
+function WorldMapFrame:GetMapID() return T.shownMap end
+function WorldMapFrame:SetMapID(map) T.shownMap = map; self:OnMapChanged() end
+function WorldMapFrame:OnMapChanged() end
+function WorldMapFrame:OnCanvasSizeChanged() end
+function WorldMapFrame:OnCanvasScaleChanged() end
+function T.OpenMap(map) T.shownMap = map or T.map; WorldMapFrame:Show(); WorldMapFrame:OnMapChanged() end
+function T.ShutMap() WorldMapFrame:Hide() end
 C_Spell = { GetSpellName = function(id) return "Spell " .. id end, GetSpellInfo = function(id) return { name = "Spell " .. id, iconID = 134400, spellID = id } end,
     GetSpellTexture = function() return 134400 end }
 C_UnitAuras = { GetPlayerAuraBySpellID = function() end, GetAuraDataBySpellName = function() end, GetAuraDataByIndex = function() end }

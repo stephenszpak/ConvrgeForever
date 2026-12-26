@@ -377,9 +377,7 @@ local function Waypoint(npcID)
     if map and _G.TomTom and _G.TomTom.AddWaypoint then
         Call(_G.TomTom.AddWaypoint, _G.TomTom, map, x / 100, y / 100, { title = b[1] })
         CF.Print("TomTom waypoint: " .. spot, "Pet")
-    elseif map and C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(map) and UiMapPoint then
-        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100))
-        if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
+    elseif map and CF.Map.Go(map, x / 100, y / 100, b[1]) then
         CF.Print("Map pin: " .. spot, "Pet")
     else
         CF.Print(spot, "Pet")
