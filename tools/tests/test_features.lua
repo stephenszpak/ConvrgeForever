@@ -87,3 +87,13 @@ CF.Open("general", "general")
 local hits = 0
 for _, x in ipairs(CF.FeaturesOn(M, "main")) do if x.label == "First thing" then hits = hits + 1 end end
 assert(hits == 1)
+
+-- A new default reaches whoever still has the old one, once; a value somebody picked stays.
+do
+    local CF = CF_NS
+    local m = { key = "x", db = { features = { a = { on = true, n = 5 }, b = { on = true, n = 7 } } }, features = {} }
+    for _, k in ipairs({ "a", "b" }) do m.features[#m.features + 1] = { key = k, version = 2, options = { { key = "n", default = 9, was = 5 } } } end
+    CF.LoadFeatures(m)
+    assert(m.db.features.a.n == 9 and m.db.features.b.n == 7 and m.db.features.a.on)
+    m.db.features.a.n = 5; CF.LoadFeatures(m); assert(m.db.features.a.n == 5, "picked again after the change: theirs")
+end

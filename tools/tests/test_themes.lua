@@ -12,7 +12,7 @@ CreateColor = function(...) return { ... } end
 
 local function Near(a, r, g, b) return math.abs(a[1] - r) < 0.002 and math.abs(a[2] - g) < 0.002 and math.abs(a[3] - b) < 0.002 end
 local keys = {}
-assert(Th.list[1].key == "slate" and #Th.list >= 6)
+assert(Th.list[1].key == "harbor" and Th.Get() == Th.list[1] and #Th.list >= 6)
 for _, t in ipairs(Th.list) do
     assert(not keys[t.key], "two themes called " .. t.key); keys[t.key] = true
     for _, c in ipairs({ "bg", "panel", "border", "accent", "accent2" }) do assert(#t[c] == 3, t.key .. " " .. c) end
@@ -24,6 +24,7 @@ T.fire("PLAYER_LOGIN")
 T.run(1)
 local r = W.Accent()
 assert(r == 0.9, "a saved accent color wins")
+Th.Use("slate")
 for _, grey in ipairs({ 0.04, 0.067, 0.09, 0.11, 0.18, 0.22, 0.3 }) do
     assert(Near({ W.Shade(grey) }, grey, grey, grey), "Slate is what it always was")
 end
@@ -31,12 +32,12 @@ end
 CF.Open("general", "look")
 CF.Open("qol", "vendors")
 local win = ConvrgeForeverFrame
-assert(Near(win.bg, 0.067, 0.067, 0.067) and win.bg[4] == 0.94)
+assert(Near(win.bg, 0.067, 0.067, 0.067) and win.bg[4] == 0.97)
 local red = CreateFrame("Frame"); W.Flat(red, 1, 0, 0, 1, 0, 0, 0, 1)
 local bar = CF.Display.Bar(UIParent)
 Th.Use("tidepool")
 local t = Th.Get()
-assert(t.key == "tidepool" and Near(win.bg, unpack(t.bg)) and win.bg[4] == 0.94, "the window follows at once")
+assert(t.key == "tidepool" and Near(win.bg, unpack(t.bg)) and win.bg[4] == 0.97, "the window follows at once")
 assert(red.bg[1] == 1 and red.edge[1] == 0, "real colors and black stay")
 assert(Near(bar.bg, W.Shade(0.04)) and bar.bg[4] == 0.75, "so do our bars")
 assert(W.Accent() == 0.9, "still your own accent")
@@ -79,7 +80,7 @@ assert(CF.db.general.accent == nil)
 CF.db.general.gradient = true
 CF.Profiles.New("Plain", {})
 CF.Profiles.Use("Plain")
-assert(CF.db.general.theme == nil and CF.db.general.gradient == nil and Th.Get().key == "slate")
+assert(CF.db.general.theme == nil and CF.db.general.gradient == nil and Th.Get().key == "harbor")
 CF.Profiles.Use("Default")
 assert(CF.db.general.theme == "tidepool" and CF.db.general.gradient == true)
 
@@ -92,14 +93,13 @@ W.ApplySkin(win)
 win.bg = nil
 W.FireSkinChanged()
 assert(win.bg == nil, "theirs to paint")
-assert(Near(card.bg, 0.11, 0.11, 0.11) and W.Accent() == 0.1)
+local h = Th.list[1].panel; assert(Near(card.bg, h[1], h[2], h[3]) and W.Accent() == 0.1)
 CF.Open("general", "look")
 
--- A choice too long for a row is one button: a menu, or the next one without menus.
+-- A choice as one button: a menu, or the next one without menus.
 do
     local W, v = CF_NS.W, "b"
     local list = { { "a", "Alpha" }, { "b", "Beta" } }
-    assert(W.ChoiceFits("Pick", list, 480) and not W.ChoiceFits("Pick", list, 100))
     local p = W.Pick(UIParent, "Pick", list, function() return v end, function(x) v = x end)
     local menu, picked = MenuUtil, nil
     MenuUtil = nil

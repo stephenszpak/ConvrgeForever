@@ -95,6 +95,12 @@ function K.Sheet(parent, width)
         r.text = W.Text(r, 11)
         r.text:SetPoint("LEFT")
         r.text:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
+        r.track = r:CreateTexture(nil, "ARTWORK")
+        r.track:SetColorTexture(1, 1, 1, 0.09)
+        r.track:SetHeight(4)
+        r.fill = r:CreateTexture(nil, "OVERLAY")
+        r.fill:SetPoint("LEFT", r.track, "LEFT")
+        r.fill:SetHeight(4)
         r:SetScript("OnClick", function(self, button) if self.item.click then GameTooltip:Hide(); self.item.click(button) end end)
         r:SetScript("OnEnter", function(self)
             if not self.item.tip then return W.ShowTruncated(self, { self.text }) end
@@ -120,6 +126,19 @@ function K.Sheet(parent, width)
             r.text:SetText(item.text or "")
             if item.header then r.text:SetTextColor(W.Accent()) else r.text:SetTextColor(0.9, 0.9, 0.9) end
             r.value:SetText(item.value or "")
+            -- bar = 0 to 1: a small one between the words and the number
+            r.track:SetShown(item.bar ~= nil)
+            r.fill:SetShown((item.bar or 0) > 0)
+            if item.bar then
+                local wide = self:GetWidth() - 2 * PAD
+                local room = floor(wide * 0.26)
+                r.track:ClearAllPoints()
+                r.track:SetPoint("LEFT", floor(wide * 0.5), 0)
+                r.track:SetWidth(room)
+                r.fill:SetWidth(max(1, room * min(1, item.bar)))
+                local c = item.color
+                if c then r.fill:SetColorTexture(c[1], c[2], c[3]) else r.fill:SetColorTexture(W.Accent()) end
+            end
             if item.spark then DrawSpark(r, item.spark, self:GetWidth() - 2 * PAD)
             elseif r.bars then for _, t in ipairs(r.bars) do t:Hide() end end
             r:Show()

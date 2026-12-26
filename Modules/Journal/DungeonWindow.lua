@@ -1,4 +1,6 @@
 -- Journal: the window of dungeons and raids (/cf dungeons, and a key binding), and the ones of a zone beside its map.
+-- It opens on a card for every place, the ones for your level first. A card opens the place: its bosses on the left,
+-- and loot, quests and the rest of what there is to know on the right.
 --
 --   J.OpenJournal(what)     opens it on a dungeon (its key or name), a boss's name, or what drops an item (its ID);
 --                           nil: as it was. false, and the settings, while the window is switched off
@@ -10,7 +12,7 @@
 local _, CF = ...
 local J, X, W, Plain = CF.Journal, CF.Best, CF.W, CF.Plain
 local M = CF.modules.journal
-local GREEN, GREY, RED, GOLD = W.GREEN, W.GREY, W.RED, "ffd100"
+local GREEN, GREY, RED, GOLD, ORANGE = W.GREEN, W.GREY, W.RED, "ffd100", "ff9d45"
 
 local feature
 local win
@@ -141,14 +143,12 @@ local function ItemRow(row, from, click)
 end
 
 ---------------------------------------------------------------------------
--- The dungeons, on the left
+-- The places
 ---------------------------------------------------------------------------
-local LEFT = { { 180, "LEFT", flex = true }, { 48, "RIGHT" }, { 44, "RIGHT" } }
-
 local function Fits(i, level) return level >= i.min and level <= i.max end
 local function LevelText(i, level)
     local text = i.min == i.max and tostring(i.min) or i.min .. "-" .. i.max
-    return W.C(level > i.max and GREY or level < i.min and RED or GREEN, text)
+    return W.C(level > i.max and GREY or level < i.min - 4 and RED or level < i.min and ORANGE or GREEN, text)
 end
 local function PlaceTip(tt, i)
     tt:AddLine(i.name, 1, 0.82, 0)
@@ -161,66 +161,289 @@ local function PlaceTip(tt, i)
     end
 end
 
-local function PlaceRow(i, level)
-    local done, n = J.Cleared(i)
-    local saved
-    for _, l in ipairs(J.Lockouts(i)) do saved = saved or l.mine end
+-- What a card says beside the picture: quests done, better gear in there (once that's worked out), and tags.
+local function Upgrades(i)
+    local n
+    for _, list in pairs(J.Loot(i) or {}) do
+        for _, row in ipairs(list) do
+            local g = gains[row.id]
+            if not g then return nil end
+            n = (n or 0) + ((g.want or (g.percent or 0) > 0.05) and not g.own and not g.late and 1 or 0)
+        end
+    end
+    return n
+end
+local function Tags(i)
+    local out = {}
+    for _, l in ipairs(J.Lockouts(i)) do if l.mine then out[1] = W.C(RED, "Saved") end end
+    for _, n in ipairs(i.needs) do
+        if (n.how == "enter" or n.how == "new" or n.how == "door") and n.kind == "item" and not X.Have(n.id) then out[#out + 1] = W.C("e6c35c", "Key") break end
+    end
+    if (J.Cleared(i)) then out[#out + 1] = W.C(GREEN, "Done") end
+    return table.concat(out, "   ")
+end
+
+---------------------------------------------------------------------------
+-- The cards
+---------------------------------------------------------------------------
+local CARD, SMALL, GAP, WIDE = 122, 36, 10, 232        -- heights, between them, and a card's least width
+
+local function ZoneName(map)
+    local info = map and C_Map.GetMapInfo(map)
+    return info and Text(info.name)
+end
+
+local function OpenPlace(i, boss)
+    at, win.view, win.boss, win.jump, win.tab = i, "place", boss, boss ~= nil, "loot"
+    win.loot.offset = 0
+    Draw()
+end
+
+local function NewCard(body)
+    local c = CreateFrame("Button", nil, body, "BackdropTemplate")
+    W.Flat(c, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
+    c.art = W.Art(c, "bottom")
+    c.name = W.Text(c, 14, 1, 1, 1)
+    c.name:SetShadowOffset(1, -1)
+    c.line = W.Text(c, 11, 0.86, 0.84, 0.62)
+    c.line:SetShadowOffset(1, -1)
+    c.right = W.Text(c, 11, 0.8, 0.8, 0.8)
+    c.right:SetJustifyH("RIGHT")
+    c.right:SetShadowOffset(1, -1)
+    c.tags = W.Text(c, 11)
+    c.tags:SetPoint("TOPLEFT", 10, -8)
+    c.tags:SetShadowOffset(1, -1)
+    c.star = W.IconButton(c, "star", 24, function(self) Flip(self.kind, self.id) end)
+    c.star:SetPoint("TOPRIGHT", -4, -4)
+    W.Tooltip(c.star, "Favorite: favorites come first")
+    local hl = c:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetPoint("TOPLEFT", 1, -1)
+    hl:SetPoint("BOTTOMRIGHT", -1, 1)
+    hl:SetColorTexture(1, 1, 1, 0.07)
+    c:SetScript("OnClick", function(self) if self.item then self.item.onClick() end end)
+    c:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        self.item.tip(GameTooltip)
+        GameTooltip:Show()
+    end)
+    c:SetScript("OnLeave", GameTooltip_Hide)
+    return c
+end
+
+local function FillCard(c, item, w)
+    c.item = item
+    local big = item.place ~= nil
+    c:SetSize(w, big and CARD or SMALL)
+    c.name:ClearAllPoints(); c.line:ClearAllPoints(); c.right:ClearAllPoints()
+    if big then
+        c.name:SetPoint("BOTTOMLEFT", 10, 26)
+        c.name:SetPoint("BOTTOMRIGHT", -10, 26)
+        c.right:SetPoint("BOTTOMRIGHT", -10, 9)
+        c.line:SetPoint("BOTTOMLEFT", 10, 9)
+        c.line:SetPoint("BOTTOMRIGHT", c.right, "BOTTOMLEFT", -8, 0)
+    else
+        c.name:SetPoint("LEFT", 10, 0)
+        c.name:SetPoint("RIGHT", c.right, "LEFT", -8, 0)
+        c.right:SetPoint("RIGHT", -34, 0)
+    end
+    c.name:SetText(item.name)
+    c.line:SetText(item.line or "")
+    c.line:SetShown(big)
+    c.right:SetText(item.right or "")
+    c.tags:SetText(item.tags or "")
+    c.star.kind, c.star.id = item.kind, item.id
+    local fav = Fav(item.kind, item.id)
+    W.SetIcon(c.star.icon, fav and "starred" or "star")
+    if fav then c.star:Tint(1, 0.76, 0.3) else c.star:Tint(0.62, 0.66, 0.71) end
+    c.star:SetAlpha(fav and 1 or 0.55)
+end
+
+-- Only cards near what's in view hold their picture: these files are big.
+local function Pictures(_, v, view)
+    v, view = v or win.grid:GetVerticalScroll(), view or win.grid:GetHeight()
+    for n, c in ipairs(win.cards) do
+        local seen = c:IsShown() and win.grid:IsVisible() and c.item.place and c.top < v + view + CARD and c.top + CARD > v - CARD
+        local key = seen and c.item.place.key .. math.floor(c:GetWidth()) or nil
+        if c.painted ~= key then
+            c.painted = key
+            c.art:Set(seen and J.Art(c.item.place) or nil, c:GetWidth(), CARD)
+        end
+    end
+end
+
+local function PlaceItem(i, level)
+    local done, all = J.QuestCount(i)
+    local up = Upgrades(i)
     return {
-        cols = { Star("place", i.key) .. i.name, LevelText(i, level), saved and W.C(RED, "saved") or done and W.C(GREEN, "done") or n > 0 and n .. "/" .. #i.bosses or "" },
-        mark = at == i, place = i,
-        tip = function(tt) PlaceTip(tt, i) end,
-        onClick = function() at, win.boss = i, nil; win.loot.offset = 0; if win.tab == "find" then win.tab = "loot" end; Draw() end,
+        place = i, kind = "place", id = i.key, name = i.name, tags = Tags(i),
+        line = LevelText(i, level) .. (ZoneName(i.zone) and W.C("9aa3ad", " · ") .. ZoneName(i.zone) or ""),
+        right = (up and up > 0 and W.C(GREEN, up .. " better") .. "   " or "") .. (all > 0 and W.C(done == all and GREEN or GOLD, "! ") .. done .. "/" .. all or ""),
+        tip = function(tt)
+            PlaceTip(tt, i)
+            if all > 0 then tt:AddLine(("%d of %d quests done"):format(done, all), 0.9, 0.9, 0.9) end
+            if up and up > 0 then tt:AddLine(("%d items in there would be better than what you wear"):format(up), 0.4, 0.87, 0.4) end
+        end,
+        onClick = function() OpenPlace(i) end,
     }
 end
-local function Head(text) return { cols = { W.C(GOLD, text) } } end
 
-local function DrawPlaces()
-    local level, rows = Level(), {}
+-- { { title, items }, ... } for what's searched for and the tab that's open
+local function Sections()
+    local level, out = Level(), {}
     local text = (win.search:GetText() or ""):lower()
+    local raids = win.view == "raids"
     local function Match(i)
         if text == "" then return true end
         if i.name:lower():find(text, 1, true) or J.FindInstance(text) == i then return true end
         for _, b in ipairs(i.bosses) do if b.name:lower():find(text, 1, true) then return true end end
         return false
     end
-    local favs = {}
-    for _, i in ipairs(J.Instances()) do if Fav("place", i.key) and Match(i) then favs[#favs + 1] = PlaceRow(i, level) end end
+    local function Group(title, want)
+        local got = {}
+        for _, i in ipairs(J.Instances()) do if Match(i) and want(i) then got[#got + 1] = PlaceItem(i, level) end end
+        if #got > 0 then out[#out + 1] = { title, got } end
+    end
+    -- Searching looks through both kinds.
+    local function Kind(i) return text ~= "" or (i.raid and true or false) == raids end
+    Group("Favorites", function(i) return Kind(i) and Fav("place", i.key) end)
     if text == "" then
-        local bosses, items = {}, {}
+        local few, bosses, items = {}, {}, {}
         for name in pairs(Favs("boss")) do bosses[#bosses + 1] = name end
         table.sort(bosses)
         for _, name in ipairs(bosses) do
             local b, i = J.Boss(name)
             if b then
                 local _, all = J.Kills(name)
-                favs[#favs + 1] = { cols = { STAR .. name, "boss", all > 0 and tostring(all) or "" }, tip = function(tt) tt:AddLine(name, 1, 0.82, 0); tt:AddLine(i.name, 0.9, 0.9, 0.9) end,
-                    onClick = function() J.OpenJournal(name) end }
+                few[#few + 1] = { kind = "boss", id = name, name = name, right = all > 0 and "killed " .. all or "",
+                    tip = function(tt) tt:AddLine(name, 1, 0.82, 0); tt:AddLine(i.name, 0.9, 0.9, 0.9) end,
+                    onClick = function() OpenPlace(i, name) end }
             end
         end
         for id in pairs(Favs("item")) do items[#items + 1] = id end
         table.sort(items)
         for _, id in ipairs(items) do
-            favs[#favs + 1] = { cols = { STAR .. (ItemText(id)), "", X.Have(id) and W.C(GREEN, "got it") or "" },
+            few[#few + 1] = { kind = "item", id = id, name = (ItemText(id)), right = X.Have(id) and W.C(GREEN, "got it") or "",
                 tip = function(tt) ItemTip(tt, id, "Click: where it drops. Shift-click: link.") end,
                 onClick = function() if not Linked(id) then J.OpenJournal(id) end end }
         end
+        if #few > 0 then out[#out + 1] = { "Bosses and items you want", few } end
     end
-    if #favs > 0 then
-        rows[1] = Head("Favorites")
-        for _, r in ipairs(favs) do rows[#rows + 1] = r end
+    local function Rest(i) return Kind(i) and not Fav("place", i.key) end
+    if text ~= "" then Group("Found", Rest)
+    elseif raids then Group("Raids", Rest)
+    elseif feature:Opt("mine") then
+        Group("For your level", function(i) return Rest(i) and Fits(i, level) end)
+        Group("Coming up", function(i) return Rest(i) and i.min > level end)
+        Group("Below your level", function(i) return Rest(i) and i.max < level end)
+    else Group("Dungeons", Rest) end
+    return out
+end
+
+local function DrawGrid()
+    local body = win.grid.body
+    local w = body:GetWidth()
+    if not w or w <= 0 then return end
+    local cols = math.max(2, math.floor((w + GAP) / (WIDE + GAP)))
+    local cw = math.floor((w - (cols - 1) * GAP) / cols)
+    local list, y, n = Sections(), 0, 0
+    win.sections = list
+    for k, sec in ipairs(list) do
+        local h = win.heads[k] or W.Section(body, "")
+        win.heads[k] = h
+        h.text:SetText(sec[1]:upper())
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", 0, -y)
+        h:SetPoint("TOPRIGHT", 0, -y)
+        h:Show()
+        y = y + 28
+        local high = sec[2][1].place and CARD or SMALL
+        for i, item in ipairs(sec[2]) do
+            n = n + 1
+            local c = win.cards[n] or NewCard(body)
+            win.cards[n] = c
+            local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+            c.top = y + row * (high + GAP)
+            FillCard(c, item, cw)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", col * (cw + GAP), -c.top)
+            c:Show()
+        end
+        y = y + math.ceil(#sec[2] / cols) * (high + GAP) + 10
     end
-    local first = feature:Opt("mine")
-    local function Group(title, want)
-        local got = {}
-        for _, i in ipairs(J.Instances()) do if Match(i) and want(i) then got[#got + 1] = PlaceRow(i, level) end end
-        if #got == 0 then return end
-        rows[#rows + 1] = Head(title)
-        for _, r in ipairs(got) do rows[#rows + 1] = r end
+    for k = #list + 1, #win.heads do win.heads[k]:Hide() end
+    for k = n + 1, #win.cards do win.cards[k]:Hide() end
+    win.nothing:SetShown(n == 0)
+    win.grid:SetContentHeight(math.max(1, y))
+    Pictures()
+    W.ApplySkin()
+end
+
+-- What drops for your level is weighed a little at a time, for the cards to say so.
+local function WeighLevel()
+    if win.view ~= "dungeons" or not X.Spec() then return end
+    local ids, level = {}, Level()
+    for _, i in ipairs(J.Instances()) do
+        if not i.raid and Fits(i, level) then
+            for _, list in pairs(J.Loot(i) or {}) do for _, row in ipairs(list) do ids[#ids + 1] = row.id end end
+        end
     end
-    if first then Group("For your level", function(i) return not i.raid and Fits(i, level) end) end
-    Group(first and "Other dungeons" or "Dungeons", function(i) return not i.raid and not (first and Fits(i, level)) end)
-    Group("Raids", function(i) return i.raid end)
-    win.places:SetData(rows, "Nothing by that name.")
+    J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "dungeons" then DrawGrid() end end)
+end
+
+---------------------------------------------------------------------------
+-- The bosses of a place, on the left
+---------------------------------------------------------------------------
+local BOSS = 44
+local function NewBoss(body, n)
+    local r = CreateFrame("Button", nil, body)
+    r:SetHeight(BOSS)
+    r:SetPoint("TOPLEFT", 0, -(n - 1) * BOSS)
+    r:SetPoint("TOPRIGHT", 0, -(n - 1) * BOSS)
+    r.back = W.AccentTexture(r, "BACKGROUND")
+    r.back:SetAllPoints()
+    r.back:SetAlpha(0.16)
+    r.face = W.Portrait(r, 36)
+    r.face:SetPoint("LEFT", 6, 0)
+    r.name = W.Text(r, 13)
+    r.name:SetPoint("TOPLEFT", 52, -8)
+    r.name:SetPoint("TOPRIGHT", -28, -8)
+    r.sub = W.Text(r, 10, 0.55, 0.58, 0.62)
+    r.sub:SetPoint("TOPLEFT", 52, -25)
+    r.sub:SetPoint("TOPRIGHT", -28, -25)
+    r.star = W.IconButton(r, "star", 22, function(self) Flip("boss", self.id) end)
+    r.star:SetPoint("RIGHT", -4, 0)
+    W.Tooltip(r.star, "Favorite")
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.05)
+    r:SetScript("OnClick", function(self)
+        win.boss, win.tab, win.jump = self.boss.name, "loot", true
+        Draw()
+    end)
+    r:SetScript("OnEnter", function(self) W.ShowTruncated(self, { self.name }) end)
+    r:SetScript("OnLeave", GameTooltip_Hide)
+    win.bossRows[n] = r
+    return r
+end
+local function DrawBosses()
+    for n, b in ipairs(at.bosses) do
+        local r = win.bossRows[n] or NewBoss(win.bosses.body, n)
+        local mine, all = J.Kills(b.name)
+        r.boss = b
+        r.star.id = b.name
+        r.back:SetShown(win.boss == b.name)
+        if win.boss == b.name then r.face:Set(J.Face(b), W.Accent())
+        elseif all > 0 then r.face:Set(J.Face(b), 0.36, 0.62, 0.4)
+        else r.face:Set(J.Face(b)) end
+        r.name:SetText(b.name)
+        r.sub:SetText(all == 0 and "Not killed yet" or mine == all and ("Killed %d"):format(all) or ("Killed %d, %d by all of yours"):format(mine, all))
+        local fav = Fav("boss", b.name)
+        W.SetIcon(r.star.icon, fav and "starred" or "star")
+        if fav then r.star:Tint(1, 0.76, 0.3) else r.star:Tint(0.36, 0.40, 0.45) end
+        r:Show()
+    end
+    for n = #at.bosses + 1, #win.bossRows do win.bossRows[n]:Hide() end
+    win.bosses:SetContentHeight(#at.bosses * BOSS)
 end
 
 ---------------------------------------------------------------------------
@@ -232,7 +455,7 @@ local function BossRow(b)
     local mine, all = J.Kills(b.name)
     local text = all > 0 and (mine == all and ("killed %d"):format(all) or ("killed %d (%d)"):format(mine, all)) or ""
     return {
-        cols = { Star("boss", b.name) .. W.C(GOLD, b.name), "", "", W.C(GREY, text) }, mark = win.boss == b.name, boss = b.name,
+        cols = { Star("boss", b.name) .. W.C(GOLD, b.name), "", "", W.C(GREY, text) }, boss = b.name,
         tip = function(tt)
             tt:AddLine(b.name, 1, 0.82, 0)
             tt:AddLine(("Killed %d times by this character, %d by all of yours"):format(mine, all), 0.9, 0.9, 0.9)
@@ -280,7 +503,7 @@ local function DrawLoot()
         for n, r in ipairs(rows) do if r.boss == win.boss then win.loot.offset = n - 1; win.loot:Refresh() break end end
     end
     if not known then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
-    J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.tab == "loot" then win.loot:SetData((LootRows(at)), "") end end)
+    J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "place" and win.tab == "loot" then win.loot:SetData((LootRows(at)), "") end end)
 end
 
 ---------------------------------------------------------------------------
@@ -327,7 +550,7 @@ local function DrawFind()
     win.found:SetData(rows or {}, rows and (J.Loot(J.Instances()[1]) and "Nothing found." or "One moment...")
         or "Type a part of an item's name, or pick a slot or a stat: every boss of every dungeon and raid is searched.")
     if not J.Loot(J.Instances()[1]) then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
-    if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.tab == "find" then win.found:SetData(FindRows() or {}, "Nothing found.") end end) end
+    if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "find" then win.found:SetData(FindRows() or {}, "Nothing found.") end end) end
 end
 
 ---------------------------------------------------------------------------
@@ -376,10 +599,6 @@ local HOW = {
     window = "%s: straight in from Blackrock Mountain; without it the way is through Blackrock Depths",
     back = "%s: opens the back entrance", inside = "%s: opens doors inside",
 }
-local function ZoneName(map)
-    local info = map and C_Map.GetMapInfo(map)
-    return info and Text(info.name)
-end
 
 function J.GoToInstance(i)
     if i.entrance and CF.Map and CF.Map.Go then
@@ -433,23 +652,39 @@ end
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local TABS = { { "loot", "Bosses & loot" }, { "quests", "Quests" }, { "about", "About it" }, { "find", "Find loot" } }
+local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find loot" }, { "runs", "Your runs" } }
+local TABS = { { "loot", "Loot" }, { "quests", "Quests" }, { "about", "About it" } }
+local TOP, SIDE = 58, 236       -- under the title, and the bosses' column
 
 function Draw()
     if not (win and win:IsShown()) then return end
     at = at or J.Instances()[1]
-    DrawPlaces()
-    local tab = win.tab
-    for _, b in ipairs(win.tabs) do b.bar:SetShown(b.key == tab); b.text:SetTextColor(1, 1, 1, b.key == tab and 1 or 0.6) end
-    win.name:SetText(tab == "find" and "Every boss there is" or at.name)
-    win.sub:SetText(tab == "find" and "" or ("%s, %d players, level %s%s"):format(at.raid and "Raid" or "Dungeon", at.size,
-        at.min == at.max and at.min or at.min .. " to " .. at.max, ZoneName(at.zone) and ", " .. ZoneName(at.zone) or ""))
-    for key, parts in pairs(win.parts) do for _, p in ipairs(parts) do p:SetShown(key == tab) end end
-    for _, b in ipairs(win.acts) do b:SetShown(tab ~= "find") end
-    win.fav.text:SetText(Fav("place", at.key) and "Not a favorite" or "Favorite")
-    win.group:SetShown(tab ~= "find" and CF.modules.lfg ~= nil and CF.modules.lfg.running == true)
+    local view, tab = win.view, win.tab
+    local place = view == "place"
+    win.views:Select(place and (at.raid and "raids" or "dungeons") or view)
+    win.browse:SetShown(view == "dungeons" or view == "raids")
+    win.detail:SetShown(place)
+    win.finder:SetShown(view == "find")
     win.usable.Refresh(); win.missing.Refresh()
-    if tab == "loot" then DrawLoot() elseif tab == "quests" then DrawQuests() elseif tab == "about" then DrawAbout() else DrawFind() end
+    if view == "find" then return DrawFind() end
+    if not place then
+        DrawGrid()
+        if J.Loot(J.Instances()[1]) then WeighLevel() else J.WarmLoot(function() if win:IsShown() then WeighLevel() end end) end
+        return
+    end
+    win.name:SetText(at.name)
+    win.sub:SetText(("%s for %d   ·   level %s%s"):format(at.raid and "Raid" or "Dungeon", at.size,
+        at.min == at.max and at.min or at.min .. " to " .. at.max, ZoneName(at.zone) and "   ·   " .. ZoneName(at.zone) or ""))
+    if win.painted ~= at.key then
+        win.painted = at.key
+        win.banner.art:Set(J.Art(at), win.banner:GetWidth(), win.banner:GetHeight())
+    end
+    win.tabs:Select(tab)
+    for key, list in pairs(win.parts) do for _, p in ipairs(list) do p:SetShown(key == tab) end end
+    win.fav.text:SetText(Fav("place", at.key) and "Not a favorite" or "Favorite")
+    win.group:SetShown(CF.modules.lfg ~= nil and CF.modules.lfg.running == true)
+    DrawBosses()
+    if tab == "loot" then DrawLoot() elseif tab == "quests" then DrawQuests() else DrawAbout() end
 end
 local soon
 local function DrawSoon()
@@ -459,84 +694,129 @@ local function DrawSoon()
 end
 
 local function Make()
-    win = CF.Crafts.NewWindow("ConvrgeForeverDungeonWindow", "Dungeons & raids", 940, 600)
+    win = CF.Crafts.NewWindow("ConvrgeForeverDungeonWindow", "Dungeons & raids", 1060, 690)
     win:SetFrameStrata("DIALOG")        -- it's opened from the world map too
-    win.tab, win.tabs, win.parts, win.acts, win.slot, win.stat = "loot", {}, {}, {}, 0, ""
-    win.search = W.EditBox(win, 296, "Search dungeons and bosses", function() DrawSoon() end)
-    win.search:SetPoint("TOPLEFT", 14, -38)
-    win.places = W.List(win, LEFT, 20, 20)
-    win.places:SetPoint("TOPLEFT", 10, -68)
-    win.places:SetPoint("BOTTOMLEFT", 10, 34)
-    win.places:SetWidth(304)
-    local x = 328
-    win.name = W.AccentText(win, 15)
-    win.name:SetPoint("TOPLEFT", x, -38)
-    win.sub = W.Text(win, 11, 0.6, 0.6, 0.6)
-    win.sub:SetPoint("TOPLEFT", x, -58)
+    win.view, win.tab, win.parts, win.slot, win.stat = "dungeons", "loot", {}, 0, ""
+    win.cards, win.heads, win.bossRows = {}, {}, {}
+    local sign = W.Icon(win, "gate", 24, W.Accent())
+    sign:SetPoint("TOPLEFT", 18, -17)
+    win.title:SetPoint("TOPLEFT", 52, -20)
+    win.title:SetFont(W.FontPath(), 18, "")
+    win.close:SetPoint("TOPRIGHT", -16, -18)
+    win.views = W.Tabs(win, VIEWS, function(key)
+        if key == "runs" then return J.OpenRuns() end
+        win.view = key
+        Draw()
+    end)
+    win.views:SetPoint("TOPLEFT", 236, -16)
+    win.views:Place(420)
+    win.search = W.EditBox(win, 280, "Search dungeons, raids and bosses", function(text)
+        if win.view ~= "dungeons" and win.view ~= "raids" and text ~= "" then win.view = "dungeons" end
+        DrawSoon()
+    end)
+    win.search:SetPoint("TOPRIGHT", -52, -17)
+    local line = W.Divider(win)
+    line:SetPoint("TOPLEFT", 1, -TOP + 2)
+    line:SetPoint("TOPRIGHT", -1, -TOP + 2)
+    local function Part()
+        local f = CreateFrame("Frame", nil, win)
+        f:SetPoint("TOPLEFT", 18, -TOP - 10)
+        f:SetPoint("BOTTOMRIGHT", -14, 40)
+        return f
+    end
+
+    -- Every place
+    win.browse = Part()
+    win.grid = W.Scroll(win.browse)
+    win.grid:SetAllPoints(win.browse)
+    win.grid.OnScroll = Pictures
+    win.grid.body:SetScript("OnSizeChanged", function(_, w) if w ~= win.gridWide then win.gridWide = w; DrawSoon() end end)
+    win.nothing = W.Text(win.browse, 13, 0.6, 0.63, 0.67)
+    win.nothing:SetPoint("TOP", 0, -40)
+    win.nothing:SetText("Nothing by that name.")
+
+    -- One of them
+    win.detail = Part()
+    local d = win.detail
+    win.banner = CreateFrame("Frame", nil, d, "BackdropTemplate")
+    win.banner:SetPoint("TOPLEFT")
+    win.banner:SetPoint("TOPRIGHT", -4, 0)
+    win.banner:SetHeight(112)
+    W.Flat(win.banner, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
+    win.banner.art = W.Art(win.banner, "bottom")
+    win.back = W.Button(win.banner, "All places", 100, 24, function() win.view = at.raid and "raids" or "dungeons"; Draw() end)
+    win.back:SetPoint("TOPLEFT", 12, -12)
+    W.Icon(win.back, "left", 11):SetPoint("LEFT", 8, 0)
+    win.back.text:SetPoint("CENTER", 7, 0)
+    win.name = W.Text(win.banner, 22, 1, 1, 1)
+    win.name:SetPoint("BOTTOMLEFT", 14, 32)
+    win.name:SetShadowOffset(1, -1)
+    win.sub = W.Text(win.banner, 12, 0.86, 0.84, 0.62)
+    win.sub:SetPoint("BOTTOMLEFT", 14, 13)
+    win.sub:SetShadowOffset(1, -1)
     local function Act(label, width, tip, fn)
-        local b = W.Button(win, label, width, 22, fn)
+        local b = W.Button(win.banner, label, width, 24, fn)
         W.Tooltip(b, tip)
         return b
     end
     win.way = Act("The way there", 104, "Points the way to the entrance.", function() J.GoToInstance(at) end)
-    win.way:SetPoint("TOPRIGHT", -14, -38)
-    win.fav = Act("Favorite", 104, "Favorites are at the top of the list on the left. Click a boss or an item to make it one too.", function() Flip("place", at.key) end)
-    win.fav:SetPoint("RIGHT", win.way, "LEFT", -4, 0)
+    win.way:SetPoint("BOTTOMRIGHT", -12, 12)
+    win.fav = Act("Favorite", 104, "Favorites come first. Click the star of a boss, or an item, to make it one too.", function() Flip("place", at.key) end)
+    win.fav:SetPoint("RIGHT", win.way, "LEFT", -6, 0)
     win.group = Act("Find a group", 104, "Opens the page of Group Finder.", function() CF.Open("lfg") end)
-    win.group:SetPoint("RIGHT", win.fav, "LEFT", -4, 0)
-    win.acts = { win.way, win.fav }
-    local prev
-    for _, t in ipairs(TABS) do
-        local b = W.Button(win, t[2], 110, 22, function() win.tab = t[1]; Draw() end)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("TOPLEFT", x, -78) end
-        b.key, b.bar = t[1], W.AccentTexture(b)
-        b.bar:SetHeight(2)
-        b.bar:SetPoint("BOTTOMLEFT", 1, 1)
-        b.bar:SetPoint("BOTTOMRIGHT", -1, 1)
-        win.tabs[#win.tabs + 1], prev = b, b
-    end
-    local function Page(key, columns, labels, top)
-        local head = W.ListHeader(win, columns, labels)
-        head:SetPoint("TOPLEFT", x, -top)
-        head:SetPoint("TOPRIGHT", -14, -top)
-        local list = W.List(win, columns, 20, 20)
-        list:SetPoint("TOPLEFT", x, -top - 20)
-        list:SetPoint("BOTTOMRIGHT", -14, 34)
-        win.parts[key] = { head, list }
+    win.group:SetPoint("RIGHT", win.fav, "LEFT", -6, 0)
+    local low = 124
+    win.bosses = W.Scroll(d)
+    win.bosses:SetPoint("TOPLEFT", 0, -low)
+    win.bosses:SetPoint("BOTTOMLEFT")
+    win.bosses:SetWidth(SIDE)
+    win.tabs = W.Tabs(d, TABS, function(key) win.tab = key; Draw() end)
+    win.tabs:SetPoint("TOPLEFT", SIDE + 16, -low)
+    win.tabs:Place(500)
+    local function List(parent, key, columns, labels, left, top)
+        local head = W.ListHeader(parent, columns, labels)
+        head:SetPoint("TOPLEFT", left, -top)
+        head:SetPoint("TOPRIGHT", -4, -top)
+        local list = W.List(parent, columns, 23, 16)
+        list:SetPoint("TOPLEFT", left, -top - 20)
+        list:SetPoint("BOTTOMRIGHT", -4, 0)
+        if key then win.parts[key] = { head, list } end
         return list
     end
-    win.loot = Page("loot", LOOT, { "Boss and item", "Slot", "Drops", "For you" }, 108)
-    win.quests = Page("quests", QUESTS, { "Quest", "Level", "You", "From" }, 108)
-    win.about = Page("about", ABOUT, { "", "" }, 108)
-    win.found = Page("find", { LOOT[1], { 220, "LEFT" }, LOOT[3], LOOT[4] }, { "Item", "Who and where", "Drops", "For you" }, 138)
+    win.loot = List(d, "loot", LOOT, { "Boss and item", "Slot", "Drops", "For you" }, SIDE + 16, low + 34)
+    win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 34)
+    win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 34)
 
+    -- An item anywhere
+    win.finder = Part()
+    win.found = List(win.finder, nil, { LOOT[1], { 260, "LEFT" }, LOOT[3], LOOT[4] }, { "Item", "Who and where", "Drops", "For you" }, 0, 36)
     if not SLOTS then
         SLOTS, STATS = { { 0, "Any" } }, { { "", "Any" } }
         for _, slot in ipairs({ 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 13, 16, 17, 18 }) do SLOTS[#SLOTS + 1] = { slot, X.SlotName(slot) } end
         for _, stat in ipairs(X.STAT_ORDER) do STATS[#STATS + 1] = { stat, X.StatName(stat) } end
     end
-    win.what = W.EditBox(win, 200, "Item name", function() DrawSoon() end)
-    win.what:SetPoint("TOPLEFT", x, -106)
-    local slot = W.Pick(win, "Slot", SLOTS, function() return win.slot end, function(v) win.slot = v; Draw() end)
-    slot:SetPoint("TOPLEFT", x + 212, -107)
-    local stat = W.Pick(win, "With", STATS, function() return win.stat end, function(v) win.stat = v; Draw() end)
-    stat:SetPoint("TOPLEFT", x + 390, -107)
-    for _, w in ipairs({ win.what, slot, stat }) do table.insert(win.parts.find, w) end
+    win.what = W.EditBox(win.finder, 260, "Item name", function() DrawSoon() end)
+    win.what:SetPoint("TOPLEFT", 0, 0)
+    local slot = W.Pick(win.finder, "Slot", SLOTS, function() return win.slot end, function(v) win.slot = v; Draw() end)
+    slot:SetPoint("TOPLEFT", 282, -1)
+    local stat = W.Pick(win.finder, "With", STATS, function() return win.stat end, function(v) win.stat = v; Draw() end)
+    stat:SetPoint("TOPLEFT", 480, -1)
 
     local function Filter(key, label, tip)
         return W.Check(win, label, function() return feature:Opt(key) end, function(v) feature:SetOpt(key, v) end, tip)
     end
-    win.usable = Filter("usable", "Only what I can use", "Now or at a higher level. Quests that aren't for you go too.")
-    win.usable:SetPoint("BOTTOMLEFT", x, 8)
+    win.usable = Filter("usable", "Only what I can use", "Loot and quests, now or at a higher level.")
+    win.usable:SetPoint("BOTTOMLEFT", 18, 11)
     win.missing = Filter("missing", "Only what I don't have")
-    win.missing:SetPoint("BOTTOMLEFT", x + 180, 8)
-    win.note = W.Text(win, 10, 0.6, 0.6, 0.6)
-    win.note:SetPoint("BOTTOMLEFT", 14, 12)
+    win.missing:SetPoint("LEFT", win.usable, "RIGHT", 28, 0)
+    win.note = W.Text(win, 10, 0.5, 0.53, 0.57)
+    win.note:SetPoint("BOTTOMRIGHT", -18, 15)
     win.note:SetText("* only known from WoW Classic")
     win:SetScript("OnShow", function()
         if RequestRaidInfo then RequestRaidInfo() end
         Draw()
     end)
+    win:SetScript("OnHide", function() Pictures(); win.painted = nil; win.banner.art:Set(nil) end)
     W.ApplySkin()
 end
 
@@ -565,13 +845,12 @@ function J.OpenJournal(what)
             end
             if not i then Say(("no dungeon, raid or boss called \"%s\"."):format(tostring(what))) return false end
         end
-        at, win.boss, win.jump, win.tab = i, boss and boss.name or nil, true, "loot"
+        at, win.view, win.boss, win.jump, win.tab = i, "place", boss and boss.name or nil, true, "loot"
         win.loot.offset = 0
-    elseif not at then
-        local level = Level()
-        for _, i in ipairs(J.Instances()) do if not at and Fits(i, level) then at = i end end
+    elseif not win:IsShown() then       -- inside one: that one
         local map = Plain((IsInInstance())) and Num((select(8, GetInstanceInfo())))
-        if map and J.InstancesAt(map)[1] then at = J.InstancesAt(map)[1] end
+        local here = map and J.InstancesAt(map)[1]
+        if here then at, win.view = at and at.map == map and at or here, "place" end
     end
     if win:IsShown() then Draw() else win:Show() end
     if win.Raise then win:Raise() end
@@ -608,11 +887,12 @@ feature = CF:NewFeature("journal", {
         { key = "usable", label = "Only loot I can use", default = false },
         { key = "missing", label = "Only loot I don't have", default = false },
         { label = "Forget my favorites", kind = "button", width = 150, click = function() if M.db then M.db.favorites = nil end; DrawSoon() end },
-        { kind = "note", label = "The game's own adventure guide isn't part of WoW Forever, so there's nothing of it to open, and no pictures or maps of dungeons to show." },
+        { kind = "note", label = "The game's own adventure guide isn't part of WoW Forever, so there's nothing of it to open, and no maps of dungeons to show." },
     },
+    Enable = function() J.LookAtBosses("journal", true) end,
     events = { UPDATE_INSTANCE_INFO = Soon, BAG_UPDATE_DELAYED = Mine, PLAYER_LEVEL_UP = Mine, GET_ITEM_INFO_RECEIVED = Soon, PLAYER_REGEN_ENABLED = Soon },
     Changed = function() DrawSoon() end,
-    Disable = function() if win then win:Hide() end end,
+    Disable = function() J.LookAtBosses("journal", false); if win then win:Hide() end end,
 })
 
 ---------------------------------------------------------------------------

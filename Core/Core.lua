@@ -1,9 +1,9 @@
 -- ConvrgeForever core: module registry, saved variables, migration, slash commands.
 --
 -- A module is registered with CF:NewModule(key, def). Fields a module can set:
---   title, description         shown in the window and on the General page
+--   title, description         shown in the window and on the Modules page
 --   defaults, charDefaults     account-wide / per-character saved settings
---   offByDefault               true: off until the player turns it on under General
+--   offByDefault               true: off until the player turns it on under Modules
 --   legacyAddon                name of the standalone addon this module replaces
 --   Migrate(self)              copy data from the legacy addon's saved variables (runs once)
 --   OnLogin(self)              start the module (hooks, events); only called when enabled
@@ -118,6 +118,8 @@ end
 
 local GENERAL_DEFAULTS = {
     minimap = { hide = false, angle = 200 },
+    menuButton = { hide = false },      -- on the Escape menu
+    pins = { "kit", "bis", "characters" },   -- the cards at the top of Home
     -- accent = { r, g, b }   (only used when EllesmereUI isn't theming the window)
 }
 
@@ -166,7 +168,7 @@ local function RetirePaused(db)
             if #names > 0 then
                 table.sort(names)
                 CF.Print(("%s stood aside for another addon until now, so it's switched off. To use ours, turn the other "
-                    .. "addon's version off, then tick it in /cf > General and reload."):format(table.concat(names, ", ")))
+                    .. "addon's version off, then switch it on in /cf > Modules and reload."):format(table.concat(names, ", ")))
             end
             return
         end
@@ -237,7 +239,7 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
         if m.running then
             m:slash(rest or "")
         else
-            CF.Print(m.title .. " module is off (enable it in /cf > General).")
+            CF.Print(m.title .. " module is off (enable it in /cf > Modules).")
         end
         return
     end

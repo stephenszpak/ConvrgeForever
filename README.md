@@ -26,20 +26,21 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 ## Getting around
 
-- `/cf` (or `/convrge`) opens the window. The minimap button and the AddOn compartment menu open it too.
-- The window opens on **Home**: your total time played and a shortcut to every module.
-- The sidebar groups the modules (Character, Account, Activities), with **General** at the bottom. A new install starts with everything off: tick what you want under **General > Modules**.
-- **Move things on screen** with `/cf move`: every bar and widget gets a handle. Drag to move (it snaps to edges and to other pieces, hold Alt for no snapping), Shift-click to select several, arrow keys to nudge, mouse wheel to resize. Save the result as a named layout under **General > Layout**. It closes when combat starts.
-- **Profiles** (**General > Profiles**) are full sets of settings. Characters share one until you give a character its own, and a profile can be exported and imported as text. Gold history, item counts and other data aren't part of them.
+- `/cf` (or `/convrge`) opens the window. The button on the Escape menu, the minimap button and the AddOn compartment menu open it too (the first two can be switched off under **Look**).
+- The window opens on **Home**: up to three cards you pin with a star, every window there is to open, and the switches for your class.
+- The sidebar lists the modules that are on, in groups, with **Modules**, **Look**, **Layout** and **Profiles** at the bottom. A new install starts with everything off: switch on what you want under **Modules**.
+- Every setting is a card with a switch. Click a card for what it does and its options.
+- **Move things on screen** with `/cf move`: every bar and widget gets a handle. Drag to move (it snaps to edges and to other pieces, hold Alt for no snapping), Shift-click to select several, arrow keys to nudge, mouse wheel to resize. Save the result as a named layout under **Layout**. It closes when combat starts.
+- **Profiles** are full sets of settings. Characters share one until you give a character its own, and a profile can be exported and imported as text. Gold history, item counts and other data aren't part of them.
 - `/cf off` switches everything off and keeps your settings. `/cf report` shows what's on and any errors, as text to copy.
 - The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
-- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **General > Look**.
+- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **Look**.
 
 ## Modules
 
 ### Everyday
-Small switches, each off until you tick it and switched on or off without a reload.
+Small switches, each off until you switch it on and switched on or off without a reload.
 
 - **Vendors**: repair (guild bank first if you like), sell junk, Alt-click an item to buy several stacks, and a coin on the quest reward that sells for the most.
 - **Loot**: faster auto loot, bind on pickup items left alone or taken without the question, DELETE typed for you, and the lockpicking a lockbox needs.
@@ -51,16 +52,16 @@ Small switches, each off until you tick it and switched on or off without a relo
 If EllesmereUI already does one of these (repair, junk, quests), use one or the other.
 
 ### Interface
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Tooltips**: spell, item, NPC and quest IDs; a card to copy a name, ID or Wowhead link (Ctrl-C with a tooltip up, or `/cf copy`); healing or damage per mana, with a report comparing your spell ranks.
 - **Creatures**: abilities and immunities you've seen a creature show, armor and resistances when the game tells, pet family, and an alert for rares and elites well above your level.
 - **Chat**: a filter for trade spam that keeps a list of what it hid, zones next to names, a thank-you for buffs, and the game's names over heads on one card.
-- **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP.
-- **Windows**: a drawer for minimap buttons, game windows you can drag and resize, a console settings window with search, HDR, and a button on the Escape menu.
+- **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP, as icons and numbers or in words. As wide as the game's experience bar, or as you like.
+- **Windows**: a drawer for minimap buttons, game windows you can drag and resize, a console settings window with search, and HDR.
 
 ### Progress
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Bars**: an experience bar with finished quests, rested and your pet drawn in, and a reputation bar that turns to the faction you're gaining with. Both can hide the game's own.
 - **XP per hour**: your pace and time to the next level, where the XP came from, and a level history you can compare between characters. It records from when you switch it on.
@@ -68,7 +69,7 @@ Each switch is off until you tick it.
 - **Watch list**: reputations, currencies and items you're working on, with goals.
 
 ### Loot & Bags
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Loot feed**: items, money, reputation and experience as you get them, an alert for good drops, and gold per hour with farm zones and a history.
 - **Rolls**: slim bars instead of the game's roll windows, showing who picked what and who won, and a list of the session's rolls. They never roll for you.
@@ -103,7 +104,7 @@ Commands: `/ff` opens the window; `/ff help` lists the rest (`where`, `zone`, `s
 Keybinds are under **Options → Keybindings → AddOns → ConvrgeForever**.
 
 Replaces the standalone **FishFriend** addon and imports its data.
-- **Extras** (each off until you tick it): the cast key puts your fishing gear on first, your normal gear goes back on when you stop, your catch is looted for you, and a louder splash.
+- **Extras** (each off until you switch it on): the cast key puts your fishing gear on first, your normal gear goes back on when you stop, your catch is looted for you, and a louder splash.
 
 ### Carrot
 Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your trinket back when you dismount. Swaps wait until you're out of combat and done casting. Can skip dungeons and raids. `/cf carrot on|off`.
@@ -111,7 +112,7 @@ Puts **Carrot on a Stick** in your top trinket slot when you mount and puts your
 ### Controller
 Casts from **A, B, X and Y without holding a trigger**, on top of WoW Forever's own Gamepad UI (Options > Gamepad > Enable Gamepad UI). The game keeps those four buttons for Jump, Back, Interact and Inspect; here each one can also hold a spell, item or macro.
 
-This module is **off by default**. Turn it on under `/cf` > General, then `/reload`.
+This module is **off by default**. Turn it on under `/cf` > Modules, then `/reload`.
 
 - On the **Controller** page (`/cf controller`), click a button on the left, then what it should do on the right, or drop a spell, item or macro on it.
 - **Cast** decides when: **Target** (the default) casts while you have a living enemy targeted and leaves the button's game action alone otherwise, so A still jumps and X still loots. **Combat** also casts whenever you're in combat, for heals and buffs. **Always** gives the whole button to the ability.
@@ -122,7 +123,7 @@ This module is **off by default**. Turn it on under `/cf` > General, then `/relo
 Don't run it next to another controller addon (ConsolePort, Forever Controller Tweaks, Gamepad Unlocked): it pauses when it sees one. `/cf controller status` prints what each button does.
 
 ### Combat
-Each switch is off until you tick it. Move everything with `/cf move`.
+Each switch is off until you switch it on. Move everything with `/cf move`.
 
 - **Threat**: a threat meter for your target (and focus) with the room you have left, and a warning sound before you pull.
 - **Swing timer**: main hand, off hand and ranged, with marks for queued attacks, seals, the end of a swing, Auto Shot and casts that hold a swing back. Your target's swings too, worked out from the hits you take.
@@ -134,7 +135,7 @@ Each switch is off until you tick it. Move everything with `/cf move`.
 The game hides a lot from addons in a fight. Your health is always hidden, so the low health warning can be seen but can't make its own sound; the optional sound follows the game's red flash at 35%. Where something can't be known you see a **?** or a grey number, never a guess.
 
 ### Bars & macros
-Each switch is off until you tick it. Nothing here changes in combat.
+Each switch is off until you switch it on. Nothing here changes in combat.
 
 - **Bar sets**: save your action bars under a name and load them again, on any character of the class. You see what will change first, your bars are kept before every load, and one click undoes it. Sets can hold your macros and key bindings, be shared as text, and load by themselves for dungeons, raids, battlegrounds, at a level or on a new character. Your own bars come back when you leave.
 - **Spells**: a list of spells you know that are on no bar, new ranks put in place of the old one (it asks first, and leaves lower ranks you use on purpose), and new spells kept off your bars.
@@ -144,7 +145,7 @@ Each switch is off until you tick it. Nothing here changes in combat.
 `/cf bars sets`, `/cf bars save <name>`, `/cf bars load <name>` (shows it first) and `/cf bars undo`; `/cf bars library`, `build`, `mine` and `shared` open the macros.
 
 ### Training & talents
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Training**: what you can train now and at coming levels, with costs, and the way to the nearest trainer (`/cf train`). A panel beside the trainer can learn everything on it after you confirm the total. Also a list when you level up, a small bar and a button on the spellbook. Prices are Classic's until you've opened a trainer.
 - **Just learned**: a window with your new spells to drag onto your bars, and a button that replaces older ranks (`/cf learned`).
@@ -152,7 +153,7 @@ Each switch is off until you tick it.
 - **Talents**: plan builds on your class's trees, share them as text or as the game's own talent string, and follow one as you level (`/cf builds`). It can put your points into the game's talent window for you; nothing is spent until you press Apply there.
 
 ### Professions
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Recipes**: every recipe of a profession, what it needs, where it's from and the skill it gives (`/cf recipes`), the cheapest way to your next ranks (`/cf skillplan`), and a word when the next rank can be trained.
 - **Profession window**: beside the game's own: cost, profit, skill-up chance and what you have, marks and favorites in the recipe list, a craft queue that makes reagents first (`/cf crafts queue`), reagents at vendors with one button, and the time left on a run of crafts.
@@ -163,7 +164,7 @@ Each switch is off until you tick it.
 Auction prices come from The market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
 
 ### The market
-Each switch is off until you tick it. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
+Each switch is off until you switch it on. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
 - **Bags & tooltips**: auction, stack, usual, vendor and craft prices on tooltips, the best way to get rid of an item, and what your bags and mailbox are worth.
@@ -172,18 +173,18 @@ Each switch is off until you tick it. Nothing is ever posted, bought or cancelle
 - **Ledger**: what you bought and sold and what it earned (`/cf ledger`), a button that takes auction mail, price charts (`/cf chart <item>`), what's worth gathering (`/cf worth`) and material prices (`/cf materials`).
 
 ### Upgrades & best in slot
-Each switch is off until you tick it. The rankings are our own estimates from stat weights you can change.
+Each switch is off until you switch it on. The rankings are our own estimates from stat weights you can change.
 
 - **Stat weights** for every spec, found by your talents (`/cf weights`), shared as text or in the Pawn format, and a mana calculator for healers.
 - **Upgrade marks**: "+3.2% for you" on tooltips, and arrows on bags, quest rewards, vendors, loot, rolls and the auction house. An effect that can't be weighed is said so.
 - **Best in slot** (`/cf bis`): the best for every slot from the raids that are open, and where to get it, your own list, what to do next by place, enchants to plan, and an alert when something you want drops.
 - **Gear score** on player tooltips and for your group (`/cf score`), by a simple sum it explains.
-- **Character & inspect**: item level, missing enchants and best-in-slot stars on the slots, and a panel with your caps, sets and weakest slots. Players you inspected can be looked at again (`/cf inspected`).
+- **Character & inspect**: item level, enchants and best-in-slot stars on the slots, your gear score, stats, caps and weakest slots in the character window itself, and a flat dark look for that window. Players you inspected can be looked at again (`/cf inspected`).
 
 Gear the data lacks is learned as you meet it. Drops known only from WoW Classic are marked `*`.
 
 ### Bag windows
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Bags** in one window, opened by your bag keys: search (also `boe`, `quest` or `>60`), sections you can order, fold, rename or make yourself, and sorting (`/cf bags open`, `/cf bags sort`, `/cf bags sections`).
 - **Bank and guild bank** in the same kind of window, with trade goods put away in one click, and `/cf bank` for a look at what's in the bank from anywhere.
@@ -192,7 +193,7 @@ Each switch is off until you tick it.
 With EllesmereUI's bags on, our windows stay shut unless you choose them.
 
 ### Map & travel
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **World map**: unexplored areas shown, zone levels and the fishing skill a zone needs, coordinates, how strongly quest areas show, and how the map fades while you move.
 - **Places**: trainers, mailboxes, banks, inns and more on the map for your faction, dungeon and raid entrances, and `/cf find mage trainer` or `/cf find nearest mailbox`.
@@ -204,11 +205,11 @@ Each switch is off until you tick it.
 Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
 
 ### Journal & discovery
-Each switch is off until you tick it.
+Each switch is off until you switch it on.
 
 - **Quests** (`/cf quests`): every quest for your character by zone, what you can take now, chains step by step and your history. On the map, on tooltips and on nameplates of what you need, and shared with your party if you like.
-- **Dungeons & raids** (`/cf dungeons`): bosses, loot with your upgrades marked, quests, lockouts and kill counts, a loot finder, and where an item drops on its tooltip.
-- **Runs** (`/cf runs`): a panel with your time, bosses and dungeon quests, a log with best times, and raid splits (`/cf splits`).
+- **Dungeons & raids** (`/cf dungeons`): a picture card for every place, the ones for your level first; bosses, loot with your upgrades marked, quests, lockouts and kill counts, a loot finder, and where an item drops on its tooltip.
+- **Runs** (`/cf runs`): a panel with your time, what you got, the bosses and your dungeon quests, which folds small, a log with best times, and raid splits (`/cf splits`).
 - **Rares** (`/cf rares`) on the map, with an alert and a button to target one that's near.
 - **Attunements & collections**: keys and raid access with your next step (`/cf attune`), library books (`/cf books`), the sleeping bag, and the fish, herbs, ore and dishes you have.
 

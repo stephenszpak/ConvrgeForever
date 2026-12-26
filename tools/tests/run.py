@@ -1,6 +1,6 @@
 """Checks for ConvrgeForever, outside the game.
 
-    pip install lupa && python3 tools/tests/run.py
+    pip install lupa && python3 tools/tests/run.py [part of a test's name ...]
 
 Loads the whole addon in .toc order against stub.lua, logs in as a few classes,
 opens every page, then runs each tools/tests/test_*.lua in a fresh client. Also
@@ -8,7 +8,7 @@ checks every .lua file compiles as Lua 5.1 and that the text rules hold. Exits 1
 on any failure. This can't tell whether something works in the real game, only
 that it loads, draws and does what its test says.
 """
-import base64, glob, os, re, subprocess, sys
+import base64, concurrent.futures, glob, os, re, subprocess, sys
 
 import lupa.lua51 as lupa
 
@@ -102,30 +102,40 @@ OPEN_ALL = """
 """
 
 
-def smoke():
-    for cls in ("SHAMAN", "HUNTER", "WARRIOR"):
+def smoke(cls):
+    """Every page as one class; "" is with the controller on, in and out of combat."""
+    if cls:
         lua = client(cls)
         lua.execute(OPEN_ALL)
-        check(f"{cls.lower()}: loads, logs in, opens {lua.eval('PAGES')} pages", problems(lua))
+        return f"{cls.lower()}: loads, logs in, opens {lua.eval('PAGES')} pages", problems(lua)
     lua = client(before="ConvrgeForeverDB = { modules = { controller = true } }")
     lua.execute(OPEN_ALL)
     lua.execute("""T.combat = true; T.fire("PLAYER_REGEN_DISABLED"); T.run(3)
         T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); T.run(3); T.fire("PLAYER_LOGOUT")""")
-    check("in and out of combat, logout", problems(lua))
+    return "in and out of combat, logout", problems(lua)
 
 
-def tests():
-    for path in sorted(glob.glob(os.path.join(HERE, "test_*.lua"))):
-        src = open(path, encoding="utf-8").read()
-        m = re.search(r"^%-%- before: (.*)$".replace("%", ""), src, re.M)
-        lua = client(before=m.group(1) if m else "")
-        lua.eval("function(src, n) T.try(n, assert(loadstring(src, '@' .. n))) end")(src, os.path.basename(path))
-        check(os.path.basename(path), problems(lua))
+def test(path):
+    src = open(path, encoding="utf-8").read()
+    m = re.search(r"^-- before: (.*)$", src, re.M)
+    lua = client(before=m.group(1) if m else "")
+    lua.eval("function(src, n) T.try(n, assert(loadstring(src, '@' .. n))) end")(src, os.path.basename(path))
+    return os.path.basename(path), problems(lua)
 
 
-syntax()
-words()
-smoke()
-tests()
-print(f"\n{len(failures)} failed" if failures else "\nall passed")
-sys.exit(1 if failures else 0)
+def main(names):
+    paths = sorted(glob.glob(os.path.join(HERE, "test_*.lua")))
+    if names:
+        paths = [p for p in paths if any(n in os.path.basename(p) for n in names)]
+    syntax()
+    words()
+    with concurrent.futures.ProcessPoolExecutor() as pool:      # each has a client of its own
+        todo = [pool.submit(smoke, c) for c in ("SHAMAN", "HUNTER", "WARRIOR", "") if not names]
+        for job in todo + [pool.submit(test, p) for p in paths]:
+            check(*job.result())
+    print(f"\n{len(failures)} failed" if failures else "\nall passed")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

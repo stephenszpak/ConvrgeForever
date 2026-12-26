@@ -30,7 +30,6 @@ function P.ListWindow(f, key, def)
     frame:SetClampedToScreen(true)
     frame:SetMovable(true)
     frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
     frame:Hide()
 
     local look, shown, last, previewing = nil, 0, {}, false
@@ -48,29 +47,14 @@ function P.ListWindow(f, key, def)
         Paint()
     end
 
-    local function DragStart() if not f:Opt("lock") then frame.moving = true; frame:StartMoving() end end
-    local function DragStop()
-        if not frame.moving then return end
-        frame.moving = nil
-        frame:StopMovingOrSizing()
-        local x, y, width, height = frame:GetRect()
-        if not x then return end
-        local s = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        local pt = { CF.Layout.Anchor(x * s, y * s, width * s, height * s, UIParent:GetWidth(), UIParent:GetHeight(),
-            frame:GetScale(), "TOP") }
-        CF.db.layout.points[key] = pt
-        frame:ClearAllPoints()
-        frame:SetPoint(pt[1], UIParent, pt[2], pt[3], pt[4])
-    end
     local function Mouse(b)
-        b:SetScript("OnDragStart", DragStart)
-        b:SetScript("OnDragStop", DragStop)
+        CF.Layout.Drag(b, frame, key, function() return f:Opt("lock") end)
         if def.drop then b:SetScript("OnReceiveDrag", def.drop) end
     end
     Mouse(frame)
     frame:SetScript("OnEnter", function() Hover(true) end)
     frame:SetScript("OnLeave", function() Hover(frame:IsMouseOver() and true or false) end)
-    frame:SetScript("OnHide", function() over = false; DragStop() end)
+    frame:SetScript("OnHide", function() over = false; CF.Layout.DragStop(frame, key) end)
 
     local function StyleRow(r)
         local size = f:Opt("size")
@@ -113,7 +97,6 @@ function P.ListWindow(f, key, def)
         r.label:SetJustifyH("LEFT")
         r.label:SetPoint("RIGHT", r.value, "LEFT", -4, 0)
         r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        r:RegisterForDrag("LeftButton")
         Mouse(r)
         r:SetScript("OnClick", function(self, button)
             if def.drop and CursorHasItem() then def.drop() return end

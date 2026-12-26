@@ -1,7 +1,7 @@
 -- before: ConvrgeForeverDB = { modules = { map = true }, map = { features = { rxpTheme = { on = true } } } }; ConvrgeForeverCharDB = { map = { way = { map = 1411, x = 0.5, y = 0.2, name = "Kept" } } }
 -- The waypoint: arrow, arrival, the game's pin, /way, quests and guides.
 T.fire("ADDON_LOADED", "ConvrgeForever")
-assert(#RXPGuides_Themes == 1 and RXPGuides_Themes[1].tooltip == "|cFF4FC1F7", RXPGuides_Themes[1].tooltip)
+assert(#RXPGuides_Themes == 1 and RXPGuides_Themes[1].tooltip == "|cFF3FADFF", RXPGuides_Themes[1].tooltip)
 SlashCmdList.OTHER, SLASH_OTHER1, SLASH_OTHER2 = function() end, "/other", "/WAY"
 T.fire("PLAYER_LOGIN")
 local CF, M = CF_NS, CF_NS.Map

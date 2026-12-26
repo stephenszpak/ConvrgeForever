@@ -39,7 +39,7 @@ GetInventoryItemID = function(_, s) return s == 2 and 9 or nil end; assert(selec
 
 -- Off nothing is made; on the marks come with the window
 local f = CF:Feature("best", "slotMarks"); assert(not next(X.SlotMarks))
-f:Set(true); PaperDollItemsFrame:Show(); X.SlotWindows.character.host:GetScript("OnShow")(); T.run(1)
+f:Set(true); assert(f:Opt("enchant") == "text"); f:SetOpt("enchant", "dot"); PaperDollItemsFrame:Show(); X.SlotWindows.character.host:GetScript("OnShow")(); T.run(1)
 local head, chest, main, off, neck = X.SlotMarks[CharacterHeadSlot], X.SlotMarks[CharacterChestSlot], X.SlotMarks[CharacterMainHandSlot], X.SlotMarks[CharacterSecondaryHandSlot], X.SlotMarks[CharacterNeckSlot]
 assert(head.level:GetText() == "60" and head.worn:GetText() == "20%" and chest.worn:GetText() == "")
 assert(head.dot:IsShown() and chest.dot:IsShown() and head.dot:GetWidth() > chest.dot:GetWidth(), "missing is the bigger one")

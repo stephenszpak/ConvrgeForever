@@ -11,6 +11,8 @@ of the bosses stay in Modules/Best/SourceData.lua (tools/best_sources.py: run th
   * NEEDS by hand: keys and attunements. The Classic ones are the areatrigger_teleport and door locks of that
     database, their names checked against WoW Forever's tooltips; the Dalaran key is the game's item 277507 and
     what Method's page of the dungeon says about it.
+  * pictures: the loading screen of each instance map (Map, LoadingScreens), and what each boss looks like: the Classic
+    database's model, if this build still has it (CreatureDisplayInfo). Only IDs: the pictures are the client's;
   * ZONES by hand: the zone a new dungeon lies in, as public guides (Method's) say. Nobody publishes where exactly,
     so the addon learns that when somebody walks in.
 """
@@ -195,6 +197,18 @@ def main():
                 missing.append(b)
             out.append("%s:%s:%s" % (b, e, n))
 
+    # Pictures
+    screens = {r["ID"]: r["MainImageFileDataID"] if r["MainImageFileDataID"] != "0" else r["NarrowScreenFileDataID"] for r in table("LoadingScreens", build)}
+    art = {r["ID"]: screens.get(r["LoadingScreenID"], "0") for r in table("Map", build)}
+    models = {r["ID"] for r in table("CreatureDisplayInfo", build)}
+    looks = {}
+    for m, line in bosses.items():
+        for b in line:
+            n = b.split(":")[2]
+            shown = n and mobs.get(n, {}).get("ModelId1", "0")
+            if shown and shown != "0" and shown in models:
+                looks[int(n)] = shown
+
     out = ["-- Dungeons and raids: encounter and NPC IDs, reputations, keys and resets. Written by tools/dungeons.py, which says",
            "-- where it's all from: change that, not this. Names, levels, bosses and loot are Best's (SourceData.lua).",
            "local _, CF = ...", "local D = {}", "CF.DUNGEONS = D", "",
@@ -203,12 +217,14 @@ def main():
     out += ['    "%s",' % r for r in rows]
     out += ["}", "", "-- [instance map] = boss:encounter ID:NPC ID;... (as far as they're known)", "D.BOSSES = {"]
     out += ['    [%s] = [[%s]],' % (m, ";".join(b)) for m, b in bosses.items()]
-    out += ["}", "", "-- Reputations: name~who has things for it~map~x~y (tenths of a percent)~the next one...", "D.FACTIONS = {"]
+    out += ["}", "", "-- [instance map] = file ID of the loading screen", "D.ART = { %s }" % ", ".join("[%s] = %s" % (m, art[m]) for m in bosses if art.get(m, "0") != "0"),
+            "", "-- NPC ID:what it looks like (creature display ID)", "D.LOOKS = [[%s]]" % ";".join("%d:%s" % x for x in sorted(looks.items()))]
+    out += ["", "-- Reputations: name~who has things for it~map~x~y (tenths of a percent)~the next one...", "D.FACTIONS = {"]
     out += ['    "%s",' % f for f in factions]
     out += ["}", "", "-- What keys and quests are called, until the client says it", "D.NAMES = { %s }" % ", ".join('[%d] = "%s"' % x for x in sorted(NAMES.items()))]
     with open(TARGET, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
-    print(TARGET, os.path.getsize(TARGET), "bytes,", len(rows), "places; no encounter for", missing)
+    print(TARGET, os.path.getsize(TARGET), "bytes,", len(rows), "places;", len(looks), "bosses with a face; no encounter for", missing)
 
 
 if __name__ == "__main__":

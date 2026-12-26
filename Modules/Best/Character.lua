@@ -1,5 +1,6 @@
--- Upgrades & best in slot: a panel of our own beside the character window: gear score, the stats that
--- count for your spec, what's missing to a cap, set bonuses, missing enchants and where the most is to gain.
+-- Upgrades & best in slot: our part of the character window: gear score, the stats that count for your spec and
+-- how much each does for you, what's missing to a cap, set bonuses, missing enchants and where the most is to gain.
+-- It stands where the game's list of stats is, or beside the window. The window's flat look is here too.
 --
 --   X.Dock(panel, win, side)     puts a panel beside one of the game's windows: "right", "left" or "auto"
 --   X.Fold(key)                  is that panel folded away; X.Fold(key, on) says so (saved in db.folded)
@@ -9,7 +10,8 @@
 --   X.CapList(role)              { { name, now, need, note }, ... } against raid bosses or targets of your level
 --
 -- Stats are hidden from addons in a fight: the panel then keeps what it showed and says so. It's a
--- child of the game's window, so it goes where that goes; nothing in the window is changed.
+-- child of the game's list of stats (or of the window), so it comes and goes with that, and covers it rather than
+-- taking it away. The flat look only makes the window's own art see-through, and gives it back.
 
 local _, CF = ...
 local X, W, Plain = CF.Best, CF.W, CF.Plain
@@ -125,8 +127,8 @@ end
 local STATS = {
     STR = Attribute(1), AGI = Attribute(2), STA = Attribute(3),
     INT = Attribute(4), SPI = Attribute(5),
-    AP = function() return Sum3(UnitAttackPower("player")), Whole end,
-    RAP = function() return Sum3(UnitRangedAttackPower("player")), Whole end,
+    AP = function() return Sum3(Call("UnitAttackPower", "player")), Whole end,
+    RAP = function() return Sum3(Call("UnitRangedAttackPower", "player")), Whole end,
     DMG = AnySchool,
     HEAL = function() return Num(Call("GetSpellBonusHealing")), Whole end,
     HOLY = School(2), FIRE = School(3), NATURE = School(4),
@@ -158,7 +160,7 @@ local STATS = {
     BLOCKVALUE = function() return Num(Call("GetShieldBlock")), Whole end,
     PIERCE = function() return Num(Call("GetSpellPenetration")), Whole end,
     ARP = function() return Num(Call("GetArmorPenetration")), Whole end,
-    armor = function() return Num((select(2, UnitArmor("player")))), Whole end,
+    armor = function() return Num((select(2, Call("UnitArmor", "player")))), Whole end,
 }
 -- Without the "1%" the weights are per.
 function X.StatName(stat) return ((X.STAT_NAMES and X.STAT_NAMES[stat] or stat):gsub(", 1%%$", "")) end
@@ -275,9 +277,11 @@ end
 ---------------------------------------------------------------------------
 -- The panel
 ---------------------------------------------------------------------------
-local panel
+local panel, sheet      -- the frame, and the rows in it
 local kept              -- what was read last out of combat
-local WIDTH, FOLDED = 230, 110
+local all = false       -- the tab with every stat
+local WIDTH = 233       -- as wide as the game's own list
+local TOP, FOOT = 78, 34
 
 local function Read(f)
     if InCombatLockdown() or CF.IsSecret((UnitStat("player", 1))) then return kept end
@@ -294,8 +298,15 @@ local function Read(f)
     end
     table.sort(order, function(a, b) if weights[a] ~= weights[b] then return weights[a] > weights[b] end return a < b end)
     for i = 1, min(#order, f:Opt("many")) do
-        local _, text = X.StatNow(order[i])
-        if text then k.stats[#k.stats + 1] = { order[i], text, weights[order[i]] } end
+        local n, text = X.StatNow(order[i])
+        if text then k.stats[#k.stats + 1] = { order[i], text, weights[order[i]], n * weights[order[i]] } end
+    end
+    k.most = 0
+    for _, s in ipairs(k.stats) do k.most = max(k.most, s[4]) end
+    k.all = {}
+    for _, stat in ipairs(X.STAT_ORDER or {}) do
+        local n, text = X.StatNow(stat)
+        if text and n > 0 then k.all[#k.all + 1] = { stat, text } end
     end
     k.caps = X.CapList(spec and spec.role)
     k.sets = X.WornSets(k.items)
@@ -358,31 +369,23 @@ local function CapRow(c)
 end
 
 local function Rows(f, k)
-    local fighting = InCombatLockdown()
     local rows = {}
-    rows[1] = { header = true, text = "Your gear", value = C(W.GREY, "fold"), click = function() X.Fold("character", true); f:Draw() end,
-        tip = function(tt) tt:AddLine("Click to fold it away") end }
-    if fighting then rows[#rows + 1] = { text = C(W.YELLOW, k and "In combat: values from before" or "Shown after combat") } end
+    if InCombatLockdown() then rows[1] = { text = C(W.YELLOW, k and "In combat: values from before" or "Shown after combat") } end
     if not k then return rows end
-    if f:Opt("score") and k.score then
-        rows[#rows + 1] = { text = "Gear score", value = k.score .. (k.whole and "" or "+"), tip = function(tt)
-            tt:AddLine("Gear score", 1, 0.82, 0)
-            tt:AddLine("Our own number, from the item level and quality of what you wear.", 1, 1, 1, true)
-            if not k.whole then tt:AddLine("Some items are still being loaded.", 0.7, 0.7, 0.7, true) end
-        end }
-    end
-    rows[#rows + 1] = { text = "Item level", value = One(floor(k.average * 10) / 10) }
-    if k.spec then
-        rows[#rows + 1] = { text = "Spec", value = k.specName or k.spec, click = function() CF.Open("best", "weights") end, tip = function(tt)
-            tt:AddLine(k.specName or k.spec, 1, 0.82, 0)
-            tt:AddLine("What's worth what to it is our own estimate, and you can change it.", 1, 1, 1, true)
-            Hint(tt, "Click for the stat weights")
-        end }
+    if all then
+        rows[#rows + 1] = { header = true, text = "All stats" }
+        for _, s in ipairs(k.all) do rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2] } end
+        return rows
     end
     if f:Opt("stats") and #k.stats > 0 then
-        rows[#rows + 1] = { header = true, text = "Stats that count" }
+        rows[#rows + 1] = { header = true, text = "Best for " .. (k.specName or "you"), value = C(W.GREY, "you"), click = function() CF.Open("best", "weights") end,
+            tip = function(tt)
+                tt:AddLine(k.specName or k.spec, 1, 0.82, 0)
+                tt:AddLine("The bar is how much a stat does for you now, against the one that does the most. What's worth what is our own estimate, and you can change it.", 1, 1, 1, true)
+                Hint(tt, "Click for the stat weights")
+            end }
         for _, s in ipairs(k.stats) do
-            rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2], tip = function(tt)
+            rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2], bar = k.most > 0 and max(0, s[4] / k.most) or 0, tip = function(tt)
                 tt:AddLine(X.StatName(s[1]), 1, 0.82, 0)
                 tt:AddLine(("One point is worth %s to you."):format(One(s[3]) == "0" and ("%.2f"):format(s[3]) or One(s[3])), 1, 1, 1)
             end }
@@ -392,8 +395,6 @@ local function Rows(f, k)
         rows[#rows + 1] = { header = true, text = "Caps" }
         for _, c in ipairs(k.caps) do rows[#rows + 1] = CapRow(c) end
     end
-    if f:Opt("sets") then X.SetRows(rows, k.sets) end
-    if f:Opt("enchants") then X.BareRows(rows, k.bare, k.items, GoTo) end
     if f:Opt("gains") and gains and #gains > 0 then
         rows[#rows + 1] = { header = true, text = "Most to gain" }
         for i = 1, min(#gains, f:Opt("manyGains")) do
@@ -405,26 +406,116 @@ local function Rows(f, k)
                 end }
         end
     end
+    if f:Opt("enchants") then X.BareRows(rows, k.bare, k.items, GoTo) end
+    if f:Opt("sets") then X.SetRows(rows, k.sets) end
     return rows
+end
+
+-- The game's list of stats, while it's there to stand on
+local function Pane()
+    local p = _G.CharacterStatsPaneScrollBox
+    return p and p.GetRight and p or nil
+end
+
+local function MakePanel(f)
+    panel = CreateFrame("Frame", "ConvrgeForeverGearPanel", PaperDollFrame, "BackdropTemplate")
+    W.Flat(panel, 0.067, 0.067, 0.067, 1, 0.17, 0.17, 0.17, 1)
+    panel:EnableMouse(true)
+    panel.head = W.AccentText(panel, 11)
+    panel.head:SetPoint("TOP", 0, -10)
+    panel.head:SetText("GEAR SCORE")
+    panel.score = W.AccentText(panel, 28)
+    panel.score:SetPoint("TOP", 0, -22)
+    panel.level = W.Text(panel, 11, 0.65, 0.68, 0.72)
+    panel.level:SetPoint("TOP", 0, -57)
+    panel.over = CreateFrame("Frame", nil, panel)
+    panel.over:SetPoint("TOPLEFT", 40, 0)
+    panel.over:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -40, -TOP)
+    panel.over:EnableMouse(true)
+    W.Tooltip(panel.over, "Gear score is our own number, from the item level and quality of what you wear.")
+    panel.fold = W.IconButton(panel, "close", 20, function() X.Fold("character", true); f:Draw() end, "Put it away: the game's own list")
+    panel.fold:SetPoint("TOPRIGHT", -5, -6)
+    panel.scroll = W.Scroll(panel)
+    panel.scroll:SetPoint("BOTTOMRIGHT", -4, FOOT)
+    sheet = CF.Crafts.Sheet(panel.scroll.body, WIDTH - 16)
+    sheet:SetBackdrop(nil)
+    sheet:SetPoint("TOPLEFT")
+    panel.tabs = W.Tabs(panel, { { "spec", "Your spec" }, { "all", "All stats" } }, function(key) all = key == "all"; f:Draw() end)
+    panel.tabs:SetPoint("BOTTOMLEFT", 8, 5)
+    -- Put away, a small button stays to bring it back.
+    panel.back = W.IconButton(PaperDollFrame, "progress", 26, function() X.Fold("character", false); f:Draw() end, "Your gear: score, stats, caps and what to improve")
+    panel.back:SetFrameLevel(PaperDollFrame:GetFrameLevel() + 520)
+    W.OnAccent(function(r, g, b) panel.back:Tint(r, g, b) end)
+    -- The best there is for you, on the strip above the model
+    panel.best = CreateFrame("Button", nil, PaperDollFrame)
+    panel.best:SetSize(104, 20)
+    panel.best:SetFrameLevel(PaperDollFrame:GetFrameLevel() + 520)
+    local cup = W.Icon(panel.best, "best", 15, 1, 0.70, 0.28)
+    cup:SetPoint("LEFT")
+    local text = W.AccentText(panel.best, 12)
+    text:SetPoint("LEFT", cup, "RIGHT", 5, 0)
+    text:SetText("Best in slot")
+    panel.best:SetScript("OnClick", function() if X.OpenLists then X.OpenLists() else CF.Open("best", "lists") end end)
+    W.Tooltip(panel.best, "What to look for, slot by slot, and where it comes from")
+end
+
+-- Where the game's list is, or beside the window as high as that.
+local function PlacePanel(f)
+    local pane = f:Opt("place") == "inside" and Pane()
+    panel.inside = pane and true or false
+    panel:SetParent(pane or PaperDollFrame)
+    panel:SetFrameLevel((pane or PaperDollFrame):GetFrameLevel() + (pane and 60 or 5))
+    panel:ClearAllPoints()
+    if pane then panel:SetAllPoints(pane)
+    else
+        panel:SetSize(WIDTH, max(320, Num(CharacterFrame:GetHeight()) or 420))
+        X.Dock(panel, CharacterFrame, f:Opt("place"))
+    end
+    panel.back:ClearAllPoints()
+    if pane then
+        panel.back:SetParent(pane)
+        panel.back:SetPoint("TOPRIGHT", pane, "TOPRIGHT", -2, 24)
+    else
+        panel.back:SetParent(PaperDollFrame)
+        panel.back:SetPoint("TOPRIGHT", CharacterFrame, "TOPRIGHT", -30, 0)
+    end
+    local strip = _G.CharacterFrameLeftPaneHost
+    panel.best:ClearAllPoints()
+    panel.best:SetPoint("TOPLEFT", strip or CharacterFrame, "TOPLEFT", 14, strip and -8 or -30)
 end
 
 local function Draw(f)
     local open = PaperDollFrame and PaperDollFrame:IsVisible()
-    if not (f.active and open) then if panel then panel:SetShown(f.active) end return end
+    if not (f.active and open) then
+        if panel and not f.active then panel:Hide(); panel.back:Hide(); panel.best:Hide() end
+        return
+    end
     if not panel then
-        panel = CF.Crafts.Sheet(PaperDollFrame, WIDTH)
-        W.ApplySkin(panel)
+        MakePanel(f)
+        W.ApplySkin()
     end
+    PlacePanel(f)
     local folded = X.Fold("character")
-    panel:SetWidth(folded and FOLDED or WIDTH)
-    if folded then
-        panel:Fill({ { header = true, text = "Your gear", value = C(W.GREY, "+"), click = function() X.Fold("character", false); f:Draw() end } })
-    else
-        panel:Fill(Rows(f, Read(f)))
-        if f:Opt("gains") and not gains and not scan and not InCombatLockdown() then Scan(f, Draw) end
-    end
-    panel:Show()
-    X.Dock(panel, CharacterFrame, f:Opt("side"))
+    panel:SetShown(not folded)
+    panel.back:SetShown(folded)
+    panel.best:SetShown(f:Opt("bisButton") and X.BIS ~= nil and X.BIS.list ~= nil and X.BIS.list.active or false)
+    if folded then return end
+    local k = Read(f)
+    local score = f:Opt("score") and k and k.score
+    panel.head:SetShown(score and true or false)
+    panel.score:SetText(score and score .. (k.whole and "" or "+") or "")
+    panel.level:SetText(k and ("Average item level %s"):format(One(floor(k.average * 10) / 10)) or "")
+    panel.level:ClearAllPoints()
+    panel.level:SetPoint("TOP", 0, score and -57 or -10)
+    panel.scroll:SetPoint("TOPLEFT", 4, -(score and TOP or 30))
+    panel.tabs.list[1].text:SetText(k and k.specName or "Your spec")
+    panel.tabs:Select(all and "all" or "spec")
+    panel.tabs:Place(WIDTH - 12)
+    local rows = Rows(f, k)
+    for _, r in ipairs(rows) do if r.header then r.text = r.text:upper() end end
+    sheet:Fill(rows)
+    panel.scroll:SetContentHeight(sheet:GetHeight())
+    if f:Opt("gains") and not gains and not scan and not InCombatLockdown() then Scan(f, Draw) end
 end
 
 local function Soon(f)
@@ -444,13 +535,16 @@ local function Attach(f)
 end
 
 feature = CF:NewFeature("best", {
-    key = "characterPanel", label = "Panel beside the character window", page = "character", group = "Beside the windows",
-    tip = "Gear score, the stats that count for your spec, how far the caps are, set bonuses, missing enchants and the slots with the most to gain. A click on its title folds it away.",
+    key = "characterPanel", version = 2, label = "Your gear in the character window", page = "character", group = "In the windows",
+    tip = "Gear score, the stats that count for your spec, how far the caps are, set bonuses, missing enchants and the slots with the most to gain. "
+        .. "It stands on the game's own list of stats: its cross puts it away, and a small button brings it back.",
     options = {
-        { key = "side", label = "Side", kind = "choice", default = "auto", choices = { { "auto", "Where there's room" }, { "right", "Right" }, { "left", "Left" } } },
+        { key = "place", label = "Where", kind = "choice", default = "inside",
+            choices = { { "inside", "On the game's list" }, { "auto", "Beside, where there's room" }, { "right", "Beside, right" }, { "left", "Beside, left" } } },
+        { key = "bisButton", label = "Button for best in slot", default = true },
         { key = "score", label = "Gear score", default = true },
         { key = "stats", label = "Stats that count for your spec", default = true },
-        { key = "many", label = "How many", kind = "stepper", min = 2, max = 12, step = 1, big = 3, default = 6, when = function(f) return f:Opt("stats") end },
+        { key = "many", label = "How many", kind = "stepper", min = 2, max = 16, step = 1, big = 3, default = 10, was = 6, when = function(f) return f:Opt("stats") end },
         { key = "caps", label = "Caps", default = true },
         { key = "against", label = "Against", kind = "choice", default = "auto",
             choices = { { "auto", "Raid bosses at 60" }, { "boss", "Raid bosses" }, { "level", "My level" } }, when = function(f) return f:Opt("caps") end },
@@ -476,5 +570,61 @@ feature = CF:NewFeature("best", {
         Attach(f)
     end,
     Changed = Draw,
-    Disable = function() scan = nil; if panel then panel:Hide() end end,
+    Disable = function(f) scan = nil; Draw(f) end,
+})
+
+---------------------------------------------------------------------------
+-- The flat look
+---------------------------------------------------------------------------
+-- The window's own art, made see-through over a plain dark back. EllesmereUI's skin does the whole window its
+-- own way, so ours stays out while that's on.
+local skin, back
+local faded = {}        -- [region or frame] = its opacity before
+local function Art()
+    local list, frame = {}, CharacterFrame
+    local function Add(o) if type(o) == "table" and o.SetAlpha then list[#list + 1] = o end end
+    local function Regions(o) for _, x in ipairs(type(o) == "table" and { o:GetRegions() } or {}) do if x:IsObjectType("Texture") then Add(x) end end end
+    Add(frame.NineSlice); Add(frame.PortraitContainer); Add(frame.Bg); Add(frame.TopTileStreaks)
+    Regions(frame.LeftPaneHost); Regions(frame.RightPaneHost)
+    for _, child in ipairs(type(frame.RightPaneHost) == "table" and { frame.RightPaneHost:GetChildren() } or {}) do Regions(child) end
+    Add(PaperDollFrame.TopBackgroundStripHost)
+    local scene = _G.CharacterModelScene
+    for _, k in ipairs({ "BackgroundTopLeft", "BackgroundTopRight", "BackgroundBotLeft", "BackgroundBotRight", "BackgroundOverlay" }) do Add(scene and scene[k]) end
+    for _, slot in ipairs(X.GEAR) do Add(_G[X.SlotButton("Character", slot) .. "Frame"]) end
+    Add(_G.CharacterShirtSlotFrame); Add(_G.CharacterTabardSlotFrame)
+    return list
+end
+local function Dress(f)
+    if not (CharacterFrame and PaperDollFrame) then return end
+    local on = f.active and not W.EUI()
+    if on and not back then
+        back = CreateFrame("Frame", nil, CharacterFrame, "BackdropTemplate")
+        back:SetAllPoints(CharacterFrame)
+        back:SetFrameLevel(CharacterFrame:GetFrameLevel())
+        W.Flat(back, 0.067, 0.067, 0.067, 0.97, 0.2, 0.2, 0.2, 1)
+        local line = back:CreateTexture(nil, "ARTWORK")
+        line:SetColorTexture(1, 1, 1, 0.07)
+        line:SetHeight(1)
+        line:SetPoint("TOPLEFT", 1, -22)
+        line:SetPoint("TOPRIGHT", -1, -22)
+        back.watch = CreateFrame("Frame", nil, CharacterFrame)
+        back.watch:SetScript("OnShow", function() if skin.active then Dress(skin) end end)
+        W.OnSkinChanged(function() Dress(skin) end)
+    end
+    if back then back:SetShown(on) end
+    if on then
+        for _, o in ipairs(Art()) do
+            local a = Num(o:GetAlpha())
+            if a and a > 0 then faded[o] = a; o:SetAlpha(0) end
+        end
+    else
+        for o, a in pairs(faded) do o:SetAlpha(a) end
+        wipe(faded)
+    end
+end
+skin = CF:NewFeature("best", {
+    key = "characterSkin", label = "Flat dark character window", page = "character", group = "In the windows",
+    tip = "The window's stone and frames give way to a plain dark back in your theme's color. With EllesmereUI's skin on, that one stays.",
+    events = { PLAYER_ENTERING_WORLD = Dress },
+    Enable = Dress, Disable = Dress,
 })

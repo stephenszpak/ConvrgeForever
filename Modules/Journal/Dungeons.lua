@@ -17,6 +17,10 @@
 --   J.AddKill(id, name)     counts one: the feature bossKills calls it
 --   J.Cleared(instance)     its last boss is dead by your hand; and how many of its bosses are
 --   J.Lockouts(instance)    { { name, ends, done, bosses, mine }, ... }: which characters are saved to it
+--   J.Art(instance)         the loading screen of the place, for W.Art
+--   J.Face(boss)            the display ID of what a boss looks like, or nil: Classic's are known, the others learned from
+--                           seeing them (db.looks[name]) while the journal or the run panel is on: J.LookAtBosses(key, on)
+--   J.QuestCount(instance)  how many of its quests you've done, and how many there are for you
 --   J.WarmLoot(fn)          works out who drops what, a little at a time out of combat, then fn()
 --   J.Loot(instance)        nil before that, else { [boss name] = { { id, chance, classic, seen }, ... }, ... },
 --                           "" being anybody in there; what isn't on the list of bosses is there by its own name
@@ -190,6 +194,74 @@ function J.FindInstance(text)
         if s and (not at or s < at) then best, at = i, s end
     end
     return best
+end
+
+---------------------------------------------------------------------------
+-- Pictures
+---------------------------------------------------------------------------
+function J.Art(i) return i and D.ART[i.map] and CF.W.Screen(D.ART[i.map]) or nil end
+
+local looks
+function J.Face(b)
+    if not looks then
+        looks = {}
+        for npc, display in D.LOOKS:gmatch("(%d+):(%d+)") do looks[tonumber(npc)] = tonumber(display) end
+    end
+    return b.npc and looks[b.npc] or M.db and M.db.looks and Num(M.db.looks[b.name]) or nil
+end
+
+-- A model of ours that nobody sees can say what the creature it was given looks like.
+local model
+local function Learn(unit)
+    local boss = Plain(UnitExists(unit)) and not Plain(UnitIsPlayer(unit)) and Text((UnitName(unit)))
+    boss = boss and J.Boss(boss)
+    if not boss or J.Face(boss) then return end
+    if not model then
+        model = CreateFrame("PlayerModel", nil, UIParent)
+        model:SetSize(1, 1)
+        model:SetPoint("BOTTOMRIGHT", UIParent, "TOPLEFT")
+    end
+    if not (model.SetUnit and model.GetDisplayInfo) then return end
+    model:SetUnit(unit)
+    C_Timer.After(0.5, function()
+        local id = Num(model:GetDisplayInfo())
+        if id and id > 0 then Saved("looks")[boss.name] = id end
+    end)
+end
+local function Fight() for n = 1, 5 do Learn("boss" .. n) end end
+local function Target() if Plain((IsInInstance())) then Learn("target") end end
+local lookers = {}
+function J.LookAtBosses(key, on)
+    local was = next(lookers) ~= nil
+    lookers[key] = on or nil
+    local now = next(lookers) ~= nil
+    if now == was then return end
+    local Switch = now and CF.On or CF.Off
+    Switch("INSTANCE_ENCOUNTER_ENGAGE_UNIT", Fight)
+    Switch("PLAYER_TARGET_CHANGED", Target)
+end
+
+---------------------------------------------------------------------------
+-- Quests in there
+---------------------------------------------------------------------------
+local questCount = {}
+function J.QuestCount(i)
+    if not (J.QuestsIn and J.QuestState) then return 0, 0 end
+    if not questCount.watching then
+        questCount.watching = true
+        J.OnQuests(function() questCount = { watching = true } end)
+    end
+    local c = questCount[i.map]
+    if not c then
+        c = { 0, 0 }
+        for _, id in ipairs(J.QuestsIn("i" .. i.map) or {}) do
+            local state = J.QuestState(id)
+            if state == "done" then c[1] = c[1] + 1 end
+            if state and state ~= "never" then c[2] = c[2] + 1 end
+        end
+        questCount[i.map] = c
+    end
+    return c[1], c[2]
 end
 
 ---------------------------------------------------------------------------

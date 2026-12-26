@@ -8,14 +8,16 @@
 --
 -- Every shade our windows use is worked out from bg, panel and border (W.Shade in
 -- Widgets.lua), so they go from dark to light in that order. Text stays light: dark
--- themes only. Slate comes first: it's the default, and what we paint with when
--- EllesmereUI's skin has our window.
+-- themes only. Harbor comes first: it's the default, and what we paint with when
+-- EllesmereUI's skin has our window. The greys in the code are Slate's.
 
 local _, CF = ...
 local T = {}
 CF.Themes = T
 
 T.list = {
+    { key = "harbor", label = "Harbor", bg = { 0.071, 0.086, 0.106 }, panel = { 0.125, 0.153, 0.184 },
+      border = { 0.216, 0.259, 0.306 }, accent = { 0.25, 0.68, 1.00 }, accent2 = { 0.06, 0.33, 0.60 } },
     { key = "slate", label = "Slate", bg = { 0.067, 0.067, 0.067 }, panel = { 0.11, 0.11, 0.11 },
       border = { 0.22, 0.22, 0.22 }, accent = { 0.31, 0.76, 0.97 }, accent2 = { 0.12, 0.40, 0.75 } },
     { key = "tidepool", label = "Tidepool", bg = { 0.031, 0.075, 0.086 }, panel = { 0.055, 0.125, 0.141 },

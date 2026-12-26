@@ -1,15 +1,18 @@
--- Journal: the panel for the run you're on: the clock, bosses, deaths and your quests for the place.
--- The run comes from Runs.lua, quests from your own quest log.
+-- Journal: the panel for the run you're on: the clock, what you got, bosses with their faces, deaths and your
+-- quests for the place. Folded it's the clock and a row of faces. The run comes from Runs.lua, quests from your own
+-- quest log; quests in a panel of their own use the window of rows the watch list has (P.ListWindow).
 
 local _, CF = ...
 local W, Plain = CF.W, CF.Plain
 local J = CF.Journal
 local Clock = J.RunClock
 
-local GREEN, GREY, DIM = { 0.45, 0.85, 0.45 }, { 0.6, 0.6, 0.6 }, { 0.75, 0.75, 0.75 }
+local KEY = "journal.run"
+local GREEN, DIM = { 0.45, 0.85, 0.45 }, { 0.75, 0.75, 0.75 }
 
 local panel, box, questBox      -- the feature, its panel, and the one for quests alone
-local rows, dirty, quests = {}, true, nil
+local dirty, quests = true, nil
+local shut                      -- when the run started that the panel was closed for
 local fighting = false
 
 local function Num(v)
@@ -81,7 +84,7 @@ local function QuestRows(list)
 end
 
 ---------------------------------------------------------------------------
--- The rows
+-- What it says
 ---------------------------------------------------------------------------
 local function RunTip(tt)
     local run = J.RunNow()
@@ -95,41 +98,334 @@ local function RunTip(tt)
 end
 local function OpenRuns() local run = J.RunNow(); J.OpenRuns(run and run.instance) end
 
-local function BossRow(b, next)
-    local color = b.at and GREEN or b.before and GREY or b == next and { W.Accent() } or { 1, 1, 1 }
-    return { label = b.name, text = color, value = (b.wipes and W.C(W.RED, b.wipes .. "x") .. "  " or "")
-        .. (b.at and Clock(b.at) or b.before and W.C(W.GREY, "done before") or ""),
-        click = function() if J.OpenJournal then J.OpenJournal(b.name) end end,
-        tip = function(tt)
-            tt:SetText(b.name, 1, 1, 1)
-            if b.at then tt:AddLine("Killed at " .. Clock(b.at), 0.8, 0.8, 0.8) end
-            if b.wipes then tt:AddLine(b.wipes == 1 and "1 wipe" or b.wipes .. " wipes", 1, 0.4, 0.4) end
-            if J.OpenJournal then tt:AddLine("Click for its loot.", 0.55, 0.55, 0.55) end
-        end }
+local function Money(copper)
+    if CF.Loot and CF.Loot.Money then return CF.Loot.Money(copper) end
+    return GetCoinTextureString and GetCoinTextureString(copper) or tostring(copper)
+end
+local function Short(n)
+    if n >= 1000000 then return ("%.1fm"):format(n / 1000000) elseif n >= 10000 then return ("%.1fk"):format(n / 1000) end
+    return tostring(n)
+end
+-- "12g an hour", once there's been enough of it to say so
+local function PerHour(n, secs, form)
+    if n <= 0 or secs < 120 then return "" end
+    return form(math.floor(n / secs * 3600)) .. " an hour"
 end
 
-local function Build(f, run)
-    rows = {}
-    local bosses, done = J.RunBosses(run), 0
-    for _, b in ipairs(bosses) do if b.at or b.before then done = done + 1 end end
-    local listed = J.RunInstance(run.instance)
-    local count = listed and ("%d/%d"):format(done, #bosses) or tostring(done)
-    rows[1] = { label = run.name, text = { W.Accent() }, tip = RunTip, click = OpenRuns }
-    if f:Opt("compact") then
-        local up = J.RunNext(run)
-        rows[2] = { label = listed and up and not run.done and "Next: " .. up.name or "Bosses", value = count, tip = RunTip, click = OpenRuns }
-        if run.deaths > 0 and f:Opt("deaths") then rows[3] = { label = "Your deaths", value = run.deaths, text = GREY } end
-    else
-        rows[2] = { label = "Bosses", value = count, text = GREY, tip = RunTip, click = OpenRuns, fraction = listed and #bosses > 0 and done / #bosses or nil }
-        if f:Opt("deaths") then rows[3] = { label = "Your deaths", value = run.deaths, text = GREY } end
-        if f:Opt("bosses") then
-            local up = listed and not run.done and J.RunNext(run)
-            for _, b in ipairs(bosses) do
-                if b.at or b.before or b.wipes or f:Opt("left") then rows[#rows + 1] = BossRow(b, up and up.name == b.name and b) end
-            end
+-- Do any of your quests want this boss?
+local function Wanted(name)
+    name = name:lower()
+    for _, q in ipairs(quests or {}) do
+        for _, p in ipairs(q.parts) do if not p.done and p.text:lower():find(name, 1, true) then return q.title end end
+    end
+end
+
+-- Everything the panel shows, put together from the run: { name, secs, done, bosses, count, up, deaths, value, money, xp, entered, again }
+local function Gather(f, run)
+    local v = { name = run.name, run = run, bosses = J.RunBosses(run), down = 0, deaths = run.deaths,
+        value = J.RunValue(run), money = run.money, xp = run.xp }
+    for _, b in ipairs(v.bosses) do if b.at or b.before then v.down = v.down + 1 end end
+    v.listed = J.RunInstance(run.instance) ~= nil
+    local up = v.listed and not run.done and J.RunNext(run)
+    v.up = up and up.name
+    for _, b in ipairs(v.bosses) do
+        local known = J.Boss(b.name)
+        b.face, b.quest = known and J.Face(known), Wanted(b.name)
+    end
+    v.entered, v.again = J.RunsEntered()
+    local best = J.RunBest(run.instance)
+    v.best = best and best.secs
+    return v
+end
+
+local function BossTip(tt, b)
+    tt:SetText(b.name, 1, 1, 1)
+    if b.at then tt:AddLine("Killed at " .. Clock(b.at), 0.8, 0.8, 0.8) end
+    if b.before then tt:AddLine("Killed before this run", 0.8, 0.8, 0.8) end
+    if b.wipes then tt:AddLine(b.wipes == 1 and "1 wipe" or b.wipes .. " wipes", 1, 0.4, 0.4) end
+    if b.quest then tt:AddLine("For your quest " .. b.quest, 1, 0.82, 0.25, true) end
+    if J.OpenJournal then tt:AddLine("Click for its loot.", 0.55, 0.55, 0.55) end
+end
+
+---------------------------------------------------------------------------
+-- The panel
+---------------------------------------------------------------------------
+local PAD, HEAD = 10, 28
+
+local function Hover(b, tip)
+    b:SetScript("OnEnter", function(self)
+        if box.Faint then box.Faint(false) end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        CF.Try("run tooltip", tip, GameTooltip, self)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide(); if box.Faint then box.Faint(true) end end)
+end
+
+-- A face with what's to be said of the boss, or only the face when the panel is folded.
+local function BossRow(f, n)
+    local r = box.bosses[n]
+    if r then return r end
+    r = CreateFrame("Button", nil, box.frame)
+    r.face = W.Portrait(r, 30)
+    r.name = W.Text(r, 13)
+    r.tag = W.Text(r, 10, 1, 0.82, 0.25)
+    r.value = W.Text(r, 12, 1, 1, 1)
+    r.value:SetPoint("RIGHT", -2, 0)
+    r.value:SetJustifyH("RIGHT")
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.05)
+    r:RegisterForClicks("LeftButtonUp")
+    r:SetScript("OnClick", function(self) if J.OpenJournal then GameTooltip:Hide(); J.OpenJournal(self.boss.name) end end)
+    CF.Layout.Drag(r, box.frame, KEY, function() return f:Opt("lock") end)
+    Hover(r, function(tt, self) BossTip(tt, self.boss) end)
+    box.bosses[n] = r
+    return r
+end
+
+local function MakeBox(f)
+    local frame = CreateFrame("Frame", "ConvrgeForeverRunPanel", UIParent, "BackdropTemplate")
+    box = { frame = frame, bosses = {}, stats = {}, lines = {} }
+    frame:SetFrameStrata("LOW")
+    frame:SetClampedToScreen(true)
+    frame:SetMovable(true)
+    frame:Hide()
+    local function Locked() return f:Opt("lock") end
+    CF.Layout.Drag(frame, frame, KEY, Locked)
+    function box.Faint(on)
+        if on and frame:IsMouseOver() then return end
+        local faint = on and f:Opt("solid")
+        W.Flat(frame, 0.067, 0.067, 0.067, faint and 0.2 or 0.94, 0.2, 0.2, 0.2, faint and 0.2 or 1)
+        box.band:SetAlpha(faint and 0.25 or 1)
+    end
+    frame:SetScript("OnEnter", function() box.Faint(false) end)
+    frame:SetScript("OnLeave", function() box.Faint(true) end)
+    frame:SetScript("OnHide", function() CF.Layout.DragStop(frame, KEY) end)
+
+    -- The title: a click opens your runs
+    local head = CreateFrame("Button", nil, frame)
+    head:SetPoint("TOPLEFT", 1, -1)
+    head:SetPoint("TOPRIGHT", -1, -1)
+    head:SetHeight(HEAD)
+    box.band = head:CreateTexture(nil, "BACKGROUND")
+    box.band:SetTexture(W.WHITE)
+    box.band:SetAllPoints()
+    W.OnAccent(function(r, g, b)
+        if CreateColor then box.band:SetGradient("HORIZONTAL", CreateColor(r * 0.45, g * 0.45, b * 0.45, 0.75), CreateColor(r * 0.2, g * 0.2, b * 0.2, 0.35))
+        else box.band:SetColorTexture(r * 0.3, g * 0.3, b * 0.3, 0.6) end
+    end)
+    CF.Layout.Drag(head, frame, KEY, Locked)
+    head:RegisterForClicks("LeftButtonUp")
+    head:SetScript("OnClick", OpenRuns)
+    Hover(head, RunTip)
+    box.head = head
+    box.title = W.AccentText(head, 13)
+    box.title:SetPoint("LEFT", PAD - 1, 0)
+    box.title:SetPoint("RIGHT", -52, 0)
+    box.close = W.IconButton(head, "close", 20, function()
+        local run = J.RunNow()
+        shut = run and run.started or nil
+        frame:Hide()
+    end, "Close it for this run")
+    box.close:SetPoint("RIGHT", -4, 0)
+    box.fold = W.IconButton(head, "down", 20, function() f:SetOpt("compact", not f:Opt("compact")) end, "Fold or unfold")
+    box.fold:SetPoint("RIGHT", box.close, "LEFT", -2, 0)
+
+    -- New instances in the last hour: one block for each of the five
+    box.hour = W.Text(frame, 11, 0.65, 0.68, 0.72)
+    box.pips = {}
+    for n = 1, 5 do
+        local t = frame:CreateTexture(nil, "ARTWORK")
+        t:SetSize(5, 9)
+        box.pips[n] = t
+    end
+    for n, key in ipairs({ "time", "value", "money", "xp" }) do
+        local s = { name = W.Text(frame, 10, 0.55, 0.58, 0.62), value = W.Text(frame, 16, 1, 1, 1), sub = W.Text(frame, 10, 0.5, 0.53, 0.57) }
+        s.name:SetText(({ "TIME", "LOOT", "COIN", "EXPERIENCE" })[n])
+        box.stats[key] = s
+    end
+    box.count = W.Text(frame, 11, 0.65, 0.68, 0.72)
+    box.part = W.Divider(frame)
+    box.foot = W.Text(frame, 11, 0.65, 0.68, 0.72)
+    box.skull = W.Icon(frame, "skull", 14, 0.6, 0.63, 0.67)
+    box.stop = W.Button(frame, "End this run", 120, 24, function()
+        W.Confirm("End this run? It's kept in your log as it is now.", "End it", function() J.RunEnd() end)
+    end)
+    W.Tooltip(box.stop, "Stops the clock for good. The next run starts when you go in again.")
+    box.gear = W.IconButton(frame, "general", 22, function() CF.Open("journal", "runs") end, "Settings")
+    box.gear:SetPoint("BOTTOMRIGHT", -5, 4)
+    W.OnAccent(function(r, g, b) box.gear:Tint(r, g, b) end)
+    box.Faint(true)
+    return box
+end
+
+local function Font(fs, size) fs:SetFont(W.FontPath(), math.max(7, size), "") end
+
+local function Stat(key, x, y, width, value, sub, more)
+    local s = box.stats[key]
+    local on = value ~= nil
+    for _, fs in pairs(s) do fs:SetShown(on) end
+    if not on then return end
+    Font(s.name, 10 + more); Font(s.value, 16 + more); Font(s.sub, 10 + more)
+    for k, fs in pairs({ [0] = s.name, [13 + more] = s.value, [33 + 2 * more] = s.sub }) do
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", x, -y - k)
+        fs:SetWidth(width)
+    end
+    s.value:SetText(value)
+    s.sub:SetText(sub or "")
+end
+
+-- Lays everything out for v (from Gather) and gives the panel its height.
+local function Lay(f, v)
+    local frame, more = box.frame, f:Opt("size") - 12
+    local fold, width = f:Opt("compact"), f:Opt("width")
+    local half = math.floor((width - 3 * PAD) / 2)
+    frame:SetWidth(width)
+    Font(box.title, 13 + more)
+    box.title:SetText(v.name)
+    W.SetIcon(box.fold.icon, fold and "right" or "down")
+    local y = HEAD + 8
+
+    local hour = not fold and f:Opt("hour") and v.entered and v.entered > 0
+    box.hour:SetShown(hour and true or false)
+    for n, t in ipairs(box.pips) do
+        t:SetShown(hour and true or false)
+        if hour then
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", PAD + (n - 1) * 7, -y - 2)
+            if n <= v.entered then t:SetColorTexture(W.Accent()) else t:SetColorTexture(1, 1, 1, 0.14) end
         end
     end
-    if f:Opt("quests") == "panel" and not f:Opt("compact") then QuestRows(rows) end
+    if hour then
+        Font(box.hour, 11 + more)
+        box.hour:ClearAllPoints()
+        box.hour:SetPoint("TOPLEFT", PAD + 41, -y)
+        box.hour:SetPoint("TOPRIGHT", -PAD, -y)
+        box.hour:SetText(("%d of 5 instances this hour%s"):format(v.entered, v.again and v.entered > 0 and (", one back in %dm"):format(math.ceil(v.again / 60)) or ""))
+        y = y + 21 + more
+    end
+
+    -- The clock is written every half second (see Draw).
+    local line = 34 + 2 * more
+    Stat("time", PAD, y, half, "", "", more)
+    Stat("value", 2 * PAD + half, y, half, f:Opt("loot") and Money(v.value) or nil, PerHour(v.value, J.RunSecs(v.run), Money), more)
+    local subs = f:Opt("loot") and v.value > 0 or v.best
+    y = y + line + (subs and 18 + more or 6)
+    local got = not fold and f:Opt("loot")
+    Stat("money", PAD, y, half, got and Money(v.money) or nil, PerHour(v.money, J.RunSecs(v.run), Money), more)
+    Stat("xp", 2 * PAD + half, y, half, got and Short(v.xp) or nil, PerHour(v.xp, J.RunSecs(v.run), Short), more)
+    if got then y = y + line + ((v.money > 0 or v.xp > 0) and 19 + more or 6) end
+
+    -- Bosses
+    local list = {}
+    for _, b in ipairs(v.bosses) do
+        if fold or f:Opt("bosses") and (b.at or b.before or b.wipes or f:Opt("left")) then list[#list + 1] = b end
+    end
+    local counted = not fold and #v.bosses > 0
+    box.count:SetShown(counted)
+    box.part:SetShown(counted)
+    if counted then
+        box.part:ClearAllPoints()
+        box.part:SetPoint("TOPLEFT", PAD, -y)
+        box.part:SetPoint("TOPRIGHT", -PAD, -y)
+        Font(box.count, 11 + more)
+        box.count:ClearAllPoints()
+        box.count:SetPoint("TOPLEFT", PAD, -y - 7)
+        box.count:SetText(("Bosses  %s%s"):format(W.C("ffffff", v.listed and v.down .. "/" .. #v.bosses or v.down), v.up and "   next: " .. v.up or ""))
+        y = y + 25 + more
+    end
+    local per = math.max(1, math.floor((width - 2 * PAD + 6) / 38))
+    local high = 36 + more
+    for n, b in ipairs(list) do
+        local r = BossRow(f, n)
+        r.boss = b
+        r:ClearAllPoints()
+        if b.at or b.before then r.face:Set(b.face, 0.36, 0.68, 0.42)
+        elseif b.name == v.up then r.face:Set(b.face, W.Accent())
+        elseif b.quest then r.face:Set(b.face, 0.95, 0.68, 0.2)
+        else r.face:Set(b.face) end
+        local gone = (b.at or b.before) and 0.45 or 1
+        r.face:SetAlpha(gone)
+        r.face:ClearAllPoints()
+        for _, fs in ipairs({ r.name, r.tag, r.value }) do fs:SetShown(not fold) end
+        if fold then
+            r:SetSize(32, 32)
+            r:SetPoint("TOPLEFT", PAD + ((n - 1) % per) * 38, -y - math.floor((n - 1) / per) * 36)
+            r.face:SetPoint("CENTER")
+        else
+            r:SetSize(width - 2 * PAD, high)
+            r:SetPoint("TOPLEFT", PAD, -y - (n - 1) * high)
+            r.face:SetPoint("LEFT")
+            local tag = b.wipes and W.C(W.RED, b.wipes == 1 and "1 wipe" or b.wipes .. " wipes") or ""
+            if b.quest and not b.at then tag = "Quest" .. (tag ~= "" and "  " .. tag or "") end
+            Font(r.name, 13 + more); Font(r.tag, 10 + more); Font(r.value, 12 + more)
+            r.name:ClearAllPoints(); r.tag:ClearAllPoints()
+            r.name:SetPoint("LEFT", 38, tag ~= "" and 7 or 0)
+            r.name:SetWidth(width - 2 * PAD - 38 - 62)
+            r.tag:SetPoint("LEFT", 38, -8)
+            r.name:SetText(b.name)
+            r.name:SetTextColor(1, 1, 1, gone + 0.15)
+            r.tag:SetText(tag)
+            r.value:SetText(b.at and W.C(W.GREEN, Clock(b.at)) or b.before and W.C(W.GREY, "before") or "")
+        end
+        r:Show()
+    end
+    for n = #list + 1, #box.bosses do box.bosses[n]:Hide() end
+    if #list > 0 then y = y + (fold and math.ceil(#list / per) * 36 or #list * high) + 4 end
+
+    -- Your quests for the place
+    local lines = {}
+    if not fold and f:Opt("quests") == "panel" then QuestRows(lines) end
+    for n, q in ipairs(lines) do
+        local l = box.lines[n]
+        if not l then
+            l = CreateFrame("Button", nil, frame)
+            l.value = W.Text(l, 11, 1, 1, 1)
+            l.value:SetPoint("RIGHT")
+            l.label = W.Text(l, 11)
+            l.label:SetPoint("LEFT")
+            l.label:SetPoint("RIGHT", l.value, "LEFT", -6, 0)
+            CF.Layout.Drag(l, frame, KEY, function() return f:Opt("lock") end)
+            Hover(l, function(tt, self) if self.tip then self.tip(tt) end end)
+            box.lines[n] = l
+        end
+        Font(l.label, 11 + more); Font(l.value, 11 + more)
+        l.tip = q.tip
+        l:ClearAllPoints()
+        l:SetPoint("TOPLEFT", PAD, -y)
+        l:SetSize(width - 2 * PAD, 17 + more)
+        l.label:SetText(q.label)
+        l.label:SetTextColor(q.text[1], q.text[2], q.text[3])
+        l.value:SetText(q.value or "")
+        l:Show()
+        y = y + 17 + more
+    end
+    for n = #lines + 1, #box.lines do box.lines[n]:Hide() end
+    if #lines > 0 then y = y + 4 end
+
+    -- The foot
+    local dead = f:Opt("deaths") and (not fold or v.deaths > 0)
+    box.skull:SetShown(dead)
+    box.foot:SetShown(dead)
+    if dead then
+        box.skull:ClearAllPoints()
+        box.skull:SetPoint("TOPLEFT", PAD, -y - 5)
+        Font(box.foot, 11 + more)
+        box.foot:ClearAllPoints()
+        box.foot:SetPoint("LEFT", box.skull, "RIGHT", 6, 0)
+        box.foot:SetText(("Your deaths  %s"):format(W.C("ffffff", v.deaths)))
+    end
+    local stop = not fold
+    box.stop:SetShown(stop)
+    box.stop:ClearAllPoints()
+    if stop then
+        box.stop:SetPoint("TOPRIGHT", -PAD - 24, -y)
+        box.stop:SetWidth(math.min(104 + 4 * more, width / 2))
+    end
+    y = y + 28
+    frame:SetHeight(y)
 end
 
 ---------------------------------------------------------------------------
@@ -163,30 +459,50 @@ end
 -- Drawing
 ---------------------------------------------------------------------------
 local lastTime
+local function Time(secs, done, best)
+    local time = Clock(secs)
+    if time == lastTime then return end
+    lastTime = time
+    box.stats.time.value:SetText(done and W.C(W.GREEN, time) or time)
+    box.stats.time.sub:SetText(best and "best " .. Clock(best) or "")
+end
+
+-- What the layout editor shows
+local function Sample()
+    local bosses = { { name = "The first boss", at = 251 }, { name = "The second boss", at = 610, wipes = 1 }, { name = "The third boss", quest = "A quest in here" }, { name = "The last boss" } }
+    return { name = "A dungeon", run = { done = 845 }, bosses = bosses, down = 2, listed = true, up = "The third boss", deaths = 1, value = 24350, money = 5120, xp = 8400,
+        entered = 2, again = 1500, best = 1210 }
+end
+local previewing
+local function ShowSample()
+    local was = quests
+    quests = { { title = "A quest in here", parts = { { text = "Something: 3/8", have = 3, need = 8 } } }, { title = "Another one", done = true, parts = {} } }
+    Lay(panel, Sample())
+    quests, lastTime = was, nil
+    Time(845, false, 1210)
+end
+
 local function Draw(f)
     if not f.active then return end
     local run, inside = J.RunNow()
-    local want = run and inside and not (f:Opt("hideEnd") and run.done)
+    local want = run and inside and shut ~= run.started and not (f:Opt("hideEnd") and run.done)
     Veil(want and f:Opt("hideTracker"))
     local show = want and not (fighting and f:Opt("hideCombat")) or false
-    if show then
+    if show and not previewing then
         if dirty then
             if f:Opt("quests") ~= "none" then quests = quests or J.RunQuests(run) end
-            Build(f, run)
+            box.v = Gather(f, run)
+            Lay(f, box.v)
             local list = {}
             if f:Opt("quests") == "own" then QuestRows(list) end
             questBox:Fill(list)
             questBox.any = #list > 0
             dirty, lastTime = false, nil
         end
-        local time = Clock(J.RunSecs(run))
-        if time ~= lastTime then
-            lastTime = time
-            rows[1].value = run.done and W.C(W.GREEN, time) or time
-            box:Fill(rows)
-        end
+        Time(J.RunSecs(run), run.done, box.v.best)
     end
-    box:Show(show)
+    box.want = show
+    box.frame:SetShown(show or previewing or false)
     questBox:Show(show and questBox.any)
 end
 
@@ -198,32 +514,15 @@ local function QuestsSoon(f)
     f:After(1, function() f.soon = nil; quests = nil; Changed(f) end)
 end
 
-local function SampleQuests(list)
-    local was = quests
-    quests = { { title = "A quest in here", parts = { { text = "Something: 3/8", have = 3, need = 8 } } }, { title = "Another one", done = true, parts = {} } }
-    QuestRows(list)
-    quests = was
-    return list
-end
-local function Sample()
-    local list = { { label = "A dungeon", value = "14:05", text = { W.Accent() } }, { label = "Bosses", value = "2/4", text = GREY, fraction = 0.5 } }
-    if panel:Opt("compact") then list[2].label = "Next: The third boss" return list end
-    if panel:Opt("deaths") then list[3] = { label = "Your deaths", value = "0", text = GREY } end
-    if panel:Opt("bosses") then
-        list[#list + 1] = BossRow({ name = "The first boss", at = 251 })
-        list[#list + 1] = BossRow({ name = "The second boss", at = 610, wipes = 1 })
-        local up = { name = "The third boss" }
-        list[#list + 1] = BossRow(up, up)
-    end
-    return panel:Opt("quests") == "panel" and SampleQuests(list) or list
-end
-
 panel = CF:NewFeature("journal", {
-    key = "runPanel", label = "Run panel", page = "runs",
-    tip = "A panel while you're in a dungeon or raid: the clock, which bosses are down and when, the next one, your deaths, and your quests for "
-        .. "the place with how far along they are. Hover over a line for more. Move it by dragging, or with /cf move.",
+    key = "runPanel", label = "Run panel", page = "runs", version = 2,
+    tip = "A panel while you're in a dungeon or raid: the clock, what you got, which bosses are down and when, the next one, your deaths, and your quests for "
+        .. "the place with how far along they are. Fold it with the arrow, move it by dragging, or with /cf move.",
     options = {
-        { key = "compact", label = "Small: only the clock and the next boss", default = false },
+        { key = "compact", label = "Folded: the clock and a row of faces", default = false },
+        { key = "loot", label = "What you got: loot, coin, experience", default = true,
+          tip = "Loot is what auctions ask for it, where that's known, else what a vendor pays." },
+        { key = "hour", label = "New instances in the last hour", default = true, tip = "As far as we saw them. Classic lets you into five." },
         { key = "bosses", label = "List the bosses", default = true, when = function(f) return not f:Opt("compact") end },
         { key = "left", label = "Also the ones still up", default = true, when = function(f) return not f:Opt("compact") and f:Opt("bosses") end },
         { key = "deaths", label = "Your deaths", default = true },
@@ -233,11 +532,10 @@ panel = CF:NewFeature("journal", {
           tip = "It comes back when you leave. The game's own tracker is only made see-through, so clicks where it was still reach it." },
         { key = "hideCombat", label = "Hide in combat", default = false },
         { key = "hideEnd", label = "Hide after the end", default = false },
-        { key = "bars", label = "Show how far along you are as a bar", default = true },
         { key = "lock", label = "Lock its place", default = false },
         { key = "solid", label = "Faint background until the mouse is over it", default = false },
-        { key = "width", label = "Width", kind = "stepper", min = 140, max = 400, step = 10, big = 50, default = 230 },
-        { key = "size", label = "Text size", kind = "stepper", min = 8, max = 24, default = 12 },
+        { key = "width", label = "Width", kind = "stepper", min = 200, max = 460, step = 10, big = 50, default = 290, was = 230 },
+        { key = "size", label = "Text size", kind = "stepper", min = 9, max = 18, default = 12 },
     },
     events = {
         PLAYER_REGEN_DISABLED = function(f) fighting = true; Draw(f) end,
@@ -247,13 +545,25 @@ panel = CF:NewFeature("journal", {
     },
     Enable = function(f)
         f.soon, fighting = nil, InCombatLockdown() and true or false
+        f.db.width, f.db.size = math.max(200, f:Opt("width")), math.max(9, math.min(18, f:Opt("size")))
         if not box then
-            box = CF.Progress.ListWindow(f, "journal.run", { label = "Run", default = { "TOPRIGHT", "TOPRIGHT", -260, -220 }, sample = Sample })
-            questBox = CF.Progress.ListWindow(f, "journal.runQuests", { label = "Quests of the run", default = { "TOPRIGHT", "TOPRIGHT", -260, -460 },
-                sample = function() return SampleQuests({}) end })
+            MakeBox(f)
+            CF.Layout.Register(KEY, {
+                frame = box.frame, label = "Run", default = { "TOPRIGHT", "TOPRIGHT", -260, -220 }, place = true, fixedSize = true, edge = "TOP",
+                active = function() return f.active end,
+                preview = function(on)
+                    previewing = on and f.active or false
+                    dirty = true
+                    if previewing then ShowSample() end
+                    Draw(f)
+                    box.frame:SetShown((previewing or box.want) and f.active or false)
+                end,
+            })
+            questBox = CF.Progress.ListWindow(f, "journal.runQuests", { label = "Quests of the run", default = { "TOPRIGHT", "TOPRIGHT", -260, -640 },
+                sample = function() return { { label = "A quest in here", text = { 1, 0.82, 0.25 }, value = "3/8" }, { label = "Another one", text = GREEN, value = W.C(W.GREEN, "done") } } end })
             f.window, f.questWindow = box, questBox
+            W.ApplySkin()
         end
-        box:Style()
         questBox:Style()
         quests, dirty = nil, true
         J.OnRun("panel", function(what)
@@ -261,18 +571,23 @@ panel = CF:NewFeature("journal", {
             Changed(f)
         end)
         J.RunUse(f)
+        J.LookAtBosses("runPanel", true)
         f:Every(0.5, Draw)
+        -- What an hour of it comes to, and when there's room for another instance, change by themselves.
+        f:Every(20, function() if box.want then Changed(f) end end)
         Draw(f)
     end,
     Changed = function(f)
-        box:Style()
         questBox:Style()
+        box.Faint(true)
         quests = nil
         Changed(f)
+        if previewing then ShowSample() end
     end,
     Disable = function(f)
         J.RunDrop(f)
+        J.LookAtBosses("runPanel", false)
         Veil(false)
-        if box then box:Show(false); questBox:Show(false) end
+        if box then box.frame:Hide(); questBox:Show(false) end
     end,
 })

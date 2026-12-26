@@ -266,7 +266,7 @@ local function MakeWindow()
 end
 
 function J.OpenBooks()
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > General.") end
+    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
     window = window or MakeWindow()
     window:Open()
 end

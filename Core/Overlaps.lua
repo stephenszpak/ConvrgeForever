@@ -605,7 +605,7 @@ function O.Tell()
     if #new == 0 then return end
     local names = table.concat(new, ", ", 1, math.min(3, #new))
     if #new > 3 then names = names .. (" and %d more"):format(#new - 3) end
-    CF.Print(("EllesmereUI is doing these too: %s. Pick one of each in /cf > General."):format(names))
+    CF.Print(("EllesmereUI is doing these too: %s. Pick one of each in /cf > Modules."):format(names))
 end
 
 CF.On("PLAYER_LOGIN", function()

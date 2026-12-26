@@ -1,5 +1,5 @@
 -- before: ConvrgeForeverDB = { modules = { best = true } }
--- The panel beside the character window.
+-- Our part of the character window: on the game's list of stats, or beside the window; and the flat look.
 local CF = CF_NS
 local X = CF.Best
 -- [id] = { level, quality, equip location, class, subclass, set }
@@ -40,12 +40,15 @@ X.OpenSlot = function(slot) OPENED = slot end
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(5)
 
 local f = CF:Feature("best", "characterPanel")
-local function Row(text) for _, r in ipairs(PANEL.rows) do if r:IsShown() and tostring(r.text:GetText()):find(text, 1, true) then return r, r.value:GetText() end end end
+local function Row(text) text = (text == "Caps" or text == "Most to gain" or text == "No enchant" or text == "All stats") and text:upper() or text; for _, r in ipairs(PANEL.rows) do if r:IsShown() and tostring(r.text:GetText()):find(text, 1, true) then return r, r.value:GetText() end end end
 local function Value(text) local _, v = Row(text); return v or "" end
 local Sheet = CF.Crafts.Sheet; CF.Crafts.Sheet = function(...) PANEL = Sheet(...) return PANEL end
-f:Set(true); assert(not PANEL, "nothing before the window opens")
+f:SetOpt("place", "auto"); f:Set(true); assert(not PANEL, "nothing before the window opens")
 PaperDollFrame:Show(); f.host:GetScript("OnShow")(); T.run(8)
-assert(PANEL:IsShown() and Value("Spec") == "Alpha" and Row("Gear score"))
+local OUT = ConvrgeForeverGearPanel
+assert(OUT:IsShown() and Row("BEST FOR ALPHA") and OUT.tabs.list[1].text:GetText() == "Alpha" and OUT.score:GetText() ~= "" and OUT.level:GetText():find("item level"))
+assert(Row("Hit").item.bar and Row("Attack power").item.bar == 1, "the bar is what a stat does for you")
+OUT.tabs.list[2]:Click(); assert(Row("Agility") and Value("Defense") == "340" and not Row("Caps")); OUT.tabs.list[1]:Click()
 assert(Value("Attack power") == "220" and Value("Strength") == "101" and not Row("Agility") and not Row("swing"))
 assert(Value("Hit"):find("7%", 1, true)); f:SetOpt("stats", false)
 assert(Value("Hit"):find("7% of 8%", 1, true) and Value("Expertise"):find("7% of 6.5%", 1, true) and Value("Hit"):find("ffcc33") and Value("Expertise"):find("66dd66"), Value("Hit"))
@@ -66,8 +69,19 @@ assert(Row("In combat") and Value("Hit"):find("7% of 8%", 1, true)); local n = r
 hit, T.combat = 9, false; T.fire("PLAYER_REGEN_ENABLED"); T.run(8); assert(not Row("In combat") and Value("Hit"):find("9% of 8%", 1, true) and ranked > n)
 
 -- Folding, and which side
-PANEL.rows[1]:Click(); assert(X.Fold("character") and not Row("Spec") and CF.db.best.folded.character); PANEL.rows[1]:Click(); assert(Row("Spec") and not X.Fold("character"))
-local point, _, _, x = PANEL:GetPoint(1); assert(point == "TOPLEFT" and x == 54, x); f:SetOpt("side", "left"); assert(PANEL:GetPoint(1) == "TOPRIGHT"); f:SetOpt("side", "auto")
+OUT.fold:Click(); assert(X.Fold("character") and not OUT:IsShown() and OUT.back:IsShown() and CF.db.best.folded.character)
+OUT.back:Click(); assert(OUT:IsShown() and not OUT.back:IsShown() and not X.Fold("character"))
+local point, _, _, x = OUT:GetPoint(1); assert(point == "TOPLEFT" and x == 54, x); f:SetOpt("place", "left"); assert(OUT:GetPoint(1) == "TOPRIGHT"); f:SetOpt("place", "auto")
 InspectFrame = CreateFrame("Frame", "InspectFrame", UIParent); InspectFrame:SetSize(300, 400); InspectFrame:SetPoint("TOPLEFT", 500, -100); InspectFrame.ModeTabs = {}
-X.Dock(PANEL, CharacterFrame, "auto"); assert(PANEL:GetPoint(1) == "TOPLEFT", "no room on the left")
-f:Set(false); assert(not PANEL:IsShown())
+X.Dock(OUT, CharacterFrame, "auto"); assert(OUT:GetPoint(1) == "TOPLEFT", "no room on the left")
+-- On the game's own list: a child of it, so it comes and goes with it
+CharacterStatsPaneScrollBox = CreateFrame("Frame", "CharacterStatsPaneScrollBox", CharacterFrame); f:SetOpt("place", "inside")
+assert(OUT:GetParent() == CharacterStatsPaneScrollBox and OUT:IsVisible()); CharacterStatsPaneScrollBox:Hide(); assert(not OUT:IsVisible()); CharacterStatsPaneScrollBox:Show()
+assert(not OUT.best:IsShown()); CF:Feature("best", "bisList"):Set(true); f:Draw(); assert(OUT.best:IsShown())
+f:Set(false); assert(not OUT:IsShown() and not OUT.best:IsShown())
+-- The flat look: the window's art see-through and given back, and nothing while EllesmereUI's skin is on
+CharacterFrame.NineSlice = CreateFrame("Frame", nil, CharacterFrame); CharacterFrame.NineSlice:SetAlpha(0.8)
+CharacterHeadSlotFrame = CreateFrame("Frame"); local skin, old = CF:Feature("best", "characterSkin"), CF.W.EUI
+skin:Set(true); assert(CharacterFrame.NineSlice:GetAlpha() == 0 and CharacterHeadSlotFrame:GetAlpha() == 0); skin:Set(false)
+assert(CharacterFrame.NineSlice:GetAlpha() == 0.8 and CharacterHeadSlotFrame:GetAlpha() == 1)
+CF.W.EUI = function() return true end; skin:Set(true); assert(CharacterFrame.NineSlice:GetAlpha() == 0.8); skin:Set(false); CF.W.EUI = old

@@ -94,6 +94,7 @@ end
 local frames = {}
 T.frames = frames
 local F = {}
+T.F = F        -- for tools/preview.py, which measures and draws for real
 -- Methods we don't model do nothing; plain fields read as nil.
 local META = { __index = function(_, k)
     if F[k] then return F[k] end

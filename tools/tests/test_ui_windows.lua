@@ -178,20 +178,8 @@ h.options[#h.options].click(h); assert(Last():find("HDR is on. Highlights 300%%"
 Combat(true); h:Set(false); assert(cvars.HDROutput == "1"); Combat(false)
 assert(cvars.HDROutput == "0" and cvars.HDRFactor == "2.000000" and not CF.db.ui.cvars.hdr)
 
----------------------------------------------------------------------------
--- Game menu
----------------------------------------------------------------------------
-local g = F("gameMenu")
-g:Set(true)
-local b = ConvrgeForeverMenuButton
-assert(not b:IsShown() and b:GetParent() == UIParent)
-GameMenuFrame:Show(); assert(b:IsShown())
-T.combat = true; b:Click(); T.combat = false; assert(GameMenuFrame:IsShown())
-b:Click(); assert(not GameMenuFrame:IsShown() and not b:IsShown() and ConvrgeForeverFrame:IsShown())
-g:Set(false); GameMenuFrame:Show(); assert(not b:IsShown())
-
 -- Everything on, hidden values and all.
-for _, k in ipairs({ "minimapButtons", "moveWindows", "cvars", "hdr", "gameMenu" }) do
+for _, k in ipairs({ "minimapButtons", "moveWindows", "cvars", "hdr" }) do
     F(k):Set(true)
     for e in pairs(F(k).events or {}) do T.fire(e, SECRET, SECRET) end
 end
