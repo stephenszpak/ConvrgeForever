@@ -145,6 +145,27 @@ Modules\Market\Deals.lua
 Modules\Market\OrdersData.lua
 Modules\Market\Orders.lua
 
+Modules\Best\Best.lua
+Modules\Best\ItemData.lua
+Modules\Best\Items.lua
+Modules\Best\Stats.lua
+Modules\Best\Weights.lua
+Modules\Best\Healer.lua
+Modules\Best\WeightsPage.lua
+Modules\Best\Slots.lua
+Modules\Best\Tips.lua
+Modules\Best\Marks.lua
+Modules\Best\Score.lua
+Modules\Best\Character.lua
+Modules\Best\Inspect.lua
+Modules\Best\SourceData.lua
+Modules\Best\Sources.lua
+Modules\Best\EnchantData.lua
+Modules\Best\Enchants.lua
+Modules\Best\Lists.lua
+Modules\Best\Window.lua
+Modules\Best\DropAlert.lua
+
 Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua

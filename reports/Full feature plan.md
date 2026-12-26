@@ -232,6 +232,13 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 10: Gear and best in slot
 
+**Built** (26 Dec 2026), to be tried in game. Left out or different:
+
+- **Tier 1, tier 2 and many old raid drops** aren't in the data we have. They're learned when met.
+- **Procs and other effects** that can't be weighed are named, not scored.
+- **By default** the lists only use raids that are open: Onyxia's Lair, Hyjal Summit and The Barrow Deeps.
+- **Ranked PvP gear** is listed by its rank; a switch leaves it out.
+
 - **Stat weights**, percent upgrades on tooltips, upgrade arrows, healer mana maths, planning for alts.
 - **Best in slot:** paperdoll list, your own list, sources, route page, drop alert, planned enchants, PvP gear, import and export. Replaces the hidden Sixty module and reuses its wishlist.
 - **Gear score** with our own formula. **Character panel** and **inspect panel** with slot marks.
@@ -560,15 +567,15 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 10: Gear and best in slot
 
-- [ ] **Marks on Items**: Show on Tooltips; Bag Marks; Gear Set Marks; Other Specs on Tooltips
-- [ ] **Drop Alert**: Alert For; Chat Line; Roll Frame Badge; Play Test; On-Screen Alert; Star; What Happened; Your Rank; The Slot; Where It Drops; How Much Stronger
-- [ ] **Best in slot: Lists**: Your List; Rankings For; Levels Ahead; PvP Gear; Hide Gear Needing Other Professions; Planned Enchants; Route Page
-- [ ] **Best in slot: Key Binding**: Open BiS List
-- [ ] **Character Panel**
-- [ ] **Slot Marks**: Item Level; BiS Marks; Enchant Dots; Enchant Text; Missing Enchants
-- [ ] **Inspect Panel**
-- [ ] **Gear Score**: Share My Score; On Player Tooltips; Scan Your Group; Scan Players Nearby; Grade Against
-- [ ] **Stat Weights**: Upgrades on Tooltips; All Specs on Tooltips; Percent of Item Replaced; Upgrade Marks; Healer Mana; Mana Upgrades; Plan for Other Characters; Fight Length; Your Spec; Your Weights
+- [x] **Marks on Items**: Show on Tooltips; Bag Marks; Gear Set Marks; Other Specs on Tooltips
+- [x] **Drop Alert**: Alert For; Chat Line; Roll Frame Badge; Play Test; On-Screen Alert; Star; What Happened; Your Rank; The Slot; Where It Drops; How Much Stronger
+- [x] **Best in slot: Lists**: Your List; Rankings For; Levels Ahead; PvP Gear; Hide Gear Needing Other Professions; Planned Enchants; Route Page
+- [x] **Best in slot: Key Binding**: Open BiS List
+- [x] **Character Panel**
+- [x] **Slot Marks**: Item Level; BiS Marks; Enchant Dots; Enchant Text; Missing Enchants
+- [x] **Inspect Panel**
+- [x] **Gear Score**: Share My Score; On Player Tooltips; Scan Your Group; Scan Players Nearby; Grade Against
+- [x] **Stat Weights**: Upgrades on Tooltips; All Specs on Tooltips; Percent of Item Replaced; Upgrade Marks; Healer Mana; Mana Upgrades; Plan for Other Characters; Fight Length; Your Spec; Your Weights
 
 ### Milestone 11: Training and talents
 

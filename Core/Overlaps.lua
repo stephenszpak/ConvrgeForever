@@ -374,6 +374,27 @@ Pair("gatherSkill", FOREVER, "Gathering Skill in Tooltips", "crafts", "nodeToolt
     Essential("_GatherSkill", "enabled"))
 O.list[#O.list].option = "world"
 
+local levelOn, levelOff = Plain("tooltipItemLevel", true)
+Pair("tooltipLevel", SKIN, "Item Level on tooltips", "best", "gearScore", "Players' tooltips would show their item level twice, and both inspect them.",
+    function() return DB() and DB().customTooltips ~= false and levelOn() or false end, levelOff)
+O.list[#O.list].option = "itemLevel"
+
+-- Item levels on the gear slots: only that option of ours gives way, the other marks stay.
+Pair("slotLevels", SKIN, "Item Level on the character and inspect windows", "best", "slotMarks", "Every slot would say its item level twice.",
+    function()
+        local db = DB()
+        if not db then return false end
+        return db.themedCharacterSheet ~= false and db.showItemLevel ~= false
+            or db.themedInspectSheet ~= false and db.inspectShowItemLevel ~= false
+    end,
+    function()
+        DB().showItemLevel, DB().inspectShowItemLevel = false, false
+        Run("_refreshItemLevelVisibility")
+        Run("_refreshInspectItemLevelVisibility")
+    end)
+O.list[#O.list].option = "itemLevel"
+O.list[#O.list].set = function(_, on) CF:Feature("best", "slotMarks"):SetOpt("itemLevel", on) end
+
 ---------------------------------------------------------------------------
 -- Who's on
 ---------------------------------------------------------------------------

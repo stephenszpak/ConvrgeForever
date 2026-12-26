@@ -62,7 +62,7 @@ F("sniper"):SetOpt("mode", "WATCH"); Watch.Add(300, 600); A.OpenTab("deals"); de
 assert(#ah.did == 0)
 
 -- Upgrades
-F("upgrades"):Set(true)
+F("upgrades"):Set(true); assert(F("upgrades"):Opt("by") == "WEIGHTS"); F("upgrades"):SetOpt("by", "STATS")
 local LOC = { [500] = { "INVTYPE_HEAD", 4, 3 }, [501] = { "INVTYPE_HEAD", 4, 4 }, [502] = { "INVTYPE_FINGER", 4, 0 }, [503] = { "INVTYPE_HEAD", 4, 3 }, [504] = { "INVTYPE_HEAD", 4, 3 }, [600] = { "INVTYPE_HEAD", 4, 3 }, [601] = { "INVTYPE_FINGER", 4, 0 } }
 local STAT = { [500] = 20, [501] = 90, [502] = 3, [503] = 99, [504] = 4, [600] = 10, [601] = 5 }
 local function ID(l) return type(l) == "number" and l or tonumber(tostring(l):match("item:(%d+)")) end
@@ -78,6 +78,13 @@ local up = Page("checks"); up.go:Click(); T.run(3)
 assert(#up.list.data == 2 and up.list.data[1].cols[1]:find("500") and up.list.data[1].cols[3] == "+10" and up.list.data[2].cols[1]:find("502"), #up.list.data)
 F("upgrades"):SetOpt("by", "LEVEL"); up.go:Click(); T.run(3)
 assert(#up.list.data == 1 and up.list.data[1].cols[1]:find("502"), #up.list.data)
+-- By the weights of your spec; without a spec it's the ticked stats again
+local B = CF.Best
+B.Spec, B.Usable = function() return "SHAMAN.elemental" end, function(l) return ID(l) ~= 502, "no" end
+B.Compare = function(l) return { gain = STAT[ID(l)] - 10, percent = (STAT[ID(l)] - 10) / 4, slot = 1, over = "|Hitem:600|h[x]|h", unknown = true } end
+F("upgrades"):SetOpt("by", "WEIGHTS"); up.go:Click(); T.run(3)
+assert(#up.list.data == 1 and up.list.data[1].cols[1]:find("500") and up.list.data[1].cols[3] == "+2.5%", #up.list.data)
+B.Spec = function() end; up.go:Click(); T.run(3); assert(#up.list.data == 2 and up.list.data[1].cols[3] == "+10")
 assert(#ah.did == 0)
 T.ShutAH(); T.run(1)
 for _, k in ipairs({ "watchList", "sniper", "upgrades" }) do F(k):Set(false); assert(not F(k).active) end

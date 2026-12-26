@@ -171,6 +171,17 @@ Each switch is off until you tick it. Nothing is ever posted, bought or cancelle
 - **Buying**: search and buy up to a price, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
 - **Ledger**: what you bought and sold and what it earned (`/cf ledger`), a button that takes auction mail, price charts (`/cf chart <item>`), what's worth gathering (`/cf worth`) and material prices (`/cf materials`).
 
+### Upgrades & best in slot
+Each switch is off until you tick it. The rankings are our own estimates from stat weights you can change.
+
+- **Stat weights** for every spec, found by your talents (`/cf weights`), shared as text or in the Pawn format, and a mana calculator for healers.
+- **Upgrade marks**: "+3.2% for you" on tooltips, and arrows on bags, quest rewards, vendors, loot, rolls and the auction house. An effect that can't be weighed is said so.
+- **Best in slot** (`/cf bis`): the best for every slot from the raids that are open, and where to get it, your own list, what to do next by place, enchants to plan, and an alert when something you want drops.
+- **Gear score** on player tooltips and for your group (`/cf score`), by a simple sum it explains.
+- **Character & inspect**: item level, missing enchants and best-in-slot stars on the slots, and a panel with your caps, sets and weakest slots. Players you inspected can be looked at again (`/cf inspected`).
+
+Gear the data lacks is learned as you meet it. Drops known only from WoW Classic are marked `*`.
+
 ### Map & travel
 Each switch is off until you tick it.
 

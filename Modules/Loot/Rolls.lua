@@ -194,6 +194,8 @@ end
 -- "62", and whether it binds when picked up or put on. Item data may still be on its way.
 local function Tags(b)
     local f, i, out = feature, b.info, {}
+    local better = i.link and CF.Best and CF.Best.RollText and CF.Best.RollText(i.link)      -- "+3%", while Upgrades marked is on
+    if better then out[1] = better end
     if f:Opt("level") and i.link then
         local slot = select(4, C_Item.GetItemInfoInstant(i.link))
         if i.level or (type(slot) == "string" and slot ~= "" and slot ~= "INVTYPE_NON_EQUIP_IGNORE") then

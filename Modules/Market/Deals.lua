@@ -483,7 +483,8 @@ sniper = CF:NewFeature("market", {
 })
 
 ---------------------------------------------------------------------------
--- Upgrades: gear on sale that beats what you're wearing, by a plain measure
+-- Upgrades: gear on sale that beats what you're wearing: by the stat weights of your spec
+-- (Modules/Best), or by a plain measure
 ---------------------------------------------------------------------------
 local WEAPON, ARMOR = 2, 4
 local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 },
@@ -503,6 +504,13 @@ local better = {}           -- { key, price, gain, was, slot, link }
 local upPage, upNote, search = nil, "Click Look to go through the gear on sale that you can wear.", nil
 local UpDraw
 
+-- How it's compared right now. Without a spec there are no weights: then it's the ticked stats.
+local function How()
+    local by, best = upgrades:Opt("by"), CF.Best
+    if by == "WEIGHTS" and not (best and best.Spec and best.Compare and best.Usable and best.Spec()) then return "STATS" end
+    return by
+end
+
 -- The stats this character ticked; its class's usual ones until it has.
 local function Ticked()
     local t = M.char.upgradeStats
@@ -518,7 +526,7 @@ local function Level(link)
 end
 -- What an item counts for; nil while the game doesn't know it.
 local function Measure(link)
-    if upgrades:Opt("by") == "LEVEL" then return Level(link) end
+    if How() == "LEVEL" then return Level(link) end
     if not C_Item.GetItemInfo(link) then return nil end
     local stats, sum = C_Item.GetItemStats and C_Item.GetItemStats(link), 0
     for key in pairs(Ticked()) do sum = sum + (type(stats) == "table" and Num(stats[key]) or 0) end
@@ -539,7 +547,7 @@ local function Against(loc)
         local a, b = Worn(16), Worn(17)
         if a == false or b == false then return nil end
         -- Levels don't add up as stats do: the better hand is what counts.
-        return upgrades:Opt("by") == "LEVEL" and max(a, b) or a + b, 16
+        return How() == "LEVEL" and max(a, b) or a + b, 16
     end
     local best, at
     for _, slot in ipairs(slots) do
@@ -572,6 +580,15 @@ local function Try(r)
         return false
     end
     if need > UnitLevel("player") then return true end
+    if How() == "WEIGHTS" then
+        if not CF.Best.Usable(link) then return true end
+        local c = CF.Best.Compare(link)
+        if not c then return false end
+        if c.gain > 0 then
+            better[#better + 1] = { key = r.key, price = r.price, gain = c.gain, percent = c.percent, over = c.over, unknown = c.unknown, slot = c.slot, link = link }
+        end
+        return true
+    end
     local value = Measure(link)
     local was, slot = Against(loc)
     if not (value and was) then return false end
@@ -644,13 +661,19 @@ function UpDraw()
         if a.price ~= b.price then return a.price < b.price end
         return tostring(a.key) < tostring(b.key)
     end)
-    local rows, unit = {}, upgrades:Opt("by") == "LEVEL" and " levels" or ""
+    local rows, how = {}, How()
+    local unit = how == "LEVEL" and " levels" or ""
     for _, x in ipairs(better) do
         rows[#rows + 1] = {
-            cols = { Name(x.key), SLOT_NAME[x.slot] or "", ("+%d%s"):format(floor(x.gain + 0.5), unit), Coins(x.price) },
+            cols = { Name(x.key), SLOT_NAME[x.slot] or "", x.percent and ("+%.1f%%"):format(x.percent) or ("+%d%s"):format(floor(x.gain + 0.5), unit), Coins(x.price) },
             tip = function(tt)
                 if tt.SetHyperlink then tt:SetHyperlink(x.link) end
-                tt:AddLine(("Counts for %d, what you wear there for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
+                if x.value then tt:AddLine(("Counts for %d, what you wear there for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
+                else
+                    local over = x.over and Plain((C_Item.GetItemInfo(x.over)))
+                    tt:AddLine(over and "Better than " .. over or "Better than what you wear there", 0.4, 0.87, 0.4)
+                    if x.unknown then tt:AddLine("It has an effect the weights can't count", 0.7, 0.7, 0.7) end
+                end
                 tt:AddLine("Click: look at it and buy", 0.4, 0.8, 1)
             end,
             onClick = function() Small(x.key, 1, x.price) end,
@@ -659,9 +682,10 @@ function UpDraw()
     p.list:SetData(rows, search and "Nothing better yet." or "")
     p.go.text:SetText(search and "Stop" or "Look")
     p.note:SetText(search and ("Looking... %d so far"):format(search.looked) or upNote)
-    local by = upgrades:Opt("by") == "STATS"
+    local by = how == "STATS"
     for _, c in ipairs(p.checks) do c:SetShown(by); c.Refresh() end
-    p.how:SetText(by and "Adds up the stats ticked here, one point each: no stat counts more than another, so use your own judgement."
+    p.how:SetText(how == "WEIGHTS" and "By the stat weights of your spec, as a share of all you wear. They're estimates: see Upgrades & best in slot."
+        or by and "Adds up the stats ticked here, one point each: no stat counts more than another, so use your own judgement."
         or "Compares item level only. It says nothing about which stats suit you: look before you buy.")
     p.Place(by)
 end
@@ -710,9 +734,9 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 60, when = function() retu
 
 upgrades = CF:NewFeature("market", {
     key = "upgrades", page = "buying", label = "Gear upgrades",
-    tip = "A tab that looks for gear on sale you can wear that beats what you have on, up to a price. It compares item level, or adds up the stats you tick; it doesn't know what each stat is worth to you, and it can't judge effects like procs.",
+    tip = "A tab that looks for gear on sale you can wear that beats what you have on, up to a price. It goes by the stat weights of your spec (Upgrades & best in slot), item level, or the stats you tick; it can't judge effects like procs.",
     options = {
-        { key = "by", label = "Compare", kind = "choice", default = "STATS", choices = { { "STATS", "The stats I tick" }, { "LEVEL", "Item level" } } },
+        { key = "by", label = "Compare", kind = "choice", default = "WEIGHTS", choices = { { "WEIGHTS", "My spec's weights" }, { "STATS", "The stats I tick" }, { "LEVEL", "Item level" } } },
         { key = "limit", label = "Up to (gold)", kind = "stepper", min = 1, max = 10000, step = 1, big = 25, default = 10 },
         { key = "own", label = "Only my heaviest armor type", kind = "check", default = true, tip = "Mail and plate from level 40, as in Classic. Cloaks and jewelry always count." },
     },

@@ -649,6 +649,15 @@ local function Left(seconds)
     return ("%d h"):format(seconds / 3600)
 end
 
+-- " +3%" after a piece of gear that's better for you, while Upgrades marked is on (Modules/Best/Marks.lua).
+local function Better(key, link)
+    local best = CF.Best
+    if not (best and best.BuyText) then return "" end
+    local id, suffix = tostring(key):match("^(%d+):?(%-?%d*)$")
+    local text = id and best.BuyText(link or suffix ~= "" and ("item:%s::::::%s"):format(id, suffix) or "item:" .. id)
+    return text and " " .. text or ""
+end
+
 local function OfferRows()
     local p, rows = pick, {}
     local _, _, row, used = Chosen()
@@ -660,7 +669,7 @@ local function OfferRows()
         local till = upTo
         local color = usual and (r.price <= usual * 0.8 and { 0.4, 0.87, 0.4 } or r.price > usual * 1.2 and { 1, 0.5, 0.5 }) or { 0.9, 0.9, 0.9 }
         rows[#rows + 1] = {
-            cols = { Coins(r.price), tostring(r.quantity), Left(r.left), r.mine and (r.others and "yours and others'" or "yours") or "" },
+            cols = { Coins(r.price), tostring(r.quantity), Left(r.left), r.mine and (r.others and "yours and others'" or "yours") or not p.stacks and Better(p.key, r.link) or "" },
             r = color[1], g = color[2], b = color[3], mark = p.row and p.row == r or not p.row and taken[r] or false,
             tip = function(tt)
                 if r.link and tt.SetHyperlink then tt:SetHyperlink(r.link) else tt:SetItemByID(A.ItemID(p.key)) end
@@ -688,7 +697,7 @@ function TabDraw()
         local key, need = x[1], x[2]
         local price, got = A.Price(key), B.Bought(key)
         rows[#rows + 1] = {
-            cols = { Name(key), need and need .. (got > 0 and W.C(W.GREEN, " (" .. got .. " bought)") or "") or x[3] and "up to " .. B.Coins(x[3]) or "",
+            cols = { Name(key) .. Better(key), need and need .. (got > 0 and W.C(W.GREEN, " (" .. got .. " bought)") or "") or x[3] and "up to " .. B.Coins(x[3]) or "",
                 price and Coins(price) or "?" },
             itemID = A.ItemID(key), mark = pick and pick.key == key or false,
             onClick = function() B.Show(key, need and max(1, need - got), x[3]) end,
@@ -700,7 +709,7 @@ function TabDraw()
     local p = pick
     tab.right:SetShown(p ~= nil)
     if not p then return end
-    tab.name:SetText(Name(p.key))
+    tab.name:SetText(Name(p.key) .. Better(p.key))
     local usual, days = A.Average(p.key)
     tab.usual:SetText(usual and ("Usually %s each (%d days)"):format(Coins(usual), days) or "Not enough scans yet to say what's usual")
     tab.offers:SetData(p.rows and OfferRows() or {}, p.why or p.rows and "None on sale." or "Asking the auction house...")
