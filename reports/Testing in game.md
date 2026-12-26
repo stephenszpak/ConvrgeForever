@@ -1,0 +1,50 @@
+# Testing in game
+
+Everything below passes its automated tests, which run against a stand-in for the game. This is the list of what only the real game can answer. Tick what works and write down what doesn't, with the date and the client build from `/cf report`.
+
+**Tried so far** (26 Dec 2026, client 1.60.1 build 71619): one session with parts of Milestones 1 to 6 on and EllesmereUI's skin found, no errors. Nothing of Milestones 7 and 10 to 15, nor the new look, has been reported on yet.
+
+## How to test
+
+1. Close the game and copy `WTF\Account\<name>\SavedVariables\ConvrgeForever.lua` somewhere safe.
+2. Switch on two or three things of one section, play, then go on to the next. When something goes wrong it's then clear whose it is.
+3. Keep one owner per job. Two addons selling, buying, accepting quests, swapping gear or showing bags will get in each other's way.
+4. Send `/cf report` after a problem, before a reload: the errors are only kept until then. Say what you did just before, in or out of combat, solo or in a group. A picture helps for anything that looks wrong.
+5. `/cf off` switches everything off and keeps the settings.
+
+## First, because it spends or destroys something
+
+- [ ] Buy one cheap stack at the auction house (two clicks), then one cheap piece of gear: the price paid is the one shown
+- [ ] Post one cheap item, cancel it, fetch it from the mail. `/cf ledger` has each once
+- [ ] Trainer panel: "Learn all" with two cheap spells
+- [ ] Reagents at a vendor: the button buys what it lists for the price it says
+- [ ] `/cf disenchant` on a spare green: only the item shown goes
+- [ ] Padlock an item, then visit a vendor with junk selling on: it stays
+- [ ] "Put my points in" at the talents, then Undo in the game's own window: nothing is spent
+
+## Then, because the game decides
+
+| Section | What we can't know from here |
+| --- | --- |
+| Map & travel | Pins in the right places and above the explored parts; the arrow turns the right way; boat times (zone copies may differ); whether lava gives a signal; highlights on herbs and ore |
+| Training & talents | The next talent glows on the right button, also in EllesmereUI's talent window; ranks replaced on bars |
+| Professions | Known recipes found after opening each profession; "Craft next"; Alt-click on a recipe; an enchant through the trade window |
+| The market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
+| Upgrades & best in slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
+| Bag windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
+| Journal & discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
+| New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
+| Combat (Milestone 5) | Swing timer, threat and cast bars in a raid, where most values are hidden |
+
+## Known gaps, not bugs
+
+- Quests (up to 2,900), dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
+- Anything marked `*` or "Classic" comes from WoW Classic and may differ.
+- Usual prices and charts need three or more days of scans. Prices are kept per ruleset and side.
+- Rankings are our own estimates. Effects such as trinket procs are named, not scored.
+- Craft requests, spam patterns and names in the place finder only work in English.
+- In combat the game hides many values from every addon: marks wait, and a rare found in a fight has no target button.
+
+## Found
+
+<!-- date, build, section, what happened, fixed in -->
