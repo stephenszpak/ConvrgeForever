@@ -8,6 +8,14 @@
 --   B.MissingSpells(all)  spells of your book on no bar (all: every rank counts by itself)
 --   B.RankPlan(news)      what a new rank would replace (see there)
 --   B.ApplyRanks(plan)    replaces it; the change before it can be put back with B.UndoRanks()
+--   B.NewsPlan(news)      B.RankPlan(news), without macros if the New ranks card leaves them out
+--   B.PutRanks(plan)      B.ApplyRanks and B.UndoRanks, saying in chat what changed (PutRanks returns
+--   B.PutBack()           in how many places)
+--   B.OpenRanks()         the window of lower ranks on the bars
+--   B.ForgetKept()        nothing is kept on purpose any more; how many things were
+--   B.Grab(id)            a spell onto the cursor from a click or drag, or off it again
+--   B.Offered(news)       set by the "You just learned" window (Modules/Training/Learned.lua): true
+--                         when it offers these ranks itself, so New ranks doesn't ask as well
 --
 -- Per character, in char.spells:
 --   ignore[base]     left out of the list of spells on no bar
@@ -383,6 +391,21 @@ local function Undo()
     if #left > 0 then Say("changed since, so left alone: " .. table.concat(left, ", ") .. ".") end
 end
 
+function B.PutRanks(plan)
+    local slots, macros, problems = B.ApplyRanks(plan)
+    Report(slots, macros, problems)
+    return slots + macros
+end
+B.PutBack = Undo
+
+function B.ForgetKept()
+    local char, n = Store(), 0
+    for _, t in ipairs({ char.keep, char.keepSlot }) do
+        for k in pairs(t) do t[k] = nil; n = n + 1 end
+    end
+    return n
+end
+
 ---------------------------------------------------------------------------
 -- The window of lower ranks
 ---------------------------------------------------------------------------
@@ -428,26 +451,30 @@ local function RankWindow()
     })
 end
 
+function B.OpenRanks() RankWindow():Open() end
+
 ---------------------------------------------------------------------------
 -- Learning a new rank
 ---------------------------------------------------------------------------
+function B.NewsPlan(ids)
+    local plan = B.RankPlan(ids)
+    if CF:Feature("bars", "newRanks"):Opt("macros") == false then plan.macros, plan.skipped = {}, {} end
+    return plan
+end
+
 local news, newsAt = {}, 0
 
 local function Settle(f)
     local learned = news
-    local function Now()        -- worked out again each time: a lot can happen before the answer
-        local plan = B.RankPlan(learned)
-        if not f:Opt("macros") then plan.macros, plan.skipped = {}, {} end
-        return plan
-    end
+    -- The plan is worked out again each time: a lot can happen before the answer.
     local function Go()
         if not f.active then return end
-        Report(B.ApplyRanks(Now()))
+        B.PutRanks(B.NewsPlan(learned))
         for id in pairs(learned) do learned[id] = nil end
     end
     B.When("newRanks", function()
         if not f.active then return end
-        local plan = Now()
+        local plan = B.NewsPlan(learned)
         if #plan.slots + #plan.macros == 0 then
             if #plan.skipped > 0 then
                 Say("these macros name an older rank and can't be changed (too long, or two share the name): "
@@ -456,6 +483,7 @@ local function Settle(f)
             return
         end
         if f:Opt("how") == "auto" then return Go() end
+        if B.Offered and B.Offered(learned) then return end
         local names, seen = {}, {}
         for _, s in ipairs(plan.slots) do
             local text = ("%s %d instead of %d"):format(s.to.name, s.to.rank, s.from.rank)
@@ -482,7 +510,7 @@ CF:NewFeature("bars", {
     options = {
         { key = "how", kind = "choice", label = "Replace", default = "ask", choices = { { "ask", "Ask me first" }, { "auto", "By itself" } } },
         { key = "macros", label = "In macros too", default = true, tip = "Changes only the rank, in macros such as /cast Heal(Rank 2). A macro that doesn't name a rank always casts the highest." },
-        { kind = "button", label = "Lower ranks on your bars", width = 200, click = function() RankWindow():Open() end,
+        { kind = "button", label = "Lower ranks on your bars", width = 200, click = B.OpenRanks,
             tip = "See each lower rank that's on a bar, and choose the ones to keep." },
         { kind = "button", label = "Put the last change back", width = 200, click = Undo },
     },
@@ -513,6 +541,7 @@ local function Grab(id)
     if not ready then return Say(why .. ".") end
     if not PickUp(id) then Say("that spell can't be picked up.") end
 end
+B.Grab = Grab
 
 local function MissingRows(w)
     local f, char = CF:Feature("bars", "spellsOffBars"), Store()

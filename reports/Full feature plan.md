@@ -238,6 +238,12 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 11: Training and talents
 
+**Built** (26 Dec 2026), before Milestones 8 to 10, to be tried in game. Left out or different:
+
+- **Pet abilities and beasts** are in the hunter's own section since before this plan.
+- **Ready-made talent builds:** no source allows it. Builds are planned, imported or shared.
+- **Prices** are Classic's until a trainer is opened. New spells whose price nobody knows say so.
+
 - **Training planner:** what you can train now, coming levels and costs, nearest trainer, level-up toast, trainer panel, mini bar, spellbook tab, demon books, pet abilities, weapon skills.
 - **Trainer popup** with rank replacement. **Talent builds** and **talent overlay**.
 
@@ -552,13 +558,13 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 
 ### Milestone 11: Training and talents
 
-- [ ] **Trainer Popup**: Glow New Abilities; Offer to Replace Lower Ranks; Check My Bars Now; Forget Kept Spells; Popup Position
-- [ ] **On the Way**: Level-Up Toast; Panel at the Trainer; Demon Books; Pet Abilities; Beasts Tab
-- [ ] **Training: Key Binding**: Open Training Planner
-- [ ] **Training: Window**: Mini Bar; Spellbook Tab
-- [ ] **Weapon Skills**: Weapon Skills Panel; Show All Known Skills; Show Unlearned Skills
-- [ ] **Talent Builds**: Builds; Followed Build
-- [ ] **Talent Overlay**: Glow on the Next Talent; Preview Full Build; Talent Window Panel
+- [x] **Trainer Popup**: Glow New Abilities; Offer to Replace Lower Ranks; Check My Bars Now; Forget Kept Spells; Popup Position
+- [x] **On the Way**: Level-Up Toast; Panel at the Trainer; Demon Books; Pet Abilities; Beasts Tab
+- [x] **Training: Key Binding**: Open Training Planner
+- [x] **Training: Window**: Mini Bar; Spellbook Tab
+- [x] **Weapon Skills**: Weapon Skills Panel; Show All Known Skills; Show Unlearned Skills
+- [x] **Talent Builds**: Builds; Followed Build
+- [x] **Talent Overlay**: Glow on the Next Talent; Preview Full Build; Talent Window Panel
 
 ### Milestone 12: Professions
 

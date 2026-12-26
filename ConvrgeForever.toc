@@ -107,6 +107,16 @@ Modules\Bars\LibraryData.lua
 Modules\Bars\Library.lua
 Modules\Bars\Click.lua
 
+Modules\Training\Training.lua
+Modules\Training\Talents.lua
+Modules\Training\Builds.lua
+Modules\Training\SpellData.lua
+Modules\Training\Spells.lua
+Modules\Training\Planner.lua
+Modules\Training\Learned.lua
+Modules\Training\SkillData.lua
+Modules\Training\Skills.lua
+
 Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua

@@ -143,6 +143,14 @@ Each switch is off until you tick it. Nothing here changes in combat.
 
 `/cf bars sets`, `/cf bars save <name>`, `/cf bars load <name>` (shows it first) and `/cf bars undo`; `/cf bars library`, `build`, `mine` and `shared` open the macros.
 
+### Training & talents
+Each switch is off until you tick it.
+
+- **Training**: what you can train now and at coming levels, with costs, and the way to the nearest trainer (`/cf train`). A panel beside the trainer can learn everything on it after you confirm the total. Also a list when you level up, a small bar and a button on the spellbook. Prices are Classic's until you've opened a trainer.
+- **Just learned**: a window with your new spells to drag onto your bars, and a button that replaces older ranks (`/cf learned`).
+- **Weapon skills**: how far along each is, what you could still learn, who teaches it and what it costs (`/cf weapons`). Warlocks also see which books each demon lacks (`/cf demonbooks`).
+- **Talents**: plan builds on your class's trees, share them as text or as the game's own talent string, and follow one as you level (`/cf builds`). It can put your points into the game's talent window for you; nothing is spent until you press Apply there.
+
 ### Map & travel
 Each switch is off until you tick it.
 

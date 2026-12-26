@@ -367,6 +367,9 @@ Pair("mapEntrances", FOREVER, "Map Markers: Instances", "map", "entrances", "You
 Pair("flightTimer", FOREVER, "Flight Timer", "map", "flightTimer", "You'd see two flight timers.",
     Essential("_FlightTimer", "enabled"))
 
+Pair("trainAll", QOL, "Train All Button", "training", "trainerPanel", "You'd see two buttons that learn everything. Theirs doesn't ask first and knows nothing of spells you ignore.",
+    Plain("trainAllButton", false, "_applyTrainAllButton"))
+
 ---------------------------------------------------------------------------
 -- Who's on
 ---------------------------------------------------------------------------

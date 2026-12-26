@@ -431,6 +431,7 @@ Enum = setmetatable({}, { __index = function(t, k)
 end })
 rawset(Enum, "AddOnRestrictionType", { Combat = 0, Encounter = 1, Map = 4, Chat = 5 })
 rawset(Enum, "AddOnRestrictionState", { Inactive = 0, Activating = 1, Active = 2 })
+rawset(Enum, "TrainerType", { General = 0, TalentsObsolete = 1, Tradeskills = 2, Pet = 3 })
 C_RestrictedActions = { GetAddOnRestrictionState = function(t) return (T.restricted == t) and 2 or 0 end }
 C_AddOns = { IsAddOnLoaded = function(n) return T.addons and T.addons[n] or false end, GetAddOnMetadata = function() return "1.0.0" end }
 C_Item = {
