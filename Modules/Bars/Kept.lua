@@ -1,4 +1,4 @@
--- Bars & macros: macros that keep themselves up to date (page macros).
+-- Bars & Macros: macros that keep themselves up to date (page macros).
 --
 -- Each feature keeps one macro of this character's (food can have a second one for drink). It's
 -- worked out again a moment after bags, level, trinkets or the group change, and only written when

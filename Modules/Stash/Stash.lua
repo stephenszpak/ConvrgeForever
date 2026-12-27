@@ -724,7 +724,7 @@ end
 
 local function RefreshChars(p)
     if M.db.allCharacters then
-        p.title:SetText("All rulesets and factions")
+        p.title:SetText("All Rulesets and Factions")
     else
         p.title:SetText(CF.RulesetLabel(playerRealm) .. C(GREY, "  ·  " .. (playerFaction or "")))
     end

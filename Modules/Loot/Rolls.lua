@@ -860,7 +860,7 @@ local function MakeLog(f)
     tinsert(UISpecialFrames, "ConvrgeForeverLootRolls")
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Loot rolls")
+    title:SetText("Loot Rolls")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
     w.show = W.Choice(w, "Show", { { "RESULTS", "Winners" }, { "ALL", "Everyone's rolls" } },

@@ -1,4 +1,4 @@
--- Map & travel: following a leveling guide. Where the guide's current step leads is read from
+-- Map & Travel: following a leveling guide. Where the guide's current step leads is read from
 -- what each addon keeps in the open, a couple of times a second, and handed to the waypoint
 -- arrow; nothing of theirs is changed.
 --

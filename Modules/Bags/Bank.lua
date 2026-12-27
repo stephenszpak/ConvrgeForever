@@ -1,4 +1,4 @@
--- Bag windows: the bank in one window, and what was in it while you're away.
+-- Bag Windows: the bank in one window, and what was in it while you're away.
 --
 -- For Guild.lua too:
 --   G.Aside(name)            puts one of the game's own windows out of sight without closing it:

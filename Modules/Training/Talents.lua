@@ -667,7 +667,7 @@ function followed:Check()
     Say(("not in %s: %s. %s"):format(b.name, table.concat(names, ", "), T.Words(s)))
 end
 
--- The bar set a build names, while bar sets are on (Bars & macros).
+-- The bar set a build names, while bar sets are on (Bars & Macros).
 function T.BarSets()
     local f = CF:Feature("bars", "barSets")
     return f and f.active and CF.Bars.Sets or nil

@@ -962,4 +962,4 @@ key:EnableMouse(false)
 key:SetScript("OnClick", function()
     if feature.active and feature:Opt("postKey") and A.TabShown("sell") and S.form then Click() end
 end)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarketPost:LeftButton"] = "The market: post what the Sell tab shows"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarketPost:LeftButton"] = "The Market: post what the Sell tab shows"

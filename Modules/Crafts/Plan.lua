@@ -252,7 +252,7 @@ local function MakeFrame(name, title, width, height)
     tinsert(UISpecialFrames, name)
     w.title = W.Text(w, 14, 1, 1, 1)
     w.title:SetPoint("TOPLEFT", 14, -12)
-    w.title:SetText(title)
+    w.title:SetText(W.Title(title))
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
     return w

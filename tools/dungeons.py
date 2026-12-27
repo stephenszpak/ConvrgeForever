@@ -120,7 +120,7 @@ def main():
             top, left, bottom, right = (float(r[f"Region_{i}"]) for i in (3, 4, 0, 1))
             rects.append((r["MapID"], top, left, bottom, right, r["UiMapID"]))
 
-    # Map & travel's list of who stands where has most of them, on the right map where two overlap.
+    # Map & Travel's list of who stands where has most of them, on the right map where two overlap.
     known = {}
     with open(PINS, encoding="utf-8") as f:
         for m, body in re.findall(r"^    \[(\d+)\] = \[\[(.+?)\]\]", f.read(), re.M):

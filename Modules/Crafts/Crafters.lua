@@ -39,6 +39,7 @@ function K.NewWindow(name, title, w, h)
     f:SetSize(w, h)
     f:SetPoint("CENTER")
     f:SetFrameStrata("HIGH")
+    f:SetToplevel(true)           -- a click or opening it brings it to the front, whole
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:SetMovable(true)
@@ -50,7 +51,7 @@ function K.NewWindow(name, title, w, h)
     tinsert(UISpecialFrames, name)
     f.title = W.Text(f, 14, 1, 1, 1)
     f.title:SetPoint("TOPLEFT", 14, -12)
-    f.title:SetText(title)
+    f.title:SetText(W.Title(title))
     f.close = W.Button(f, "x", 22, 20, function() f:Hide() end)
     f.close:SetPoint("TOPRIGHT", -8, -8)
     return f
@@ -962,7 +963,7 @@ local function MakeCard()
         preview = function(on)
             previewing = on
             if on and not shown then
-                card.title:SetText("Craft requests")
+                card.title:SetText("Craft Requests")
                 card.state:SetText("")
                 for _, fs in ipairs(card.rows) do fs:Hide() end
                 card.tip:Hide()

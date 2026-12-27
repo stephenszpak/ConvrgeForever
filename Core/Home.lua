@@ -157,7 +157,7 @@ end
 local function FillCard(c, w)
     c.w = w
     c.kind:SetText(w.kind:upper())
-    c.title:SetText(w.label)
+    c.title:SetText(W.Title(w.label))
     c.star:Set(w.key)
     local ok = Ready(w)
     local line, part

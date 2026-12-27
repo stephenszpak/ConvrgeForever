@@ -1,4 +1,4 @@
--- The market: the ledger (what you posted, bought and sold, what expired or was cancelled), and
+-- The Market: the ledger (what you posted, bought and sold, what expired or was cancelled), and
 -- taking the money and items out of auction mail.
 --
 --   A.Ledger (all of it works with the feature off, on what was written down before)
@@ -613,7 +613,7 @@ local function MakeCard(parent, title)
     W.Flat(c, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
     c.title = W.AccentText(c, 12)
     c.title:SetPoint("TOPLEFT", 10, -9)
-    c.title:SetText(title)
+    c.title:SetText(W.Title(title))
     c.lines = {}
     for i = 1, 3 do
         local v = W.Text(c, 12, 1, 1, 1)
@@ -694,7 +694,7 @@ local function Draw(p)
                 onClick = e.key and A.OpenChart and function() A.OpenChart(e.key) end or nil }
         end
         p.list:SetData(rows, ledger.active and "Nothing yet. Buying and posting are written down as you do them, sales when you open a mailbox."
-            or "The ledger is off: switch it on in /cf > The market > Ledger.")
+            or "The ledger is off: switch it on in /cf > The Market > Ledger.")
     end
 end
 

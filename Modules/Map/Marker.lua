@@ -1,4 +1,4 @@
--- Map & travel: the marker in the world, a diamond over the place the game's navigation leads to,
+-- Map & Travel: the marker in the world, a diamond over the place the game's navigation leads to,
 -- with its name and how far it is; at the screen's edge with an arrow when it's out of sight.
 --
 -- An addon can't work out where a place is on screen. The client does, for the one thing it

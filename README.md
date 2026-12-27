@@ -134,7 +134,7 @@ Each switch is off until you switch it on. Move everything with `/cf move`.
 
 The game hides a lot from addons in a fight. Your health is always hidden, so the low health warning can be seen but can't make its own sound; the optional sound follows the game's red flash at 35%. Where something can't be known you see a **?** or a grey number, never a guess.
 
-### Bars & macros
+### Bars & Macros
 Each switch is off until you switch it on. Nothing here changes in combat.
 
 - **Bar sets**: save your action bars under a name and load them again, on any character of the class. You see what will change first, your bars are kept before every load, and one click undoes it. Sets can hold your macros and key bindings, be shared as text, and load by themselves for dungeons, raids, battlegrounds, at a level or on a new character. Your own bars come back when you leave.
@@ -144,7 +144,7 @@ Each switch is off until you switch it on. Nothing here changes in combat.
 
 `/cf bars sets`, `/cf bars save <name>`, `/cf bars load <name>` (shows it first) and `/cf bars undo`; `/cf bars library`, `build`, `mine` and `shared` open the macros.
 
-### Training & talents
+### Training & Talents
 Each switch is off until you switch it on.
 
 - **Training**: what you can train now and at coming levels, with costs, and the way to the nearest trainer (`/cf train`). A panel beside the trainer can learn everything on it after you confirm the total. Also a list when you level up, a small bar and a button on the spellbook. Prices are Classic's until you've opened a trainer.
@@ -161,9 +161,9 @@ Each switch is off until you switch it on.
 - **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
 - **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
 
-Auction prices come from The market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
+Auction prices come from The Market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
 
-### The market
+### The Market
 Each switch is off until you switch it on. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
@@ -172,7 +172,7 @@ Each switch is off until you switch it on. Nothing is ever posted, bought or can
 - **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what each way to fill a crate, writs and other hand-ins cost (`/cf orders`).
 - **A big window** for the rest: what you bought and sold with your gold over time (`/cf ledger`), price graphs (`/cf chart <item>`), what's worth gathering and where on the map (`/cf worth`) and material prices (`/cf materials`). A button at the mailbox takes auction mail.
 
-### Upgrades & best in slot
+### Upgrades & Best In Slot
 Each switch is off until you switch it on. The rankings are our own estimates from stat weights you can change.
 
 - **Stat weights** for every spec, found by your talents (`/cf weights`), shared as text or in the Pawn format, and a mana calculator for healers.
@@ -183,7 +183,7 @@ Each switch is off until you switch it on. The rankings are our own estimates fr
 
 Gear the data lacks is learned as you meet it. Drops known only from WoW Classic are marked `*`.
 
-### Bag windows
+### Bag Windows
 Each switch is off until you switch it on.
 
 - **Bags** in one window, opened by your bag keys: search (also `boe`, `quest` or `>60`), sections you can order, fold, rename or make yourself, and sorting (`/cf bags open`, `/cf bags sort`, `/cf bags sections`).
@@ -192,7 +192,7 @@ Each switch is off until you switch it on.
 
 With EllesmereUI's bags on, our windows stay shut unless you choose them.
 
-### Map & travel
+### Map & Travel
 Each switch is off until you switch it on.
 
 - **World map**: unexplored areas shown, zone levels and the fishing skill a zone needs, coordinates, how strongly quest areas show, and how the map fades while you move.
@@ -204,11 +204,11 @@ Each switch is off until you switch it on.
 
 Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
 
-### Journal & discovery
+### Journal & Discovery
 Each switch is off until you switch it on.
 
 - **Quests** (`/cf quests`): every quest for your character by zone, what you can take now, chains step by step and your history. On the map, on tooltips and on nameplates of what you need, and shared with your party if you like.
-- **Dungeons & raids** (`/cf dungeons`): a picture card for every place, the ones for your level first; bosses, loot with your upgrades marked, quests, lockouts and kill counts, a loot finder, and where an item drops on its tooltip.
+- **Dungeons & Raids** (`/cf dungeons`): a picture card for every place, the ones for your level first; bosses, loot with your upgrades marked, quests, lockouts and kill counts, a loot finder, and where an item drops on its tooltip.
 - **Runs** (`/cf runs`): a panel with your time, what you got, the bosses and your dungeon quests, which folds small, a log with best times, and raid splits (`/cf splits`).
 - **Rares** (`/cf rares`) on the map, with an alert and a button to target one that's near.
 - **Attunements & collections**: keys and raid access with your next step (`/cf attune`), library books (`/cf books`), the sleeping bag, and the fish, herbs, ore and dishes you have.

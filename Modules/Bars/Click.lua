@@ -1,4 +1,4 @@
--- Bars & macros: click casting button (page library).
+-- Bars & Macros: click casting button (page library).
 --
 -- The game has click casting of its own (Blizzard_ClickBindingUI): spells and macros on mouse
 -- buttons over unit frames. This is a button that opens its window, and a list of what's bound.

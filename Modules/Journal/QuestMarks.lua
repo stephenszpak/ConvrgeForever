@@ -1,4 +1,4 @@
--- Journal & discovery: quests where you play. Pins for who gives and takes them and where to look, lines on
+-- Journal & Discovery: quests where you play. Pins for who gives and takes them and where to look, lines on
 -- tooltips, a mark on the nameplates of what a quest wants, and your group's progress.
 --
 --   J.PartyProgress(id)       { { name, text, ready, have = { [line of the log] = { have, count } } }, ... }
@@ -8,7 +8,7 @@
 local _, CF = ...
 local J, W = CF.Journal, CF.W
 local M = CF.modules.journal
-local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & travel loads after us
+local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & Travel loads after us
 local Plain = CF.Plain
 local OFFER, HAND = "Interface\\GossipFrame\\AvailableQuestIcon", "Interface\\GossipFrame\\ActiveQuestIcon"
 local DOT = "Interface\\AddOns\\ConvrgeForever\\Media\\Dot"

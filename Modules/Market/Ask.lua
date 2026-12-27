@@ -1,4 +1,4 @@
--- The market: one line for questions to the auction house. The game answers a limited number of
+-- The Market: one line for questions to the auction house. The game answers a limited number of
 -- searches a minute and only one at a time, so every feature asks here and they take turns.
 --
 --   A.Open()              is the auction house open

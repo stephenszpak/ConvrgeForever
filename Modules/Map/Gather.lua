@@ -1,4 +1,4 @@
--- Map & travel: what you gather and open, remembered on the map; known spots; a gathering loop.
+-- Map & Travel: what you gather and open, remembered on the map; known spots; a gathering loop.
 --
 --   T.Gather (A)
 --     A.Own()               what you've gathered: { c, n, w, name, kind, count, last (server time) }
@@ -698,7 +698,7 @@ function F.Stop(quiet)
 end
 
 function F.Start()
-    if not farm.active then return Say("switch Gathering loop on first, in /cf > Map & travel > Herbs, ore & chests.") end
+    if not farm.active then return Say("switch Gathering loop on first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
     local map = T.Where()
     local c, n, w = T.WorldPos()
     if not c then return Say("the game doesn't say where you are here.") end

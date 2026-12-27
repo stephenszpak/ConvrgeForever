@@ -1,4 +1,4 @@
--- Map & travel: herbs, ore, chests and quest objects around you.
+-- Map & Travel: herbs, ore, chests and quest objects around you.
 --
 --   T.Nodes (N) is what GatherData.lua knows, for any feature:
 --     N.Get(name)        { name, kind, skill, icon, number } or nil; kind = "herb" | "ore" |

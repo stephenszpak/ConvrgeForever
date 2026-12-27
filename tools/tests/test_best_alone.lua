@@ -1,5 +1,5 @@
 -- before: ConvrgeForeverDB = { modules = setmetatable({ best = true }, { __index = function() return false end }) }
--- Every feature of Upgrades & best in slot with every other module switched off, and the real weights behind the marks.
+-- Every feature of Upgrades & Best In Slot with every other module switched off, and the real weights behind the marks.
 local CF = CF_NS
 local X = CF.Best
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(8)

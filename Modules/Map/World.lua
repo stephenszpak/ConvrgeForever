@@ -1,4 +1,4 @@
--- Map & travel: the world map itself. What's drawn on it here is ours, in our own frames
+-- Map & Travel: the world map itself. What's drawn on it here is ours, in our own frames
 -- over it (T.Layer) or in front of it (T.Front): the game's pins and pools are left alone.
 -- The map's size isn't something we offer: scaling it from here makes the game work out its
 -- pins in our code, which taints them (see `noScale` in Modules/UI/Windows.lua).

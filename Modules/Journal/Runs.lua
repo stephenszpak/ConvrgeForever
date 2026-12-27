@@ -801,7 +801,7 @@ end
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local win
+local win, alone
 local LEFT = { { 150, flex = true }, { 34, "RIGHT" }, { 62, "RIGHT" } }
 local RIGHT = { { 92 }, { 110, flex = true }, { 62, "RIGHT" }, { 60, "RIGHT" }, { 50, "RIGHT" }, { 50, "RIGHT" } }
 local DROPS = { { 150, flex = true }, { 34, "RIGHT" } }
@@ -839,37 +839,34 @@ local function RunTip(tt, r)
     if #r.who > 0 then tt:AddLine("With " .. table.concat(r.who, ", "), 0.6, 0.6, 0.6, true) end
 end
 
-local function MakeWindow()
-    local w = CreateFrame("Frame", "ConvrgeForeverRuns", UIParent, "BackdropTemplate")
-    w:SetSize(960, 460)
-    w:SetPoint("CENTER")
-    w:SetFrameStrata("DIALOG")
-    w:SetClampedToScreen(true)
-    w:SetMovable(true)
-    w:EnableMouse(true)
-    w:RegisterForDrag("LeftButton")
-    w:SetScript("OnDragStart", w.StartMoving)
-    w:SetScript("OnDragStop", w.StopMovingOrSizing)
-    W.Flat(w, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
-    tinsert(UISpecialFrames, "ConvrgeForeverRuns")
-    local title = W.Text(w, 14, 1, 1, 1)
-    title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Runs")
+-- The page: a tab of the dungeon window, or in a window of its own while that one is off.
+local function MakePage()
+    local w = CreateFrame("Frame", nil, UIParent)
     w.sum = W.Text(w, 11, 0.6, 0.6, 0.6)
-    W.Span(w.sum, w, 14, 34, nil, 14)
+    W.Span(w.sum, w, 14, 4, nil, 14)
 
-    local function List(columns, labels, x, width)
+    -- x from the left; a list with no width reaches to right from the right edge, one with no x hangs there.
+    local function List(columns, labels, x, width, right)
         local head, list = W.ListHeader(w, columns, labels), W.List(w, columns, 20, 15)
-        head:SetPoint("TOPLEFT", x, -66)
-        list:SetPoint("TOPLEFT", x, -88)
-        list:SetPoint("BOTTOMLEFT", x, 44)
-        head:SetWidth(width)
-        list:SetWidth(width)
+        if x then
+            head:SetPoint("TOPLEFT", x, -36)
+            list:SetPoint("TOPLEFT", x, -58)
+            list:SetPoint("BOTTOMLEFT", x, 44)
+        end
+        if right then
+            head:SetPoint("TOPRIGHT", -right, -36)
+            list:SetPoint("TOPRIGHT", -right, -58)
+            list:SetPoint("BOTTOMRIGHT", -right, 44)
+        end
+        if width then
+            head:SetWidth(width)
+            list:SetWidth(width)
+        end
         return list
     end
     w.places = List(LEFT, { "Dungeon or raid", "Runs", "Best" }, 14, 270)
-    w.runs = List(RIGHT, { "When", "Character", "Time", "Bosses", "Wipes", "Deaths" }, 296, 440)
-    w.drops = List(DROPS, { "What you got there", "" }, 748, 198)
+    w.runs = List(RIGHT, { "When", "Character", "Time", "Bosses", "Wipes", "Deaths" }, 296, nil, 226)
+    w.drops = List(DROPS, { "What you got there", "" }, nil, 198, 14)
 
     local prev
     local function Add(label, width, fn, tip)
@@ -904,8 +901,6 @@ local function MakeWindow()
     w.reset = Add("Reset dungeons", 120, function() J.ResetDungeons() end, "Asks first. It resets every dungeon nobody is in, as the game's own menu does.")
     w.hour = W.Text(w, 11, 0.6, 0.6, 0.6)
     w.hour:SetPoint("LEFT", prev, "RIGHT", 10, 0)
-    local close = W.Button(w, "Close", 80, 22, function() w:Hide() end)
-    close:SetPoint("BOTTOMRIGHT", -14, 12)
 
     function w.Update()
         local s, places, byKey = Store(), {}, {}
@@ -961,16 +956,33 @@ end
 
 function J.OpenRuns(key)
     if not win then
-        win = MakeWindow()
-        J.runsWindow = win
+        win = MakePage()
+        J.runsPage = win
     end
     if key then win.key, win.run = key, nil end
-    W.ApplySkin(win)
+    local host = J.RunsTab()
+    if host then
+        if alone then alone:Hide() end
+    else
+        if not alone then
+            alone = J.SmallWindow("ConvrgeForeverRuns", "Runs", 960, 460)
+            alone:SetFrameStrata("DIALOG")
+            alone.page = CreateFrame("Frame", nil, alone)
+            alone.page:SetPoint("TOPLEFT", 0, -30)
+            alone.page:SetPoint("BOTTOMRIGHT")
+            function alone:Refresh() if win:GetParent() == self.page then win.Update() end end
+        end
+        host = alone.page
+    end
+    win:SetParent(host)
+    win:ClearAllPoints()
+    win:SetAllPoints(host)
     win:Show()
+    if host == (alone and alone.page) then alone:Open() else W.ApplySkin() end
     win.Update()
 end
 
-J.OnRun("window", function(what) if win and win:IsShown() and (what == "end" or what == "close") then win.Update() end end)
+J.OnRun("window", function(what) if win and win:IsVisible() and (what == "end" or what == "close") then win.Update() end end)
 
 J.Command("runs", function(rest)
     rest = strtrim(rest or "")

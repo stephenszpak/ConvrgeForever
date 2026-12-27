@@ -1,4 +1,4 @@
--- Journal & discovery: the trail to the Cozy Sleeping Bag, and what you've collected: fish caught, herbs and ore
+-- Journal & Discovery: the trail to the Cozy Sleeping Bag, and what you've collected: fish caught, herbs and ore
 -- gathered, dishes you can cook.
 --
 --   J.Collected(kind)     kind = "fish" | "herb" | "ore" | "dish": a list of { id, name, icon, have = true or false or
@@ -6,7 +6,7 @@
 --   J.CollectedIn(map)    the fish, herbs and ore of a zone, the same way (count: anywhere, not only there)
 --   J.OpenCollections()   the window
 --
--- Nothing is counted here. Fish are Fishing's catch log, herbs and ore are Map & travel's gathering log, dishes are what
+-- Nothing is counted here. Fish are Fishing's catch log, herbs and ore are Map & Travel's gathering log, dishes are what
 -- Professions has seen of your recipes. WoW Forever has no such journal of its own: this is only a way to look at those.
 -- Which fish live where is Classic's; anything else you've caught is added to the list.
 
@@ -122,7 +122,7 @@ function J.Collected(kind)
     elseif kind == "herb" or kind == "ore" then
         local got, on = Gathered()
         for _, node in ipairs(T.Nodes.list) do if node.kind == kind then out[#out + 1] = Node(node, got) end end
-        return out, not on and "Herbs and ore are counted while Gathered on the map is on, in Map & travel." or nil
+        return out, not on and "Herbs and ore are counted while Gathered on the map is on, in Map & Travel." or nil
     end
     local K = CF.Crafts
     for _, r in ipairs(K and K.List(185) or {}) do
@@ -213,7 +213,7 @@ local function MakeWindow()
 end
 
 function J.OpenCollections()
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
     window = window or MakeWindow()
     window:Open()
 end
@@ -244,7 +244,7 @@ end
 CF:NewFeature("journal", {
     key = "collections", label = "Collections", page = "collections",
     tip = "Which fish you've caught, which herbs and ore you've gathered and which dishes you can cook, and what's missing, overall and by zone. "
-        .. "It reads the logs of Fishing, Map & travel and Professions, and counts nothing itself. /cf collections opens it.",
+        .. "It reads the logs of Fishing, Map & Travel and Professions, and counts nothing itself. /cf collections opens it.",
     options = {
         { label = "Show them", kind = "button", width = 110, click = function() J.OpenCollections() end },
         { key = "first", label = "Tell me when I get one for the first time", default = true },

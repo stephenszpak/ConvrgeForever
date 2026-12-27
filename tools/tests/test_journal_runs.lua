@@ -141,8 +141,8 @@ share:Set(false); T.sent = {}; Hear("?:36", "Bo Hill"); T.run(8); assert(#T.sent
 
 -- The window, deleting, and resetting
 for _, r in ipairs(J.RunLog()) do assert(r.started and r.secs) end
-SlashCmdList.CONVRGEFOREVER("runs mines"); local w = J.runsWindow
-assert(w:IsShown() and w.key == "mines" and #w.runs.data >= 4 and #w.drops.data >= 3)
+SlashCmdList.CONVRGEFOREVER("runs mines"); local w = J.runsPage
+assert(w:IsVisible() and w.key == "mines" and #w.runs.data >= 4 and #w.drops.data >= 3)
 w.runs.data[1].tip(GameTooltip); w.runs.data[1].onClick(); assert(w.run)
 ChatFrameUtil = { OpenChat = function(text) T.chat = text end }; w.chat:Click(); assert(T.chat:find("The Mines"))
 w.splits:Click(); n = #J.RunLog("mines"); w.delete:Click(); assert(#J.RunLog("mines") == n - 1)

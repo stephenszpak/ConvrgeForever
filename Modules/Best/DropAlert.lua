@@ -1,4 +1,4 @@
--- Upgrades & best in slot: word of a drop you want. When something on your list, a top pick or a clear upgrade is up
+-- Upgrades & Best In Slot: word of a drop you want. When something on your list, a top pick or a clear upgrade is up
 -- for a roll, looted, or linked by the group, an alert says so; the roll bars get a mark for the same reasons.
 --
 --   X.DropWhy(link)      why it matters to you, in words; nil when it doesn't, or in combat when it wasn't worked

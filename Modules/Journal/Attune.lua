@@ -1,4 +1,4 @@
--- Journal & discovery: keys and the ways into dungeons and raids, step by step.
+-- Journal & Discovery: keys and the ways into dungeons and raids, step by step.
 --
 --   J.Chains()               the ones for your side: { key, name, steps, item, note, ... }
 --   J.ChainState(chain)      { done, at = the step you're on, n = steps done, steps = { { done, state, text }, ... } }
@@ -410,7 +410,7 @@ local function MakeWindow()
 end
 
 function J.OpenChains(key)
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
     if key then chosen = Find(key) or chosen end
     window = window or MakeWindow()
     window:Open()
@@ -446,7 +446,7 @@ J.ChainUse = {
         return {
             { label = open[1], kind = "button", width = 150, click = open[2] },
             { key = "panel", label = "The next step on screen, for the one you follow", default = true, tip = "Pick one with Follow on screen in the window." },
-            { key = "arrow", label = "Lead the waypoint arrow there", default = true, tip = "While you haven't picked a place yourself. Needs Waypoint arrow in Map & travel." },
+            { key = "arrow", label = "Lead the waypoint arrow there", default = true, tip = "While you haven't picked a place yourself. Needs Waypoint arrow in Map & Travel." },
         }
     end,
 }

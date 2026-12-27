@@ -1,4 +1,4 @@
--- Bag windows: your bags, the bank and the guild bank each in one window of ours, in sections,
+-- Bag Windows: your bags, the bank and the guild bank each in one window of ours, in sections,
 -- with sorting, item marks and a padlock. This file is the module and its pages; the features are
 -- in the other files here, made with CF:NewFeature("bags", { page = ... }).
 --
@@ -23,7 +23,7 @@
 
 local _, CF = ...
 local M = CF:NewModule("bags", {
-    title = "Bag windows",
+    title = "Bag Windows",
     description = "Your bags, bank and guild bank in one window each, in sections, with sorting, item marks and a padlock for what must stay.",
     group = "account",
     offByDefault = true,

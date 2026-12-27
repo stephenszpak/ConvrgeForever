@@ -514,7 +514,7 @@ local function BuildProfiles(p)
     p.list:SetPoint("BOTTOMRIGHT", 0, 36)
 
     local import = W.Button(p, "Import", 100, 24, function()
-        W.TextBox("Import a profile", "Paste the text here. It's added to your list; nothing changes until you use it.", "", function(t)
+        W.TextBox("Import A Profile", "Paste the text here. It's added to your list; nothing changes until you use it.", "", function(t)
             local name, more = CF.Profiles.Import(t)
             if not name then return more end
             CF.Print(("added the profile %s%s."):format(name,

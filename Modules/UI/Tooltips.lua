@@ -562,7 +562,7 @@ local function OpenReport()
         tinsert(UISpecialFrames, "ConvrgeForeverManaReport")
         local title = W.Text(f, 14, 1, 1, 1)
         title:SetPoint("TOPLEFT", 14, -12)
-        title:SetText("What your spells give for their mana")
+        title:SetText("What Your Spells Give For Their Mana")
         f.note = W.Text(f, 11, 0.6, 0.6, 0.6)
         W.Span(f.note, f, 14, 34, nil, 14)
         local kind = W.Choice(f, "", { { "h", "Healing" }, { "d", "Damage" } }, function() return show end,

@@ -1,4 +1,4 @@
--- Bars & macros: action bar sets (page sets). Saves what's on your bars under a name and puts
+-- Bars & Macros: action bar sets (page sets). Saves what's on your bars under a name and puts
 -- it back later, on this character or another one of the class.
 --
 --   db.sets[i] = { id, name, class, by, t, level, pad, actions, macros, binds, owner }
@@ -933,7 +933,7 @@ function S.Import(set)
 end
 
 local function AskImport()
-    W.TextBox("Import a bar set", "Paste the text here. You'll see what's in it before anything is kept.", "", function(text)
+    W.TextBox("Import A Bar Set", "Paste the text here. You'll see what's in it before anything is kept.", "", function(text)
         local set, dropped = S.Read(text)
         if not set then return dropped end
         local all, risks = S.Describe(set, dropped)
@@ -1054,7 +1054,7 @@ local function MakeWindow()
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Bar sets")
+    title:SetText("Bar Sets")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
 
@@ -1220,7 +1220,7 @@ end
 -- Opens the window, with a set picked if you give one.
 function S.Open(set)
     local auto = CF:Feature("bars", "barAuto")
-    if not (feature.active or auto and auto.active) then CF.Print("switch Bar sets on first, in /cf > Bars & macros.") return end
+    if not (feature.active or auto and auto.active) then CF.Print("switch Bar sets on first, in /cf > Bars & Macros.") return end
     win = win or MakeWindow()
     if set then win.view, win.picked = "sets", set end
     if win:IsShown() then win:Refresh() else win:Show() end
@@ -1242,7 +1242,7 @@ end
 tinsert(B.usage, "/cf bars sets (the list), /cf bars save <name>, /cf bars load <name> (shows it first), /cf bars undo")
 local function Command(fn)
     return function(rest)
-        if feature.active then fn(rest) else CF.Print("switch Bar sets on first, in /cf > Bars & macros.") end
+        if feature.active then fn(rest) else CF.Print("switch Bar sets on first, in /cf > Bars & Macros.") end
     end
 end
 B.commands.sets = Command(function() S.Open() end)

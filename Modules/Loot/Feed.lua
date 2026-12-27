@@ -937,7 +937,7 @@ local function MakeBook()
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Gold per hour")
+    title:SetText("Gold Per Hour")
     local hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(hint, w, 14, 34, nil, 14)
     hint:SetText("Runs you finished, newest first. Click one to pick it, hover over it for what it was made of.")

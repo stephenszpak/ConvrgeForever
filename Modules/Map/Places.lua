@@ -1,4 +1,4 @@
--- Map & travel: who and what stands where. Pins on the maps, dungeon entrances and a search.
+-- Map & Travel: who and what stands where. Pins on the maps, dungeon entrances and a search.
 --
 --   T.Places.Each(map, fn)      fn(row) for everything known on a map
 --   T.Places.Nearest(kind)      the nearest one your side can use, and the yards to it; nil when
@@ -406,7 +406,7 @@ local function MakeWindow()
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Find a place or person")
+    title:SetText("Find A Place or Person")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
 
@@ -453,7 +453,7 @@ local function MakeWindow()
 end
 
 function P.Open(text)
-    if not find.active then return CF.Print("switch Find a place or person on first, in /cf > Map & travel > Places.") end
+    if not find.active then return CF.Print("switch Find a place or person on first, in /cf > Map & Travel > Places.") end
     win = win or MakeWindow()
     if text and text ~= "" then win.box:SetText(text) end
     if win:IsShown() then win:Refresh() else win:Show() end

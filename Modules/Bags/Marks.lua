@@ -1,4 +1,4 @@
--- Bag windows: item level, "BoE", a coin and a padlock on items in the bags, and what the padlock does.
+-- Bag Windows: item level, "BoE", a coin and a padlock on items in the bags, and what the padlock does.
 --
 --   G.Locked(bag, slot)            the player wants this item to stay in this slot (sorting leaves it there)
 --   G.SetLocked(bag, slot, on)     the same as a click in the padlock's menu
@@ -354,7 +354,7 @@ local function Menu(bag, slot, id, link)
 end
 
 -- The game's bags do nothing with a right-click while only Ctrl is held. Alt is taken by Loot & Bags' marks,
--- Shift by the game, Ctrl and Alt together by The market.
+-- Shift by the game, Ctrl and Alt together by The Market.
 local function HookClicks()
     if hooked.clicks or type(HandleModifiedItemClick) ~= "function" then return end
     hooked.clicks = true

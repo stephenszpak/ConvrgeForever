@@ -1,4 +1,4 @@
--- Journal & discovery: what's known of every quest, and how each stands for this character.
+-- Journal & Discovery: what's known of every quest, and how each stands for this character.
 --
 -- The list (QuestData.lua) is Classic's, as far as WoW Forever still has those quests; names and what a
 -- quest asks for are WoW Forever's. New quests, and people who stand somewhere else now, are learned from the
@@ -26,7 +26,7 @@
 
 local _, CF = ...
 local J = CF.Journal
-local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & travel loads after us
+local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & Travel loads after us
 local M = CF.modules.journal
 local Plain, D = CF.Plain, CF.QuestData
 local MAX_LEARNED = 1500

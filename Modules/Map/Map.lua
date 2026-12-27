@@ -1,4 +1,4 @@
--- Map & travel: the world map, places, waypoints, flights and boats, herbs and ore. This file is
+-- Map & Travel: the world map, places, waypoints, flights and boats, herbs and ore. This file is
 -- the module, its pages and what the features share; the features are in the other files here,
 -- each made with CF:NewFeature("map", { page = ... }).
 --
@@ -24,7 +24,7 @@
 
 local _, CF = ...
 local M = CF:NewModule("map", {
-    title = "Map & travel",
+    title = "Map & Travel",
     description = "The world map, places and waypoints, flight and boat timers, and herbs, ore and chests around you.",
     group = "world",
     offByDefault = true,

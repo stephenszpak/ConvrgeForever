@@ -1,4 +1,4 @@
--- Upgrades & best in slot: the best there is for each slot, by our weights, and the player's own list.
+-- Upgrades & Best In Slot: the best there is for each slot, by our weights, and the player's own list.
 --
 --   X.Rank(slot, spec, o)     best first: { { item, score, sources = the ones you could use, hand }, ... }, 40 at most.
 --                             o = { level, phase, pvp, noRaid, solo, crafts, unknown, side, most }; what's left out is the

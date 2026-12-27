@@ -1,4 +1,4 @@
--- Upgrades & best in slot: what stats are worth to you, what that makes of an item, the best
+-- Upgrades & Best In Slot: what stats are worth to you, what that makes of an item, the best
 -- there is for each slot and where it's from, a gear score, and the character and inspect windows.
 -- This file is the module and its pages; the features are in the other files here, made with
 -- CF:NewFeature("best", { page = ... }).
@@ -41,7 +41,7 @@
 
 local _, CF = ...
 local M = CF:NewModule("best", {
-    title = "Upgrades & best in slot",
+    title = "Upgrades & Best In Slot",
     description = "Stat weights and upgrade marks, the best gear for each slot and where it's from, a gear score, and richer character and inspect windows.",
     group = "character",
     offByDefault = true,

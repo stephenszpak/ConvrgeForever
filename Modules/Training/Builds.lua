@@ -173,7 +173,7 @@ local function MakeWindow()
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Talent builds")
+    title:SetText("Talent Builds")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
 
@@ -203,7 +203,7 @@ local function MakeWindow()
     w.save:SetPoint("LEFT", w.new, "RIGHT", 4, 0)
     W.Tooltip(w.save, "Keeps the talents you have now as a build.")
     w.import = W.Button(w, "Import", 58, 22, function()
-        W.TextBox("Import a build", "Paste a build shared from here, or the game's own talent text.", "", function(text)
+        W.TextBox("Import A Build", "Paste a build shared from here, or the game's own talent text.", "", function(text)
             local b, why = T.Import(text)
             if not b then return why end
             w:Pick(b)
@@ -232,7 +232,7 @@ local function MakeWindow()
         end
         T.Follow(x, group)
         local on = CF:Feature("training", "followed").active or overlay.active
-        w:Tell(on and "You follow " .. x.name .. " with the talents you have active." or "Now switch on \"Follow a build\" in /cf > Training & talents > Talents to be told what to take.", not on)
+        w:Tell(on and "You follow " .. x.name .. " with the talents you have active." or "Now switch on \"Follow a build\" in /cf > Training & Talents > Talents to be told what to take.", not on)
         local set = T.BarSet(x)
         if set then W.Confirm(("Look at its bar set too, %s?"):format(set.name), "Look", function() T.BarSets().Open(set) end) end
     end)
@@ -388,7 +388,7 @@ end
 
 function T.Open(b)
     if not (T.feature.active or overlay.active or CF:Feature("training", "followed").active) then
-        CF.Print("switch Talent builds on first, in /cf > Training & talents.")
+        CF.Print("switch Talent builds on first, in /cf > Training & Talents.")
         return
     end
     if not win then MakeWindow() end
@@ -522,7 +522,7 @@ local function MakePanel()
     end)
     p.title = W.Text(p, 12, 1, 1, 1)
     p.title:SetPoint("TOPLEFT", 10, -7)
-    p.title:SetText("Talent build")
+    p.title:SetText("Talent Build")
     p.fold = W.Button(p, "-", 20, 18, function() M.db.talentFold = not p:Folded(); p:Draw() end)
     p.fold:SetPoint("TOPRIGHT", -4, -4)
 

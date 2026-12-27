@@ -1,4 +1,4 @@
--- Bars & macros: ready-made macros, a macro builder, your own collection, and sharing (page library).
+-- Bars & Macros: ready-made macros, a macro builder, your own collection, and sharing (page library).
 -- One window with a list on the left and one macro on the right: its name, full text, what's wrong
 -- with it, and the buttons that save it. The macros themselves are in LibraryData.lua.
 --
@@ -770,7 +770,7 @@ local function CopyOut(list)
 end
 
 function L.AskImport()
-    W.TextBox("Macros from someone else", "Paste the text here. You'll see every macro in full before anything is kept.", "", function(text)
+    W.TextBox("Macros From Someone Else", "Paste the text here. You'll see every macro in full before anything is kept.", "", function(text)
         local list, why = L.Import(text)
         if not list then return why end
         for i = #L.inbox, 1, -1 do if not L.inbox[i].offer then table.remove(L.inbox, i) end end

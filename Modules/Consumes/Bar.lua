@@ -402,7 +402,7 @@ local function MakeEditor()
     tinsert(UISpecialFrames, "ConvrgeForeverBarItems")
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Consumable bar")
+    title:SetText("Consumable Bar")
     W.Button(w, "x", 22, 20, function() w:Hide() end):SetPoint("TOPRIGHT", -8, -8)
 
     local cols = { { 200, "LEFT", flex = true }, { 90, "LEFT" }, { 110, "LEFT" } }

@@ -1,4 +1,4 @@
--- Bars & macros: spells on no bar, new ranks, new spells (page spells).
+-- Bars & Macros: spells on no bar, new ranks, new spells (page spells).
 --
 --   B.Casts(body, fn)     every spell or item a macro casts: fn(name, rank text or nil, from, to, line's
 --                         command); from and to are where "Name(Rank 3)" is in the body
@@ -27,7 +27,7 @@ local _, CF = ...
 local B, W, Plain = CF.Bars, CF.W, CF.Plain
 local M = CF.modules.bars
 
-local function Say(msg) CF.Print(msg, "Bars & macros") end
+local function Say(msg) CF.Print(msg, "Bars & Macros") end
 
 local function Store()
     local s = M.char.spells or {}

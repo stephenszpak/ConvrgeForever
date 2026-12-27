@@ -477,7 +477,7 @@ local function MakeManage()
 
     local title = W.Text(f, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Watch list")
+    title:SetText("Watch List")
     f.close = W.Button(f, "x", 22, 20, function() f:Hide() end)
     f.close:SetPoint("TOPRIGHT", -8, -8)
 
