@@ -63,6 +63,44 @@ nodes:SetOpt("world", false); assert(#Pins() == 0)
 nodes:SetOpt("world", true); nodes:Set(false); assert(#Pins() == 0)
 CF:Feature("map", "chestSpots"):Set(true); assert(#Pins() > 0); CF:Feature("map", "chestSpots"):Set(false)
 
+-- Out of the way of the game's own dot, only with its tracking on, and back a bit further out
+local minimap, types, spot = Minimap, {}, nil
+C_Minimap.GetNumTrackingTypes = function() return #types end
+C_Minimap.GetTrackingInfo = function(i) return types[i] end
+local function Mini()
+    T.run(0.2)
+    local n = 0
+    for _, f in ipairs(T.frames) do if f._parent == minimap and f.entry and f:IsVisible() then n = n + 1; spot = f.entry end end
+    return n
+end
+local home = T.pos
+T.viewRadius = 230
+log:Set(true)
+T.pos = { 0.3, 0.5 }; T.run(2); Gather(1618, "Peacebloom")
+local wide, at = 5287.5, T.pos[1]
+local function Off(yards) T.pos = { at + yards / wide, 0.5 }; return Mini() end
+assert(Off(0) == 1, "no tracking: it stays")
+types = { { type = "spell", spellID = 2580, active = true }, { type = "spell", spellID = 2383, active = false }, { type = "other" } }
+T.fire("MINIMAP_UPDATE_TRACKING"); assert(Off(0) == 1, "ore isn't herbs")
+types[2].active = true; T.fire("MINIMAP_UPDATE_TRACKING"); assert(Off(0) == 0, "Find Herbs shows it")
+assert(Off(95) == 0 and Off(105) == 0, "still out of the way just past the edge")
+T.run(65); assert(Off(104) == 0, "and in a list made anew")
+assert(Off(112) == 1 and Off(105) == 1 and Off(97) == 0, "back further out, and gone again closer")
+T.viewRadius = 60; assert(Off(80) == 0); T.viewRadius = 230
+types[2].active = SECRET; T.fire("MINIMAP_UPDATE_TRACKING"); assert(Off(50) == 0, "hidden: as last known")
+types[2].active = true
+log:SetOpt("yieldRange", 40); assert(Off(50) == 1); log:SetOpt("yieldRange", 100); assert(Off(50) == 0)
+log:SetOpt("yield", false); assert(Off(50) == 1); log:SetOpt("yield", true)
+spot = nil; T.OpenMap(1411); assert(#Pins() > 0, "the world map keeps it")
+-- Two kinds in one pin: only when both are tracked
+Off(50); local yields
+for _, k in ipairs({ { "herb", true }, { "pool", false } }) do yields = M.Nodes.Tracked(k[1]) == k[2] and yields ~= false end
+assert(yields)
+log:SetOpt("yield", false); Mini(); local pin2 = spot; log:SetOpt("yield", true)
+pin2 = { pin2[1], pin2[2], pin2[3], kind = "herb", spots = { { nodes = { M.Nodes.Get("Peacebloom"), M.Nodes.Get("School of Fish") } } } }
+A.pins.mini:Set({ pin2 }); assert(Mini() == 1, "one of them would show nowhere")
+types = {}; T.fire("MINIMAP_UPDATE_TRACKING"); T.pos = home; log:Set(false)
+
 -- The order: no crossings around a square, and never longer than nearest first
 local order = A.Loop({ { 0, 0 }, { 10, 10 }, { 10, 0 }, { 0, 10 } })
 assert(#order == 4 and order[1] == 1 and order[3] == 2, "around the square")

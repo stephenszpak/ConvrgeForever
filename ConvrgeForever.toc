@@ -181,6 +181,7 @@ Modules\Map\Map.lua
 Modules\Map\GatherData.lua
 Modules\Map\Objects.lua
 Modules\Map\Gather.lua
+Modules\Map\GatherShare.lua
 Modules\Map\FlightData.lua
 Modules\Map\Flights.lua
 Modules\Map\BoatData.lua

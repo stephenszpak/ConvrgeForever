@@ -11,6 +11,8 @@
 --     N.Skill(kind)      your rank, and what gear adds: nil when you haven't learned it
 --     N.Color(node)      r, g, b of the chance to raise your skill; red when yours is too low
 --     N.Icon(node, kind) a texture
+--     N.InZone(map, c, n, w)   is that place in this zone, and not in a neighbor's
+--     N.Tracked(kind)    is the game's tracking for it on, so the minimap marks what's really there
 --   T.Objects (O): the object the game says you could use now (unit "softinteract").
 --     O.On(key, f, fn)   fn(what) while f is on, each time that changes: nil, or
 --                        { guid, id, name, node, kind, quest }
@@ -133,6 +135,11 @@ local function InZone(map, parent, c, n, w)
     return not id or id == map or id == parent
 end
 
+function N.InZone(map, c, n, w)
+    local info = map and C_Map.GetMapInfo(map)
+    return info ~= nil and InZone(map, Number(info.parentMapID), c, n, w)
+end
+
 local function Digit(b) b = b - 35; return b > 57 and b - 1 or b end     -- the backslash is left out
 local zones, kept = {}, 0
 function N.Spots(map)
@@ -178,6 +185,34 @@ function N.Zone(map)
     end
     table.sort(out, function(a, b) return a.number < b.number end)      -- numbered by kind, then skill
     return out
+end
+
+---------------------------------------------------------------------------
+-- The game's own marks on the minimap
+---------------------------------------------------------------------------
+-- Find Herbs, Find Minerals (two ranks each), Find Fish, and the dwarves' Find Treasure. Which
+-- boxes that last one shows isn't known for the crates of food, so those never count.
+local TRACKS = { [2383] = "herb", [8387] = "herb", [2580] = "ore", [8388] = "ore", [43308] = "pool", [2481] = "chest" }
+local tracked, askedAt = {}, nil
+CF.On("MINIMAP_UPDATE_TRACKING", function() askedAt = nil end)
+CF.On("PLAYER_ENTERING_WORLD", function() askedAt = nil end)
+
+function N.Tracked(kind)
+    local M = C_Minimap
+    if (not askedAt or GetTime() - askedAt > 2) and M and M.GetNumTrackingTypes and M.GetTrackingInfo then
+        askedAt = GetTime()
+        local on, hidden = {}, CF.IsSecret(M.GetNumTrackingTypes())
+        for i = 1, Number(M.GetNumTrackingTypes()) or 0 do
+            local info = M.GetTrackingInfo(i)
+            if type(info) == "table" then
+                if CF.IsSecret(info.spellID) or CF.IsSecret(info.active) then hidden = true break end
+                local what = TRACKS[info.spellID or 0]
+                if what and info.active then on[what] = true end
+            end
+        end
+        if not hidden then tracked = on end         -- hidden: as it was when we last knew
+    end
+    return tracked[kind] == true
 end
 
 ---------------------------------------------------------------------------
