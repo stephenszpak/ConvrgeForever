@@ -235,19 +235,18 @@ local function Left(seconds)
     return math.floor(seconds / 86400 + 0.5) .. "d"
 end
 
-local TAGS = { undercut = { "Undercut", 1, 0.42, 0.36 }, close = { "Almost", 1, 0.76, 0.3 }, matched = { "Matched", 1, 0.62, 0.25 }, lowest = { "Lowest", 0.45, 0.85, 0.45 },
+local TAGS = { undercut = { "Undercut", 1, 0.42, 0.36 }, close = { "Nearly lowest", 1, 0.76, 0.3 }, matched = { "Same price", 1, 0.62, 0.25 }, lowest = { "Lowest", 0.45, 0.85, 0.45 },
     sold = { "Sold", 0.45, 0.85, 0.45 } }
 
--- "Yours 10s, lowest 9s" and "26 ahead, 8h left"
+-- "You ask 10s, lowest 9s" and "26 cheaper"
 local function Lines(a)
     if a.sold then return a.each and Coins(a.each * a.qty) .. " on its way" or "", a.left and "in " .. Left(a.left) or "" end
     local seen = Mine.seen[a.key]
     local low = seen and seen.offers and seen.offers[1]
-    local first = a.each and "Yours " .. Coins(a.each) .. (low and ", lowest " .. Coins(low.price) or "") or a.bid and "Bids from " .. Coins(a.bid) or "?"
+    local first = a.each and "You ask " .. Coins(a.each) .. (low and ", lowest " .. Coins(low.price) or "") or a.bid and "Bids from " .. Coins(a.bid) or "?"
     local rest = {}
-    if a.ahead and a.ahead > 0 then rest[1] = a.ahead .. " ahead" end
-    if not a.state then rest[#rest + 1] = a.each and "not checked" or "bids only" end
-    if a.left then rest[#rest + 1] = Left(a.left) end
+    if a.ahead and a.ahead > 0 then rest[1] = a.ahead .. " cheaper" end
+    if not a.state then rest[#rest + 1] = a.each and "price not checked" or "bids only" end
     return first, table.concat(rest, ", ")
 end
 
@@ -266,7 +265,7 @@ function Draw()
     local rows, want = {}, page.search:GetText():lower()
     for _, a in ipairs(Mine.list) do
         local first, rest = Lines(a)
-        if want == "" or a.name:lower():find(want, 1, true) then rows[#rows + 1] = { title = a.name .. (a.qty > 1 and C(W.GREY, " x" .. a.qty) or ""),
+        if want == "" or a.name:lower():find(want, 1, true) then rows[#rows + 1] = { title = a.name .. (a.qty > 1 and C(W.GREY, " x" .. a.qty) or "") .. (a.left and not a.sold and C(W.GREY, "  " .. Left(a.left) .. " left") or ""),
             icon = Plain(C_Item.GetItemIconByID(A.ItemID(a.key))) or 134400, sub = first .. (rest ~= "" and C(W.GREY, "  ·  ") .. rest or ""),
             tag = TAGS[a.sold and "sold" or a.state or ""], dim = a.sold,
             button = not a.sold and not going and May(a) and { "Cancel", function() Mine.CancelOne(a) end, "Takes back this one. "
@@ -281,7 +280,7 @@ function Draw()
             tip = function(tt)
                 if a.link and tt.SetHyperlink then tt:SetHyperlink(a.link) else tt:SetItemByID(A.ItemID(a.key)) end
                 if a.sold then tt:AddLine("Sold: the money comes by mail" .. (a.left and " in " .. Left(a.left) or ""), 0.4, 0.87, 0.4) return end
-                if a.qty > 1 and a.each then tt:AddLine(("%s for all %d"):format(Coins(a.each * a.qty), a.qty), 1, 1, 1) end
+                if a.qty > 1 and a.each then tt:AddLine(("You ask %s each, %s for all %d"):format(Coins(a.each), Coins(a.each * a.qty), a.qty), 1, 1, 1) end
                 if a.ahead and a.ahead > 0 then tt:AddLine(("%d for sale at a lower price"):format(a.ahead), 1, 0.8, 0.2) end
                 if a.same and a.same > 0 then tt:AddLine(("%d from others at the same price"):format(a.same), 1, 1, 1) end
                 if a.bidder then tt:AddLine("Somebody bid on it", 1, 0.8, 0.2) end
@@ -291,7 +290,7 @@ function Draw()
     page.list:SetData(rows, want ~= "" and "None of your auctions is called that." or Mine.known and "You have nothing up for sale." or A.Open() and "Asking the auction house..."
         or "You see your auctions here at the auction house.")
     local n, value, sold, coming = Mine.Totals()
-    page.totals:SetText(("%d on sale for %s"):format(n, Coins(value)) .. (sold > 0 and ("   %d sold, about %s on its way"):format(sold, Coins(coming)) or ""))
+    page.totals:SetText(("%d for sale, %s in all"):format(n, Coins(value)) .. (sold > 0 and ("   %d sold, about %s on its way"):format(sold, Coins(coming)) or ""))
     page.check.text:SetText(run and ("Checking %d of %d, click to stop"):format(run.at, #run.keys) or "Check prices")
 
     -- Cancelled ones that are back, or still in the mail

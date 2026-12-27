@@ -156,7 +156,7 @@ Each switch is off until you switch it on.
 Each switch is off until you switch it on.
 
 - **Recipes**: every recipe of a profession, what it needs, where it's from and the skill it gives (`/cf recipes`), the cheapest way to your next ranks (`/cf skillplan`), and a word when the next rank can be trained.
-- **Profession window**: beside the game's own: cost, profit, skill-up chance and what you have, marks and favorites in the recipe list, a craft queue that makes reagents first (`/cf crafts queue`), reagents at vendors with one button, and the time left on a run of crafts.
+- **Profession window**: one wide crafting window in place of the game's (`/cf craft`): recipes with what you can make and the profit, materials and their cost, where a recipe comes from, a craft queue that makes materials first (`/cf crafts queue`) and the skill-up plan. Or keep the game's window with facts and marks beside it. Also materials at vendors with one button, and the time left on a run of crafts.
 - **Crafters**: which of your characters and guildmates can make something (`/cf crafters`), and help with craft requests. Guildmates need ConvrgeForever with this switched on too.
 - **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
 - **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
@@ -167,9 +167,9 @@ Auction prices come from The market's scans, Auctionator, TSM or the Consumables
 Each switch is off until you switch it on. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
-- **Bags & tooltips**: auction, stack, usual, vendor and craft prices on tooltips, the best way to get rid of an item, and what your bags and mailbox are worth.
+- **Bags & tooltips**: on every item, the auction price and how old it is, the usual price, what vendors pay and ask, what the materials cost and the profit; on a waylaid crate, every bundle it takes with the cheapest marked; and what your bags and mailbox are worth.
 - **Selling**: a panel beside the auction house (`/cf ah`) that lists what in your bags is worth posting, suggests a price by your undercut rules and posts one auction per click, and your auctions with who undercut them and a button to take the next one back.
-- **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
+- **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what each way to fill a crate, writs and other hand-ins cost (`/cf orders`).
 - **A big window** for the rest: what you bought and sold with your gold over time (`/cf ledger`), price graphs (`/cf chart <item>`), what's worth gathering and where on the map (`/cf worth`) and material prices (`/cf materials`). A button at the mailbox takes auction mail.
 
 ### Upgrades & best in slot
@@ -198,9 +198,9 @@ Each switch is off until you switch it on.
 - **World map**: unexplored areas shown, zone levels and the fishing skill a zone needs, coordinates, how strongly quest areas show, and how the map fades while you move.
 - **Places**: trainers, mailboxes, banks, inns and more on the map for your faction, dungeon and raid entrances, and `/cf find mage trainer` or `/cf find nearest mailbox`.
 - **Zone info**: a panel, a box on the world map, or both, with levels, dungeons, ships, herbs, ore and neighbouring zones. What nobody knows says so.
-- **Waypoint**: an arrow with distance and time, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
+- **Waypoint**: an arrow with distance and time, a diamond over your quest or waypoint right in the world, a trail of dots to it on the world map and the minimap, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
 - **Flights & boats**: time left on a flight and its stops, landing early, a word when you pass a flight master you don't know, boat, zeppelin and tram times (learned by riding, or click the bar when one docks), and a lava timer.
-- **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you.
+- **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you. Pins on the minimap make way where the game's tracking shows what's there, and spots can be shared as text or live with guild and group (`/cf gather`).
 
 Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
 

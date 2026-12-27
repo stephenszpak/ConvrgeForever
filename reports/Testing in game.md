@@ -23,6 +23,24 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Padlock an item, then visit a vendor with junk selling on: it stays
 - [ ] "Put my points in" at the talents, then Undo in the game's own window: nothing is spent
 
+## Asked for on 27 Dec 2026, new and untried
+
+- [ ] Hover a waylaid crate in the bags and as a chat link, after a scan: one line per bundle, the cheapest first, right counts and prices
+- [ ] Buy > Crates: click a crate, pick another bundle; the Buy button follows it
+- [ ] A crafted item's tooltip: materials cost, then profit or loss; Shift on a stack changes the labels to "stack of N"
+- [ ] Minimap spots: with Find Herbs or Find Minerals on, our pin goes at about 100 yards and only the game's dot is left. Note where the game's dot first shows. With tracking off the pin stays
+- [ ] `/cf gather`: copy a zone as text and paste it on another account: the preview counts, then the pins say "Shared by"
+- [ ] Share spots live with a guild member: a new herb shows up for them within about 10 seconds; names with a surname look right
+- [ ] Marker in the world, alone: with a quest on the tracker, is the diamond over the right spot, with name and yards? Turn away: does it go to the edge with the arrow pointing the right way? Only ever one marker?
+- [ ] Click another quest in the tracker: the marker follows. Click it again to stop: it stays gone
+- [ ] With Waypoint arrow on, `/way 52 41`, then clear it: the marker goes to the waypoint, then back to your quest
+- [ ] No diamond at all? Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
+- [ ] Trail of dots: minimap (zoomed, turning with you, square), your zone's map, a neighbor zone, the continent; the dots stand still while you run and pins under them can be clicked
+- [ ] Crafting window: opens in place of the game's with only one window visible (also with EllesmereUI); Escape and x close it; the profession icons switch; Create, Create all and an enchant on a picked item work without an error
+- [ ] "Game's window" and back; the all-professions page; a linked profession from chat; first opening in combat
+- [ ] An anvil or fire turns green within a second as you walk up; the queue counts down by one per craft; groups are named as in the game's list
+- [ ] Crafting window moved and resized, then `/reload`: the same place and size
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

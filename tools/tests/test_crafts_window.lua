@@ -47,15 +47,15 @@ end
 local text = Panel()
 local function Has(what) assert(text:find(what, 1, true), what .. " not in:\n" .. text) end
 Has("Skill=110"); Has("=100 120 130 140"); Has("Chance of a skill point=100%")
-Has("4 Item 9100=9  4  0"); Has("You can make=2, 3 with the bank")
+Has("Materials=bags, bank, alts"); assert(not text:find("eagent"), text); Has("4 Item 9100=9  4  0"); Has("You can make=2, 3 with the bank")
 -- 4 x 10s + 1s thread; 1g less 5%
-Has("Reagents cost=41s"); Has("Sells for, after the cut=95s"); Has("Profit=54s (132%)"); Has("Trainer=5s")
+Has("Materials cost=41s"); Has("Sells for, after the auction cut=95s"); Has("Profit=54s (132%)"); Has("Trainer=5s")
 assert(#K.History(9001) == 1 and K.History(9001)[1][2] == 10000)
 price[9001] = 12000; K.Notice(9001)
 assert(#K.History(9001) == 1 and K.History(9001)[1][2] == 12000, "one a day")
 -- Unknown is said, never 0
 picked = 7002; page.SchematicForm:Init(); T.run(0.5); text = Panel()
-Has("Reagents cost=not known"); Has("Sells for, after the cut=not known"); Has("Profit=not known"); Has("Drop: all over the world")
+Has("Materials cost=not known"); Has("Sells for, after the auction cut=not known"); Has("Profit=not known"); Has("Drop: all over the world")
 for _, r in ipairs(F("recipeInfo").panel.rows) do if r:IsShown() then T.try("tip", r:GetScript("OnEnter"), r) end end
 
 -- Marks

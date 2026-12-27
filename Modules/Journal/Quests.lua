@@ -333,7 +333,7 @@ function J.ZoneName(key)
     local instance = type(key) == "string" and tonumber(key:match("^i(%d+)$"))
     if not instance then return "Elsewhere" end
     local name = GetRealZoneText and Text(GetRealZoneText(instance))
-    for _, i in ipairs(not name and J.Instances and J.Instances() or {}) do if i.map == instance then return i.name end end
+    for _, i in ipairs(not name and CF.Best and CF.Best.Places and CF.Best.Places() or {}) do if i.map == instance then return i.name end end
     return name or "Dungeon " .. instance
 end
 function J.QuestZones()

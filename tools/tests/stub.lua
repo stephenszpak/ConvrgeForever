@@ -188,6 +188,7 @@ function F:IsEventRegistered(e) return self._events[e] end
 function F:SetAttribute(k, v) assert(not T.combat, "SetAttribute in combat"); self._attr[k] = v end
 function F:GetAttribute(k) return self._attr[k] end
 function F:IsMouseOver() return false end
+function F:EnableMouse(on) self._mouse = on and true or false end
 function F:IsEnabled() return true end
 function F:HasFocus() return false end
 function F:Click(b) local fn = self._scripts.OnClick; if fn then fn(self, b or "LeftButton") end end
@@ -472,7 +473,7 @@ C_Map = {
     end,
     CanSetUserWaypointOnMap = function(map) return T.rects[map] ~= nil end,
     SetUserWaypoint = function(p) T.userWaypoint = p; T.fire("USER_WAYPOINT_UPDATED") end,
-    ClearUserWaypoint = function() T.userWaypoint = nil; T.fire("USER_WAYPOINT_UPDATED") end,
+    ClearUserWaypoint = function() T.userWaypoint, T.superTracked = nil, nil; T.fire("USER_WAYPOINT_UPDATED") end,
     HasUserWaypoint = function() return T.userWaypoint ~= nil end, GetUserWaypoint = function() return T.userWaypoint end,
 }
 -- Zone maps' art: T.art[map] = its art ID. T.explored[map] = what GetExploredMapTextures gives.
@@ -480,7 +481,12 @@ T.art, T.explored = {}, {}
 C_Map.GetMapArtID = function(map) return T.art[map] end
 C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
 C_MapExplorationInfo = { GetExploredMapTextures = function(map) return T.explored[map] end }
-C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) T.superTracked = on end, IsSuperTrackingUserWaypoint = function() return T.superTracked or false end }
+-- What the game tracks: T.superTracked is its pin on the map, T.trackedQuest a quest; one at a time.
+C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) T.superTracked = on; if on then T.trackedQuest = nil end; T.fire("SUPER_TRACKING_CHANGED") end,
+    IsSuperTrackingUserWaypoint = function() return T.superTracked or false end,
+    SetSuperTrackedQuestID = function(id) T.trackedQuest = id > 0 and id or nil; T.superTracked = nil; T.fire("SUPER_TRACKING_CHANGED") end,
+    GetSuperTrackedQuestID = function() return T.trackedQuest end,
+    IsSuperTrackingAnything = function() return (T.superTracked or T.trackedQuest) and true or false end }
 C_Minimap = { GetViewRadius = function() return T.viewRadius or 200 end }
 WorldMapFrame = CreateFrame("Frame", "WorldMapFrame", UIParent)
 WorldMapFrame:Hide()
@@ -492,7 +498,7 @@ WorldMapFrame.ScrollContainer.Child = CreateFrame("Frame", nil, WorldMapFrame.Sc
 WorldMapFrame.ScrollContainer.Child:SetSize(1002, 668)
 function WorldMapFrame:GetCanvas() return self.ScrollContainer.Child end
 function WorldMapFrame:GetCanvasContainer() return self.ScrollContainer end
-WorldMapFrame.levels = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2002, PIN_FRAME_LEVEL_AREA_POI = 2022, PIN_FRAME_LEVEL_MAP_LINK = 2025, PIN_FRAME_LEVEL_WAYPOINT_LOCATION = 2900,
+WorldMapFrame.levels = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2002, PIN_FRAME_LEVEL_DIG_SITE = 2012, PIN_FRAME_LEVEL_AREA_POI = 2022, PIN_FRAME_LEVEL_MAP_LINK = 2025, PIN_FRAME_LEVEL_WAYPOINT_LOCATION = 2900,
     GetFrameLevelStart = function(l, k) return l[k] or 2000 end }
 function WorldMapFrame:GetPinFrameLevelsManager() return self.levels end
 function WorldMapFrame:GetCanvasScale() return T.zoom or 1 end
@@ -815,6 +821,56 @@ function T.GameBags()
     function CloseAllBags(frame) if frame and frame:GetName() ~= opener then return end opener = nil; CloseBackpack() end
     -- With single bags the game closes what's open and opens all again unless all of them were: once more in this one if told so.
     function ToggleAllBags() local open = f:IsShown(); CloseBackpack(); if not open or T.partly then OpenBackpack() end end
+end
+
+---------------------------------------------------------------------------
+-- The game's profession window. T.GameProfessions(line) makes it and C_TradeSkillUI; hiding it ends the trade skill, as in the
+-- game. T.trade = { line, made = { "id x n" or "id > item GUID" }, asked = { recipe IDs opened }, tracked = {}, needs[id] =
+-- { { name, met } }, cooldown[id], cats[id] = { name, order }, targets = { item GUID = item ID }, linked }.
+-- T.OpenTrade(line), T.ShutTrade(). T.book: it opens on the page with all professions.
+---------------------------------------------------------------------------
+rawset(Enum, "TradeskillRecipeType", { Item = 1, Salvage = 2, Enchant = 3, Recraft = 4, Gathering = 5 })
+function T.GameProfessions(line)
+    local t = { line = 0, made = {}, asked = {}, tracked = {}, needs = {}, cooldown = {}, cats = {}, targets = {} }
+    T.trade = t
+    local f = CreateFrame("Frame", "ProfessionsFrame", UIParent)
+    f:SetSize(750, 594)
+    f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)
+    f.CraftingPage, f.BookPage = CreateFrame("Frame", nil, f), CreateFrame("Frame", nil, f)
+    f.CraftingPage.SchematicForm = CreateFrame("Frame", nil, f.CraftingPage)
+    f.CraftingPage.SchematicForm.GetRecipeInfo = function() return { recipeID = t.asked[#t.asked] } end
+    f.CraftingPage.SchematicForm.Init = function() end
+    f.CraftingPage.RecipeList = { ScrollBox = CreateFrame("Frame", nil, f.CraftingPage) }
+    f.CraftingPage.RecipeList.ScrollBox.GetFrames = function() return {} end
+    f.CraftingPage.RecipeList.ScrollBox.Update = function() end
+    f.BookPage:Hide()
+    f:Hide()
+    f:SetScript("OnHide", function() C_TradeSkillUI.CloseTradeSkill() end)
+    C_TradeSkillUI = {
+        GetBaseProfessionInfo = function() return { professionID = t.line } end, GetRemainingRecasts = function() return 0 end,
+        IsTradeSkillLinked = function() return t.linked or false end,
+        OpenTradeSkill = function(l) T.OpenTrade(l); return true end, OpenRecipe = function(id) t.asked[#t.asked + 1] = id; T.fire("OPEN_RECIPE_RESPONSE", id, t.line, t.line) end,
+        CloseTradeSkill = function() if t.line == 0 then return end t.line = 0; T.fire("TRADE_SKILL_CLOSE"); f:Hide() end,
+        CraftRecipe = function(id, n) t.made[#t.made + 1] = id .. " x " .. n end,
+        CraftEnchant = function(id, _, _, at) t.made[#t.made + 1] = id .. " > " .. at.guid end,
+        GetRecipeInfo = function(id) return { recipeID = id, categoryID = t.cats[id] and id, canCreateMultiple = true } end,
+        GetCategoryInfo = function(id) return t.cats[id] and { name = t.cats[id][1], uiOrder = t.cats[id][2] } end,
+        GetRecipeRequirements = function(id) return t.needs[id] or {} end, GetRecipeCooldown = function(id) return t.cooldown[id], false, 0, 0 end,
+        GetRecipeDescription = function() return "" end,
+        IsRecipeTracked = function(id) return t.tracked[id] or false end, SetRecipeTracked = function(id, on) t.tracked[id] = on or nil end,
+        GetEnchantItems = function() local out = {}; for guid in pairs(t.targets) do out[#out + 1] = guid end return out end,
+    }
+    C_Item.GetItemLocation = function(guid) return t.targets[guid] and { guid = guid } end
+    C_Item.GetItemID = function(at) return t.targets[at.guid] end
+    function T.OpenTrade(l)
+        t.line = l
+        f.BookPage:SetShown(T.book or false)
+        f.CraftingPage:SetShown(not T.book)
+        f:Show()
+        T.fire("TRADE_SKILL_SHOW"); T.fire("TRADE_SKILL_LIST_UPDATE")
+    end
+    function T.ShutTrade() f:Hide() end
+    return f
 end
 
 ---------------------------------------------------------------------------

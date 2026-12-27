@@ -1,6 +1,7 @@
 -- before: ConvrgeForeverDB = { modules = { journal = true }, journal = { attune = { ["Anna Reed-5"] = { name = "Anna Reed", at = { onyxia = "done" } } } } }
 -- Attunements: every step has a name and somewhere to go, what counts as done, the window and the panel; the sleeping bag.
 T.rects[1428] = { 0, -6900, -200, 2000, 3000 }; T.rects[1453] = { 0, -7900, 1700, 1100, 1700 }
+CF_NS.Journal.LEFT_OUT = {}      -- these tests use Molten Core
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.run(3)
 local CF, J, Map = CF_NS, CF_NS.Journal, CF_NS.Map
 local M = CF.modules.journal

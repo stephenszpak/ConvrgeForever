@@ -404,7 +404,7 @@ function Draw()
             if l.stacks and n < l.n then parts[#parts + 1] = ("Only %d%s."):format(n, l.max and " at or under " .. Coins(l.max) or " on sale") end
             if not l.stacks and l.n > n then parts[#parts + 1] = "These are bought one auction at a time." end
             local usual = A.Average(l.key)
-            if usual then parts[#parts + 1] = ("Usually %s each."):format(Coins(usual)) end
+            if usual then parts[#parts + 1] = ("Usual price %s each."):format(Coins(usual)) end
             local why = B.Why(sum)
             if why then parts[#parts + 1] = W.C(W.YELLOW, why) end
             note, label = table.concat(parts, " "), ("Buy %d for %s"):format(n, Coins(sum))
@@ -640,7 +640,7 @@ local function Buy()
     TabDraw()
 end
 
-local OFFERS = { { 90, "RIGHT" }, { 50, "RIGHT" }, { 60, "LEFT" }, { 60, "LEFT", flex = true } }
+local OFFERS = { { 90, "RIGHT" }, { 62, "RIGHT" }, { 60, "LEFT" }, { 60, "LEFT", flex = true } }
 local function Icon(key) return Plain(C_Item.GetItemIconByID(A.ItemID(key))) or 134400 end
 
 local function Left(seconds)
@@ -698,9 +698,9 @@ function TabDraw()
         local price, got = A.Price(key), B.Bought(key)
         rows[#rows + 1] = {
             cols = { Name(key) .. Better(key), need and need .. (got > 0 and W.C(W.GREEN, " (" .. got .. " bought)") or "") or x[3] and "up to " .. B.Coins(x[3]) or "",
-                price and Coins(price) or "?" },
+                price and Coins(price) or "no price" },
             icon = Icon(key), sub = need and ("Need %d%s"):format(need, got > 0 and W.C(W.GREEN, (", %d bought"):format(got)) or "") or x[3] and "Up to " .. B.Coins(x[3]) or "",
-            value = price and Coins(price) or "?", below = price and need and need > 1 and Coins(price * need) .. " in all" or "",
+            value = price and Coins(price) .. " each" or W.C(W.GREY, "no price"), below = price and need and need > 1 and ("%s for %d"):format(Coins(price * need), need) or "",
             itemID = A.ItemID(key), mark = pick and pick.key == key or false,
             onClick = function() B.Show(key, need and max(1, need - got), x[3]) end,
         }
@@ -714,7 +714,7 @@ function TabDraw()
     tab.icon:SetTexture(Icon(p.key))
     tab.name:SetText(Name(p.key) .. Better(p.key))
     local usual, days = A.Average(p.key)
-    tab.usual:SetText(usual and ("Usually %s each (%d days)"):format(Coins(usual), days) or "Not enough scans yet to say what's usual")
+    tab.usual:SetText(usual and ("Usual price %s each, over %d days"):format(Coins(usual), days) or "No usual price yet: that takes prices from 3 days")
     tab.offers:SetData(p.rows and OfferRows() or {}, p.why or p.rows and "None on sale." or "Asking the auction house...")
     local n, sum, row, used, all, whole = Chosen()
     local text, label = p.note and p.note .. " " or "", "Buy"
@@ -723,7 +723,7 @@ function TabDraw()
     elseif p.rows then
         label = ("Buy %d for %s"):format(n, Coins(sum))
         if p.stacks then
-            text = text .. ("%s each, from the cheapest %d."):format(Coins(floor(sum / n + 0.5)), #used)
+            text = text .. ("%s each%s."):format(Coins(floor(sum / n + 0.5)), #used > 1 and " on average, the cheapest first" or "")
             if n < p.n then text = text .. (" Only %d of the %d you want."):format(n, p.n) end
         elseif all > n and not p.row then text = text .. ("One auction at a time: %d for %s in all."):format(all, Coins(whole)) end
         local why = B.Why(sum)
@@ -750,7 +750,7 @@ local function Build(p)
     p.found = W.Text(p, 11, 1, 0.8, 0.2)
     p.found:SetPoint("TOPLEFT", 0, -28)
     p.found:SetPoint("TOPRIGHT", 0, -28)
-    p.source = W.Choice(p, "", { { "shopping", "Shopping" }, { "reagents", "Reagents" }, { "watched", "Watched" }, { "recent", "Recent" } },
+    p.source = W.Choice(p, "", { { "shopping", "Shopping" }, { "reagents", "Materials" }, { "watched", "Watched" }, { "recent", "Recent" } },
         function() return view end, function(v) view = v; TabDraw() end)
     p.source:SetPoint("TOPLEFT", -10, -44)
     p.left = W.Rows(p, 36, 3)
@@ -767,7 +767,7 @@ local function Build(p)
     p.usual = W.Text(r, 11, 0.6, 0.63, 0.67)
     p.usual:SetPoint("TOPLEFT", 38, -18)
     p.usual:SetPoint("TOPRIGHT", 0, -18)
-    local head = W.ListHeader(r, OFFERS, { "Each", "How many", "Ends in", "" })
+    local head = W.ListHeader(r, OFFERS, { "Price each", "How many", "Ends in", "" })
     head:SetPoint("TOPLEFT", 0, -36)
     head:SetPoint("TOPRIGHT", 0, -36)
     p.offers = W.List(r, OFFERS, 18, 6)
@@ -840,7 +840,7 @@ end
 
 feature = CF:NewFeature("market", {
     key = "buy", page = "buying", label = "Buy tab",
-    tip = "Search an item, or pick one from your shopping list, your craft queue's missing reagents or your watch list, and buy the cheapest up to a number and a price you set. What stacks takes two clicks: the first asks for the real price, the second pays it, and it's never more than the button said. The two amounts below count for every purchase made through The market, also while this is off.",
+    tip = "Search an item, or pick one from your shopping list, the materials your craft queue still needs or your watch list, and buy the cheapest up to a number and a price you set. What stacks takes two clicks: the first asks for the real price, the second pays it, and it's never more than the button said. The two amounts below count for every purchase made through The market, also while this is off.",
     options = {
         { key = "reserve", label = "Never go below (gold)", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 0,
             tip = "No purchase here may leave you with less." },
@@ -878,7 +878,7 @@ local function ShopDraw()
         local price = A.Price(key) or CF.Items.Price(A.ItemID(key))
         if price then sum = sum + price * need else unknown = unknown + 1 end
         rows[#rows + 1] = { title = Name(key), icon = Icon(key), itemID = A.ItemID(key), sub = ("Need %d%s"):format(need, price and ", " .. Coins(price) .. " each" or ""),
-            value = price and Coins(price * need) or "?", tag = x[3] == "reagents" and { "Craft queue", 0.55, 0.75, 1 } or nil,
+            value = price and Coins(price * need) or W.C(W.GREY, "no price"), tag = x[3] == "reagents" and { "Craft queue", 0.55, 0.75, 1 } or nil,
             button = { "Buy", function() B.Show(key, need) end, "Shows what's on sale, under Buy. Nothing is bought yet." }, onClick = function() B.Show(key, need) end }
     end
     local _, why = SOURCES.shopping()

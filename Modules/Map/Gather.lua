@@ -3,6 +3,8 @@
 --   T.Gather (A)
 --     A.Own()               what you've gathered: { c, n, w, name, kind, count, last (server time) }
 --     A.Got(name, kind, node)   one more, where you stand. Loot does this by itself.
+--     A.On(fn)              fn(name, kind, c, n, w, new) for each one; new: a spot the log didn't have
+--     A.Shared()            what others shared (GatherShare.lua): { c, n, w, name, node, kind, by, last }
 --     A.Merge(spots, yards) spots of a kind near each other as one: { c, n, w, kind, spots = { ... } }
 --     A.Back(name)          seconds after which one was up again: the quickest you've seen, or nil
 --     A.Loop(points, step)  the order to visit { { x, y }, ... } in: nearest first, then crossings
@@ -31,6 +33,7 @@ local KINDS = {
     { key = "chest", label = "Chests" }, { key = "crate", label = "Crates and barrels of food" }, { key = "other", label = "Everything else I open" },
 }
 local MOST = 500            -- pins on the world map
+local NEAR = 100            -- yards: how far the game's tracking is taken to reach. Not in its tables; unchecked in game.
 local ZOOM = { 0.07, 0.93, 0.07, 0.93 }
 
 local function Say(text) CF.Print(text, M.title) end
@@ -81,14 +84,19 @@ end
 
 function A.Back(name) return M.db and M.db.respawn and M.db.respawn[name] end
 
-local listeners = {}        -- told of everything gathered: fn(name, kind, c, n, w)
+local listeners = {}        -- told of everything gathered
+function A.On(fn) listeners[#listeners + 1] = fn end
 local logFeature, Redraw
 
 local function Forget(spots)
-    local gone = {}
-    for _, s in ipairs(spots) do gone[s] = true end
+    local gone, mine = {}, {}
+    for _, s in ipairs(spots) do
+        gone[s] = true
+        if not s.by then mine[#mine + 1] = s end
+    end
+    A.Share.Drop(gone)
     for i = #A.Own(), 1, -1 do if gone[own[i]] then table.remove(own, i) end end
-    for _, s in ipairs(spots) do Save(s[1], s.name) end
+    for _, s in ipairs(mine) do Save(s[1], s.name) end
     Redraw()
 end
 
@@ -96,6 +104,7 @@ function A.Got(name, kind, node)
     local c, n, w = T.WorldPos()
     if not c then return end
     n, w = floor(n + 0.5), floor(w + 0.5)
+    local new = false
     if logFeature.active and logFeature:Opt(kind) then
         local spot
         for _, s in ipairs(A.Own()) do
@@ -112,11 +121,12 @@ function A.Got(name, kind, node)
             spot.count, spot.last = spot.count + 1, now
         else
             own[#own + 1] = { c, n, w, name = name, node = node, kind = kind, count = 1, last = now }
+            new = true
         end
         Save(c, name)
         Redraw()
     end
-    for _, fn in ipairs(listeners) do CF.Try("gathered", fn, name, kind, c, n, w) end
+    for _, fn in ipairs(listeners) do CF.Try("gathered", fn, name, kind, c, n, w, new) end
 end
 
 -- Loot opened: which objects is it from? Your cast's target names the ones we don't know.
@@ -205,6 +215,10 @@ local function Tip(g, tip, forget)
             tip:AddLine(("Gathered %s, last %s"):format(s.count == 1 and "once" or s.count .. " times", Ago(s.last)), 0.7, 0.7, 0.7)
             local back = A.Back(s.name)
             if back then tip:AddLine("Quickest it was back: " .. Clock(back), 0.7, 0.7, 0.7) end
+        elseif s.by then
+            local r, gr, b = N.Color(s.node)
+            tip:AddLine(N.Title(s.node), r, gr, b)
+            tip:AddLine("Shared by " .. s.by .. (s.last > 0 and ", gathered " .. Ago(s.last) or ""), 0.55, 0.75, 1)
         else
             known, seen = true, seen or s.seen
             for _, node in ipairs(s.nodes) do
@@ -227,6 +241,31 @@ local function GoTo(g, map)
     map = map or T.Where()
     local x, y = T.ToMap(map, g[1], g[2], g[3])
     if x then T.Go(map, x, y, Title(g)) end
+end
+
+-- For T.Mini: out of the way where the game's own tracking marks what's there. A pin of several
+-- kinds stays unless all of them are tracked: one of them would show nowhere.
+local function Yield(f)
+    return function(g)
+        if not f:Opt("yield") then return nil end
+        if g.kinds == nil then
+            g.kinds = {}
+            for _, s in ipairs(g.spots or {}) do
+                if s.nodes then for _, node in ipairs(s.nodes) do g.kinds[node.kind] = true end else g.kinds[s.kind] = true end
+            end
+        end
+        if not next(g.kinds) then return nil end
+        for kind in pairs(g.kinds) do if not N.Tracked(kind) then return nil end end
+        return f:Opt("yieldRange")
+    end
+end
+local function YieldOptions(options)
+    options[#options + 1] = { key = "yield", label = "Hide where tracking shows it", default = true,
+        tip = "Close to you the minimap shows only the game's own dots, so you see whether it's really there. Works for herbs with Find "
+            .. "Herbs on, ore with Find Minerals, pools with Find Fish and chests with Find Treasure. Without them the pin stays." }
+    options[#options + 1] = { key = "yieldRange", label = "Tracking range (yards)", kind = "stepper", min = 20, max = 300, step = 5, big = 25,
+        default = NEAR, when = function(f) return f:Opt("yield") end }
+    return options
 end
 
 -- One feature's pins, on the world map and the minimap. collect(f, map) -> its spots;
@@ -259,6 +298,7 @@ local function Pins(f, collect, look, forget)
         end
     end, { at = "DIG_SITE" })      -- under the loop, flight points and places
     P.mini = T.Mini(f)
+    P.mini.Yield = Yield(f)
 
     -- The minimap's list is what's around you, made anew as you get along.
     local REACH, STEP = 420, 60
@@ -300,7 +340,7 @@ local function PinOptions(options, size)
         { key = "size", label = "Size on the world map", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
         { key = "miniSize", label = "Size on the minimap", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
     }) do options[#options + 1] = o end
-    return options
+    return YieldOptions(options)
 end
 
 ---------------------------------------------------------------------------
@@ -311,26 +351,36 @@ local logPins
 local function OwnSpots(f, map)
     local out = {}
     local c = map and T.ToWorld(map, 0, 0)
-    for _, s in ipairs(A.Own()) do
-        if s[1] == c and f:Opt(s.kind) and not (f:Opt("mine") and s.node and not N.Mine(s.node)) then out[#out + 1] = s end
+    local function Take(spots)
+        for _, s in ipairs(spots) do
+            if s[1] == c and f:Opt(s.kind) and not (f:Opt("mine") and s.node and not N.Mine(s.node)) then out[#out + 1] = s end
+        end
     end
+    Take(A.Own())
+    if f:Opt("shared") then Take(A.Shared()) end        -- after your own: those lead where they meet
     return out
 end
--- Pale while it can't be back yet, as far as you've seen.
+-- Pale while it can't be back yet, as far as you've seen. What only others found is a bit lighter.
 local function OwnLook(g)
+    local look = 0.4
     for _, s in ipairs(g.spots) do
-        if GetServerTime() - s.last >= (A.Back(s.name) or 300) then return 1 end
+        if GetServerTime() - s.last >= (A.Back(s.name) or 300) then look = max(look, s.by and 0.75 or 1) end
     end
-    return 0.4
+    return look
 end
 
 local options = {}
 for _, k in ipairs(KINDS) do options[#options + 1] = { key = k.key, label = k.label, default = k.key ~= "crate" and k.key ~= "other" } end
 options[#options + 1] = { key = "mine", label = "Show only my professions", default = false,
     tip = "What your other characters gathered stays in the log, it's just not shown." }
+options[#options + 1] = { key = "shared", label = "Also what others shared", default = true,
+    tip = "Spots you got from guild or group members, or took in as text. Their tooltip says who shared them." }
 PinOptions(options, 14)
+options[#options + 1] = { label = "Share or take in", kind = "button", width = 120, click = function() A.Share.Open() end,
+    tip = "Your spots as text for others, and theirs for you. Or type /cf gather." }
+options[#options + 1] = { label = "Remove what others shared", kind = "button", width = 180, click = function() A.Share.AskClear() end }
 options[#options + 1] = { label = "Clear the log", kind = "button", width = 120, click = function()
-    W.Confirm(("Forget all %d spots you've gathered, on every map?"):format(#A.Own()), "Forget them", function()
+    W.Confirm(("Forget all %d spots you've gathered, on every map? What others shared stays."):format(#A.Own()), "Forget them", function()
         M.db.gathered, M.db.respawn, own = nil, nil, nil
         Redraw()
     end)
@@ -338,7 +388,7 @@ end }
 logFeature = CF:NewFeature("map", {
     key = "gatherLog", label = "Gathered on the map", page = "objects", group = "Spots",
     tip = "Remembers where you gather, open chests and fish in pools, and shows it on the world map and the minimap. "
-        .. "Point at a spot for how often and when. It's shown pale until it can be back. Shared by all your characters.",
+        .. "Point at a spot for how often and when. It's shown pale until it can be back. One log for all your characters.",
     options = options,
     events = { SKILL_LINES_CHANGED = function() logPins:Draw() end },
     Enable = function(f)
@@ -351,6 +401,7 @@ logFeature = CF:NewFeature("map", {
     Disable = function(f) Listen(f); logPins:Clear() end,
 })
 logPins = Pins(logFeature, OwnSpots, OwnLook, true)
+A.pins = logPins
 
 ---------------------------------------------------------------------------
 -- Known spots
@@ -500,7 +551,7 @@ local function Wait(f, name)
     return f:Opt("learned") and A.Back(name) or f:Opt("minutes") * 60
 end
 
--- Your own spots first: those you know to work. No more than 60 stops.
+-- Your own spots first: those you know to work. Then what others gathered. No more than 60 stops.
 local function Candidates(f, map, c, n, w)
     local spots, reach = {}, f:Opt("reach")
     local function Take(s, node)
@@ -510,6 +561,10 @@ local function Candidates(f, map, c, n, w)
     end
     for _, s in ipairs(A.Own()) do if s.kind ~= "other" and s.kind ~= "crate" then Take(s, s.node) end end
     local mine = #spots
+    if f:Opt("shared") then
+        for _, s in ipairs(A.Shared()) do if s.kind ~= "crate" then Take(s, s.node) end end
+    end
+    local theirs = #spots - mine
     if f:Opt("known") then
         for _, s in ipairs(N.Spots(map)) do
             local node
@@ -520,18 +575,18 @@ local function Candidates(f, map, c, n, w)
     local stops = A.Merge(spots, 40)
     for _, g in ipairs(stops) do
         g.far, g.last = (g[2] - n) ^ 2 + (g[3] - w) ^ 2, 0
-        g.own = g.spots[1].count ~= nil
+        g.rank = g.spots[1].count and 1 or g.spots[1].by and 2 or 3
         for _, s in ipairs(g.spots) do if s.last then g.last, g.name = max(g.last, s.last), s.name end end
         local node = NodeOf(g)
         g.name = g.name or node and node.name
     end
     table.sort(stops, function(a, b)
-        if a.own ~= b.own then return a.own end
+        if a.rank ~= b.rank then return a.rank < b.rank end
         return a.far < b.far
     end)
     while #stops > f:Opt("stops") do table.remove(stops) end
     table.sort(stops, function(a, b) return a.far < b.far end)       -- begin at the nearest
-    return stops, mine
+    return stops, mine, theirs
 end
 
 local function Due(f, g) return g.last > 0 and g.last + Wait(f, g.name) - GetServerTime() or 0 end
@@ -557,7 +612,7 @@ local function Show()
         local list = {}
         for i, s in ipairs(run.stops) do
             local on = i == run.at
-            list[i] = { s[1], s[2], s[3], icon = N.Icon(NodeOf(s), s.kind), coords = ZOOM, size = on and 20 or 11, alpha = on and 1 or 0.6, edge = on,
+            list[i] = { s[1], s[2], s[3], spots = s.spots, icon = N.Icon(NodeOf(s), s.kind), coords = ZOOM, size = on and 20 or 11, alpha = on and 1 or 0.6, edge = on,
                 tip = function(_, tip) Tip(s, tip) end, press = function() GoTo(s) end }
         end
         farmMini:Set(list)
@@ -640,7 +695,7 @@ function F.Start()
     local c, n, w = T.WorldPos()
     if not c then return Say("the game doesn't say where you are here.") end
     F.Stop(true)
-    local stops, mine = Candidates(farm, map, c, n, w)
+    local stops, mine, theirs = Candidates(farm, map, c, n, w)
     if #stops == 0 then
         return Say(("nothing to gather within %d yards that you have the skill for. Look at the loop's settings."):format(farm:Opt("reach")))
     end
@@ -663,7 +718,7 @@ function F.Start()
         end)) do sorted[i] = stops[k] end
         run.stops = sorted
         Advance(0)
-        Say(("gathering loop: %d stops, %s. /cf farm stops it."):format(#sorted, mine > 0 and "your own spots first" or "from public databases"))
+        Say(("gathering loop: %d stops, %s. /cf farm stops it."):format(#sorted, mine > 0 and "your own spots first" or theirs > 0 and "shared spots first" or "from public databases"))
         Tick()
     end)
     worker:SetScript("OnUpdate", function(self)
@@ -681,7 +736,7 @@ farm = CF:NewFeature("map", {
     key = "farm", label = "Gathering loop", page = "objects", group = "Gathering loop",
     tip = "Press Start and it makes a round trip of the spots near you: the next stop is kept at the edge of the minimap, "
         .. "the loop is drawn on the world map, and stops you've just gathered are left out until they can be back. You do the walking.",
-    options = {
+    options = YieldOptions({
         { label = "Start or stop", kind = "button", width = 110, click = function() F.Toggle() end, when = function(f) return f.active end,
           tip = "Or type /cf farm." },
         { key = "herb", label = "Herbs", default = true },
@@ -689,13 +744,14 @@ farm = CF:NewFeature("map", {
         { key = "pool", label = "Fishing pools", default = false },
         { key = "chest", label = "Chests", default = false },
         { key = "known", label = "Also spots I haven't gathered yet", default = true, tip = "The known ones, from public databases." },
+        { key = "shared", label = "Also what others shared", default = true, tip = "They come after your own and before the known ones." },
         { key = "reach", label = "Within (yards)", kind = "stepper", min = 200, max = 4000, step = 100, big = 500, default = 1000 },
         { key = "stops", label = "Stops at most", kind = "stepper", min = 5, max = 60, step = 5, big = 10, default = 30 },
         { key = "minutes", label = "Leave out what I gathered in the last (minutes)", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 10 },
         { key = "learned", label = "Use the time I've seen it come back in", default = true,
           tip = "Known once Gathered on the map has seen you gather the same spot twice. Until then it's the minutes above." },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 30, step = 1, big = 4, default = 16 },
-    },
+    }),
     Enable = function(f)
         Listen(f)
         f:Every(0.5, Tick)
@@ -708,8 +764,9 @@ farm = CF:NewFeature("map", {
 })
 farmLayer = T.Layer(farm, DrawLoop, { at = "AREA_POI" })
 farmMini = T.Mini(farm)
+farmMini.Yield = Yield(farm)
 
-listeners[1] = function(_, kind, c, n, w)
+A.On(function(_, kind, c, n, w)
     local run = F.run
     if not (run and run.at) then return end
     for i, g in ipairs(run.stops) do
@@ -719,8 +776,9 @@ listeners[1] = function(_, kind, c, n, w)
         end
     end
     Tick()
-end
+end)
 
 function Redraw() if logFeature.active then logPins:Draw() end end
+A.Redraw = Redraw
 
 T.Command("farm", F.Toggle, "/cf farm (starts or stops the gathering loop)")

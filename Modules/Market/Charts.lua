@@ -40,9 +40,9 @@ local function DayTip(self)
     GameTooltip:SetText(DayName(self.day), 1, 1, 1)
     local function Two(a, b) GameTooltip:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
     if d then
-        if d.low then Two("Lowest", A.Copper(d.low)) end
-        if d.usual then Two("Usual", A.Copper(d.usual)) end
-        if d.n then Two("How many there were", BreakUpLargeNumbers and BreakUpLargeNumbers(d.n) or tostring(d.n)) end
+        if d.low then Two("Lowest price", A.Copper(d.low)) end
+        if d.usual then Two("Usual price", A.Copper(d.usual)) end
+        if d.n then Two("How many on sale", BreakUpLargeNumbers and BreakUpLargeNumbers(d.n) or tostring(d.n)) end
     else GameTooltip:AddLine("No price seen that day.", 0.7, 0.7, 0.7) end
     if marks then
         if marks.bought then Two("You bought " .. marks.bought.n, "each " .. A.Copper(marks.bought.each)) end
@@ -128,8 +128,8 @@ local function Draw(c)
         if m.bought then Label(c, "B", "CENTER", X(day), Y(m.bought.each), WAS_BOUGHT) end
         if m.sold then Label(c, "S", "CENTER", X(day), Y(m.sold.each), WAS_SOLD) end
     end
-    c.legend:SetText(("%s   %s   bars: how many   %s bought   %s sold"):format(
-        W.C(("%02x%02x%02x"):format(accent[1] * 255, accent[2] * 255, accent[3] * 255), "lowest"), W.C("9e9e9e", "usual"), W.C("66bfff", "B"), W.C("ffcc33", "S")))
+    c.legend:SetText(("%s   %s   bars: how many on sale   %s you bought   %s you sold"):format(
+        W.C(("%02x%02x%02x"):format(accent[1] * 255, accent[2] * 255, accent[3] * 255), "lowest price"), W.C("9e9e9e", "usual price"), W.C("66bfff", "B"), W.C("ffcc33", "S")))
 
     for i = 1, c.days do
         local h = c.hovers[i]
@@ -243,15 +243,15 @@ local function Facts(key)
     local price, when, from = A.PriceOf(key)
     local usual, days
     if A.Average then usual, days = A.Average(key, DAYS) end
-    Row("Price now", A.Copper(price))
-    if price and (from or when) then Row("  seen", ("%s%s"):format(when and A.Age(when) .. " ago" or "", from and (when and ", " or "") .. (FROM[from] or from) or "")) end
-    Row(usual and days and ("Usual over %d days"):format(days) or "Usual price", usual and A.Copper(usual) or W.C(W.GREY, "too few days seen"))
+    Row("Auction house, each", A.Copper(price))
+    if price and (from or when) then Row("Price seen", ("%s%s"):format(when and A.Age(when) .. " ago" or "", from and (when and ", " or "") .. (FROM[from] or from) or "")) end
+    Row(usual and days and ("Usual price, over %d days"):format(days) or "Usual price", usual and A.Copper(usual) or W.C(W.GREY, "too few days seen"))
     if price and usual and usual > 0 then
         local p = floor(price / usual * 100 - 100 + 0.5)
-        Row("Against the usual", p == 0 and "the same" or W.C(p < 0 and W.GREEN or W.YELLOW, ("%d%% %s"):format(math.abs(p), p < 0 and "less" or "more")))
+        Row("Compared with the usual price", p == 0 and "the same" or W.C(p < 0 and W.GREEN or W.YELLOW, ("%d%% %s"):format(math.abs(p), p < 0 and "lower" or "higher")))
     end
     local vendor = CF.Items.Vendor(id)
-    if vendor and vendor > 0 then Row("A vendor pays", A.Copper(vendor)) end
+    if vendor and vendor > 0 then Row("Vendor pays you", A.Copper(vendor)) end
 
     local L = A.Ledger
     local paid, nPaid = L.Bought(key)
@@ -259,22 +259,22 @@ local function Facts(key)
     local sold, expired = L.Rate(key)
     if paid or got or sold + expired > 0 then
         Head("Your ledger")
-        if paid then Row(("Bought %d, each"):format(nPaid), A.Copper(paid)) end
-        if got then Row(("Sold %d, each after the cut"):format(nGot), A.Copper(got)) end
-        if sold + expired > 0 then Row("Of those posted, sold", ("%d%% (%d of %d)"):format(sold / (sold + expired) * 100 + 0.5, sold, sold + expired)) end
+        if paid then Row(("You bought %d, for each"):format(nPaid), A.Copper(paid)) end
+        if got then Row(("You sold %d, for each after the cut"):format(nGot), A.Copper(got)) end
+        if sold + expired > 0 then Row("Your auctions that sold", ("%d%% (%d of %d)"):format(sold / (sold + expired) * 100 + 0.5, sold, sold + expired)) end
     end
 
     Head("Where to get it")
     local n = #rows
     local asks = K.VendorPrice(id)
-    if asks then Row("Vendors sell it", A.Copper(asks)) end
+    if asks then Row("Vendor sells it for", A.Copper(asks)) end
     for i, r in ipairs(K.ByItem(id) or {}) do
         if i > 6 then break end
         local cost, unknown = K.Cost(r, 1)
-        Row(("%s: %s"):format(K.LineName(r.line), r.name), #unknown == #r.reagents and W.C(W.GREY, "cost not known") or (#unknown > 0 and "over " or "") .. A.Copper(cost / max(1, r.makes or 1)),
+        Row(("Make it (%s): %s"):format(K.LineName(r.line), r.name), #unknown == #r.reagents and W.C(W.GREY, "materials: no prices") or (#unknown > 0 and "materials over " or "materials ") .. A.Copper(cost / max(1, r.makes or 1)),
             function(tt)
                 tt:SetText(r.name, 1, 1, 1)
-                for _, g in ipairs(r.reagents) do tt:AddDoubleLine(g[2] .. " " .. A.NameOf(g[1]), K.Unit(g[1]) and A.Copper(K.Unit(g[1]) * g[2]) or "not known", 0.9, 0.9, 0.9, 1, 1, 1) end
+                for _, g in ipairs(r.reagents) do tt:AddDoubleLine(g[2] .. " " .. A.NameOf(g[1]), K.Unit(g[1]) and A.Copper(K.Unit(g[1]) * g[2]) or "no price", 0.9, 0.9, 0.9, 1, 1, 1) end
                 if K.OpenRecipes then tt:AddLine("Click: look at the recipe", 0.4, 0.8, 1) end
             end, K.OpenRecipes and CF.modules.crafts.running and function() K.OpenRecipes(r.line, r.name) end or nil)
     end
@@ -351,7 +351,7 @@ function Show(p, key)
     local usual = A.Average and A.Average(key, DAYS)
     p.now:SetText(price and A.Copper(price) .. " each" .. (when and W.C(W.GREY, "  ·  seen " .. A.Age(when) .. " ago") or "") or "No price known yet")
     local off = price and usual and usual > 0 and floor(price / usual * 100 - 100 + 0.5)
-    p.off:SetText(off and off ~= 0 and W.C(off < 0 and W.GREEN or W.RED, ("%+d%% against the usual"):format(off)) or usual and "At its usual price" or "")
+    p.off:SetText(off and off ~= 0 and W.C(off < 0 and W.GREEN or W.RED, ("%d%% %s its usual price"):format(math.abs(off), off < 0 and "below" or "above")) or usual and "At its usual price" or "")
     p.chart:Set(key, DAYS)
     p.list:SetData(Facts(key))
     local on = A.Watch ~= nil and A.Watch.On()
@@ -372,7 +372,7 @@ local function Build(p)
     side:SetPoint("BOTTOMLEFT")
     side:SetWidth(272)
     W.Flat(side, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
-    p.lists = W.Tabs(side, { { "bags", "Your bags" }, { "watched", "Watched" }, { "traded", "Traded" } }, function(key)
+    p.lists = W.Tabs(side, { { "bags", "Your bags" }, { "watched", "Watched" }, { "traded", "Bought or sold" } }, function(key)
         p.from = key
         p.search:SetText("")
         DrawItems(p)
@@ -399,7 +399,7 @@ local function Build(p)
     p.icon:SetSize(38, 38)
     p.icon:SetPoint("TOPLEFT")
     p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
-    p.title = W.Text(f, 17, 1, 1, 1)
+    p.title = W.Text(f, 15, 1, 1, 1)
     p.title:SetPoint("TOPLEFT", 48, 0)
     p.title:SetPoint("TOPRIGHT", -290, 0)
     p.now = W.Text(f, 12, 0.85, 0.88, 0.92)
@@ -441,7 +441,7 @@ end
 
 feature = CF:NewFeature("market", {
     key = "charts", label = "Price charts", page = "ledger",
-    tip = "A page with what's in your bags, what you watch and what you traded, and any item you look up: its lowest and usual price and how many there were over the last 14 days, today against the usual, "
+    tip = "A page with what's in your bags, what you watch and what you traded, and any item you look up: its lowest and usual price and how many there were over the last 14 days, how far it is from usual, "
         .. "what you paid and got for it, and where it comes from. It shows what your scans have seen and searches for nothing.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("chart") end, when = function(f) return f.active end },
