@@ -156,7 +156,7 @@ Each switch is off until you switch it on.
 Each switch is off until you switch it on.
 
 - **Recipes**: every recipe of a profession, what it needs, where it's from and the skill it gives (`/cf recipes`), the cheapest way to your next ranks (`/cf skillplan`), and a word when the next rank can be trained.
-- **Profession window**: beside the game's own: cost, profit, skill-up chance and what you have, marks and favorites in the recipe list, a craft queue that makes reagents first (`/cf crafts queue`), reagents at vendors with one button, and the time left on a run of crafts.
+- **Profession window**: one wide crafting window in place of the game's (`/cf craft`): recipes with what you can make and the profit, materials and their cost, where a recipe comes from, a craft queue that makes materials first (`/cf crafts queue`) and the skill-up plan. Or keep the game's window with facts and marks beside it. Also materials at vendors with one button, and the time left on a run of crafts.
 - **Crafters**: which of your characters and guildmates can make something (`/cf crafters`), and help with craft requests. Guildmates need ConvrgeForever with this switched on too.
 - **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
 - **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
