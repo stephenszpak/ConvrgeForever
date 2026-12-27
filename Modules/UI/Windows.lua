@@ -315,7 +315,7 @@ local function Places()
     return M.db.windows
 end
 
--- Bag windows are handed out in the order bags are opened, so they go by the bag.
+-- Bag Windows are handed out in the order bags are opened, so they go by the bag.
 local function PlaceKey(frame, w)
     if not WINDOWS[w.name].bag then return w.name end
     local id = frame.GetBagID and Plain(frame:GetBagID())
@@ -685,7 +685,7 @@ function C.Build()
     f.show = "all"
     local title = W.Text(f, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Console settings")
+    title:SetText("Console Settings")
     f.close = W.Button(f, "x", 22, 22, function() f:Hide() end)
     f.close:SetPoint("TOPRIGHT", -8, -8)
 

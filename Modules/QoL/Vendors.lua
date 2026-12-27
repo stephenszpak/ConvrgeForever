@@ -109,7 +109,7 @@ local function MarkedToStay(id)
     return marks and (marks.Get("bank", id) or marks.Get("mail", id) or marks.NotJunk(id)) or false
 end
 
--- The one rule for grey items: the coin on junk in Bag windows asks this too. Gives what one sells for, or nil.
+-- The one rule for grey items: the coin on junk in Bag Windows asks this too. Gives what one sells for, or nil.
 function Q.IsJunk(info, bag, slot)
     if CF.IsSecret(info.quality) or info.quality ~= 0 or info.hasNoValue then return nil end
     local price = CF.Items.Vendor(info.itemID)

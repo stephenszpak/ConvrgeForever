@@ -1,4 +1,4 @@
--- Upgrades & best in slot: a panel of our own beside the inspect window: score, spec, what has no
+-- Upgrades & Best In Slot: a panel of our own beside the inspect window: score, spec, what has no
 -- enchant, set bonuses, and each slot next to yours; and the players you looked at lately.
 --
 --   X.Talents(unit)          { key = our spec or nil, name = the tree with the most points, points = "31/20/0" } of
@@ -282,7 +282,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverInspected")
     local title = W.Text(win, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Players you inspected")
+    title:SetText("Players You Inspected")
     local close = W.Button(win, "x", 22, 20, function() win:Hide() end)
     close:SetPoint("TOPRIGHT", -8, -8)
     local head = W.ListHeader(win, COLUMNS, { "Name", "Class", "Talents", "Score", "Level", "Ago" })

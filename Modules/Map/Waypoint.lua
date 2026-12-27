@@ -1,4 +1,4 @@
--- Map & travel: the waypoint. One place at a time, with an arrow on screen, a pin on the
+-- Map & Travel: the waypoint. One place at a time, with an arrow on screen, a pin on the
 -- world map and one on the minimap. While the feature is on, T.Go comes here.
 --
 --   T.Way.Set(map, x, y, name, info)  what T.Go does while it's on; info.route = it's a stop

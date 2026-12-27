@@ -1,4 +1,4 @@
--- Bag windows: the guild bank in one window: tabs, items, money, both logs, the info text and a search through all tabs.
+-- Bag Windows: the guild bank in one window: tabs, items, money, both logs, the info text and a search through all tabs.
 --
 -- Its slots aren't bag slots, so the buttons are plain ones of ours that do what the game's do: a click picks up or puts
 -- down, a right-click takes the stack, Shift splits or links. The game's own window stays open out of sight (G.Aside in
@@ -269,7 +269,7 @@ function Draw(f)
     if grid:IsShown() then
         grid.def.bags, grid.def.columns, grid.def.size = { tab }, 14, f:Opt("size")
         grid:Layout()
-        win.title:SetText(("Guild bank  |cff999999%s, %s|r"):format(name,
+        win.title:SetText(("Guild Bank  |cff999999%s, %s|r"):format(name,
             not deposit and left == 0 and "only to look at"
             or (deposit and "you can put in" or "you can't put in") .. (left < 0 and ", take any number" or left == 0 and ", not take" or (", take %d more %s today"):format(left, left == 1 and "stack" or "stacks"))))
     else
@@ -278,11 +278,11 @@ function Draw(f)
             local data, waiting
             if mode == "log" then data = LogRows(text:lower()) elseif mode == "money" then data = MoneyRows(text:lower()) else data, waiting = FoundRows() end
             list:SetData(data, waiting and "Looking through the tabs ..." or text ~= "" and "Nothing found." or "Nothing in it yet.")
-            win.title:SetText("Guild bank" .. (waiting and "  |cff999999looking through the tabs ...|r" or mode == "items" and "  |cff999999click a line to go there|r" or ""))
+            win.title:SetText("Guild Bank" .. (waiting and "  |cff999999looking through the tabs ...|r" or mode == "items" and "  |cff999999click a line to go there|r" or ""))
         elseif info:IsShown() then
             info.text:SetText(Text(GetGuildBankText(tab)) or "Nobody has written anything about this tab.")
             info.edit:SetShown(type(CanEditGuildTabInfo) == "function" and Plain(CanEditGuildTabInfo(tab)) and true or false)
-            win.title:SetText("Guild bank  |cff999999" .. name .. "|r")
+            win.title:SetText("Guild Bank  |cff999999" .. name .. "|r")
         end
     end
     DrawMoney()
@@ -297,7 +297,7 @@ end
 local function Build(f)
     if win then return end
     win = G.NewShell("guild", {
-        name = "ConvrgeForeverGuildBank", label = "Guild bank", title = "Guild bank", default = { "TOPLEFT", "TOPLEFT", 40, -120 },
+        name = "ConvrgeForeverGuildBank", label = "Guild Bank", title = "Guild bank", default = { "TOPLEFT", "TOPLEFT", 40, -120 },
         active = function() return f.active and win:IsShown() end,
         onHide = function()
             StaticPopup_Hide("GUILDBANK_WITHDRAW")
@@ -351,7 +351,7 @@ local function Build(f)
     W.Span(info.text, info, 4, 4, nil, 4)
     info.edit = W.Button(info, "Change it", 90, 20, function()
         local tab = Current()
-        local box = W.TextBox("About this tab", "Everybody who can see the tab can read this.", Text(GetGuildBankText(tab)) or "", function(text)
+        local box = W.TextBox("About This Tab", "Everybody who can see the tab can read this.", Text(GetGuildBankText(tab)) or "", function(text)
             if f.open then SetGuildBankText(tab, text); QueryGuildBankText(tab) else return "The guild bank is closed." end
         end)
         if box and box.ok then box.ok.text:SetText("Save") end
@@ -408,7 +408,7 @@ local THEMES = { { "auto", "Like our other windows" } }
 for _, t in ipairs(CF.Themes.list) do THEMES[#THEMES + 1] = { t.key, t.label } end
 
 guild = CF:NewFeature("bags", {
-    key = "guildBankWindow", label = "One window for the guild bank", page = "window", group = "Guild bank",
+    key = "guildBankWindow", label = "One window for the guild bank", page = "window", group = "Guild Bank",
     tip = "Tabs, items, money, both logs and the info text in one window, with a search through every tab you may look into. "
         .. "Right-click takes a stack, as in the game's.",
     options = {

@@ -1,4 +1,4 @@
--- Upgrades & best in slot: one number for a character's gear.
+-- Upgrades & Best In Slot: one number for a character's gear.
 --
 -- The gear score, our own sum and an open one:
 --
@@ -530,7 +530,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverGearScores")
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Gear scores")
+    title:SetText("Gear Scores")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
     w.again = W.Button(w, "Read again", 90, 20, function()
@@ -572,7 +572,7 @@ function Draw()
 end
 
 X.Command("score", function()
-    if not feature.active then return CF.Print("Gear score is off: switch it on in /cf > Upgrades & best in slot > Gear score.", M.title) end
+    if not feature.active then return CF.Print("Gear score is off: switch it on in /cf > Upgrades & Best In Slot > Gear Score.", M.title) end
     win = win or MakeWindow()
     win:SetShown(not win:IsShown())
     if win:IsShown() then

@@ -1,4 +1,4 @@
--- Upgrades & best in slot: the window of /cf bis. What you wear and our pick for every slot, the ranking of one slot,
+-- Upgrades & Best In Slot: the window of /cf bis. What you wear and our pick for every slot, the ranking of one slot,
 -- your own list, the way to what you still want, and enchants.
 --
 --   X.OpenSlot(slot, spec)    opens it on a slot (nil: as it was); the page in the settings while it's off
@@ -516,7 +516,7 @@ BIS.list = CF:NewFeature("best", {
 })
 
 local function Import()
-    W.TextBox("Import a gear list", "Paste the text of a list. It takes the place of your list for that spec.", "", function(text)
+    W.TextBox("Import A Gear List", "Paste the text of a list. It takes the place of your list for that spec.", "", function(text)
         local n, spec = X.Mine.Import(text)
         if not n then return spec end
         Say(("%d items are on your list for %s now."):format(n, X.SpecLabel(spec)))
@@ -528,7 +528,7 @@ BIS.mine = CF:NewFeature("best", {
         .. "What's on it goes before our picks everywhere.",
     options = {
         { label = "Share", kind = "button", width = 80, when = function(f) return f.active and X.Mine.Any() end, click = function()
-            W.TextBox("Your gear list", "Press Ctrl+C to copy it.", X.Mine.Export())
+            W.TextBox("Your Gear List", "Press Ctrl+C to copy it.", X.Mine.Export())
         end },
         { label = "Import", kind = "button", width = 80, when = function(f) return f.active end, click = Import },
         { label = "Take over my old wishlist", kind = "button", width = 190, when = function(f) return f.active and X.Mine.Old() ~= nil end,

@@ -60,6 +60,7 @@ local function ShowPage(sec, key)
 end
 
 local function BuildSection(key, title, defs, offMessage)
+    for _, def in ipairs(defs) do def.label = W.Title(def.label) end
     local sec = { key = key, title = title, defs = defs, pages = {} }
     local host = CreateFrame("Frame", nil, frame)
     host:SetPoint("TOPLEFT", SIDE + 22, -(HEAD + 14))

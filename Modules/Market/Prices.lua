@@ -1,4 +1,4 @@
--- The market: the prices themselves. Everything read at the auction house ends up here, per ruleset
+-- The Market: the prices themselves. Everything read at the auction house ends up here, per ruleset
 -- and side, and other modules get it through CF.Items.Price. Works with no feature on.
 --
 --   A.Price(key)               copper for one, time() it was seen, "scan" | "search" | "guild"; nil: unknown

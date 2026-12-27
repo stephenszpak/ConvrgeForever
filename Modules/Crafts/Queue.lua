@@ -68,7 +68,7 @@ function Q.Add(id, n)
     if queue.active or InWindow() then return true end
     if told and GetTime() - told < 5 then return false end      -- a whole plan may be added at once
     told = GetTime()
-    Say(("%s is on the list. Switch on Craft queue in /cf > Professions > Profession window to see it."):format(K.Get(id).name))
+    Say(("%s is on the list. Switch on Craft queue in /cf > Professions > Profession Window to see it."):format(K.Get(id).name))
     return false
 end
 function Q.Remove(id, n)
@@ -174,7 +174,7 @@ function Q.Missing() return (select(2, Q.Plan())) end
 ---------------------------------------------------------------------------
 -- Herbs and ore: where they grow
 ---------------------------------------------------------------------------
--- What the item is called on the map (Map & travel's list of herbs and veins).
+-- What the item is called on the map (Map & Travel's list of herbs and veins).
 local FROM = {
     [2447] = "Peacebloom", [765] = "Silverleaf", [2449] = "Earthroot", [785] = "Mageroyal", [2450] = "Briarthorn", [3820] = "Stranglekelp",
     [2453] = "Bruiseweed", [3355] = "Wild Steelbloom", [3369] = "Grave Moss", [3356] = "Kingsblood", [3357] = "Liferoot", [3818] = "Fadeleaf",
@@ -478,7 +478,7 @@ queue = CF:NewFeature("crafts", {
 K.OnChange(function() steps = nil; if queue.active then Soon(queue) end end)
 
 K.Command("queue", function(rest)
-    if not queue.active then return Say("it's off. Switch it on in /cf > Professions > Profession window.") end
+    if not queue.active then return Say("it's off. Switch it on in /cf > Professions > Profession Window.") end
     if rest:lower() == "clear" then return Q.Clear() end
     queue.asked = not queue.asked or nil
     Draw(queue)

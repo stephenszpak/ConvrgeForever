@@ -1,4 +1,4 @@
--- Upgrades & best in slot: our part of the character window: gear score, the stats that count for your spec and
+-- Upgrades & Best In Slot: our part of the character window: gear score, the stats that count for your spec and
 -- how much each does for you, what's missing to a cap, set bonuses, missing enchants and where the most is to gain.
 -- It stands where the game's list of stats is, or beside the window. The window's flat look is here too.
 --

@@ -1,4 +1,4 @@
--- Bag windows: tidying up.
+-- Bag Windows: tidying up.
 --
 --   G.Sort(where)     "bags", "bank" or "warband". Out of combat only; a second call while it runs stops it
 --   G.Sorting()       which one is being sorted, or nil

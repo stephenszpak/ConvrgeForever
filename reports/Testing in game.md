@@ -35,6 +35,8 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Click another quest in the tracker: the marker follows. Click it again to stop: it stays gone
 - [ ] With Waypoint arrow on, `/way 52 41`, then clear it: the marker goes to the waypoint, then back to your quest
 - [ ] No diamond at all? Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
+- [ ] Dungeons & Raids > Your Runs: opens in the same window, nothing on top of anything; with the Dungeon window switch off, `/cf runs` opens a window of its own
+- [ ] Titles, tabs and columns have capitals and none is cut off, above all in narrow lists
 - [ ] Herbs, ore and chests: pins on a zone's map, none on the continent or world map
 - [ ] Rare alert: "Try it" on its card (Journal > Rares) plays the enemy's battleground horn; the other sounds in the list play too
 - [ ] Gold widget after a full restart of the game: the same font as after a click on it, from the first second
@@ -53,13 +55,13 @@ Everything below passes its automated tests, which run against a stand-in for th
 
 | Section | What we can't know from here |
 | --- | --- |
-| Map & travel | Pins in the right places and above the explored parts; the arrow turns the right way; boat times (zone copies may differ); whether lava gives a signal; highlights on herbs and ore |
-| Training & talents | The next talent glows on the right button, also in EllesmereUI's talent window; ranks replaced on bars |
+| Map & Travel | Pins in the right places and above the explored parts; the arrow turns the right way; boat times (zone copies may differ); whether lava gives a signal; highlights on herbs and ore |
+| Training & Talents | The next talent glows on the right button, also in EllesmereUI's talent window; ranks replaced on bars |
 | Professions | Known recipes found after opening each profession; "Craft next"; Alt-click on a recipe; an enchant through the trade window |
-| The market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
-| Upgrades & best in slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
-| Bag windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
-| Journal & discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
+| The Market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
+| Upgrades & Best In Slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
+| Bag Windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
+| Journal & Discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
 | New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
 | Combat (Milestone 5) | Swing timer, threat and cast bars in a raid, where most values are hidden |
 
@@ -75,6 +77,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 ## Found
 
 <!-- date, build, section, what happened, fixed in -->
-- 27 Dec 2026, Map & travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.
+- 27 Dec 2026, Map & Travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.
 - 27 Dec 2026, Progress: the experience bar looked glossy, since our bars copied EllesmereUI's bar texture. They're a flat gradient now, with a choice of styles on the Look page.
-- 27 Dec 2026, The market: the Sell tab said "no answer" and "Nobody sells it now" for a pattern with dozens on sale. We asked with an item key at level 0 and dropped answers under any other; it now uses the key of the item in the bag, takes any answer for the item, and searches by name when none comes. (What the game really did isn't confirmed: if it happens again, note how long it took.)
+- 27 Dec 2026, The Market: the Sell tab said "no answer" and "Nobody sells it now" for a pattern with dozens on sale. We asked with an item key at level 0 and dropped answers under any other; it now uses the key of the item in the bag, takes any answer for the item, and searches by name when none comes. (What the game really did isn't confirmed: if it happens again, note how long it took.)
+- 27 Dec 2026, Journal & Discovery: "Your runs" opened a second window that mixed with the dungeon window. It's a tab in there now.

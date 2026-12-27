@@ -1,4 +1,4 @@
--- The market's big window (/cf ledger, /cf chart, /cf worth, /cf materials): the pages that need room, with a row of
+-- The Market's big window (/cf ledger, /cf chart, /cf worth, /cf materials): the pages that need room, with a row of
 -- them at the bottom. The panel at the auction house has the same row.
 --
 --   A.Book{ key, label, order, build, show, hide, when, feature }   a page. build runs once, the first time it's opened.

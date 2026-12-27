@@ -665,6 +665,9 @@ function Draw()
     win.browse:SetShown(view == "dungeons" or view == "raids")
     win.detail:SetShown(place)
     win.finder:SetShown(view == "find")
+    win.runs:SetShown(view == "runs")
+    for _, w in ipairs({ win.usable, win.missing, win.note }) do w:SetShown(view ~= "runs") end
+    if view == "runs" then return end
     win.usable.Refresh(); win.missing.Refresh()
     if view == "find" then return DrawFind() end
     if not place then
@@ -694,7 +697,7 @@ local function DrawSoon()
 end
 
 local function Make()
-    win = CF.Crafts.NewWindow("ConvrgeForeverDungeonWindow", "Dungeons & raids", 1060, 690)
+    win = CF.Crafts.NewWindow("ConvrgeForeverDungeonWindow", "Dungeons & Raids", 1060, 690)
     win:SetFrameStrata("DIALOG")        -- it's opened from the world map too
     win.view, win.tab, win.parts, win.slot, win.stat = "dungeons", "loot", {}, 0, ""
     win.cards, win.heads, win.bossRows = {}, {}, {}
@@ -704,7 +707,7 @@ local function Make()
     win.title:SetFont(W.FontPath(), 18, "")
     win.close:SetPoint("TOPRIGHT", -16, -18)
     win.views = W.Tabs(win, VIEWS, function(key)
-        if key == "runs" then return J.OpenRuns() end
+        if key == "runs" then return J.OpenRuns() end       -- it puts its page in win.runs
         win.view = key
         Draw()
     end)
@@ -787,6 +790,11 @@ local function Make()
     win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 34)
     win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 34)
 
+    -- Your runs (Runs.lua)
+    win.runs = CreateFrame("Frame", nil, win)
+    win.runs:SetPoint("TOPLEFT", 4, -TOP - 8)
+    win.runs:SetPoint("BOTTOMRIGHT")
+
     -- An item anywhere
     win.finder = Part()
     win.found = List(win.finder, nil, { LOOT[1], { 260, "LEFT" }, LOOT[3], LOOT[4] }, { "Item", "Who and where", "Drops", "For you" }, 0, 36)
@@ -821,6 +829,15 @@ local function Make()
 end
 
 function J.JournalWindow() return win end
+-- Where the runs go in here, opened at that tab; nil while this window is off.
+function J.RunsTab()
+    if not feature.active then return nil end
+    if not win then Make() end
+    win.view = "runs"
+    if win:IsShown() then Draw() else win:Show() end
+    if win.Raise then win:Raise() end
+    return win.runs
+end
 function J.OpenJournal(what)
     if not feature.active then CF.Open("journal", "dungeons") return false end
     if not win then Make() end
@@ -850,6 +867,7 @@ function J.OpenJournal(what)
     elseif not win:IsShown() then       -- inside one: that one
         local map = Plain((IsInInstance())) and Num((select(8, GetInstanceInfo())))
         local here = map and J.InstancesAt(map)[1]
+        if win.view == "runs" and not here then win.view = "dungeons" end
         if here then at, win.view = at and at.map == map and at or here, "place" end
     end
     if win:IsShown() then Draw() else win:Show() end
@@ -880,7 +898,7 @@ feature = CF:NewFeature("journal", {
     key = "dungeonJournal", label = "Dungeon window", page = "dungeons", group = "The window",
     tip = "Every dungeon and raid with levels, bosses, what each drops and what that would do for you, quests, reputations, keys, the way to the entrance and who is saved to it: "
         .. "/cf dungeons, or a key binding. Loot is what WoW Forever's own data says where it does, and WoW Classic's (marked *) where it doesn't. "
-        .. "What it's worth to you comes from your stat weights (Upgrades & best in slot).",
+        .. "What it's worth to you comes from your stat weights (Upgrades & Best In Slot).",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() J.OpenJournal() end, when = function(f) return f.active end },
         { key = "mine", label = "Dungeons for my level first", default = true },
@@ -935,7 +953,7 @@ local function MapFrame()
     W.Flat(front, 0.067, 0.067, 0.067, 0.85, 0.25, 0.25, 0.25, 1)
     front.title = W.AccentText(front, 12)
     front.title:SetPoint("TOPLEFT", 6, -5)
-    front.title:SetText("Dungeons & raids")
+    front.title:SetText("Dungeons & Raids")
     return front
 end
 

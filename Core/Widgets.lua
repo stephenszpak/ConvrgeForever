@@ -291,7 +291,23 @@ function W.AccentTexture(parent, layer)
     return t
 end
 
+-- A title as titles are written here: every word with a capital, except and, or, but and nor.
+-- For names of windows, pages, tabs and columns; not for sentences, switches and buttons.
+local SMALL = { ["and"] = true, ["or"] = true, ["but"] = true, ["nor"] = true }
+function W.Title(text)
+    if type(text) ~= "string" then return text end
+    local first = true
+    return (text:gsub("%S+", function(word)
+        local small = SMALL[word] and not first
+        first = false
+        if small then return end
+        local color, rest = word:match("^(|c%x%x%x%x%x%x%x%x)(.*)$")
+        return (color or "") .. (rest or word):gsub("^([%(\"']?)(%l)", function(mark, letter) return mark .. letter:upper() end)
+    end))
+end
+
 function W.Header(parent, text)
+    text = W.Title(text)
     local fs = W.AccentText(parent, 13)
     fs:SetText(text)
     W.Note(text)
@@ -820,7 +836,7 @@ function W.Tabs(parent, defs, onClick)
         for i, d in ipairs(new) do
             local b = self.list[i] or Make()
             b.key = d.key or d[1]
-            b.text:SetText(d.label or d[2])
+            b.text:SetText(W.Title(d.label or d[2]))
             b:Show()
             Paint(b)
         end
@@ -1355,7 +1371,7 @@ function W.ListHeader(parent, columns, labels)
     for c, col in ipairs(columns) do
         local fs = W.Text(f, 11, 0.55, 0.55, 0.55)
         fs:SetJustifyH(col[2] or "LEFT")
-        fs:SetText(labels[c])
+        fs:SetText(W.Title(labels[c]))
         cells[c] = fs
     end
     LayoutCells(cells, columns, flex, nil)

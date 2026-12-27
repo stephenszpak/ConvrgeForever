@@ -1,4 +1,4 @@
--- Map & travel: sharing what you gathered, as text to paste or live with your guild and group.
+-- Map & Travel: sharing what you gathered, as text to paste or live with your guild and group.
 --
 --   T.Gather.Share (S)
 --     S.Read(text)          a shared text: { by, set, count }, or nil and why not
@@ -543,7 +543,7 @@ local function OnList(text, sender, channel)
 end
 
 function S.Sync()
-    if not live.active then return Say("switch Share spots live on first, in /cf > Map & travel > Herbs, ore & chests.") end
+    if not live.active then return Say("switch Share spots live on first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
     local on = Channels()
     if #on == 0 then return Say("you're in no guild or group to share with.") end
     if sync and GetTime() - sync.at < SYNC_EVERY then return Say("already asked. Give them a moment.") end
@@ -639,7 +639,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverGatherShare")
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Share gathering spots")
+    title:SetText("Share Gathering Spots")
     W.Button(w, "x", 22, 20, function() w:Hide() end):SetPoint("TOPRIGHT", -8, -8)
 
     local function Section(text, y)
@@ -669,7 +669,7 @@ local function MakeWindow()
 
     Section("From others", 184)
     w.paste = W.Button(w, "Paste a text", 110, 22, function()
-        W.TextBox("Take in gathering spots", "Paste the text you were given. You see what's in it before anything is added.", "", function(text)
+        W.TextBox("Take In Gathering Spots", "Paste the text you were given. You see what's in it before anything is added.", "", function(text)
             local t, why = S.Read(text)
             if not t then return why end
             offer = t

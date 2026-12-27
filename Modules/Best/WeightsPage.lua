@@ -154,7 +154,7 @@ local function Editor(body)
     ed.buttons = {
         Button("Back to ours", 96, "Forget your changes for this spec", function() X.ResetWeights(Shown()); page.Fill() end),
         Button("Import", 70, "Paste weights somebody shared, or a \"( Pawn: v1: ... )\" line", function()
-            W.TextBox("Import stat weights", "Paste the text here. It replaces your weights for this spec.", "", function(text)
+            W.TextBox("Import Stat Weights", "Paste the text here. It replaces your weights for this spec.", "", function(text)
                 local n, spec = X.ImportWeights(text, Shown())
                 if not n then return spec end
                 TurnOn()
@@ -163,8 +163,8 @@ local function Editor(body)
                 page.Fill()
             end)
         end),
-        Button("Export", 70, "Your weights as text to share", function() W.TextBox("Stat weights", "Copy the text to share it.", X.ExportWeights(Shown())) end),
-        Button("Export for Pawn", 116, "The same as a \"( Pawn: v1: ... )\" line", function() W.TextBox("Stat weights", "Copy the text to share it.", X.ExportWeights(Shown(), true)) end),
+        Button("Export", 70, "Your weights as text to share", function() W.TextBox("Stat Weights", "Copy the text to share it.", X.ExportWeights(Shown())) end),
+        Button("Export for Pawn", 116, "The same as a \"( Pawn: v1: ... )\" line", function() W.TextBox("Stat Weights", "Copy the text to share it.", X.ExportWeights(Shown(), true)) end),
         Button("All stats", 80, "Show the stats that count for nothing too", function() all = not all; page.Fill() end),
     }
 

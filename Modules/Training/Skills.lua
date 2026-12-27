@@ -1,4 +1,4 @@
--- Training & talents: weapon skills, and the books that teach a warlock's demons (page skills).
+-- Training & Talents: weapon skills, and the books that teach a warlock's demons (page skills).
 --
 --   R.Skills.Get(line)       a weapon skill you have: { line, name, rank, max, extra }, or nil
 --   R.Skills.Rows(show)      "worn", "known" or "learn" (known, and what you could still learn)

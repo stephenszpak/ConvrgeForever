@@ -1,4 +1,4 @@
--- The market: buying. A.Buying is the one way anything here spends gold at the auction house,
+-- The Market: buying. A.Buying is the one way anything here spends gold at the auction house,
 -- and the Buy tab is the plain way to use it. For other lists too, with no feature on:
 --
 --   A.Buying.Look(key, n, max, done)   opens our window with the cheapest n of an item, none above max
@@ -926,7 +926,7 @@ A.OnPrices(function() TabDraw(); ShopDraw() end)
 CF.On("BAG_UPDATE_DELAYED", function() if feature.active then TabDraw(); ShopDraw() end end)
 
 A.Command("buy", function(text)
-    if not feature.active then return Say("the Buy tab is off: switch it on in /cf > The market > Buying.") end
+    if not feature.active then return Say("the Buy tab is off: switch it on in /cf > The Market > Buying.") end
     if not A.OpenTab("buy") then return end
     if text ~= "" then tab.box:SetText(text); Search(text) end
 end, "/cf buy <item>")

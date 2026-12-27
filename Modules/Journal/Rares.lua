@@ -1,4 +1,4 @@
--- Journal & discovery: rare creatures. Pins, a list, and a call when one is near.
+-- Journal & Discovery: rare creatures. Pins, a list, and a call when one is near.
 --
 -- Works with no feature on:
 --   J.Rares(map)       see Journal.lua; also id (the same as npc), top (highest level), elite, classic = true when its
@@ -510,6 +510,7 @@ function J.SmallWindow(name, title, width, height)
     w:SetSize(width, height)
     w:SetPoint("CENTER")
     w:SetFrameStrata("HIGH")
+    w:SetToplevel(true)           -- a click or opening it brings it to the front, whole
     w:SetClampedToScreen(true)
     w:EnableMouse(true)
     w:SetMovable(true)
@@ -521,7 +522,7 @@ function J.SmallWindow(name, title, width, height)
     tinsert(UISpecialFrames, name)
     w.title = W.Text(w, 14, 1, 1, 1)
     w.title:SetPoint("TOPLEFT", 14, -12)
-    w.title:SetText(title)
+    w.title:SetText(W.Title(title))
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
     w:SetScript("OnShow", function(self) self:Refresh() end)
@@ -601,7 +602,7 @@ local function MakeWindow()
 end
 
 function J.OpenRares(text)
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
     window = window or MakeWindow()
     window.box:SetText(text or "")
     window:Open()

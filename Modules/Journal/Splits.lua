@@ -242,7 +242,7 @@ splits = CF:NewFeature("journal", {
 
 J.Command("splits", function(rest)
     if (rest or ""):lower():find("text") then return Export() end
-    if not splits.active then return CF.Print("switch Splits on first, in Journal & discovery > Runs.", "Splits") end
+    if not splits.active then return CF.Print("switch Splits on first, in Journal & Discovery > Runs.", "Splits") end
     local run, inside = J.RunNow()
     if not (run and inside) then return CF.Print("splits show while you're in a dungeon or raid.", "Splits") end
     byHand = not Wanted(splits, run, inside)

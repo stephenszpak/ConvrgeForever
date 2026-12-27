@@ -1,4 +1,4 @@
--- Bag windows: the sections items are shown in, and the player's own.
+-- Bag Windows: the sections items are shown in, and the player's own.
 --
 --   G.Sections()                  { { key, label, folded }, ... } in the player's order, without the hidden ones. The
 --                                 same table until something changes: don't write into it

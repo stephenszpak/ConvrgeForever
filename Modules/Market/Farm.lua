@@ -1,4 +1,4 @@
--- The market: what's worth gathering, and the prices of a profession's materials.
+-- The Market: what's worth gathering, and the prices of a profession's materials.
 --
 --   A.Gathering (G)
 --     G.Kind(itemID)     "herb", "ore", "cloth", "leather" or "fish"; nil for anything else
@@ -260,7 +260,7 @@ local function DrawPlace(p)
     p.where:SetText(zone and MEANS[item.kind] .. "." or "")
     local points = {}
     for _, d in ipairs(A.History and A.History(id) or {}) do if d[2] then points[#points + 1] = { date("%b %d", d[1] * 86400 + 43200), d[2] } end end
-    p.plot.title:SetText("Lowest price each day")
+    p.plot.title:SetText("Lowest Price Each Day")
     p.plot.empty:SetText("The graph starts once there are prices from two days.")
     p.plot:Set(points, function(v, short) return short and CF.Crafts.Short(v) or A.Copper(v) end)
 end

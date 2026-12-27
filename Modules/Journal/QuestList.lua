@@ -1,4 +1,4 @@
--- Journal & discovery: the window of /cf quests. Every quest by zone, how it stands for you, what comes before and
+-- Journal & Discovery: the window of /cf quests. Every quest by zone, how it stands for you, what comes before and
 -- after it, who has it and where, and what you've done with the date.
 --
 --   J.OpenQuests(text or id)   opens it, on a search or on a quest; the page in the settings while it's off
@@ -7,7 +7,7 @@
 
 local _, CF = ...
 local J, W = CF.Journal, CF.W
-local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & travel loads after us
+local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })      -- Map & Travel loads after us
 local M = CF.modules.journal
 local Plain, D = CF.Plain, CF.QuestData
 local GREEN, GREY, RED, GOLD = W.GREEN, W.GREY, W.RED, "ffd100"

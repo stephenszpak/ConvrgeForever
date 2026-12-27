@@ -1,4 +1,4 @@
--- Map & travel: routes. A list of stops the arrow goes to one after another, and the
+-- Map & Travel: routes. A list of stops the arrow goes to one after another, and the
 -- window where it's changed, saved, shared and taken in.
 --
 --   char.route   { stops = { { map, x, y, name }, ... }, at = the stop on the way, last = where it paused }
@@ -351,7 +351,7 @@ local function MakeWindow()
             else Tell("Save the route, then pick it below.", true) end
         end },
         { "Take in", 70, function()
-            W.TextBox("Take in a route", "Paste a shared route, or coordinates with one place per line: Durotar 52.3 41.8 Name", "", function(text)
+            W.TextBox("Take In A Route", "Paste a shared route, or coordinates with one place per line: Durotar 52.3 41.8 Name", "", function(text)
                 local done, why = R.Take(text)
                 if not done then return why end
                 Tell(done)
@@ -397,7 +397,7 @@ local function MakeWindow()
 end
 
 function R.Open()
-    if not feature.active then return Say("switch Routes on first, in /cf > Map & travel > Waypoint.") end
+    if not feature.active then return Say("switch Routes on first, in /cf > Map & Travel > Waypoint.") end
     window = window or MakeWindow()
     window:Show()
     W.ApplySkin()
@@ -417,7 +417,7 @@ end
 
 for word, fn in pairs({ route = R.Open, next = R.Next, back = R.Back, nearest = R.Nearest }) do
     Way.words[word] = function()
-        if feature.active then fn() else Say("switch Routes on first, in /cf > Map & travel > Waypoint.") end
+        if feature.active then fn() else Say("switch Routes on first, in /cf > Map & Travel > Waypoint.") end
     end
 end
 T.commands.route = Way.words.route

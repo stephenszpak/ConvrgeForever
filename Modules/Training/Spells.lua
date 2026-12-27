@@ -1,4 +1,4 @@
--- Training & talents: what your class trainer teaches. Works without any feature switched on.
+-- Training & Talents: what your class trainer teaches. Works without any feature switched on.
 --
 --   S.All()          every spell rank a trainer has for your class, race and side, by level: rows of
 --                    { id, name, rank ("Rank 2" or nil), level, cost (copper or nil), seen = true when

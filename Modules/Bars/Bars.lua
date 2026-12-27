@@ -1,4 +1,4 @@
--- Bars & macros: what's on your action bars, and macros. This file is the module, its pages and
+-- Bars & Macros: what's on your action bars, and macros. This file is the module, its pages and
 -- what the features share; the features are in the other files here, each made with
 -- CF:NewFeature("bars", { page = ... }).
 --
@@ -22,7 +22,7 @@
 local _, CF = ...
 local Plain = CF.Plain
 local M = CF:NewModule("bars", {
-    title = "Bars & macros",
+    title = "Bars & Macros",
     description = "Save and load your action bars, find spells that are on no bar, macros that keep themselves up to date, and a macro library.",
     group = "character",
     offByDefault = true,

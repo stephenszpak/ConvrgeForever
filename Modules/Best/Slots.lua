@@ -1,4 +1,4 @@
--- Upgrades & best in slot: marks on the slots of the character and inspect windows, and what
+-- Upgrades & Best In Slot: marks on the slots of the character and inspect windows, and what
 -- the panels beside them need to know about worn gear (all of it works with no feature on).
 --
 --   X.GEAR                       the 17 slots that count, in the order they're listed

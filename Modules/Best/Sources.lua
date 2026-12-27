@@ -1,4 +1,4 @@
--- Upgrades & best in slot: where a piece of gear comes from. All of it works with no feature on.
+-- Upgrades & Best In Slot: where a piece of gear comes from. All of it works with no feature on.
 --
 --   X.Sources(itemID)       what is known, the surest first: { kind, name, where, map, x, y (0 to 1), chance (percent),
 --                           cost (copper), side ("A" or "H"), classic = true (only WoW Classic's data says so) }, and
@@ -238,7 +238,7 @@ end
 ---------------------------------------------------------------------------
 -- The way there
 ---------------------------------------------------------------------------
--- Entrances are Map & travel's, which calls some of them something else.
+-- Entrances are Map & Travel's, which calls some of them something else.
 local ALIAS = { ["Temple of Ahn'Qiraj"] = "Ahn'Qiraj Temple", ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
     ["Stormwind Stockades"] = "Stormwind Stockade", ["Stratholme (Service Gate)"] = "Stratholme (service entrance)" }
 local entrances = {}

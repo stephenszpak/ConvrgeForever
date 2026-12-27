@@ -1,4 +1,4 @@
--- The market: crates, writs and hand-ins. What each takes, what that goes for, and what it gives. The
+-- The Market: crates, writs and hand-ins. What each takes, what that goes for, and what it gives. The
 -- lists are in OrdersData.lua and Turn-ins' own; handing in is Turn-ins' job (or yours).
 --
 --   crates   "Waylaid Crate: ...": filled with any one of the bundles it lists, then handed in
@@ -502,6 +502,6 @@ feature = CF:NewFeature("market", {
 A.OnPrices(function() if feature.active then Soon(feature) end end)
 
 A.Command("orders", function()
-    if not feature.active then return Say("this is off: switch it on in /cf > The market > Buying.") end
+    if not feature.active then return Say("this is off: switch it on in /cf > The Market > Buying.") end
     A.OpenTab("orders")
 end, "/cf orders (crates, writs and hand-ins)")

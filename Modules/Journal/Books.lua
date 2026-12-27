@@ -1,4 +1,4 @@
--- Journal & discovery: the library's lost books. WoW Forever has them: books lying about the world, each with a quest
+-- Journal & Discovery: the library's lost books. WoW Forever has them: books lying about the world, each with a quest
 -- of its own at the librarian of Stormwind or Undercity, and rewards for enough of them.
 --
 --   J.Books()        { { item, name, quest, level, places = { { map, x, y, hint }, ... }, state }, ... }
@@ -266,7 +266,7 @@ local function MakeWindow()
 end
 
 function J.OpenBooks()
-    if not M.running then return Say("switch Journal & discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
     window = window or MakeWindow()
     window:Open()
 end

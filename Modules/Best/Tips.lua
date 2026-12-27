@@ -1,4 +1,4 @@
--- Upgrades & best in slot: what a piece of gear would do for you, on its tooltip.
+-- Upgrades & Best In Slot: what a piece of gear would do for you, on its tooltip.
 --
 --   X.Judge(link, spec, known)   what an item is to a spec (yours when left out), kept until spec, weights or
 --                                worn gear change:

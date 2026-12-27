@@ -1,4 +1,4 @@
--- Training & talents: what you can train, what's coming and what it costs (page planner).
+-- Training & Talents: what you can train, what's coming and what it costs (page planner).
 --
 --   R.OpenPlanner(level)   the window; with a level, its list starts there
 --   /cf train              the same, and the key binding "Training planner"
@@ -173,7 +173,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverTraining")
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Training planner")
+    title:SetText("Training Planner")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
 

@@ -631,7 +631,7 @@ local function MakeLog()
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Level history")
+    title:SetText("Level History")
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(w.hint, w, 14, 34, nil, 14)
 

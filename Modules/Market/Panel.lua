@@ -1,4 +1,4 @@
--- The market's panel: ours, beside the auction house (or over it), with a tab for each thing
+-- The Market's panel: ours, beside the auction house (or over it), with a tab for each thing
 -- the other files here do. It's our own frame: nothing of the game's window is changed or
 -- written into, so it lives next to other addons that add to that window.
 --
@@ -365,4 +365,4 @@ local key = CreateFrame("Button", "ConvrgeForeverMarket", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", Toggle)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarket:LeftButton"] = "Open The market"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarket:LeftButton"] = "Open The Market"

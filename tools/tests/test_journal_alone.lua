@@ -1,5 +1,5 @@
 -- before: ConvrgeForeverDB = { modules = { journal = true, best = false, bags = false, market = false, crafts = false, training = false, qol = false, ui = false, progress = false, loot = false, hud = false, bars = false, map = false, turnin = false, stash = false, gold = false, lfg = false, bg = false, gear = false, consumes = false, played = false, carrot = false, class = false, fishing = false } }
--- Journal & discovery with every other module off: it uses parts of Best, Map, Loot, Progress and Crafts.
+-- Journal & Discovery with every other module off: it uses parts of Best, Map, Loot, Progress and Crafts.
 local CF = CF_NS
 local inside = false
 IsInInstance = function() return inside, inside and "party" or "none" end

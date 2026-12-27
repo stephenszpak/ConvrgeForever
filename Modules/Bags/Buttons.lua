@@ -1,4 +1,4 @@
--- Bag windows: reading slots, and the one kind of item button every window here is made of.
+-- Bag Windows: reading slots, and the one kind of item button every window here is made of.
 --
 -- Items
 --   G.Item(bag, slot)        what's in a slot, or nil when it's empty. The same table until the slot

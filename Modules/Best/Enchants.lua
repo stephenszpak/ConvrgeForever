@@ -1,4 +1,4 @@
--- Upgrades & best in slot: the best enchant for each piece you wear, by the same weights.
+-- Upgrades & Best In Slot: the best enchant for each piece you wear, by the same weights.
 --
 --   X.Enchants(slot, link, spec, level)   best first: { { id = enchant, name, spell, item = who does it when it's an
 --                          item, stats, more = true (it also does something we can't weigh), score, needs = a

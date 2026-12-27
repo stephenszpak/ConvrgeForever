@@ -1,8 +1,8 @@
--- Training & talents: what you just learned (page learned).
+-- Training & Talents: what you just learned (page learned).
 --
 -- A small window with the spells you learned at a trainer, from a level, a book or a quest,
 -- once a run of learning is over: drag them onto a bar from there, and put new ranks where the
--- older ones were. That last job is Bars & macros' (Modules/Bars/Spells.lua): this only calls
+-- older ones were. That last job is Bars & Macros' (Modules/Bars/Spells.lua): this only calls
 -- it. B.Offered, at the bottom, keeps its New ranks card from asking about the same spells.
 --
 -- Nothing is saved: what you knew when you logged in, or learned since, isn't news.
@@ -316,7 +316,7 @@ feature = CF:NewFeature("training", {
         { key = "passive", label = "Passive ones too", default = false },
         { key = "glow", label = "Mark the buttons that have the new spells", default = true, tip = "A border around them on the game's own action bars, for as long as the window is open." },
         { key = "ranks", label = "Offer to replace older ranks", default = true,
-            tip = "A button in the window that puts new ranks where the older ones are, on your bars and in macros. New ranks, in Bars & macros, then doesn't ask about them as well. If that's set to do it by itself, or EllesmereUI does, there's no button." },
+            tip = "A button in the window that puts new ranks where the older ones are, on your bars and in macros. New ranks, in Bars & Macros, then doesn't ask about them as well. If that's set to do it by itself, or EllesmereUI does, there's no button." },
         { key = "seconds", label = "Close after (seconds, 0 = stays)", kind = "stepper", min = 0, max = 120, step = 5, big = 30, default = 0 },
         { kind = "button", label = "Check my bars now", width = 200, tip = "Lists every lower rank that's on a bar. You choose which ones are replaced.",
             click = function() B.OpenRanks() end },

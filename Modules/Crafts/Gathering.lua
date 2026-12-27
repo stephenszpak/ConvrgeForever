@@ -1,6 +1,6 @@
 -- Professions: gathering. The skill herbs and ore need on the minimap's tooltip, and word of
 -- it when your skill reaches a new one. What there is to gather, where and from which skill, is
--- Map & travel's (CF.Map.Nodes, which works with that section off). The reminder to switch
+-- Map & Travel's (CF.Map.Nodes, which works with that section off). The reminder to switch
 -- tracking on is in Class, Reminders.
 --
 -- Saved: char.gatherSkill[kind] = the skill already told about

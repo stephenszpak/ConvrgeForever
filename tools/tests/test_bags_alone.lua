@@ -1,5 +1,5 @@
 -- before: ConvrgeForeverDB = { modules = { bags = true, stash = false, gold = false, lfg = false, bg = false, turnin = false, gear = false, consumes = false, played = false, carrot = false, class = false, fishing = false } }; BankFrame = CreateFrame("Frame", "BankFrame", UIParent); BankFrame:Hide()
--- Bag windows with every other module off: they use parts of Loot, Everyday and Stash.
+-- Bag Windows with every other module off: they use parts of Loot, Everyday and Stash.
 local CF = CF_NS
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(8)
 local M = CF.modules.bags

@@ -1,4 +1,4 @@
--- Bars & macros: bar sets that load by themselves (page sets). Which set goes with what is
+-- Bars & Macros: bar sets that load by themselves (page sets). Which set goes with what is
 -- picked in the Bar sets window (Sets.lua).
 --
 --   char.barAuto = { dungeon, raid, bg = set id, levels = { [set id] = level } }

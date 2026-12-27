@@ -1,4 +1,4 @@
--- Bag windows: the bag window, and the shell and search every window here shares.
+-- Bag Windows: the bag window, and the shell and search every window here shares.
 --
 --   local s = G.NewShell(key, {      a window with a title bar to drag, a close button and a place in /cf move
 --       name     global frame name, so Escape closes it
@@ -131,7 +131,7 @@ function G.NewShell(key, def)
     s.title:SetPoint("TOPLEFT", s.body, "TOPLEFT", PAD + 2, -9)
     s.title:SetJustifyH("LEFT")
     s.title:SetWordWrap(false)
-    s.title:SetText(def.title)
+    s.title:SetText(W.Title(def.title))
     s.line = s.body:CreateTexture(nil, "ARTWORK")
     s.line:SetHeight(1)
     s.line:SetPoint("TOPLEFT", 1, -(TOP - 5))

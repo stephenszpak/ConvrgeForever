@@ -1,6 +1,6 @@
 -- Journal: every dungeon and raid of WoW Forever, their bosses, and how often you've killed them. The window is
 -- DungeonWindow.lua, tooltips DungeonTips.lua. Names, levels, the order of the bosses and the loot are Best's
--- (X.Places, X.Sources), entrances Map & travel's (T.Places); the rest is DungeonData.lua. Works with no feature on.
+-- (X.Places, X.Sources), entrances Map & Travel's (T.Places); the rest is DungeonData.lua. Works with no feature on.
 --
 --   J.Instances()           in order of level, raids last; don't change what you get:
 --                           { key, name, map (instance map), raid, size, min, max, wing, first (wings after it share its map),
@@ -80,7 +80,7 @@ local function Needs(text)
     return out
 end
 
--- Map & travel calls some entrances something else.
+-- Map & Travel calls some entrances something else.
 local DOOR = { ["Temple of Ahn'Qiraj"] = "Ahn'Qiraj Temple", ["Lower Blackrock Spire"] = "Blackrock Spire", ["Upper Blackrock Spire"] = "Blackrock Spire",
     ["Stormwind Stockades"] = "Stormwind Stockade", ["Stratholme (Service Gate)"] = "Stratholme (service entrance)" }
 local function Entrance(i)

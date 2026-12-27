@@ -394,7 +394,7 @@ local function MakeLog(f)
 
     local title = W.Text(w, 14, 1, 1, 1)
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Hidden messages")
+    title:SetText("Hidden Messages")
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(w.hint, w, 14, 34, nil, 14)
     w.hint:SetText("Since you logged in or reloaded. Click a line to pick that person, point at it to read all of it.")

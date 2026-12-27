@@ -486,7 +486,7 @@ Marks.Def("junk", { rule = JunkRule, stays = function(bag, slot)
     return s and NoSale(junk, s)
 end })
 
--- Marked as junk, and the sale would go through: for the coin in Bag windows.
+-- Marked as junk, and the sale would go through: for the coin in Bag Windows.
 function Marks.Sells(bag, slot)
     local s = junk.active and L.Stack(bag, slot)
     return s and Marks.Get("junk", s.id) and not NoSale(junk, s) or false

@@ -1,4 +1,4 @@
--- The market: prices from our own scans, on tooltips and for every other module, and a panel at
+-- The Market: prices from our own scans, on tooltips and for every other module, and a panel at
 -- the auction house to sell, look after your auctions, buy and watch, with a ledger and charts.
 -- This file is the module and its pages; the features are in the other files here, made with
 -- CF:NewFeature("market", { page = ... }).
@@ -35,7 +35,7 @@
 
 local _, CF = ...
 local M = CF:NewModule("market", {
-    title = "The market",
+    title = "The Market",
     description = "Auction prices from your own scans, selling, undercut auctions, a watch list, deals, and a ledger of what you bought and sold.",
     group = "account",
     offByDefault = true,

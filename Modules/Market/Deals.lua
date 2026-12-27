@@ -1,4 +1,4 @@
--- The market: a watch list, a look-out for cheap auctions, and gear better than what you wear.
+-- The Market: a watch list, a look-out for cheap auctions, and gear better than what you wear.
 -- All three only ever find things: buying is a click of the player's, in A.Buying's window.
 --
 --   A.Watch.On(), .Has(key), .Add(key, max), .Remove(key)
@@ -260,7 +260,7 @@ end)
 A.OnPrices(function() WatchDraw() end)
 
 A.Command("watch", function(text)
-    if not watch.active then return CF.Print("the watch list is off: switch it on in /cf > The market > Buying.", M.title) end
+    if not watch.active then return CF.Print("the watch list is off: switch it on in /cf > The Market > Buying.", M.title) end
     if text == "" then A.OpenTab("watch") return end
     B.Find(text, function(key, name)
         if not key then return CF.Print(name, M.title) end
@@ -678,7 +678,7 @@ function UpDraw()
     p.note:SetText(search and ("Looking... %d so far"):format(search.looked) or upNote)
     local by = how == "STATS"
     for _, c in ipairs(p.checks) do c:SetShown(by); c.Refresh() end
-    p.how:SetText(how == "WEIGHTS" and "By the stat weights of your spec, as a share of all you wear. They're estimates: see Upgrades & best in slot."
+    p.how:SetText(how == "WEIGHTS" and "By the stat weights of your spec, as a share of all you wear. They're estimates: see Upgrades & Best In Slot."
         or by and "Adds up the stats ticked here, one point each: no stat counts more than another, so use your own judgement."
         or "Compares item level only. It says nothing about which stats suit you: look before you buy.")
     p.Place(by)
@@ -727,7 +727,7 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = 
 
 upgrades = CF:NewFeature("market", {
     key = "upgrades", page = "buying", label = "Gear upgrades",
-    tip = "A tab that looks for gear on sale you can wear that beats what you have on, up to a price. It goes by the stat weights of your spec (Upgrades & best in slot), item level, or the stats you tick; it can't judge effects like procs.",
+    tip = "A tab that looks for gear on sale you can wear that beats what you have on, up to a price. It goes by the stat weights of your spec (Upgrades & Best In Slot), item level, or the stats you tick; it can't judge effects like procs.",
     options = {
         { key = "by", label = "Compare", kind = "choice", default = "WEIGHTS", choices = { { "WEIGHTS", "My spec's weights" }, { "STATS", "The stats I tick" }, { "LEVEL", "Item level" } } },
         { key = "limit", label = "Up to (gold)", kind = "stepper", min = 1, max = 10000, step = 1, big = 25, default = 10 },

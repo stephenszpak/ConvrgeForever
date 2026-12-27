@@ -94,9 +94,9 @@ T.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7001); assert(K.Queue.List()[1
 CF:Feature("crafts", "queue"):Set(false)
 T.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7001); assert(#K.Queue.List() == 0, "with its own feature off too")
 assert(K.Queue.Add(7001, 1), "it's seen here"); K.Queue.Clear()
-Button("Skill-up plan"):Click(); T.run(1); assert(Shows("Plan up to") and Shows("The cheapest way from 110"))
+Button("Skill-up Plan"):Click(); T.run(1); assert(Shows("Plan up to") and Shows("The cheapest way from 110"))
 for _, b in ipairs(T.frames) do if b:IsVisible() and Under(b) and b:GetScript("OnEnter") then T.try("tip", b:GetScript("OnEnter"), b) end end
-Button("Worth it?"):Click()
+Button("Worth It?"):Click()
 
 -- An enchant: something to put it on is picked first
 S.Open(333); T.run(1); assert(S.Shown() and K.OpenLine() == 333 and K.Selected().id == 7004)

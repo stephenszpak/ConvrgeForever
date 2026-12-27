@@ -1,4 +1,4 @@
--- Upgrades & best in slot: small arrows on items that are better than what you wear, wherever they show.
+-- Upgrades & Best In Slot: small arrows on items that are better than what you wear, wherever they show.
 --
 -- The marks are frames of ours on the game's and EllesmereUI's buttons, kept in our own table: nothing is written into
 -- a button. They're made when first needed and used again; switched off, all are hidden and nothing is looked at.
@@ -291,7 +291,7 @@ feature = CF:NewFeature("best", {
         { key = "vendors", label = "At vendors", default = true },
         { key = "loot", label = "In the loot window", default = true },
         { key = "rolls", label = "On loot rolls", default = true },
-        { key = "market", label = "In the Buy tab at the auction house", default = true, tip = "The one of The market." },
+        { key = "market", label = "In the Buy tab at the auction house", default = true, tip = "The one of The Market." },
         { key = "percent", label = "With the percentage", default = true },
         { key = "least", label = "Only from (%)", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 0 },
         { key = "star", label = "A star on what's best in slot or on your list", default = false },

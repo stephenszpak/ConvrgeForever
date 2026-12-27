@@ -1560,7 +1560,7 @@ local function Look(f)
         Draw()
         if M.db.workshopNews == true then
             M.db.workshopNews = "told"
-            Say("your professions now open in one wide window with costs, profit, queue and plan. For the game's own, switch off Crafting window in /cf > Professions > Profession window.")
+            Say("your professions now open in one wide window with costs, profit, queue and plan. For the game's own, switch off Crafting window in /cf > Professions > Profession Window.")
         end
     else
         if win then win:Hide() end

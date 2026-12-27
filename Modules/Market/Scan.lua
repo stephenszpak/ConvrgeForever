@@ -1,4 +1,4 @@
--- The market: reading the whole auction house, and sharing prices with the guild.
+-- The Market: reading the whole auction house, and sharing prices with the guild.
 --
 --   scan          a button under the auction house. A full scan is one question for everything (ReplicateItems),
 --                 allowed every 15 minutes for all addons together; in between, and when it's preferred, the
@@ -222,7 +222,7 @@ end
 ---------------------------------------------------------------------------
 function S.Start()
     if job then return end
-    if not scan.active then return Say("switch on Scan the auction house first, in /cf > The market.") end
+    if not scan.active then return Say("switch on Scan the auction house first, in /cf > The Market.") end
     if not A.Open() then return Say("open the auction house first.") end
     if scan:Opt("pages") or S.Wait() > 0 or not C_AuctionHouse.ReplicateItems then Pages() else Full() end
 end

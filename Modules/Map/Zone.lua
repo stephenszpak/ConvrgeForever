@@ -1,4 +1,4 @@
--- Map & travel: what there is in a zone, in a panel of ours for the zone you're in and on
+-- Map & Travel: what there is in a zone, in a panel of ours for the zone you're in and on
 -- the world map for the one you look at. ZoneData.lua has the data (tools/zone_info.py says
 -- where each kind is from); fishing skill is Fishing's, herbs and ore are T.Nodes'. What nobody knows says so or is left out.
 --

@@ -1,4 +1,4 @@
--- Journal & discovery: every quest for your character, dungeons and raids with their bosses, loot
+-- Journal & Discovery: every quest for your character, dungeons and raids with their bosses, loot
 -- and quests, a panel for the run you're on, rares, attunements, books and collections.
 -- This file is the module and its pages; the features are in the other files here, made with
 -- CF:NewFeature("journal", { page = ... }).
@@ -26,11 +26,11 @@
 --   J.Rares(map)             { { name, npc, level, spots = { { x, y }, ... }, killed = time or nil }, ... }; J.Rare(npc),
 --                            J.AllRares(), J.OpenRares(), J.SmallWindow
 -- Attune.lua: J.Chains, J.ChainState, J.ChainStep, J.AddChain, J.OpenChains; Books.lua: J.Books, J.BookCount, J.OpenBooks;
--- Collections.lua: J.Collected, J.CollectedIn, J.OpenCollections. This section loads after Map & travel.
+-- Collections.lua: J.Collected, J.CollectedIn, J.OpenCollections. This section loads after Map & Travel.
 
 local _, CF = ...
 local M = CF:NewModule("journal", {
-    title = "Journal & discovery",
+    title = "Journal & Discovery",
     description = "Every quest for your character, dungeons and raids with bosses and loot, a panel for your run, rares, attunements and collections.",
     group = "world",
     offByDefault = true,
@@ -43,7 +43,7 @@ CF.Journal = J
 M.pages = {}
 for _, t in ipairs({
     { "quests", "Quests" },
-    { "dungeons", "Dungeons & raids" },
+    { "dungeons", "Dungeons & Raids" },
     { "runs", "Runs" },
     { "rares", "Rares" },
     { "collections", "Attunements & collections" },

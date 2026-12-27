@@ -1,4 +1,4 @@
--- Training & talents: what a trainer has for you, now and at the levels to come, what you just
+-- Training & Talents: what a trainer has for you, now and at the levels to come, what you just
 -- learned, weapon skills, and talent builds. This file is the module and its pages; the features
 -- are in the other files here, each made with CF:NewFeature("training", { page = ... }).
 --
@@ -7,7 +7,7 @@
 
 local _, CF = ...
 local M = CF:NewModule("training", {
-    title = "Training & talents",
+    title = "Training & Talents",
     description = "What you can train and what's coming, a list of what you just learned, weapon skills, and talent builds to follow.",
     group = "character",
     offByDefault = true,
