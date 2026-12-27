@@ -2,6 +2,7 @@
 -- The list of dungeons and raids, their bosses, kills, lockouts, loot, and what's learned on the way.
 local CF = CF_NS
 local J, X = CF.Journal, CF.Best
+CF_NS.Journal.LEFT_OUT = {}      -- these tests use Molten Core
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(2)
 local M = CF.modules.journal
 -- Every place of Best's is there, in order of level, raids last, with its bosses' encounters

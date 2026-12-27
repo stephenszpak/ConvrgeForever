@@ -99,6 +99,10 @@ local function Entrance(i)
     end
 end
 
+-- Raids of WoW Classic the journal leaves out, by instance map: Zul'Gurub, Molten Core, Blackwing Lair, the Ruins
+-- and the Temple of Ahn'Qiraj, Naxxramas. Take one out of this list to have it back.
+J.LEFT_OUT = { [309] = true, [409] = true, [469] = true, [509] = true, [531] = true, [533] = true }
+
 local function Build()
     if list then return end
     list, byKey, byMap, bosses = {}, {}, {}, {}
@@ -111,7 +115,9 @@ local function Build()
         ids[map] = {}
         for name, enc, npc in text:gmatch("([^:;]+):(%d*):(%d*)") do ids[map][name] = { tonumber(enc), tonumber(npc) } end
     end
-    for n, p in ipairs(X.Places()) do
+    local places = {}
+    for _, p in ipairs(X.Places()) do if not J.LEFT_OUT[p.map] then places[#places + 1] = p end end
+    for n, p in ipairs(places) do
         local entry, days, zone, reps, needs = strsplit("~", more[p.name] or "")
         local i = {
             key = p.name:lower():gsub("[^%w]", ""), name = p.name, map = p.map, raid = p.raid, size = p.size, min = p.min, max = p.max,

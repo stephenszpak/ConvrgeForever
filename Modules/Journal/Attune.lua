@@ -100,7 +100,7 @@ function J.AddChain(chain, feature) extra[#extra + 1] = chain; active[chain] = f
 function J.Chains()
     local side, out = (Plain(UnitFactionGroup("player")) or ""):sub(1, 1), {}
     for _, list in ipairs({ CHAINS, extra }) do
-        for _, c in ipairs(list) do if not c.side or c.side == side then out[#out + 1] = c end end
+        for _, c in ipairs(list) do if (not c.side or c.side == side) and not (J.LEFT_OUT and J.LEFT_OUT[c.raid]) then out[#out + 1] = c end end
     end
     return out
 end

@@ -8,6 +8,7 @@ TooltipDataProcessor.AddTooltipPostCall = function(kind, fn) if kind == 0 then h
 C_Item.GetItemInfoInstant = function(l) return X.ItemID(l) or l, "", "", l == 5 and "" or "INVTYPE_NECK", 134400, 4, 0 end
 UnitLevel = function() return 60 end
 GetCursorPosition = function() return 100, 100 end
+CF_NS.Journal.LEFT_OUT = {}      -- these tests use Molten Core
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(2)
 local f = CF:Feature("journal", "itemSources"); f:Set(true); f:Set(false); f:Set(true)
 assert(#hooks >= 1)

@@ -3,6 +3,7 @@
 local CF = CF_NS
 local J, X = CF.Journal, CF.Best
 UnitLevel = function() return 60 end
+CF_NS.Journal.LEFT_OUT = {}      -- these tests use Molten Core
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(2)
 local M, f = CF.modules.journal, CF:Feature("journal", "dungeonJournal")
 assert(J.OpenJournal("mc") == false and not J.JournalWindow(), "off")
