@@ -886,7 +886,7 @@ local function Tip(r, n)
     if how == "NONE" then return nil end
     if how == "FIXED" then return "Tip: " .. Money(orders:Opt("silver") * 100) end
     local cost, unknown = K.Cost(r, n)
-    if cost == 0 then return "Tip: no price known for the reagents" end
+    if cost == 0 then return "Tip: no price known for the materials" end
     local text = ("Tip: %s%s (%d%% of %s)"):format(#unknown > 0 and "at least " or "", Money(cost * orders:Opt("percent") / 100), orders:Opt("percent"), Money(cost))
     return #unknown > 0 and text .. (", no price for %d of them"):format(#unknown) or text
 end
@@ -950,7 +950,7 @@ local function MakeCard()
     end
     card.close = W.Button(card, "x", 22, 20, function() shown = nil; DrawCard() end)
     card.close:SetPoint("TOPRIGHT", -6, -6)
-    card.chat = W.Button(card, "Reagents to chat", 130, 22, function() if shown then K.Whisper(shown.to, Reagents(shown)) end end)
+    card.chat = W.Button(card, "Materials to chat", 130, 22, function() if shown then K.Whisper(shown.to, Reagents(shown)) end end)
     card.chat:SetPoint("BOTTOMLEFT", 10, 8)
     W.Tooltip(card.chat, "Puts the list into a whisper. You send it yourself.")
     card.recipe = W.Button(card, "Open recipe", 110, 22, function()
@@ -995,11 +995,11 @@ local function TradeChanged() if shown and shown.trading then DrawCard() end end
 
 orders = CF:NewFeature("crafts", {
     key = "craftOrders", label = "Craft requests", page = PAGE,
-    tip = "When somebody whispers you an item or asks for one you can make, a small card shows the reagents, what the trade window "
+    tip = "When somebody whispers you an item or asks for one you can make, a small card shows the materials, what the trade window "
         .. "already holds and a suggested tip. It comes back when you open a trade with them.",
     options = {
         { key = "unknown", label = "Also for what I can't make", default = false, tip = "Only for links, and only for your own professions." },
-        { key = "tip", label = "Suggested tip", kind = "choice", default = "PERCENT", choices = { { "NONE", "None" }, { "PERCENT", "Share of the reagents" }, { "FIXED", "Set amount" } } },
+        { key = "tip", label = "Suggested tip", kind = "choice", default = "PERCENT", choices = { { "NONE", "None" }, { "PERCENT", "Share of the materials" }, { "FIXED", "Set amount" } } },
         { key = "percent", label = "Percent", kind = "stepper", min = 1, max = 100, step = 1, big = 5, default = 10, when = function(f) return f:Opt("tip") == "PERCENT" end },
         { key = "silver", label = "Amount (silver)", kind = "stepper", min = 5, max = 10000, step = 5, big = 100, default = 50, when = function(f) return f:Opt("tip") == "FIXED" end },
         { kind = "note", label = "Links work in any language, questions in English. Not in combat or during boss fights." },

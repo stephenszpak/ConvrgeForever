@@ -9,6 +9,10 @@
 --   K.Selected()              the recipe picked in the window
 --   K.UnderMouse()            the spell ID of the recipe the mouse is over in the list
 --   K.OpenLine()              the skill line of the window that's open, nil without one of your own
+--   K.NotMine()               what's open is somebody else's: a link, the guild's, an NPC's
+--   K.StandIn()               our crafting window (Workshop.lua) is there in place of the game's
+--   K.Beside()                what stands beside the game's window and on its list looks again whether it should
+--   K.SourceRow(source)       where a recipe comes from, as a row; K.Tint(profit, text) grey, white, green or red
 --   K.WindowOpen(), K.Clock(seconds), K.ItemName(itemID), K.ItemTip(itemID)
 --   K.Notice(itemID)          remembers today's price, if it's known; K.History(itemID) = { { day, copper }, ... }, the market's own when it has more days
 --   K.SearchAH(itemID)        searches the auction house for it; only from a click
@@ -156,13 +160,19 @@ end
 local function Page() return ProfessionsFrame and ProfessionsFrame.CraftingPage end
 local function IsOpen() local p = Page(); return p and p:IsVisible() or false end
 K.WindowOpen = IsOpen
+function K.StandIn() return K.Workshop and K.Workshop.Shown() or false end
+local function GameOpen() return IsOpen() and not K.StandIn() end        -- the game's window is the one you look at
 
+function K.NotMine()
+    local U = C_TradeSkillUI
+    for _, name in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting", "IsRuneforging" }) do
+        if U and U[name] and Plain((U[name]())) then return true end
+    end
+    return false
+end
 function K.OpenLine()
     local U = C_TradeSkillUI
-    if not U then return nil end
-    for _, name in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsTradeSkillGuildMember", "IsNPCCrafting", "IsRuneforging" }) do
-        if U[name] and Plain((U[name]())) then return nil end
-    end
+    if not U or K.NotMine() then return nil end
     local info = U.GetBaseProfessionInfo and U.GetBaseProfessionInfo()
     local line = type(info) == "table" and Num(info.professionID)
     if not line or line == 0 then
@@ -173,6 +183,7 @@ function K.OpenLine()
 end
 
 function K.Selected()
+    if K.StandIn() then return K.Workshop.Selected() end
     local form = Page() and Page().SchematicForm
     local info = form and form.GetRecipeInfo and form:GetRecipeInfo()
     local id = type(info) == "table" and Num(info.recipeID)
@@ -205,7 +216,7 @@ function K.Profit(r)
 end
 
 -- Grey below one limit, green from the other, red for a loss.
-local function Tint(p, text)
+function K.Tint(p, text)
     if p.profit < 0 then return W.C("e06060", text) end
     local percent = p.percent or huge
     return W.C(percent < info:Opt("low") and W.GREY or percent >= info:Opt("good") and W.GREEN or "ffffff", text)
@@ -303,7 +314,7 @@ K.ItemTip = ItemTip
 ---------------------------------------------------------------------------
 local WHERE = { trainer = "Trainer", vendor = "Vendor", drop = "Drop", quest = "Quest", item = "A recipe item", start = "Known from the start" }
 
-local function SourceRow(s)
+function K.SourceRow(s)
     local who, more = s.from, 0
     if s.who and s.who[1] then who, more = s.who[1].name, #s.who - 1 end
     if s.kind == "drop" and not who then who = "all over the world" end
@@ -325,6 +336,11 @@ local function SourceRow(s)
     }
 end
 
+function K.ColorTip(tt)
+    tt:SetText("The skill at which its color changes", 1, 1, 1)
+    tt:AddLine("Orange: always a skill point. Yellow: often. Green: seldom. Grey: none any more.", 0.8, 0.8, 0.8, true)
+end
+
 local function InfoRows(f, r)
     local rows = {}
     local function Row(text, value, tip, click) rows[#rows + 1] = { text = text, value = value, tip = tip, click = click } end
@@ -336,13 +352,13 @@ local function InfoRows(f, r)
     if f:Opt("skill") then
         local rank = K.Rank(r.line)
         Head("Skill", rank and tostring(rank) or "")
-        Row("Orange, yellow, green, grey", ("%s %s %s %s"):format(Colored("orange", r.guess and "?" or r.learn or "?"),
-            Colored("yellow", r.yellow or "?"), Colored("green", r.green or "?"), Colored("grey", r.grey or "?")))
+        Row("Orange, yellow, green, grey at", ("%s %s %s %s"):format(Colored("orange", r.guess and "?" or r.learn or "?"),
+            Colored("yellow", r.yellow or "?"), Colored("green", r.green or "?"), Colored("grey", r.grey or "?")), K.ColorTip)
         local chance = rank and K.Chance(r, rank)
         Row("Chance of a skill point", chance and Colored(K.Color(r, rank), ("%s%d%%"):format(chance > 0 and chance < 1 and "about " or "", chance * 100 + 0.5)) or "?")
     end
     if f:Opt("reagents") then
-        Head("Reagents", "bags, bank, others")
+        Head("Materials", "bags, bank, alts")
         for _, g in ipairs(r.reagents) do
             local bags, bank, others = K.Have(g[1])
             Row(g[2] .. " " .. W.ItemName(g[1]), ("%s  %d  %d"):format(W.C(bags >= g[2] and W.GREEN or bags + bank >= g[2] and W.YELLOW or W.RED, bags), bank, others),
@@ -354,17 +370,17 @@ local function InfoRows(f, r)
     if f:Opt("money") then
         local p = K.Profit(r)
         Head("Money")
-        Row("Reagents cost", #p.unknown == #r.reagents and W.C(W.GREY, "not known") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost), function(tt)
-            tt:SetText("Reagents cost", 1, 1, 1)
+        Row("Materials cost", #p.unknown == #r.reagents and W.C(W.GREY, "not known") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost), function(tt)
+            tt:SetText("Materials cost", 1, 1, 1)
             for _, g in ipairs(r.reagents) do
                 local unit, from = K.Unit(g[1])
                 tt:AddDoubleLine(g[2] .. " " .. K.ItemName(g[1]), unit and ("%s (%s)"):format(K.Short(unit * g[2]), from) or "not known", 0.9, 0.9, 0.9, 1, 1, 1)
             end
         end)
         if r.item then
-            Row("Sells for, after the cut", p.sale and K.Short(p.sale) or W.C(W.GREY, "not known"))
+            Row("Sells for, after the auction cut", p.sale and K.Short(p.sale) or W.C(W.GREY, "not known"))
             if p.vendor and p.vendor > 0 then Row("A vendor pays", K.Short(p.vendor)) end
-            Row("Profit", p.profit and Tint(p, K.Short(p.profit) .. (p.percent and (" (%d%%)"):format(floor(p.percent + 0.5)) or "")) or W.C(W.GREY, "not known"))
+            Row(p.profit and p.profit < 0 and "Loss" or "Profit", p.profit and K.Tint(p, K.Short(p.profit) .. (p.percent and (" (%d%%)"):format(floor(p.percent + 0.5)) or "")) or W.C(W.GREY, "not known"))
         end
     end
     local list = f:Opt("history") and r.item and K.History(r.item) or {}
@@ -380,7 +396,7 @@ local function InfoRows(f, r)
     if f:Opt("sources") then
         Head("Comes from")
         local from = K.Reachable(r)
-        for i = 1, min(4, #from) do rows[#rows + 1] = SourceRow(from[i]) end
+        for i = 1, min(4, #from) do rows[#rows + 1] = K.SourceRow(from[i]) end
         if #from == 0 then Row(W.C(W.GREY, "Not known")) end
     end
     return rows
@@ -389,7 +405,7 @@ end
 local function DrawInfo(f)
     local panel = f.panel
     if not panel then return end
-    local r = IsOpen() and K.Selected()
+    local r = GameOpen() and K.Selected()
     panel:SetShown(r and true or false)
     if not r then return end
     for _, g in ipairs(r.reagents) do K.Notice(g[1]) end
@@ -435,17 +451,17 @@ end
 
 info = CF:NewFeature("crafts", {
     key = "recipeInfo", label = "Facts about the recipe", page = "window",
-    tip = "A panel beside the profession window: when the recipe turns yellow, green and grey, what you have of the reagents, cost and profit, "
-        .. "prices seen lately and where the recipe comes from. Prices are those Auctionator or our Consumables know: nothing is searched for.",
+    tip = "A panel beside the profession window: when the recipe turns yellow, green and grey, what you have of the materials, cost and profit, "
+        .. "prices seen lately and where the recipe comes from. Prices are those Auctionator or our Consumables know: nothing is searched for. With Crafting window on it only stands beside the game's own window.",
     options = {
         { key = "skill", label = "Skill levels and the chance of a point", default = true },
-        { key = "reagents", label = "Reagents you have, and how many you can make", default = true },
+        { key = "reagents", label = "Materials you have, and how many you can make", default = true },
         { key = "money", label = "Cost, price and profit", default = true },
         { key = "history", label = "Prices of the last 30 days", default = true, tip = "Remembers the prices we happen to see, one a day." },
         { key = "sources", label = "Where the recipe comes from", default = true },
         { key = "cut", label = "The auction house keeps, in percent", kind = "stepper", min = 0, max = 15, step = 1, big = 5, default = 5 },
-        { key = "low", label = "Grey below a return of, percent", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
-        { key = "good", label = "Green from a return of, percent", kind = "stepper", min = 0, max = 300, step = 5, big = 50, default = 30 },
+        { key = "low", label = "Grey below a profit of, percent of the cost", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
+        { key = "good", label = "Green from a profit of, percent of the cost", kind = "stepper", min = 0, max = 300, step = 5, big = 50, default = 30 },
         { key = "side", label = "Side of the window", kind = "choice", choices = { { "RIGHT", "Right" }, { "LEFT", "Left" } }, default = "RIGHT" },
         { key = "gap", label = "Space for what's already on the right", kind = "stepper", min = 0, max = 400, step = 4, big = 40, default = 48,
           tip = "The game has its tabs there, and EllesmereUI's profession window can show lists there.", when = function(f) return f:Opt("side") == "RIGHT" end },
@@ -509,6 +525,7 @@ end
 
 -- The recipe of the row the mouse is over.
 function K.UnderMouse()
+    if K.StandIn() then return K.Workshop.UnderMouse() end
     local box = Page() and Page().RecipeList and Page().RecipeList.ScrollBox
     if not (box and IsOpen() and box:IsMouseOver()) then return nil end
     for _, row in ipairs(box:GetFrames() or {}) do if row:IsMouseOver() then return RowRecipe(row) end end
@@ -517,7 +534,7 @@ end
 local list
 local function DrawMarks(f)
     local box = Page() and Page().RecipeList and Page().RecipeList.ScrollBox
-    if not (box and f.active and IsOpen() and box.GetFrames) then return end
+    if not (box and f.active and GameOpen() and box.GetFrames) then return end
     local what, star, inset = f:Opt("what"), f:Opt("star"), Inset()
     local seen = {}
     local red, green, blue = W.Shade(0.04)
@@ -533,8 +550,8 @@ local function DrawMarks(f)
             end
             if what ~= "NONE" then
                 local p = K.Profit(r)
-                if what == "PROFIT" and p.profit then words[#words + 1] = Tint(p, K.Short(p.profit))
-                elseif what == "PERCENT" and p.percent then words[#words + 1] = Tint(p, floor(p.percent + 0.5) .. "%")
+                if what == "PROFIT" and p.profit then words[#words + 1] = K.Tint(p, K.Short(p.profit))
+                elseif what == "PERCENT" and p.percent then words[#words + 1] = K.Tint(p, floor(p.percent + 0.5) .. "%")
                 elseif what == "COST" and #p.unknown == 0 then words[#words + 1] = W.C("ffffff", K.Short(p.cost)) end
             end
             m.star:SetShown(star)
@@ -564,10 +581,10 @@ end
 list = CF:NewFeature("crafts", {
     key = "listMarks", label = "Marks on the recipe list", page = "window",
     tip = "Profit or cost, how many you can make, and a star for favorites, at the end of each recipe in the game's list. "
-        .. "What counts as a good profit is set under Facts about the recipe.",
+        .. "What counts as a good profit is set under Facts about the recipe. Crafting window has a list of its own.",
     options = {
         { key = "what", label = "Money", kind = "choice", default = "PROFIT",
-          choices = { { "PROFIT", "Profit" }, { "PERCENT", "Return" }, { "COST", "Cost" }, { "NONE", "None" } } },
+          choices = { { "PROFIT", "Profit" }, { "PERCENT", "In percent" }, { "COST", "Cost" }, { "NONE", "None" } } },
         { key = "count", label = "How many you can make, bank included", default = false },
         { key = "star", label = "A star to click for favorites", default = true },
     },
@@ -580,6 +597,10 @@ list = CF:NewFeature("crafts", {
     Disable = function() for _, m in pairs(marks) do m:Hide() end end,
 })
 K.OnChange(function() K.DrawMarks() end)
+function K.Beside()
+    if info.active then DrawInfo(info) end
+    K.DrawMarks()
+end
 
 ---------------------------------------------------------------------------
 -- How long a run of crafts takes
@@ -733,9 +754,9 @@ local function DrawAH(f)
 end
 
 local ah = CF:NewFeature("crafts", {
-    key = "ahSearch", label = "Search the auction house for reagents", page = "window",
+    key = "ahSearch", label = "Search the auction house for materials", page = "window",
     tip = "At the auction house, a small list of what your craft queue lacks and what your favorite recipes make: a click searches for it. "
-        .. "Shift-clicking a reagent in the profession window or in our lists does too. It never buys anything.",
+        .. "Shift-clicking a material in the profession window or in our lists does too. It never buys anything.",
     options = {
         { key = "missing", label = "What the craft queue lacks", default = true },
         { key = "favorites", label = "What favorite recipes make", default = true },
@@ -752,8 +773,8 @@ local ah = CF:NewFeature("crafts", {
         f.soon = nil
         atAH = AuctionHouseFrame and AuctionHouseFrame:IsShown() or false
         f.list = f.list or CF.Progress.ListWindow(f, "crafts.auction", {
-            label = "Reagents at the auction house", default = { "TOPRIGHT", "TOPRIGHT", -260, -200 },
-            sample = function() return { { label = W.C(W.YELLOW, "For your craft queue") }, { label = "A reagent", value = "12", icon = 134400 } } end,
+            label = "Materials at the auction house", default = { "TOPRIGHT", "TOPRIGHT", -260, -200 },
+            sample = function() return { { label = W.C(W.YELLOW, "For your craft queue") }, { label = "A material", value = "12", icon = 134400 } } end,
         })
         f.list:Style()
         f:Hook(nil, "HandleModifiedItemClick", function(_, link)

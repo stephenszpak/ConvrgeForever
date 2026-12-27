@@ -452,7 +452,7 @@ local function Draw()
     local open = BookOpen()
     panel.go.text:SetText(open and "Enchant it" or "Open Enchanting")
     panel.go:SetAlpha((not open or (pick and pick.n > 0)) and 1 or 0.4)
-    panel.note:SetText(not open and "The game only enchants with your Enchanting window open." or pick and pick.n == 0 and "You lack reagents for that one."
+    panel.note:SetText(not open and "The game only enchants with your Enchanting window open." or pick and pick.n == 0 and "You lack materials for that one."
         or pick and "One click puts " .. pick.r.name .. " on it." or "Pick an enchant.")
 end
 
@@ -539,7 +539,7 @@ end
 trade = CF:NewFeature("crafts", {
     key = "tradeEnchants", label = "Enchants for the trade window", page = PAGE, group = "Trade window",
     tip = "When somebody puts an item in the slot that isn't traded, a list beside the trade window shows which of your enchants go on it and "
-        .. "the reagents you have. A click puts the picked one on it, with your Enchanting window open.",
+        .. "the materials you have. A click puts the picked one on it, with your Enchanting window open.",
     options = { { kind = "note", label = "Accept the trade afterwards as always: that part stays yours." } },
     events = {
         TRADE_SHOW = function(f) chosen = nil; DrawSoon(f) end,

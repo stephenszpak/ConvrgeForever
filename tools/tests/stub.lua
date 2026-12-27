@@ -824,6 +824,56 @@ function T.GameBags()
 end
 
 ---------------------------------------------------------------------------
+-- The game's profession window. T.GameProfessions(line) makes it and C_TradeSkillUI; hiding it ends the trade skill, as in the
+-- game. T.trade = { line, made = { "id x n" or "id > item GUID" }, asked = { recipe IDs opened }, tracked = {}, needs[id] =
+-- { { name, met } }, cooldown[id], cats[id] = { name, order }, targets = { item GUID = item ID }, linked }.
+-- T.OpenTrade(line), T.ShutTrade(). T.book: it opens on the page with all professions.
+---------------------------------------------------------------------------
+rawset(Enum, "TradeskillRecipeType", { Item = 1, Salvage = 2, Enchant = 3, Recraft = 4, Gathering = 5 })
+function T.GameProfessions(line)
+    local t = { line = 0, made = {}, asked = {}, tracked = {}, needs = {}, cooldown = {}, cats = {}, targets = {} }
+    T.trade = t
+    local f = CreateFrame("Frame", "ProfessionsFrame", UIParent)
+    f:SetSize(750, 594)
+    f:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)
+    f.CraftingPage, f.BookPage = CreateFrame("Frame", nil, f), CreateFrame("Frame", nil, f)
+    f.CraftingPage.SchematicForm = CreateFrame("Frame", nil, f.CraftingPage)
+    f.CraftingPage.SchematicForm.GetRecipeInfo = function() return { recipeID = t.asked[#t.asked] } end
+    f.CraftingPage.SchematicForm.Init = function() end
+    f.CraftingPage.RecipeList = { ScrollBox = CreateFrame("Frame", nil, f.CraftingPage) }
+    f.CraftingPage.RecipeList.ScrollBox.GetFrames = function() return {} end
+    f.CraftingPage.RecipeList.ScrollBox.Update = function() end
+    f.BookPage:Hide()
+    f:Hide()
+    f:SetScript("OnHide", function() C_TradeSkillUI.CloseTradeSkill() end)
+    C_TradeSkillUI = {
+        GetBaseProfessionInfo = function() return { professionID = t.line } end, GetRemainingRecasts = function() return 0 end,
+        IsTradeSkillLinked = function() return t.linked or false end,
+        OpenTradeSkill = function(l) T.OpenTrade(l); return true end, OpenRecipe = function(id) t.asked[#t.asked + 1] = id; T.fire("OPEN_RECIPE_RESPONSE", id, t.line, t.line) end,
+        CloseTradeSkill = function() if t.line == 0 then return end t.line = 0; T.fire("TRADE_SKILL_CLOSE"); f:Hide() end,
+        CraftRecipe = function(id, n) t.made[#t.made + 1] = id .. " x " .. n end,
+        CraftEnchant = function(id, _, _, at) t.made[#t.made + 1] = id .. " > " .. at.guid end,
+        GetRecipeInfo = function(id) return { recipeID = id, categoryID = t.cats[id] and id, canCreateMultiple = true } end,
+        GetCategoryInfo = function(id) return t.cats[id] and { name = t.cats[id][1], uiOrder = t.cats[id][2] } end,
+        GetRecipeRequirements = function(id) return t.needs[id] or {} end, GetRecipeCooldown = function(id) return t.cooldown[id], false, 0, 0 end,
+        GetRecipeDescription = function() return "" end,
+        IsRecipeTracked = function(id) return t.tracked[id] or false end, SetRecipeTracked = function(id, on) t.tracked[id] = on or nil end,
+        GetEnchantItems = function() local out = {}; for guid in pairs(t.targets) do out[#out + 1] = guid end return out end,
+    }
+    C_Item.GetItemLocation = function(guid) return t.targets[guid] and { guid = guid } end
+    C_Item.GetItemID = function(at) return t.targets[at.guid] end
+    function T.OpenTrade(l)
+        t.line = l
+        f.BookPage:SetShown(T.book or false)
+        f.CraftingPage:SetShown(not T.book)
+        f:Show()
+        T.fire("TRADE_SKILL_SHOW"); T.fire("TRADE_SKILL_LIST_UPDATE")
+    end
+    function T.ShutTrade() f:Hide() end
+    return f
+end
+
+---------------------------------------------------------------------------
 -- What tests drive
 ---------------------------------------------------------------------------
 -- Run fn; anything it raises is kept as an error with its label.

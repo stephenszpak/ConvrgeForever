@@ -64,6 +64,7 @@ H.WINDOWS = {
     { key = "books", label = "Books", icon = "training", kind = "World", module = "journal", art = 7963775, open = function() CF.Journal.OpenBooks() end },
     { key = "training", label = "Training planner", icon = "training", kind = "Character", module = "training", feature = "planWindow", art = 7963775, open = function() CF.Training.OpenPlanner() end },
     { key = "macros", label = "Macro library", icon = "bars", kind = "Character", module = "bars", feature = "macroLibrary", art = 7963781, open = function() CF.modules.bars:slash("library") end },
+    { key = "craft", label = "Crafting", icon = "anvil", kind = "Professions", module = "crafts", feature = "workshop", art = 7963781, open = function() CF.Crafts.Workshop.Open() end },
     { key = "recipes", label = "Recipes", icon = "crafts", kind = "Professions", module = "crafts", feature = "recipeWindow", art = 7963781, open = function() CF.Crafts.OpenRecipes(nil, "") end },
     { key = "gold", label = "Gold", icon = "gold", kind = "Account", module = "gold", art = 7963782, open = function() CF.Open("gold") end, line = GoldLine },
     { key = "ledger", label = "Market ledger", icon = "list", kind = "Market", module = "market", feature = "ledger", art = 7963781, open = function() CF.Market.OpenBook("ledger") end },
