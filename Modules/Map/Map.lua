@@ -269,9 +269,13 @@ CF.On("ADDON_LOADED", function() if not hooked then Follow() end end)      -- th
 --   mini:Set(list)      list = { { c, n, w, icon = , size = , color = { r, g, b }, tip = fn(entry,
 --                       GameTooltip), press = fn(entry, button), edge = true (kept at the rim) }, ... }
 --   mini:Clear()        from Disable
+--   mini.Yield = fn(entry)   yards around you in which the game marks that spot by itself, or nil.
+--                       Closer than that our pin is out of the way of the game's; it's back a bit
+--                       further out, so it doesn't flicker at the edge.
 -- One updater moves all of them, a few times a second, only while something is set.
 ---------------------------------------------------------------------------
 local minis, mover = {}, nil
+local BACK = 1.1           -- times the range: where a pin that made way comes back
 local MiniMeta = {}
 MiniMeta.__index = MiniMeta
 
@@ -302,6 +306,20 @@ local function MiniPin(self, i)
     return pin
 end
 
+local function Spot(e)
+    e.spot = e.spot or e[1] .. ":" .. e[2] .. ":" .. e[3]
+    return e.spot
+end
+
+-- far is how much of the minimap's radius it's away: outside it the game shows nothing either.
+local function MakesWay(m, e, yards, far)
+    if not m.Yield then return false end
+    local spot, range = Spot(e), m.Yield(e)
+    local away = range and far <= 0.95 and yards < (m.away[spot] and range * BACK or range) or false
+    m.away[spot] = away or nil
+    return away
+end
+
 local function Move()
     local c, n, w = T.WorldPos()
     local radius = C_Minimap and C_Minimap.GetViewRadius and Number(C_Minimap.GetViewRadius())
@@ -315,7 +333,8 @@ local function Move()
                 local right, up = (w - e[3]) / radius, (e[2] - n) / radius
                 if turn then right, up = right * cos + up * sin, up * cos - right * sin end
                 local far = square and math.max(math.abs(right), math.abs(up)) or math.sqrt(right * right + up * up)
-                if e[1] == c and (far <= 0.95 or e.edge) then
+                if e[1] == c and (far <= 0.95 or e.edge)
+                    and not MakesWay(m, e, math.sqrt((w - e[3]) ^ 2 + (e[2] - n) ^ 2), far) then
                     if far > 0.95 then right, up = right * 0.95 / far, up * 0.95 / far end
                     used = used + 1
                     local pin = MiniPin(m, used)
@@ -356,6 +375,10 @@ end
 
 function MiniMeta:Set(list)
     self.list = list or {}
+    -- The same spots in a new list stay as they were.
+    local was = self.away
+    self.away = {}
+    if next(was) then for _, e in ipairs(self.list) do self.away[Spot(e)] = was[Spot(e)] end end
     for _, p in ipairs(self.pins) do p.entry = nil end
     Moving()
     Move()
@@ -363,7 +386,7 @@ end
 function MiniMeta:Clear() self:Set({}) end
 
 function T.Mini(f)
-    local m = setmetatable({ feature = f, list = {}, pins = {}, shown = 0 }, MiniMeta)
+    local m = setmetatable({ feature = f, list = {}, pins = {}, away = {}, shown = 0 }, MiniMeta)
     minis[#minis + 1] = m
     return m
 end
