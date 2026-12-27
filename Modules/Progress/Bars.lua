@@ -111,13 +111,9 @@ local function Fill(parent, level)
 end
 
 local function StyleFill(sb, look, color, vertical)
-    if look.style == "eui" and W.skin and W.skin.ApplyBarFill then
-        pcall(W.skin.ApplyBarFill, sb, true)
-    else
-        sb:SetStatusBarTexture(look.texture)
-    end
     sb:SetOrientation(vertical and "VERTICAL" or "HORIZONTAL")
     sb:SetRotatesTexture(vertical and true or false)
+    D.Fill(sb, look)
     sb:SetStatusBarColor(color[1], color[2], color[3], 1)
 end
 

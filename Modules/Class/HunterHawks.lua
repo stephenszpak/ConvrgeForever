@@ -236,6 +236,7 @@ local function Style()
         r.sb:ClearAllPoints()
         r.sb:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", 1, 0)
         r.sb:SetPoint("BOTTOMRIGHT", -1, 1)
+        CF.Display.Fill(r.sb, CF.Display.Look())
         local c = db.color
         r.sb:SetStatusBarColor(c[1], c[2], c[3], 0.9)
         Font(r.label, size)

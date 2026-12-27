@@ -35,7 +35,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 - `/cf off` switches everything off and keeps your settings. `/cf report` shows what's on and any errors, as text to copy.
 - The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
-- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **Look**.
+- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **Look**. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
 
 ## Modules
 
@@ -272,7 +272,7 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Warsong Gulch**: who carries each flag (click a name to target them) and the flag respawn timer
 - **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
-The bars take on the look of the UI you run: EllesmereUI's bar texture, font and panel color, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto uses EllesmereUI's when you have it). Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+The bars take on the look of the UI you run: EllesmereUI's font and panel color, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto uses EllesmereUI's when you have it; EUI also takes its bar texture). How the bars are filled is **Bar style** under **Look**. Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
 
 ### Turn-ins
 Hands in repeatable item quests when you talk to the NPC with the items in your bags: Argent Dawn scourgestones, Alterac Valley turn-ins (storm crystals, soldier's blood, armor scraps, mine supplies, harnesses, wing commander medals), Timbermaw feathers and beads, Encrypted Twilight Texts and Felwood salves, Thorium Brotherhood, Zandalar coins, Darkmoon Faire tickets, Ravenholdt junkboxes and more. When an NPC offers several, it picks the first one you have the items for. Each talk hands in once (opening an NPC takes a click, which addons can't do), so talk to them again for the next; the chat line says how many more you have.

@@ -100,12 +100,8 @@ end
 local look   -- resolved once per Apply, reused for every bar
 
 local function Fill(bar)
-    if look.style == "eui" and W.skin and W.skin.ApplyBarFill then
-        pcall(W.skin.ApplyBarFill, bar.sb, true)   -- EUI's bar texture (it also sets its own color...)
-    else
-        bar.sb:SetStatusBarTexture(look.texture)
-    end
-    local r, g, b = B.Color(bar.side)            -- ...so the side color goes on after it
+    Display.Fill(bar.sb, look)
+    local r, g, b = B.Color(bar.side)            -- after Fill, which may set a color of its own
     bar.sb:SetStatusBarColor(r, g, b, 1)
 end
 

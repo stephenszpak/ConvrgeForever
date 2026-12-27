@@ -474,6 +474,7 @@ local function DressEntry(entry)
             local r, g, b = t:GetVertexColor()
             if atlas then t:SetAtlas(atlas) elseif file then t:SetTexture(file) end
             if r ~= nil then t:SetVertexColor(r, g, b) end
+            D.Shade(sb)
         end }
         dressed[entry] = d
     end
@@ -485,6 +486,7 @@ local function DressEntry(entry)
     sb:SetStatusBarTexture(look.fill)
     tex = sb:GetStatusBarTexture()
     if tex and r ~= nil then tex:SetVertexColor(r, g, b) end
+    D.Shade(sb, look)
 end
 
 local function Entries(box)
@@ -552,7 +554,7 @@ local function DressMeter(f)
     if not (meter and meter.ForEachSessionWindow) then return end
     look = D.Look()
     look.fill = look.texture
-    if look.style == "eui" and W.skin and W.skin.ApplyBarFill then     -- which texture is it? Ask a bar of our own.
+    if look.bar == "eui" then     -- which texture is it? Ask a bar of our own.
         f.probe = f.probe or CreateFrame("StatusBar", nil, UIParent)
         f.probe:Hide()
         pcall(W.skin.ApplyBarFill, f.probe, true)

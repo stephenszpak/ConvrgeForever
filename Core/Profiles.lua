@@ -30,6 +30,7 @@ local GENERAL = {
     { path = "general.theme", like = "", optional = true },
     { path = "general.font", like = "", optional = true },
     { path = "general.gradient", like = false, optional = true },
+    { path = "general.barStyle", like = "", optional = true },
     { path = "layout.scale", kind = "numbers" },
     { path = "layout.points", kind = "points" },
     { path = "modules", kind = "flags" },
