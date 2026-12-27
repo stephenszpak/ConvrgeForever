@@ -15,6 +15,9 @@
 --   T.Command(word, fn, usage)  a word after /cf
 --   T.Layer(f, draw, options)   our own frame over the world map, for a feature; see below
 --   T.Mini(f)                   pins on the minimap, for a feature; see below
+--   T.MiniView()                what the minimap shows: continent, north, west of its middle, the yards
+--                               and the pixels from there to its rim, cos and sin of its turn (nil
+--                               while north is up), and whether it's square
 --
 -- Nothing is added to the game's own pin pools or data providers: running our code in them
 -- taints the map. Our frames are children of its canvas and follow it through hooks.
@@ -302,18 +305,21 @@ local function MiniPin(self, i)
     return pin
 end
 
-local function Move()
+function T.MiniView()
     local c, n, w = T.WorldPos()
     local radius = C_Minimap and C_Minimap.GetViewRadius and Number(C_Minimap.GetViewRadius())
-    local half = Minimap:GetWidth() / 2
-    local turn = Plain(GetCVar("rotateMinimap")) == "1" and Number(GetPlayerFacing())
-    local cos, sin, square = turn and math.cos(turn), turn and math.sin(turn), Square()
+    local turn = Plain(GetCVar("rotateMinimap")) == "1" and Number(GetPlayerFacing()) or nil
+    return c, n, w, radius, Minimap:GetWidth() / 2, turn and math.cos(turn), turn and math.sin(turn), Square()
+end
+
+local function Move()
+    local c, n, w, radius, half, cos, sin, square = T.MiniView()
     for _, m in ipairs(minis) do
         local used = 0
         if c and radius and radius > 0 and m.feature.active then
             for _, e in ipairs(m.list) do
                 local right, up = (w - e[3]) / radius, (e[2] - n) / radius
-                if turn then right, up = right * cos + up * sin, up * cos - right * sin end
+                if cos then right, up = right * cos + up * sin, up * cos - right * sin end
                 local far = square and math.max(math.abs(right), math.abs(up)) or math.sqrt(right * right + up * up)
                 if e[1] == c and (far <= 0.95 or e.edge) then
                     if far > 0.95 then right, up = right * 0.95 / far, up * 0.95 / far end

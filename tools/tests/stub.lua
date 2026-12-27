@@ -188,6 +188,7 @@ function F:IsEventRegistered(e) return self._events[e] end
 function F:SetAttribute(k, v) assert(not T.combat, "SetAttribute in combat"); self._attr[k] = v end
 function F:GetAttribute(k) return self._attr[k] end
 function F:IsMouseOver() return false end
+function F:EnableMouse(on) self._mouse = on and true or false end
 function F:IsEnabled() return true end
 function F:HasFocus() return false end
 function F:Click(b) local fn = self._scripts.OnClick; if fn then fn(self, b or "LeftButton") end end
@@ -472,7 +473,7 @@ C_Map = {
     end,
     CanSetUserWaypointOnMap = function(map) return T.rects[map] ~= nil end,
     SetUserWaypoint = function(p) T.userWaypoint = p; T.fire("USER_WAYPOINT_UPDATED") end,
-    ClearUserWaypoint = function() T.userWaypoint = nil; T.fire("USER_WAYPOINT_UPDATED") end,
+    ClearUserWaypoint = function() T.userWaypoint, T.superTracked = nil, nil; T.fire("USER_WAYPOINT_UPDATED") end,
     HasUserWaypoint = function() return T.userWaypoint ~= nil end, GetUserWaypoint = function() return T.userWaypoint end,
 }
 -- Zone maps' art: T.art[map] = its art ID. T.explored[map] = what GetExploredMapTextures gives.
@@ -480,7 +481,12 @@ T.art, T.explored = {}, {}
 C_Map.GetMapArtID = function(map) return T.art[map] end
 C_Map.GetMapArtLayers = function() return { { layerWidth = 1002, layerHeight = 668, tileWidth = 256, tileHeight = 256 } } end
 C_MapExplorationInfo = { GetExploredMapTextures = function(map) return T.explored[map] end }
-C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) T.superTracked = on end, IsSuperTrackingUserWaypoint = function() return T.superTracked or false end }
+-- What the game tracks: T.superTracked is its pin on the map, T.trackedQuest a quest; one at a time.
+C_SuperTrack = { SetSuperTrackedUserWaypoint = function(on) T.superTracked = on; if on then T.trackedQuest = nil end; T.fire("SUPER_TRACKING_CHANGED") end,
+    IsSuperTrackingUserWaypoint = function() return T.superTracked or false end,
+    SetSuperTrackedQuestID = function(id) T.trackedQuest = id > 0 and id or nil; T.superTracked = nil; T.fire("SUPER_TRACKING_CHANGED") end,
+    GetSuperTrackedQuestID = function() return T.trackedQuest end,
+    IsSuperTrackingAnything = function() return (T.superTracked or T.trackedQuest) and true or false end }
 C_Minimap = { GetViewRadius = function() return T.viewRadius or 200 end }
 WorldMapFrame = CreateFrame("Frame", "WorldMapFrame", UIParent)
 WorldMapFrame:Hide()
@@ -492,7 +498,7 @@ WorldMapFrame.ScrollContainer.Child = CreateFrame("Frame", nil, WorldMapFrame.Sc
 WorldMapFrame.ScrollContainer.Child:SetSize(1002, 668)
 function WorldMapFrame:GetCanvas() return self.ScrollContainer.Child end
 function WorldMapFrame:GetCanvasContainer() return self.ScrollContainer end
-WorldMapFrame.levels = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2002, PIN_FRAME_LEVEL_AREA_POI = 2022, PIN_FRAME_LEVEL_MAP_LINK = 2025, PIN_FRAME_LEVEL_WAYPOINT_LOCATION = 2900,
+WorldMapFrame.levels = { PIN_FRAME_LEVEL_MAP_EXPLORATION = 2002, PIN_FRAME_LEVEL_DIG_SITE = 2012, PIN_FRAME_LEVEL_AREA_POI = 2022, PIN_FRAME_LEVEL_MAP_LINK = 2025, PIN_FRAME_LEVEL_WAYPOINT_LOCATION = 2900,
     GetFrameLevelStart = function(l, k) return l[k] or 2000 end }
 function WorldMapFrame:GetPinFrameLevelsManager() return self.levels end
 function WorldMapFrame:GetCanvasScale() return T.zoom or 1 end

@@ -192,6 +192,8 @@ Modules\Map\World.lua
 Modules\Map\ZoneData.lua
 Modules\Map\Zone.lua
 Modules\Map\Waypoint.lua
+Modules\Map\Marker.lua
+Modules\Map\Trail.lua
 Modules\Map\Routes.lua
 Modules\Map\Guides.lua
 
