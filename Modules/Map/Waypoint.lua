@@ -10,7 +10,6 @@
 --   T.Way.arrived, .cleared      lists of fn(target), for one picked by hand
 --   T.Way.Next                   set while a click on the arrow goes to the next stop
 --   T.Way.Read(text)             list of { map, x, y, name } from "/way" lines, and what's wrong
---   T.Way.Follow()               where to go now, with the arrow on or off: { map, x, y, name, c, n, w }
 --   T.Way.Seek(f, got)           from Enable, with events = T.Way.QUEST_EVENTS: got(f, quest), if given, each time
 --                                we've looked where the quest to follow is: the tracked one, else the
 --                                nearest one (picked = false; nil if f's option "nearest" is off)
@@ -18,7 +17,7 @@
 --
 -- The one picked by hand is char.way = { map, x, y, name, route }, so it's still there after a reload.
 -- In the world itself Marker.lua shows what the game tracks (C_SuperTrack), so what's followed is
--- given to the game to track; Trail.lua draws the dots.
+-- given to the game to track.
 
 local _, CF = ...
 local W, D, T = CF.W, CF.Display, CF.Map
@@ -641,7 +640,7 @@ local function QuestPlace(id)
     end
 end
 
--- One look at the quests serves the arrow, the marker and the trail.
+-- One look at the quests serves the arrow and the marker.
 --   char.autoQuest   the quest we had the game track, not you: it doesn't count as picked, so
 --                    another one that's nearer can take its place
 local users = {}         -- [feature] = got
@@ -731,19 +730,6 @@ function Way.Track(q)
         M.char.autoQuest, held = nil, nil
         if now == mine then Ask("SetSuperTrackedQuestID", 0) end
     end
-end
-
-local pin          -- the last of the game's pins asked about
-function Way.Follow()
-    if feature.active then
-        if shown then return shown end
-        if questFeature.active then return nil end        -- sent away, or nothing to go to
-    elseif Plain(Ask("IsSuperTrackingUserWaypoint")) then
-        local p = GamePin()
-        if p and not SamePlace(p, pin) then pin = Way.Target(p.map, p.x, p.y, "Map pin") end
-        if p then return pin end
-    end
-    return quest
 end
 
 -- The game can track other things than quests and pins; those have a name of their own.

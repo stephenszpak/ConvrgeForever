@@ -273,6 +273,7 @@ function W.Text(parent, size, r, g, b)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(false)
     fontStrings[#fontStrings + 1] = fs
+    if W.EUI() and W.skin.Font then W.skin.Font(fs) end      -- its weight and shadow too, not only the file
     return fs
 end
 

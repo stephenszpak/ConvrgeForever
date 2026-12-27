@@ -268,7 +268,15 @@ local function YieldOptions(options)
     return options
 end
 
--- One feature's pins, on the world map and the minimap. collect(f, map) -> its spots;
+-- A continent or the whole world, where hundreds of spots would only be in the way.
+local ZONE = Enum and Enum.UIMapType and Enum.UIMapType.Zone or 3
+local function Overview(map)
+    local info = C_Map.GetMapInfo(map)
+    local kind = info and T.Number(info.mapType)
+    return kind ~= nil and kind < ZONE
+end
+
+-- One feature's pins, on zone maps and the minimap. collect(f, map) -> its spots;
 -- forget: a right-click takes them out of the log.
 local function Pins(f, collect, look, forget)
     local P = { f = f }
@@ -276,7 +284,7 @@ local function Pins(f, collect, look, forget)
         if button ~= "RightButton" then GoTo(g, map) elseif forget then GameTooltip:Hide(); Forget(g.spots) end
     end
     P.layer = T.Layer(f, function(layer, map)
-        if not f:Opt("world") then return end
+        if not f:Opt("world") or Overview(map) then return end
         local c, top = T.ToWorld(map, 0, 0)
         local _, bottom = T.ToWorld(map, 1, 1)
         if not c then return end
@@ -335,7 +343,7 @@ end
 
 local function PinOptions(options, size)
     for _, o in ipairs({
-        { key = "world", label = "On the world map", default = true },
+        { key = "world", label = "On the zone's map", default = true },
         { key = "mini", label = "On the minimap", default = true },
         { key = "size", label = "Size on the world map", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
         { key = "miniSize", label = "Size on the minimap", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
@@ -387,7 +395,7 @@ options[#options + 1] = { label = "Clear the log", kind = "button", width = 120,
 end }
 logFeature = CF:NewFeature("map", {
     key = "gatherLog", label = "Gathered on the map", page = "objects", group = "Spots",
-    tip = "Remembers where you gather, open chests and fish in pools, and shows it on the world map and the minimap. "
+    tip = "Remembers where you gather, open chests and fish in pools, and shows it on the zone's map and the minimap. "
         .. "Point at a spot for how often and when. It's shown pale until it can be back. One log for all your characters.",
     options = options,
     events = { SKILL_LINES_CHANGED = function() logPins:Draw() end },
@@ -421,7 +429,7 @@ end
 local nodePins
 local nodeSpots = CF:NewFeature("map", {
     key = "nodeSpots", label = "Known herbs and ore", page = "objects", group = "Spots",
-    tip = "Where herbs and ore can be, from public databases, on the world map and the minimap. Only some are up at a time. "
+    tip = "Where herbs and ore can be, from public databases, on the zone's map and the minimap. Only some are up at a time. "
         .. "The paler ones are from WoW Classic, where nobody has reported one in WoW Forever yet.",
     options = PinOptions({
         { key = "herb", label = "Herbs", default = true },
@@ -642,12 +650,12 @@ local function Tick()
     if text ~= lastText then lastText = text; farmText:Say(text) end
 end
 
--- Lines between the stops on the world map
+-- Lines between the stops on the zone's map
 local lines = {}
 local function DrawLoop(layer, map)
     for _, l in ipairs(lines) do l:Hide() end
     local run = F.run
-    if not run or not run.at then return end
+    if not run or not run.at or Overview(map) then return end
     local w, h = layer.frame:GetSize()
     local color, px, py = D.Look().accent, nil, nil
     for i = 1, #run.stops + 1 do
@@ -735,7 +743,7 @@ function F.Toggle() if F.run then F.Stop() else F.Start() end end
 farm = CF:NewFeature("map", {
     key = "farm", label = "Gathering loop", page = "objects", group = "Gathering loop",
     tip = "Press Start and it makes a round trip of the spots near you: the next stop is kept at the edge of the minimap, "
-        .. "the loop is drawn on the world map, and stops you've just gathered are left out until they can be back. You do the walking.",
+        .. "the loop is drawn on the zone's map, and stops you've just gathered are left out until they can be back. You do the walking.",
     options = YieldOptions({
         { label = "Start or stop", kind = "button", width = 110, click = function() F.Toggle() end, when = function(f) return f.active end,
           tip = "Or type /cf farm." },

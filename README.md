@@ -198,7 +198,7 @@ Each switch is off until you switch it on.
 - **World map**: unexplored areas shown, zone levels and the fishing skill a zone needs, coordinates, how strongly quest areas show, and how the map fades while you move.
 - **Places**: trainers, mailboxes, banks, inns and more on the map for your faction, dungeon and raid entrances, and `/cf find mage trainer` or `/cf find nearest mailbox`.
 - **Zone info**: a panel, a box on the world map, or both, with levels, dungeons, ships, herbs, ore and neighbouring zones. What nobody knows says so.
-- **Waypoint**: an arrow with distance and time, a diamond over your quest or waypoint right in the world, a trail of dots to it on the world map and the minimap, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
+- **Waypoint**: an arrow with distance and time, a diamond over your quest or waypoint right in the world, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
 - **Flights & boats**: time left on a flight and its stops, landing early, a word when you pass a flight master you don't know, boat, zeppelin and tram times (learned by riding, or click the bar when one docks), and a lava timer.
 - **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you. Pins on the minimap make way where the game's tracking shows what's there, and spots can be shared as text or live with guild and group (`/cf gather`).
 

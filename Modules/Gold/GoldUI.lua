@@ -134,6 +134,7 @@ function M.CreateWidget()
 
     widget = f
     M.UpdateWidget()
+    W.OnSkinChanged(M.UpdateWidget)      -- another font, another width
 end
 
 function M.UpdateWidget()
