@@ -538,8 +538,10 @@ C_NamePlate = { GetNamePlates = function() return {} end }
 -- bought or cancelled. T.ah.silent[itemID]: never answers; .unknown[itemID]: the client doesn't know the item yet
 -- (T.LearnItem(id) tells it); .busy: the game takes no questions; .page: results per page. T.ah.owned = own auctions
 -- (OwnedAuctionInfo); T.ah.replica = { { itemID, count, buyout, link }, ... } what a full scan gives. T.OpenAH(), T.ShutAH().
+-- T.ah.leveled[id] = level: no gear, but listed under a level (rows in T.ah.gear); other keys get no answer,
+-- or with T.ah.lenient an answer under the right one.
 function T.NewAH()
-    T.ah = { goods = {}, gear = {}, silent = {}, unknown = {}, asked = {}, did = {}, owned = {}, bids = {}, replica = {}, page = 50, delay = 0.1, shown = {}, nextID = 9000, browse = {} }
+    T.ah = { goods = {}, gear = {}, silent = {}, unknown = {}, leveled = {}, asked = {}, did = {}, owned = {}, bids = {}, replica = {}, page = 50, delay = 0.1, shown = {}, nextID = 9000, browse = {} }
     return T.ah
 end
 T.NewAH()
@@ -570,6 +572,11 @@ local function AHSearch(name, sell)
     return function(k)
         AHAsk(name, k.itemID)
         if T.ah.silent[k.itemID] then return end
+        local level = T.ah.leveled[k.itemID]
+        if level and level ~= k.itemLevel then
+            if not T.ah.lenient then return end
+            k = AHKey(k.itemID, level)
+        end
         AHSoon(function()
             if T.ah.goods[k.itemID] or not T.ah.gear[k.itemID] and not T.ah.gearIDs then
                 T.ah.shown[k.itemID] = T.ah.page
@@ -596,7 +603,7 @@ local function AHBuckets(keys)
         for _, r in ipairs(list) do
             local s = r[2] or 0
             local b = by[s]
-            if not b and (not want or want[id .. ":" .. s]) then b = { itemKey = AHKey(id, r[5] or 20, s), totalQuantity = 0, containsOwnerItem = false }; by[s] = b; out[#out + 1] = b end
+            if not b and (not want or want[id .. ":" .. s]) then b = { itemKey = AHKey(id, T.ah.leveled[id] or r[5] or 20, s), totalQuantity = 0, containsOwnerItem = false }; by[s] = b; out[#out + 1] = b end
             if b then b.totalQuantity = b.totalQuantity + (r[3] or 1); if r[1] then b.minPrice = math.min(b.minPrice or r[1], r[1]) end end
         end
         for _, b in pairs(by) do b.minPrice = b.minPrice or 1 end
@@ -614,7 +621,7 @@ C_AuctionHouse = {
     GetItemKeyInfo = function(k)
         if T.ah.unknown[k.itemID] then return nil end
         return { itemID = k.itemID, itemName = "Item " .. k.itemID, quality = 1, iconFileID = 134400, battlePetSpeciesID = 0, isPet = false,
-            isCommodity = not T.ah.gear[k.itemID], isEquipment = T.ah.gear[k.itemID] ~= nil }
+            isCommodity = not T.ah.gear[k.itemID], isEquipment = T.ah.gear[k.itemID] ~= nil and not T.ah.leveled[k.itemID] }
     end,
     SendSearchQuery = AHSearch("SendSearchQuery"), SendSellSearchQuery = AHSearch("SendSellSearchQuery"),
     HasSearchResults = function(k) return (T.ah.shown[k.itemID] or T.ah.shown[AHSame(k)]) ~= nil end,
@@ -639,7 +646,7 @@ C_AuctionHouse = {
     GetItemSearchResultInfo = function(k, i)
         local r = i <= (T.ah.shown[AHSame(k)] or 0) and AHGear(k)[i]
         if r then
-            return { itemKey = AHKey(k.itemID, r[5] or 20, r[2]), owners = AHOwners({ owners = r.owners, nil, nil, r[4] }), totalNumberOfOwners = 1, timeLeft = 2, timeLeftSeconds = r.left, auctionID = r.id,
+            return { itemKey = AHKey(k.itemID, T.ah.leveled[k.itemID] or r[5] or 20, r[2]), owners = AHOwners({ owners = r.owners, nil, nil, r[4] }), totalNumberOfOwners = 1, timeLeft = 2, timeLeftSeconds = r.left, auctionID = r.id,
                 quantity = r[3] or 1, itemLink = r.link or ("|Hitem:%d::::::%s::60|h[Item %d]|h"):format(k.itemID, r[2] or "", k.itemID), containsOwnerItem = r[4] and true or false, containsAccountItem = false,
                 containsSocketedItem = false, minBid = r[6], bidAmount = nil, buyoutAmount = r[1] }
         end
@@ -686,7 +693,7 @@ C_AuctionHouse = {
     GetBids = function() return T.ah.bids end, GetNumBids = function() return #T.ah.bids end, GetBidInfo = function(i) return T.ah.bids[i] end,
     IsSellItemValid = function() return true end, CanCancelAuction = function() return true end, GetCancelCost = function() return 0 end,
     GetItemCommodityStatus = function(loc) local id = C_Container.GetContainerItemID(loc.bagID, loc.slotIndex); return id and (T.ah.gear[id] and 1 or 2) or 0 end,
-    GetItemKeyFromItem = function(loc) return AHKey(C_Container.GetContainerItemID(loc.bagID, loc.slotIndex)) end,
+    GetItemKeyFromItem = function(loc) local id = C_Container.GetContainerItemID(loc.bagID, loc.slotIndex); return AHKey(id, T.ah.leveled[id]) end,
     GetAvailablePostCount = function(loc) local i = C_Container.GetContainerItemInfo(loc.bagID, loc.slotIndex); return i and i.stackCount or 0 end,
     CloseAuctionHouse = function() T.ShutAH() end, CancelSell = function() end, CancelCommoditiesPurchase = function() AHDo("CancelCommoditiesPurchase") end,
 }

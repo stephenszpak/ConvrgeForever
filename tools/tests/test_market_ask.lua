@@ -25,6 +25,22 @@ Ask(2589); assert(A.Busy()); T.run(1)
 assert(#got == 3 and got[1].price == 40 and got[1].mine and not got[1].others and got[2].mine and got[2].others and not got[3].mine and got[3].others and not A.Busy())
 assert(A.Price(2589) == 40 and select(3, A.Price(2589)) == "search")
 
+-- A recipe is listed under a level of its own. By the key from the bags, by an answer under another key than we
+-- asked with, or found by name: all of its auctions come back every time
+C_Item.GetItemInfo = function(id) return "Item " .. id end
+local function Recipe(id) ah.leveled[id] = 47; ah.gear[id] = { { 1799, nil, 1 }, { 1850, nil, 1 } } end
+for id = 8395, 8399 do Recipe(id) end
+Ask(8395, { itemKey = { itemID = 8395, itemLevel = 47, itemSuffix = 0, battlePetSpeciesID = 0 } }); T.run(1)
+assert(got and #got == 2 and got[1].price == 1799 and got[1].id and Asked("SendBrowseQuery") == 0)
+Ask(8395); T.run(1); assert(got and #got == 2, "the level is remembered")
+ah.lenient = true; Ask(8396); T.run(1); assert(got and #got == 2 and Asked("SendBrowseQuery") == 0); ah.lenient = nil
+Ask(8397); T.run(6); assert(got and #got == 2 and got[1].id and Asked("SendBrowseQuery") == 1, why)
+ah.silent[8398] = true
+Ask(8398, { summary = true }); T.run(12); assert(got and #got == 1 and got[1].summary and got[1].price == 1799 and got[1].quantity == 2, why)
+Ask(8398); T.run(25); assert(why == "no answer" and not got, "one that buys needs the real auctions")
+ah.gear[8399] = {}; Ask(8399); T.run(8); assert(got and #got == 0, "nobody sells it")
+for id = 8395, 8399 do ah.leveled[id], ah.gear[id], ah.silent[id] = nil, nil, nil end
+
 -- Several pages
 ah.page = 10
 ah.goods[100] = {}

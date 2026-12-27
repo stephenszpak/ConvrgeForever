@@ -43,6 +43,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
 - [ ] Accent color (Look page, also with EllesmereUI on): Horde red turns switches, borders, headings and accent-colored bars red at once, and back with "EllesmereUI's"; anything that stays blue is worth a screenshot
 - [ ] Flight timer: the text on the bar is smaller (11, was 14); **Text size** on its card changes it at once
+- [ ] Sell tab: pick a recipe (Pattern: Tough Scorpid ...), a stack of cloth and a green piece of gear: each lists what's on sale within a few seconds, with a price filled in
 
 ## Then, because the game decides
 
@@ -72,3 +73,4 @@ Everything below passes its automated tests, which run against a stand-in for th
 <!-- date, build, section, what happened, fixed in -->
 - 27 Dec 2026, Map & travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.
 - 27 Dec 2026, Progress: the experience bar looked glossy, since our bars copied EllesmereUI's bar texture. They're a flat gradient now, with a choice of styles on the Look page.
+- 27 Dec 2026, The market: the Sell tab said "no answer" and "Nobody sells it now" for a pattern with dozens on sale. We asked with an item key at level 0 and dropped answers under any other; it now uses the key of the item in the bag, takes any answer for the item, and searches by name when none comes. (What the game really did isn't confirmed: if it happens again, note how long it took.)

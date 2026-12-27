@@ -7,6 +7,11 @@
 --                         link, bid }, ... }, the cheapest first; auctions with only a bid are left out.
 --                         results.more = true: there were more than we read (def.pages, 10 by default).
 --                         A key without a suffix finds only items without one; def.any = true finds every kind.
+--                         def.itemKey: the game's own key of the item, when it's at hand (from the bags).
+--                         An item that doesn't stack and gets no answer, or an empty one, is searched by name, which tells
+--                         the key it's really listed under, and asked for again. If that fails too, def.summary = true
+--                         takes what the search by name said: one row with the lowest price and how many there are in
+--                         all (row.summary), else it's "no answer"
 --                         why = "closed", "stopped", "unknown" (the game doesn't know the item) or "no answer"
 --   A.AskMany(keys, done, failed)   { [key] = { price, quantity } } for those on sale. More than 100 are asked in parts
 --   A.Browse(def)         a browse search with all its pages: def = { query, page = fn(results, full), done, failed };
@@ -26,6 +31,8 @@ local M = CF.modules.market
 local Plain = CF.Plain
 
 local WAIT, TRIES = 8, 2            -- seconds for an answer, and how often it's asked
+local SOON = 4                      -- seconds until what doesn't stack is searched by name instead
+local FIND_PAGES = 5
 local PER_MINUTE = 80               -- the game allows 100 searches a minute, for all addons together
 local LEARN = 4                     -- seconds for the game to tell what an item is
 local WEAPON, ARMOR = 2, 4
@@ -53,12 +60,20 @@ local function IsGear(id)
     return class == WEAPON or class == ARMOR
 end
 
+-- Some things that aren't gear (recipes) are listed under a level too, and only that key finds them.
+-- No table tells it, so it's remembered from every key the game shows us.
+local levels = {}
+local function Learn(k)
+    local id, level = Num(k.itemID), Num(k.itemLevel)
+    if id and level and (level > 0 or levels[id]) and (Num(k.itemSuffix) or 0) == 0 and not IsGear(id) then levels[id] = level end
+end
+
 function A.ItemKey(key, bare)
     local id = A.ItemID(key)
     local level, suffix = 0, 0
     if not bare then
         suffix = type(key) == "string" and tonumber(key:match(":(%-?%d+)$")) or 0
-        if IsGear(id) then level = Num((select(4, C_Item.GetItemInfo(id)))) or 0 end
+        if IsGear(id) then level = Num((select(4, C_Item.GetItemInfo(id)))) or 0 else level = levels[id] or 0 end
     end
     return C_AuctionHouse.MakeItemKey(id, level, suffix, 0)
 end
@@ -66,6 +81,7 @@ end
 function A.FromItemKey(k)
     local id, suffix = k and Num(k.itemID), k and Num(k.itemSuffix)
     if not id then return nil end
+    Learn(k)
     return suffix and suffix ~= 0 and id .. ":" .. suffix or id
 end
 
@@ -147,11 +163,13 @@ local function Later()
 end
 
 -- Something went out: wait for the answer, and ask again when none comes.
+local Find
 local function Await(job)
     job.token = (job.token or 0) + 1
     local token = job.token
-    C_Timer.After(WAIT, function()
+    C_Timer.After(job.kind == "item" and not job.goods and SOON or WAIT, function()
         if job.over or job.token ~= token or now ~= job then return end
+        if Find(job) then return end
         now = nil
         if job.tries >= TRIES then return End(job, "failed", "no answer") end
         job.sent = false
@@ -169,8 +187,8 @@ end
 local SEND = {}
 
 -- true: it stacks, false: it doesn't, nil: not known yet; and whether it's gear.
-local function Kind(id)
-    local info = C_AuctionHouse.GetItemKeyInfo(C_AuctionHouse.MakeItemKey(id, 0, 0, 0))
+local function Kind(id, itemKey)
+    local info = C_AuctionHouse.GetItemKeyInfo(itemKey or A.ItemKey(id, true))
     if type(info) == "table" and Plain(info.isCommodity) ~= nil then return info.isCommodity and true or false, Plain(info.isEquipment) == true end
     return nil
 end
@@ -178,7 +196,10 @@ end
 -- Returns false when it can't go out yet; the next in line gets a turn then.
 function SEND.item(job)
     local id = job.itemID
-    local goods, gear = Kind(id)
+    local theirs = job.def.itemKey
+    if type(theirs) ~= "table" or Num(theirs.itemID) ~= id then theirs = nil end
+    if theirs then Learn(theirs) end
+    local goods, gear = Kind(id, job.real or theirs)
     if goods == nil then
         job.since = job.since or GetTime()
         if GetTime() - job.since < LEARN then
@@ -189,10 +210,11 @@ function SEND.item(job)
         if not stack then End(job, "failed", "unknown") return nil end
         goods, gear = stack > 1, IsGear(id)
     end
-    job.goods, job.itemKey, job.pages = goods, C_AuctionHouse.MakeItemKey(id, 0, 0, 0), 1
+    -- Gear is asked for without level and suffix, everything else by exactly the key it's listed under.
+    job.goods, job.itemKey, job.pages = goods, job.real or not goods and not gear and (theirs or A.ItemKey(id)) or A.ItemKey(id, true), 1
     local O = Enum.AuctionHouseSortOrder
     if goods then C_AuctionHouse.SendSearchQuery(job.itemKey, { { sortOrder = O.Price, reverseSort = false } }, false)
-    elseif not gear then C_AuctionHouse.SendSearchQuery(job.itemKey, { { sortOrder = O.Buyout, reverseSort = false } }, false)
+    elseif not gear or job.real then C_AuctionHouse.SendSearchQuery(job.itemKey, { { sortOrder = O.Buyout, reverseSort = false } }, false)
     -- Only the sell search finds every level and suffix of a piece of gear at once.
     else C_AuctionHouse.SendSellSearchQuery(job.itemKey, { { sortOrder = O.Buyout, reverseSort = false } }, false) end
     return true
@@ -205,6 +227,13 @@ function SEND.many(job)
     local keys = {}
     for i, key in ipairs(job.keys) do keys[i] = A.ItemKey(key) end
     OurBrowse(C_AuctionHouse.SearchForItemKeys, keys, { { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } })
+    return true
+end
+
+function SEND.find(job)
+    OurBrowse(C_AuctionHouse.SendBrowseQuery, { searchString = job.name, filters = {}, itemClassFilters = {},
+        sorts = { { sortOrder = Enum.AuctionHouseSortOrder.Name, reverseSort = false }, { sortOrder = Enum.AuctionHouseSortOrder.Price, reverseSort = false } } })
+    job.pages = 1
     return true
 end
 
@@ -242,6 +271,24 @@ function Next()
         end
     end
     Later()     -- everything waits for the game to say what the items are
+end
+
+-- An item that got no answer is searched by name. True when that was the last step or is on its way.
+function Find(job)
+    if job.kind ~= "item" or job.goods then return false end
+    if job.found then       -- that was done already, and asking under the right key gave nothing either
+        if not job.def.summary then return false end
+        End(job, "done", { { price = job.found.price, quantity = job.found.quantity, mine = job.found.mine, others = true, key = job.key, summary = true } })
+        return true
+    end
+    if job.looked then return false end
+    for _, j in ipairs(line) do if j.kind == "browse" and j.started then return false end end    -- it would lose its place
+    job.name = Plain((C_Item.GetItemInfo(job.itemID)))
+    if type(job.name) ~= "string" or job.name == "" then return false end
+    now, job.looked, job.kind, job.first, job.tries, job.token = nil, true, "find", true, 0, job.token + 1
+    table.insert(line, 1, job)
+    Next()
+    return true
 end
 
 local function Add(job, first)
@@ -300,6 +347,7 @@ local function ItemAnswer(job)
         local more = job.goods and C_AuctionHouse.RequestMoreCommoditySearchResults or C_AuctionHouse.RequestMoreItemSearchResults
         if not Plain(more(job.goods and job.itemID or job.itemKey)) then return Await(job) end
     end
+    if not job.goods and (C_AuctionHouse.GetNumItemSearchResults(job.itemKey) or 0) == 0 and Find(job) then return end
     local rows, all
     if job.goods then
         rows = ReadGoods(job.itemID)
@@ -318,8 +366,20 @@ local function Goods(id)
     if now and now.kind == "item" and now.goods and now.itemID == Num(id) then ItemAnswer(now) end
 end
 local function Gear(key)
-    if now and now.kind == "item" and not now.goods and type(key) == "table" and Num(key.itemID) == now.itemID
-        and (Num(key.itemSuffix) or 0) == 0 and (Num(key.itemLevel) or 0) == 0 then ItemAnswer(now) end
+    local job = now
+    if not job or type(key) ~= "table" or Num(key.itemID) ~= job.itemID then return end
+    if job.kind == "find" and job.itemKey then       -- late, but here after all
+        if IsGear(job.itemID) then return end
+        job.kind = "item"
+    elseif job.kind ~= "item" or job.goods then return end
+    -- One kind of a piece of gear isn't the answer about all of them. Anything else has one key, whatever we asked with.
+    if IsGear(job.itemID) then
+        for _, k in ipairs({ "itemLevel", "itemSuffix" }) do if (Num(key[k]) or 0) ~= (Num(job.itemKey[k]) or 0) then return end end
+    else
+        Learn(key)
+        job.itemKey = key
+    end
+    ItemAnswer(job)
 end
 CF.On("COMMODITY_SEARCH_RESULTS_UPDATED", Goods)
 CF.On("COMMODITY_SEARCH_RESULTS_ADDED", Goods)
@@ -362,6 +422,28 @@ local function Browsed()
         end
         for key, v in pairs(job.found) do if A.Saw then A.Saw(key, v.price, v.quantity) end end
         return End(job, "done", job.found)
+    end
+    if job.kind == "find" then
+        for _, b in ipairs(results) do
+            local key, price, n = Bucket(b)
+            if key == job.key and (not job.found or price < job.found.price) then
+                job.found = { price = price, quantity = n, mine = Plain(b.containsOwnerItem) == true }
+                job.real = b.itemKey
+            end
+        end
+        if not job.found and not full and #results > 0 and job.pages < FIND_PAGES then
+            job.pages = job.pages + 1
+            OurBrowse(C_AuctionHouse.RequestMoreBrowseResults)
+            return Await(job)
+        end
+        if not job.found then
+            if full then return End(job, "done", {}) end        -- really nobody
+            return End(job, "failed", "no answer")
+        end
+        if A.Saw then A.Saw(job.key, job.found.price, job.found.quantity) end
+        now, job.kind, job.tries, job.token = nil, "item", TRIES - 1, job.token + 1
+        table.insert(line, 1, job)
+        return Next()
     end
     local new = {}
     for i = job.at + 1, #results do
