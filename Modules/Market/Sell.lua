@@ -528,13 +528,13 @@ local function DrawList()
             rows[#rows + 1] = { cols = { e.name, e.n, side }, icon = e.icon or 134400, dim = e.why ~= nil,
                 title = (e.why and e.name or Named(e)) .. (e.n > 1 and C(W.GREY, " x" .. e.n) or ""),
                 sub = e.why and (e.kept and "Kept" or "Protected") or each and (e.n > 1 and Coins(each) .. " each" or "") or "No price yet",
-                value = not e.why and each and Coins(each * e.n) or "", tag = e.back and { "Back", 1, 0.8, 0.25 } or nil,
+                value = not e.why and each and Coins(each * e.n) or "", tag = e.back and { "Cancelled", 1, 0.8, 0.25 } or nil,
                 mark = S.form ~= nil and S.form.e.key == e.key,
                 onClick = function() S.Select(e.key) end,
                 tip = function(tt)
                     if e.link and tt.SetHyperlink then tt:SetHyperlink(e.link) else tt:SetItemByID(e.id) end
                     if e.why then tt:AddLine("Protected: " .. e.why, 1, 0.8, 0.2) end
-                    if e.back then tt:AddLine("Back from an auction you cancelled", 1, 0.8, 0.2) end
+                    if e.back then tt:AddLine("Back in your bags from an auction you cancelled", 1, 0.8, 0.2) end
                 end }
         end
     end
@@ -542,7 +542,7 @@ local function DrawList()
         or "Nothing in your bags can be sold here.")
     local n, sum = 0, 0
     for _, e in ipairs(S.list) do if not e.why then n, sum = n + 1, sum + (e.worth or 0) end end
-    page.upNext:SetText(("%d to post, about %s"):format(n, Coins(sum)))
+    page.upNext:SetText(("%d to sell, worth about %s"):format(n, Coins(sum)))
     page.visit:SetText(S.visit and ("Posted this visit: %d for %s"):format(S.visit.n, Coins(S.visit.copper)) or "")
     page.kept:SetShown(S.hidden > 0 or S.showKept or false)
     page.kept.text:SetText(S.showKept and "Hide kept" or ("Kept: %d"):format(S.hidden))
@@ -583,10 +583,10 @@ function Draw()
     if e.kept then page.never:Tint(1, 0.76, 0.3) else page.never:Tint(0.6, 0.63, 0.67) end
     local facts, last, listed = {}, Remembered(e.key), 0
     for _, o in ipairs(form.offers or {}) do listed = listed + (o.quantity or 1) end
-    page.listed:SetText(form.offers and listed .. " listed" or "")
-    facts[#facts + 1] = "Usually " .. (form.usual and Coins(form.usual) or "not known")
-    if form.vendor then facts[#facts + 1] = "vendor " .. Coins(form.vendor) end
-    if last and last.price then facts[#facts + 1] = "last time " .. Coins(last.price) end
+    page.listed:SetText(form.offers and listed .. " on sale" or "")
+    facts[#facts + 1] = "Usual price " .. (form.usual and Coins(form.usual) or "not known")
+    if form.vendor then facts[#facts + 1] = "vendor pays " .. Coins(form.vendor) end
+    if last and last.price then facts[#facts + 1] = "you last asked " .. Coins(last.price) end
     page.facts:SetText(table.concat(facts, "  ·  "))
 
     Fill(page.price, form.price and S.Money(form.price) or "")
@@ -607,8 +607,8 @@ function Draw()
     page.why:SetText(form.trouble and C(W.YELLOW, form.trouble:gsub("^%l", string.upper) .. ".")
         or form.note and (form.note:gsub("^%l", string.upper)) .. "." or form.asking and "Asking what others want for it..." or "")
     local all = form.price and Total(form) or 0
-    page.note:SetText((all > 0 and ("You get %s after the cut of %d%%. "):format(Coins(math.floor(all * (1 - A.Cut()))), A.Cut() * 100 + 0.5) or "")
-        .. (deposit and "Deposit " .. Coins(deposit) .. ". " or "") .. (warn or ""))
+    page.note:SetText((all > 0 and ("If it sells you get %s, after the auction house's cut of %d%%. "):format(Coins(math.floor(all * (1 - A.Cut()))), A.Cut() * 100 + 0.5) or "")
+        .. (deposit and "Deposit " .. Coins(deposit) .. ", back if it sells. " or "") .. (warn or ""))
     local what, cost = Words(form)
     page.post.text:SetText(form.posting and "Posting..." or why and why:gsub("^%l", string.upper)
         or ("%s %s\n%s"):format(form.confirm == Mark(form) and "The game warns of maintenance. Still post" or "Post", what, cost))
@@ -685,7 +685,7 @@ local function Build(p)
     local head = W.Text(side, 13, 1, 1, 1)
     p.head = head
     head:SetPoint("TOPLEFT", 10, -8)
-    head:SetText("Up next")
+    head:SetText("In your bags")
     p.upNext = W.Text(side, 11, 0.6, 0.63, 0.67)
     p.upNext:SetPoint("TOPLEFT", 10, -25)
     p.kept = W.Button(side, "Kept", 76, 20, function() S.showKept = not S.showKept; S.Read(); Draw() end)
@@ -806,7 +806,7 @@ local function Build(p)
     W.Span(p.note, f, 0, 198, nil, 0)
     p.note:SetHeight(28)
     p.offers = W.List(f, OFFER_COLS, 17, 4)
-    local h = W.ListHeader(f, OFFER_COLS, { "Others ask, each", "How many", "" })
+    local h = W.ListHeader(f, OFFER_COLS, { "On sale now, each", "How many", "" })
     h:SetPoint("TOPLEFT", 0, -228)
     h:SetPoint("TOPRIGHT", 0, -228)
     p.offers:SetPoint("TOPLEFT", 0, -247)

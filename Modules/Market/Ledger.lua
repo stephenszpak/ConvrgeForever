@@ -495,8 +495,8 @@ end
 ---------------------------------------------------------------------------
 local WORDS = { posted = "Posted", bought = "Bought", sold = "Sold", expired = "Expired", cancelled = "Cancelled" }
 local VIEWS = { { "summary", "Summary" }, { "sold", "Sales" }, { "bought", "Purchases" }, { "failed", "Didn't sell" }, { "posted", "Posted" }, { "all", "Everything" }, { "profit", "Profit per item" } }
-local TIMES = { { 1, "Last day" }, { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { false, "All of it" } }
-local COLUMNS = { { 60 }, { 74 }, { 160, "LEFT", flex = true }, { 120 }, { 50, "RIGHT" }, { 130, "RIGHT" } }
+local TIMES = { { 1, "Last day" }, { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { false, "All time" } }
+local COLUMNS = { { 60 }, { 74 }, { 160, "LEFT", flex = true }, { 120 }, { 62, "RIGHT" }, { 130, "RIGHT" } }
 
 local function CharName(key) return (key:gsub("%-[^%-]*$", "")) end
 
@@ -537,7 +537,7 @@ local function Totals(p)
         if e.kind == "posted" then t.deposit = t.deposit + (e.deposit or 0) elseif e.kind == "sold" then t.back = t.back + (e.deposit or 0) end
     end
     local all = t.sold - t.cut - t.bought - t.deposit + t.back
-    return ("Sold %s, cut %s, bought %s, deposits lost or still out %s. Left over: %s%s"):format(A.Copper(t.sold), A.Copper(t.cut), A.Copper(t.bought),
+    return ("Sold %s, auction house cut %s, bought %s, deposits not returned %s. Profit: %s%s"):format(A.Copper(t.sold), A.Copper(t.cut), A.Copper(t.bought),
         A.Copper(max(0, t.deposit - t.back)), W.C(all < 0 and W.RED or W.GREEN, A.Copper(all)), t.unknown > 0 and (" (%d without a price)"):format(t.unknown) or "")
 end
 
@@ -572,7 +572,7 @@ local function Course(p)
                 points[#points + 1] = { date("%b %d", time({ year = y, month = m, day = n, hour = 12 })), d.total }
             end
         end
-        return points, "Gold held"
+        return points, "Gold you had each day"
     end
     local all, sum, today = L.Days(), 0, floor(time() / DAY)
     for day = today - max(2, days) + 1, today do
@@ -580,7 +580,7 @@ local function Course(p)
         if d then sum = sum + d.sold - d.cut + d.returned - d.spent - d.deposits - d.fees end
         if d or #points > 0 then points[#points + 1] = { date("%b %d", day * DAY + DAY / 2), sum } end
     end
-    return points, "What the auction house left you, all characters"
+    return points, "Profit at the auction house over time, all characters"
 end
 
 -- Totals of the entries: { sold, bought, cut, lost = deposits, n..., top = { sold = name, bought = name } }
@@ -651,23 +651,23 @@ local function DrawSummary(p)
     local t, days = Sum(p), p.days or 90
     local points, what = Course(p)
     p.plot.title:SetText(what)
-    p.plot.empty:SetText("Two days of it are needed for a line.")
+    p.plot.empty:SetText("The graph starts once there are two days to show.")
     local last = #points > 1 and points[#points][2] - points[#points - 1][2]
     p.plot.note:SetText(last and "Last day " .. W.C(last < 0 and W.RED or W.GREEN, (last < 0 and "" or "+") .. A.Copper(last)) or "")
     p.plot:Set(points, function(v, short) return short and (CF.Crafts.Short(v)) or A.Copper(v) end)
-    local gold = what == "Gold held" and #points > 0
+    local gold = what == "Gold you had each day" and #points > 0
     p.cards[5]:SetShown(gold)
     PlaceCards(p)
     local function Day(copper) return A.Copper(copper / days) end
     p.cards[1]:Say({ { "Total", A.Copper(t.sold) }, { "Per day", Day(t.sold) }, { "Most from", t.top.sold or "-" } })
     p.cards[2]:Say({ { "Total", A.Copper(t.bought) }, { "Per day", Day(t.bought) }, { "Most on", t.top.bought or "-" } })
-    p.cards[3]:Say({ { "The cut", A.Copper(t.cut) }, { "Deposits lost or out", A.Copper(t.lost) }, { "Didn't sell", tostring(t.nFailed) } })
+    p.cards[3]:Say({ { "Auction cut", A.Copper(t.cut) }, { "Deposits", A.Copper(t.lost) }, { "Didn't sell", tostring(t.nFailed) } })
     local color = t.left < 0 and W.RED or W.GREEN
-    p.cards[4]:Say({ { "Left over", W.C(color, A.Copper(t.left)) }, { "Per day", W.C(color, Day(t.left)) }, t.unknown > 0 and { "Without a price", tostring(t.unknown) } or nil })
+    p.cards[4]:Say({ { "Total", W.C(color, A.Copper(t.left)) }, { "Per day", W.C(color, Day(t.left)) }, t.unknown > 0 and { "Without a price", tostring(t.unknown) } or nil })
     if gold then
         local lo, hi = points[1][2], points[1][2]
         for _, x in ipairs(points) do lo, hi = min(lo, x[2]), max(hi, x[2]) end
-        p.cards[5]:Say({ { "Now", A.Copper(points[#points][2]) }, { "Most", A.Copper(hi) }, { "Least", A.Copper(lo) } })
+        p.cards[5]:Say({ { "Now", A.Copper(points[#points][2]) }, { "Highest", A.Copper(hi) }, { "Lowest", A.Copper(lo) } })
     end
 end
 
@@ -706,7 +706,7 @@ local function Refresh(p)
     -- The days' sums go back further than the details.
     local spent, sold, first = 0, 0, nil
     for day, d in pairs(L.Days()) do spent, sold, first = spent + d.spent + d.fees + d.deposits, sold + d.sold + d.returned - d.cut, min(first or day, day) end
-    p.old:SetText(first and ("Since %s: %s in, %s out."):format(date("%b %d %Y", first * DAY + DAY / 2), A.Copper(sold), A.Copper(spent)) or "")
+    p.old:SetText(first and ("Since %s: %s earned, %s spent at the auction house."):format(date("%b %d %Y", first * DAY + DAY / 2), A.Copper(sold), A.Copper(spent)) or "")
     Draw(p)
 end
 
@@ -742,7 +742,7 @@ local function BuildLedger(p)
     p.details:SetPoint("BOTTOMRIGHT", 0, 20)
     p.search = W.EditBox(p.details, 240, "Filter by name", function(text) p.text = text; if p.list then Draw(p) end end)
     p.search:SetPoint("TOPLEFT")
-    p.head = W.ListHeader(p.details, COLUMNS, { "When", "What", "Item", "Who", "Count", "Money" })
+    p.head = W.ListHeader(p.details, COLUMNS, { "When", "What", "Item", "Character", "How many", "In all" })
     p.head:SetPoint("TOPLEFT", 0, -30)
     p.head:SetPoint("TOPRIGHT", 0, -30)
     p.list = W.List(p.details, COLUMNS, 22, 14)
@@ -851,7 +851,7 @@ local function DrawBox()
     local money, items, mails = Waiting()
     box.text:SetText(mails == 0 and "No auction mail with anything in it." or ("%s: %s%s"):format(Plural(mails, "auction mail"),
         money > 0 and A.Copper(money) or "", items > 0 and (money > 0 and ", " or "") .. Plural(items, "stack") or ""))
-    box.go.text:SetText(job and "Stop" or "Take it all")
+    box.go.text:SetText(job and "Stop" or "Take auction mail")
     box.go:SetAlpha((job or mails > 0) and 1 or 0.4)
     box:SetHeight(44 + box.text:GetStringHeight())
 end
@@ -957,7 +957,7 @@ local function MailOpened(f)
         W.Flat(box, 0.067, 0.067, 0.067, 0.95, 0.25, 0.25, 0.25, 1)
         box.text = W.Text(box, 11, 0.8, 0.8, 0.8)
         W.Span(box.text, box, 8, 8, nil, 8)
-        box.go = W.Button(box, "Take it all", 174, 22, Collect)
+        box.go = W.Button(box, "Take auction mail", 174, 22, Collect)
         box.go:SetPoint("BOTTOMLEFT", 8, 8)
         W.Tooltip(box.go, "Money first, then items while your bags have room. Only mail from the auction house.")
         f.box = box

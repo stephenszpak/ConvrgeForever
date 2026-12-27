@@ -151,7 +151,7 @@ Mailbox(false)
 SlashCmdList.CONVRGEFOREVER("ledger"); T.run(0.5)
 local page
 for _, x in ipairs(T.frames) do if x.picks and x.total and x.list then page = x end end
-assert(page and page.summary:IsShown() and not page.details:IsShown() and page.total:GetText():find("Left over"))
+assert(page and page.summary:IsShown() and not page.details:IsShown() and page.total:GetText():find("Profit: "))
 assert(page.cards[1].lines[1][2]:GetText():find("%d") and page.cards[1].lines[3][2]:GetText() ~= "-")
 for _, b in ipairs(page.views.list) do if b.key == "all" then b:Click() end end; assert(page.details:IsShown() and #page.list.data > 0)
 local whole = #page.list.data; local parts = 0

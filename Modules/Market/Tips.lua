@@ -1,17 +1,18 @@
 -- The market: prices on tooltips, and what your bags and mail are worth.
 --
---   priceTips       auction price for one and for the stack, the usual price, the vendor's price, and what
---                   the ledger knows (what you paid, how many sold)
---   soldByVendors   "Vendors sell it for ...": from the game's tables (Professions) and the vendors you opened
---   craftCost       what the reagents cost, and what's left of the auction price
---   bestWay         vendor, auction house after its cut, or disenchanting; and who takes it for a quest
+--   priceTips       auction price for one or for the stack and how old it is, the usual price, what a vendor pays
+--   soldByVendors   "Vendor sells it for": from the game's tables (Professions) and the vendors you opened
+--   craftCost       what the materials cost, and the profit or loss after the auction house's cut
+--   crateTips       a crate's bundles with what each goes for, the cheapest first; a writ's items (A.Orders.Of)
+--   handInTips      which faction takes an item for reputation (Turn-ins' list)
 --   bagWorth        a small text by the open bags or anywhere on the screen, and on the backpack's tooltip
 --   mailWorth       the same for what's in the mailbox
 --
 --   A.Worth(key, bound)   what one brings: the better of the vendor and the auction house; nil: unknown
 --   A.Money(copper)       as text, in the style picked for tooltips
 --
--- All lines come from one hook, so they're always in this order. The game rebuilds tooltips of bag items a few
+-- All lines come from one hook, so they're always in this order. A line's label says what the number is, and
+-- "each" or "stack of 20" when the tooltip is about more than one. The game rebuilds tooltips of bag items a few
 -- times a second, so holding Shift changes them on the spot.
 --
 -- Saved: db.vendorSells[itemID] = copper for one, from vendors that have any number of them
@@ -23,11 +24,10 @@ local W, D, Plain = CF.W, CF.Display, CF.Plain
 local floor, max, min = math.floor, math.max, math.min
 
 local PAGE = "tooltips"
-local ENCHANTING = 333
 local WEEK = 7 * 86400
 local LABEL = { 0.6, 0.8, 1 }
 
-local price, vendors, craft, best, bags, mail       -- the features
+local price, vendors, craft, crates, handIns, bags, mail       -- the features
 
 local function Num(v) v = Plain(v); return type(v) == "number" and v or nil end
 
@@ -112,46 +112,39 @@ end
 ---------------------------------------------------------------------------
 -- The lines
 ---------------------------------------------------------------------------
+local function Ago(at)
+    local s = time() - at
+    return s < 60 and "just now" or A.Age(at) .. " ago"
+end
+
 local function PriceLines(tt, x)
     local f = price
-    local stack = (f:Opt("stack") == "STACK") ~= (IsShiftKeyDown() and true or false)
-    local n = stack and x.n or 1
-    local function Say(copper)
-        if x.n <= 1 then return A.Money(copper) end
-        if f:Opt("stack") == "BOTH" then return ("%s  |cff999999x%d|r %s"):format(A.Money(copper), x.n, A.Money(copper * x.n)) end
-        return (n > 1 and "|cff999999x" .. n .. "|r " or "") .. A.Money(copper * n)
+    local how = f:Opt("stack")
+    local whole = x.n > 1 and (how == "STACK") ~= (IsShiftKeyDown() and true or false)
+    -- "Auction house", ", each" or ", stack of 20", and the note in brackets after it
+    local function Say(label, note, copper, after, r, g, b)
+        local both = x.n > 1 and how == "BOTH"
+        if x.n > 1 and not both then label = label .. (whole and (", stack of %d"):format(x.n) or ", each") end
+        local text = both and ("%s each, %s for %d"):format(A.Money(copper), A.Money(copper * x.n), x.n) or A.Money(whole and copper * x.n or copper)
+        Line(tt, label .. (note and " |cff999999(" .. note .. ")|r" or ""), text .. (after or ""), r, g, b)
     end
     if x.sellable and not x.others then
+        local usual = f:Opt("usual") and A.Average(x.key) or nil
         if x.market then
-            local label = "Auction house"
-            if x.source == "guild" then label = label .. " |cff999999(guild)|r" end
-            local old = x.at and time() - x.at or 0
-            if x.at and f:Opt("age") and old >= 86400 then label = label .. " |cff999999(" .. A.Age(x.at) .. " old)|r" end
-            local grey = old > WEEK and 0.7 or 1
-            Line(tt, label, Say(x.market), grey, grey, grey)
-        elseif f:Opt("unknown") then Line(tt, "Auction house", "not known", 0.6, 0.6, 0.6) end
-        local usual, days = nil, nil
-        if f:Opt("usual") then usual, days = A.Average(x.key) end
-        if usual then
-            local note = ""
-            if x.market and usual > 0 then
-                local off = floor((x.market / usual - 1) * 100 + 0.5)
-                if off <= -10 then note = (" |cff66dd66(now %d%% less)|r"):format(-off) elseif off >= 10 then note = (" |cffff9966(now %d%% more)|r"):format(off) end
-            end
-            Line(tt, ("Usually, over %d days"):format(days) .. note, Say(usual), 0.85, 0.85, 0.85)
-        end
+            local notes = {}
+            if x.source == "guild" then notes[1] = "from your guild" end
+            if x.at and f:Opt("age") then notes[#notes + 1] = Ago(x.at) end
+            local off = usual and usual > 0 and floor((x.market / usual - 1) * 100 + 0.5) or 0
+            local after = off <= -10 and (" |cff66dd66(%d%% below usual)|r"):format(-off) or off >= 10 and (" |cffff9966(%d%% above usual)|r"):format(off) or nil
+            local grey = x.at and time() - x.at > WEEK and 0.7 or 1
+            Say("Auction house", notes[1] and table.concat(notes, ", "), x.market, after, grey, grey, grey)
+        elseif f:Opt("unknown") then Line(tt, "Auction house", "no price yet", 0.6, 0.6, 0.6) end
+        if usual then Say("Usual price", nil, usual, nil, 0.85, 0.85, 0.85) end
     end
-    if f:Opt("vendor") and x.vendor and x.vendor > 0 and not x.gameVendor and not x.others then Line(tt, "Vendor pays", Say(x.vendor)) end
-    local B = A.Ledger
-    if not B then return end
-    if f:Opt("paid") and B.Bought then
-        local each, count = B.Bought(x.key)
-        if each then Line(tt, ("You paid, for %d"):format(count or 1), Say(each), 0.85, 0.85, 0.85) end
-    end
-    if f:Opt("rate") and B.Rate then
-        local sold, expired = B.Rate(x.key)
-        sold, expired = sold or 0, expired or 0
-        if sold + expired > 0 then Line(tt, "Your auctions sold", ("%d of %d"):format(sold, sold + expired), 0.85, 0.85, 0.85) end
+    if f:Opt("vendor") and x.vendor and x.vendor > 0 and not x.gameVendor and not x.others then Say("Vendor pays you", nil, x.vendor) end
+    if f:Opt("rate") then
+        local sold, expired = A.Ledger.Rate(x.key)
+        if sold + expired > 0 then Line(tt, "Your auctions that sold", ("%d of %d"):format(sold, sold + expired), 0.85, 0.85, 0.85) end
     end
 end
 
@@ -168,96 +161,80 @@ local function SoldLine(tt, x)
     local ask = VendorSells(x.id)
     if not ask then return end
     local dear = x.sellable and x.market and x.market > ask
-    Line(tt, "Vendors sell it for", A.Money(ask) .. (dear and " |cffff9966(less than the auction house)|r" or ""))
+    Line(tt, "Vendor sells it for" .. (x.n > 1 and ", each" or ""), A.Money(ask) .. (dear and " |cff66dd66(cheaper than the auction house)|r" or ""))
 end
 
 local function CraftLine(tt, x)
     local K = CF.Crafts
     if not (K and K.ByItem and K.Cost) then return end
-    local cost, missing
+    local cost, missing, makes
     for _, r in ipairs(K.ByItem(x.id) or {}) do
         if craft:Opt("who") == "ALL" or K.Known(r.id) then
             local sum, unknown = K.Cost(r, 1)
             local each = sum / max(1, r.makes or 1)
             local n = type(unknown) == "table" and #unknown or 0
-            if n < #r.reagents and (not cost or n < missing or n == missing and each < cost) then cost, missing = each, n end
+            if n < #r.reagents and (not cost or n < missing or n == missing and each < cost) then cost, missing, makes = each, n, r.makes or 1 end
         end
     end
     if not cost then return end
-    local text = A.Money(cost)
-    if missing > 0 then text = text .. (" |cff999999and %d with no known price|r"):format(missing)
-    elseif craft:Opt("profit") and x.sellable and x.market then
-        local left = x.market * (1 - A.Cut()) - cost
-        text = text .. (left >= 0 and " |cff66dd66(+%s)|r" or " |cffff9966(-%s)|r"):format(A.Money(math.abs(left)))
+    local each = (x.n > 1 or makes > 1) and ", each" or ""
+    if missing > 0 then
+        return Line(tt, "Materials cost" .. each, ("more than %s |cff999999(%d without a price)|r"):format(A.Money(cost), missing))
     end
-    Line(tt, "Reagents cost", text)
+    Line(tt, "Materials cost" .. each, A.Money(cost))
+    if not (craft:Opt("profit") and x.sellable and x.market) then return end
+    local left = x.market * (1 - A.Cut()) - cost
+    if left >= 0 then Line(tt, "Profit if you make and sell it" .. each, A.Money(left), 0.4, 0.87, 0.4)
+    else Line(tt, "Loss if you make and sell it" .. each, A.Money(-left), 1, 0.42, 0.36) end
 end
 
--- What the game wants up front for a day at the auction house, for one; nil when it doesn't say.
-local function Deposit(id)
-    local ask = C_AuctionHouse and C_AuctionHouse.CalculateCommodityDeposit
-    if not ask then return nil end
-    local ok, copper = pcall(ask, id, 2, 1)
-    return ok and Num(copper) or nil
+-- A crate's options, the cheapest first, or what a writ asks for.
+local function CrateLines(tt, x)
+    local o = A.Orders.Of(x.id, x.data)
+    if not o then return end
+    tt:AddLine(" ")
+    tt:AddLine((o.kind == "crates" and "Fill it with one of these" or "It asks for") .. (o.at and (" |cff999999(prices from %s)|r"):format(Ago(o.at)) or ""), LABEL[1], LABEL[2], LABEL[3])
+    for _, b in ipairs(o.options) do
+        for _, n in ipairs(b.needs) do
+            local text = n.price and A.Money(n.price * n.n) or "|cff999999no price|r"
+            Line(tt, ("|cffffffff%d|r %s%s"):format(n.n, n.name, n.have > 0 and (" |cff%s(have %d)|r"):format(n.have >= n.n and "66dd66" or "999999", n.have) or ""),
+                text .. (b.cheapest and " |cff66dd66cheapest|r" or ""))
+        end
+    end
+    local b = o.options[1]
+    if #b.needs > 1 and b.whole then Line(tt, "All of it", A.Money(b.whole)) end
+    if b.cost and b.whole and b.cost > 0 and b.cost < b.whole then
+        local need = b.missing[1]
+        Line(tt, #b.missing == 1 and ("Still to buy: %d %s"):format(need[2], W.ItemName(need[1])) or "Still to buy", A.Money(b.cost), 0.85, 0.85, 0.85)
+    end
+    if o.priced == 0 then tt:AddLine("Scan the auction house to see what these go for.", 0.6, 0.6, 0.6) end
 end
 
-local handIn
-local function HandIn(id)
-    if not handIn then
-        handIn = {}
+local takers
+local function HandInLine(tt, x)
+    if not takers then
+        takers = {}
         local side = Plain((UnitFactionGroup("player")))
         for _, e in ipairs(CF.TURNIN and CF.TURNIN.TURNINS or {}) do
             if not e.faction or e.faction == side then
-                for _, i in ipairs(e.items or {}) do handIn[i[1]] = handIn[i[1]] or e.group end
+                for _, i in ipairs(e.items or {}) do takers[i[1]] = takers[i[1]] or e.group end
             end
         end
     end
-    return handIn[id]
-end
-
--- { { copper, name }, ... }, the best first; what isn't known is not in it.
-function A.Ways(key, bound, link)
-    local id, ways = A.ItemID(key), {}
-    local vendor = CF.Items.Vendor(id)
-    if vendor and vendor > 0 then ways[1] = { vendor, "vendor" } end
-    local market = not bound and Auction(key)
-    if market then ways[#ways + 1] = { max(0, market * (1 - A.Cut()) - (Deposit(id) or 0)), "auction house" } end
-    local K = CF.Crafts
-    local E = K and K.Disenchant
-    if E and E.Of and (best:Opt("enchant") == "ALL" or K.Crafters and K.Crafters.Has and K.Crafters.Has(ENCHANTING)) then
-        local of = E.Of(id, link)
-        local worth, unknown = nil, nil
-        if of then worth, unknown = E.Worth(of) end
-        if worth and worth > 0 then ways[#ways + 1] = { worth, "disenchant" .. ((unknown or 0) > 0 and ", at least" or "") } end
-    end
-    table.sort(ways, function(a, b) return a[1] > b[1] end)
-    return ways
-end
-
-local function BestLine(tt, x)
-    local ways = A.Ways(x.key, not x.sellable, x.link)
-    if #ways >= 2 or #ways == 1 and not x.sellable then
-        local text = ("%s |cff66dd66%s|r"):format(A.Money(ways[1][1]), ways[1][2])
-        if best:Opt("all") then
-            for i = 2, #ways do text = text .. (" |cff999999%s|r %s"):format(ways[i][2], A.Money(ways[i][1])) end
-        end
-        Line(tt, "Best way to sell one", text)
-    end
-    local group = best:Opt("handIn") and HandIn(x.id)
-    if group then Line(tt, "Can be handed in", group) end
+    if takers[x.id] then Line(tt, "Can be handed in", takers[x.id]) end
 end
 
 local drawn = setmetatable({}, { __mode = "k" })
 local hooked
 local function Draw(tt, data)
-    if not (price.active or vendors.active or craft.active or best.active) then return end
+    if not (price.active or vendors.active or craft.active or crates.active or handIns.active) then return end
     if tt == ShoppingTooltip1 or tt == ShoppingTooltip2 then return end
     local id = Num(data.id)
     if not id or drawn[tt] == id then return end        -- some tooltips are run twice for one item
     if drawn[tt] == nil then tt:HookScript("OnTooltipCleared", function(self) drawn[self] = 0 end) end
     drawn[tt] = id
     local link = Text(data.hyperlink)
-    local x = { id = id, key = link and A.Key(link) or id, link = link }
+    local x = { id = id, key = link and A.Key(link) or id, data = data }
     x.n, x.bound = Stack(tt)
     x.sellable = not x.bound and not NeverSold(id)
     if x.sellable then
@@ -269,7 +246,8 @@ local function Draw(tt, data)
     if price.active then CF.Try("priceTips", PriceLines, tt, x) end
     if vendors.active then CF.Try("soldByVendors", SoldLine, tt, x) end
     if craft.active then CF.Try("craftCost", CraftLine, tt, x) end
-    if best.active then CF.Try("bestWay", BestLine, tt, x) end
+    if handIns.active then CF.Try("handInTips", HandInLine, tt, x) end
+    if crates.active then CF.Try("crateTips", CrateLines, tt, x) end
 end
 local function Hook()
     if hooked or not CF.Tips then return end
@@ -279,19 +257,18 @@ end
 
 price = CF:NewFeature("market", {
     key = "priceTips", label = "Prices on tooltips", page = PAGE, group = "Tooltips",
-    tip = "What an item goes for at the auction house, what it usually goes for, and what a vendor pays. From your own scans, and from other "
-        .. "addons that know prices.",
+    tip = "What an item goes for at the auction house and when that was seen, what it usually goes for, and what a vendor pays you. From your "
+        .. "own scans, and from other addons that know prices.",
     options = {
         { key = "stack", label = "For a stack, show", kind = "choice", default = "EACH", tip = "Hold Shift to see the other one.",
-          choices = { { "EACH", "One" }, { "STACK", "The stack" }, { "BOTH", "Both" } } },
-        { key = "usual", label = "The usual price of the last 14 days", default = true },
-        { key = "vendor", label = "What a vendor pays", default = true },
-        { key = "age", label = "Say how old a price is after a day", default = true },
+          choices = { { "EACH", "Price for one" }, { "STACK", "Price for the stack" }, { "BOTH", "Both" } } },
+        { key = "usual", label = "Usual price", tip = "The middle of the last 14 days you have prices for. The auction price also says when it's far from it.", default = true },
+        { key = "vendor", label = "What a vendor pays you", default = true },
+        { key = "age", label = "Say how old the auction price is", default = true },
         { key = "unknown", label = "Say when there's no price", default = false },
-        { key = "paid", label = "What I paid, from the ledger", default = true },
-        { key = "rate", label = "How many of my auctions sold, from the ledger", default = false },
+        { key = "rate", label = "How many of my auctions of it sold", tip = "Out of all that ran out or sold. Needs the ledger.", default = false },
         { key = "style", label = "Money as", kind = "choice", default = "COINS", choices = { { "COINS", "Coins" }, { "TEXT", "Letters" } } },
-        { key = "round", label = "Leave small change out of big sums", default = true },
+        { key = "round", label = "Round big sums", tip = "Whole silver from 1 gold, whole gold from 100.", default = true },
         { key = "leave", label = "Leave price lines to Auctionator or TSM when they're on", default = true,
           tip = "They write the same lines themselves. The usual price and the vendor's then aren't shown by us either." },
     },
@@ -299,9 +276,8 @@ price = CF:NewFeature("market", {
 })
 
 vendors = CF:NewFeature("market", {
-    key = "soldByVendors", label = "Items vendors sell", page = PAGE, group = "Tooltips",
-    tip = "Says so on the tooltip when vendors always have an item, and for how much. Learned from the vendors you visit, and for reagents "
-        .. "from the game's tables.",
+    key = "soldByVendors", label = "What vendors sell it for", page = PAGE, group = "Tooltips",
+    tip = "When vendors always have an item, what they ask for it. Learned from the vendors you visit, and for materials from the game's tables.",
     events = {
         MERCHANT_SHOW = function()
             if not (C_MerchantFrame and C_MerchantFrame.GetItemInfo and GetMerchantNumItems and GetMerchantItemID) then return end
@@ -320,27 +296,37 @@ vendors = CF:NewFeature("market", {
 })
 
 craft = CF:NewFeature("market", {
-    key = "craftCost", label = "What it costs to make", page = PAGE, group = "Tooltips",
-    tip = "The price of the reagents on the tooltip of anything that can be crafted.",
+    key = "craftCost", label = "Materials cost and profit", page = PAGE, group = "Tooltips",
+    tip = "On anything that can be crafted: what the materials for one cost at the auction house or a vendor, whichever is cheaper, and what you'd "
+        .. "make or lose by selling it. The cheapest recipe counts.",
     options = {
-        { key = "who", label = "For", kind = "choice", default = "ALL", choices = { { "ALL", "Every recipe" }, { "MINE", "Recipes I know" } } },
-        { key = "profit", label = "With what's left after selling it", default = true },
+        { key = "who", label = "Show it for", kind = "choice", default = "ALL", choices = { { "ALL", "Every recipe" }, { "MINE", "Recipes I know" } } },
+        { key = "profit", label = "Profit or loss if I make and sell it", tip = "The auction price less the auction house's cut and the materials.", default = true },
     },
     Enable = Hook,
 })
 
-best = CF:NewFeature("market", {
-    key = "bestWay", label = "The best way to sell", page = PAGE, group = "Tooltips",
-    tip = "Compares a vendor, the auction house after its cut and deposit, and disenchanting. Disenchanting goes by what items gave in WoW "
-        .. "Classic. The auction house may not sell it at all: that part is up to you.",
-    options = {
-        { key = "all", label = "Show the other ways too", default = false },
-        { key = "enchant", label = "Count disenchanting", kind = "choice", default = "MINE",
-          choices = { { "MINE", "If one of mine enchants" }, { "ALL", "Always" } } },
-        { key = "handIn", label = "Say when it can be handed in for reputation", default = true },
-    },
+crates = CF:NewFeature("market", {
+    key = "crateTips", label = "Cheapest way to fill a crate", page = PAGE, group = "Tooltips",
+    tip = "On a waylaid crate: every bundle it takes, how many you have, and what the whole bundle goes for by the last prices seen, the cheapest first. "
+        .. "What you have counts too, since you could sell it instead. On a craftsman's writ: what its item goes for.",
     Enable = Hook,
 })
+
+handIns = CF:NewFeature("market", {
+    key = "handInTips", label = "Can be handed in for reputation", page = PAGE, group = "Tooltips",
+    tip = "Names the faction or place that takes an item in a repeatable quest.",
+    Enable = Hook,
+})
+
+-- Up to December 2026 hand-ins were an option of "The best way to sell", which is gone.
+function M:Migrate()
+    local all = self.db.features
+    local old = all.bestWay
+    if type(old) ~= "table" then return end
+    if old.on and old.handIn ~= false then all.handInTips.on = true end
+    all.bestWay = nil
+end
 
 ---------------------------------------------------------------------------
 -- What your bags are worth
@@ -387,7 +373,7 @@ local function DrawBags(f)
     if not f.active or f:Opt("where") == "NONE" or docked and not bag then return text:Hide() end
     local sum = BagWorth()
     local bank = f:Opt("bank") and BankWorth()
-    text.label:SetText("Bags " .. A.Money(sum) .. (bank and "   Bank " .. A.Money(bank) or ""))
+    text.label:SetText("Bags worth " .. A.Money(sum) .. (bank and "   Bank worth " .. A.Money(bank) or ""))
     local look = D.Look()
     D.SetFont(text.label, look, f:Opt("size"))
     D.Paint(text, look)
@@ -433,10 +419,10 @@ local function BackpackLines()
     if not (tt:IsShown() and tt.GetOwner and tt:GetOwner() == button) then return end
     local sum, unknown = BagWorth()
     tt:AddLine(" ")
-    Line(tt, "Everything in your bags", A.Money(sum))
+    Line(tt, "Your bags are worth", A.Money(sum))
     local bank = bags:Opt("bank") and BankWorth()
-    if bank then Line(tt, "Your bank, as last seen", A.Money(bank)) end
-    if unknown > 0 then tt:AddLine(("%d stacks with no known price"):format(unknown), 0.6, 0.6, 0.6) end
+    if bank then Line(tt, "Your bank, as last seen, is worth", A.Money(bank)) end
+    if unknown > 0 then tt:AddLine(("Without %d %s that %s no price yet"):format(unknown, unknown == 1 and "stack" or "stacks", unknown == 1 and "has" or "have"), 0.6, 0.6, 0.6) end
     tt:Show()
 end
 
@@ -516,9 +502,9 @@ local function DrawMail(f)
         W.Flat(note, 0.067, 0.067, 0.067, 0.95, 0.25, 0.25, 0.25, 1)
     end
     local parts = {}
-    if items > 0 then parts[1] = "Items " .. A.Money(items) end
+    if items > 0 then parts[1] = "Items worth " .. A.Money(items) end
     if coins > 0 then parts[#parts + 1] = "Money " .. A.Money(coins) end
-    if pay > 0 then parts[#parts + 1] = ("without %d to pay for"):format(pay) end
+    if pay > 0 then parts[#parts + 1] = ("%d to pay for, not counted"):format(pay) end
     note.label:SetText(table.concat(parts, "   "))
     note:SetSize(note.label:GetStringWidth() + 16, 22)
     note:Show()
