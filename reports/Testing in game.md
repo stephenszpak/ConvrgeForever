@@ -42,6 +42,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Crafting window moved and resized, then `/reload`: the same place and size
 - [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
 - [ ] Accent color (Look page, also with EllesmereUI on): Horde red turns switches, borders, headings and accent-colored bars red at once, and back with "EllesmereUI's"; anything that stays blue is worth a screenshot
+- [ ] Flight timer: the text on the bar is smaller (11, was 14); **Text size** on its card changes it at once
 
 ## Then, because the game decides
 

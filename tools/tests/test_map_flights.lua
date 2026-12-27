@@ -93,6 +93,18 @@ Over(64); T.run(3); assert(not Told(), "the other side's")
 point:SetOpt("mapColor", true); T.OpenMap(1413); T.ShutMap()
 assert(M.KnowsFlight(25) and M.KnowsFlight(80) == false and M.KnowsFlight(42) == nil)
 
+-- The bar's text has a size of its own, whatever the bar's height
+local function TextSize()
+    for _, f in ipairs(T.frames) do
+        if f.sb and f.label and f.value and f:GetWidth() == timer:Opt("width") then
+            local _, a = f.label:GetFont(); local _, b = f.value:GetFont(); assert(a == b); return a
+        end
+    end
+end
+assert(TextSize() == 11)
+timer:SetOpt("height", 30); assert(TextSize() == 11)
+timer:SetOpt("textSize", 9); assert(TextSize() == 9)
+
 -- Lava: a beat of 2 seconds, one burn jumped over, and a stray hit
 lava:Set(true)
 local function Burn(school) T.fire("UNIT_COMBAT", "player", "WOUND", "", 100, school or 4) end

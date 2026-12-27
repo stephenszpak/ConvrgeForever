@@ -168,7 +168,7 @@ end
 local function Style()
     if not card then return end
     local width, height = timer:Opt("width") or 220, timer:Opt("height") or 20
-    card.bar:Style({ width = width, height = height, icon = false })
+    card.bar:Style({ width = width, height = height, icon = false, textSize = timer:Opt("textSize") or 11 })
     card.land:SetWidth(width)
     card.width, card.height = width, height
 end
@@ -393,6 +393,7 @@ timer = CF:NewFeature("map", {
           choices = { { "none", "None" }, { "before", "10 s before landing" }, { "landed", "On landing" } } },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 5, big = 50, default = 220 },
         { key = "height", label = "Height", kind = "stepper", min = 14, max = 40, step = 1, big = 5, default = 20 },
+        { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },
     events = EVENTS,
     Enable = Start, Disable = Stop,
