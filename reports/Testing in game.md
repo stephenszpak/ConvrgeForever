@@ -40,6 +40,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] "Game's window" and back; the all-professions page; a linked profession from chat; first opening in combat
 - [ ] An anvil or fire turns green within a second as you walk up; the queue counts down by one per craft; groups are named as in the game's list
 - [ ] Crafting window moved and resized, then `/reload`: the same place and size
+- [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
 
 ## Then, because the game decides
 
@@ -68,3 +69,4 @@ Everything below passes its automated tests, which run against a stand-in for th
 
 <!-- date, build, section, what happened, fixed in -->
 - 27 Dec 2026, Map & travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.
+- 27 Dec 2026, Progress: the experience bar looked glossy, since our bars copied EllesmereUI's bar texture. They're a flat gradient now, with a choice of styles on the Look page.

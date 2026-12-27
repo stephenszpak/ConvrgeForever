@@ -268,15 +268,28 @@ local function BuildLook(p)
         function(v) g.menuButton.hide = not v end,
         nil, function() CF.UpdateMenuButton() end)
     p.menuCheck:SetPoint("LEFT", p.minimapCheck, "RIGHT", 28, 0)
+    -- How every bar of ours on the game screen is filled, with two to look at
+    p.barStyles = {}
+    p.barStyle = W.Pick(body, "Bar style", p.barStyles, CF.Display.BarStyle,
+        function(v) g.barStyle = v ~= CF.Display.BAR_STYLES[1][1] and v or nil end, W.FireSkinChanged)
+    p.barStyle:SetPoint("TOPLEFT", 0, -56)
+    for i, s in ipairs({ { "78%", 0.78 }, { "45%", 0.45, { 0.95, 0.70, 0.20 } } }) do
+        local b = CF.Display.Bar(body)
+        b:Style({ width = 200, height = 18, icon = false, color = s[3] })
+        b:SetPoint("TOPLEFT", (i - 1) * 208, -86)
+        b:Set(s[2])
+        b.label:SetText("Sample")
+        b.value:SetText(s[1])
+    end
     p.follow = W.Text(body, 12, 0.55, 0.55, 0.55)
-    W.Span(p.follow, body, 0, 54, nil, 10)
+    W.Span(p.follow, body, 0, 118, nil, 10)
     p.follow:SetText("Colors and font follow your EllesmereUI theme.")
 
     -- Everything EllesmereUI decides when its skin is on our window
     local own = CreateFrame("Frame", nil, body)
     p.own = own
-    own:SetPoint("TOPLEFT", 0, -56)
-    own:SetPoint("TOPRIGHT", 0, -56)
+    own:SetPoint("TOPLEFT", 0, -120)
+    own:SetPoint("TOPRIGHT", 0, -120)
 
     W.Header(own, "Theme"):SetPoint("TOPLEFT", 0, 0)
     p.tiles = {}
@@ -347,7 +360,7 @@ local function BuildLook(p)
         below:SetPoint("TOPLEFT", 0, -y)
         below:SetPoint("TOPRIGHT", 0, -y)
         own:SetHeight(y + 252)
-        local top = W.EUI() and 88 or 56 + y + 264
+        local top = W.EUI() and 152 or 120 + y + 264
         about:ClearAllPoints()
         about:SetPoint("TOPLEFT", 0, -top)
         about:SetPoint("TOPRIGHT", 0, -top)
@@ -361,6 +374,11 @@ local function RefreshLook(p)
     local themed = W.EUI() and true or false
     p.minimapCheck.Refresh()
     p.menuCheck.Refresh()
+    wipe(p.barStyles)
+    for _, s in ipairs(CF.Display.BAR_STYLES) do
+        if s[1] ~= "eui" or themed or g.barStyle == "eui" then p.barStyles[#p.barStyles + 1] = s end
+    end
+    p.barStyle.Refresh()
     p.follow:SetShown(themed)
     p.own:SetShown(not themed)
     p.Layout()

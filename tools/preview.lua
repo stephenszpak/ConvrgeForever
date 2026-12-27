@@ -47,6 +47,13 @@ function F:SetBackdropBorderColor(r, g, b, a) self._edge = { r, g, b, a or 1 } e
 function F:SetFrameStrata(s) self._strata = s end
 function F:GetFrameStrata() return self._strata or self._parent and self._parent:GetFrameStrata() or "MEDIUM" end
 function F:SetStatusBarColor(r, g, b, a) self._barColor = { r, g, b, a or 1 } end
+function F:SetOrientation(o) self._way = o end
+function F:GetOrientation() return self._way or "HORIZONTAL" end
+function F:GetStatusBarTexture()        -- as wide or high as the filled part, see Rect
+    if self._kind ~= "StatusBar" then return end
+    if not self._fill then self._fill = CreateFrame("Frame"); self._fill._barOf = self end
+    return self._fill
+end
 function F:SetAllPoints(to)
     to = type(to) == "table" and to or self._parent
     self._points = { { "TOPLEFT", to, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", to, "BOTTOMRIGHT", 0, 0 } }
@@ -83,6 +90,10 @@ end
 local X = { LEFT = 0, TOPLEFT = 0, BOTTOMLEFT = 0, RIGHT = 1, TOPRIGHT = 1, BOTTOMRIGHT = 1 }
 local Y = { TOP = 1, TOPLEFT = 1, TOPRIGHT = 1, BOTTOM = 0, BOTTOMLEFT = 0, BOTTOMRIGHT = 0 }
 local pass, busy = 0, {}
+function T.part(sb)      -- how much of a status bar is filled
+    local lo, hi = sb:GetMinMaxValues()
+    return hi > lo and math.max(0, math.min(1, (sb:GetValue() - lo) / (hi - lo))) or 0
+end
 function T.moved() pass = pass + 1 end
 
 local function Size(self) local _, s = self:GetFont(); return s or 12 end
@@ -97,6 +108,13 @@ end
 local function Rect(f)
     if f == UIParent or f == WorldFrame then return 0, 0, f._w, f._h end
     if f._at == pass and f._rect then return unpack(f._rect) end
+    if f._barOf then
+        local l, b, r, t = Rect(f._barOf)
+        if not l then return end
+        local v = T.part(f._barOf)
+        if f._barOf:GetOrientation() == "VERTICAL" then return l, b, r, b + (t - b) * v end
+        return l, b, l + (r - l) * v, t
+    end
     if busy[f] then return end
     busy[f] = true
     local s = f:GetEffectiveScale()
@@ -220,9 +238,8 @@ function T.draw()
                 justify = f._justify or "LEFT", wrap = false, outline = false, top = false })
         end
         if l and f._kind == "StatusBar" then
-            local lo, hi = f:GetMinMaxValues()
-            local v = hi > lo and math.max(0, math.min(1, (f:GetValue() - lo) / (hi - lo))) or 0
-            if v > 0 then Put(f, order, 2.5, "texture", { l, b, l + (r - l) * v, t }, clip, alpha, { color = Color(f._barColor or { 1, 1, 1, 1 }) }) end
+            if T.part(f) > 0 then Put(f, order, 3, "texture", { Rect(f:GetStatusBarTexture()) }, clip, alpha, { color = Color(f._barColor or { 1, 1, 1, 1 }),
+                file = "", atlas = "", vertex = Color(), coord = "", turn = 0, grey = false, mask = false, way = "", from = "", to = "" }) end
         end
         local inside = clip
         if f._kind == "ScrollFrame" and l then

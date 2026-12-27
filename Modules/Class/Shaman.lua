@@ -356,6 +356,7 @@ local function Style()
         else
             r.sb:SetPoint("BOTTOMRIGHT", -1, 1)
         end
+        CF.Display.Fill(r.sb, CF.Display.Look())
         Font(r.label, size)
         Font(r.value, size)
     end

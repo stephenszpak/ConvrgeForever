@@ -292,11 +292,7 @@ local function Style(b)
     b.body:SetPoint("TOPLEFT", side == "LEFT" and h + 1 or 0, 0)
     b.body:SetPoint("BOTTOMRIGHT", side == "RIGHT" and -h - 1 or 0, 0)
     D.Paint(b.body, look)
-    if look.style == "eui" and W.skin and W.skin.ApplyBarFill then
-        pcall(W.skin.ApplyBarFill, b.fill, true)
-    else
-        b.fill:SetStatusBarTexture(look.texture)
-    end
+    D.Fill(b.fill, look)
     local r, g, bl = look.accent[1], look.accent[2], look.accent[3]
     if f:Opt("color") == "QUALITY" then r, g, bl = QualityColor(b.info.quality) end
     b.fill:SetStatusBarColor(r, g, bl, 0.35)

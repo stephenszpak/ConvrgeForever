@@ -60,11 +60,7 @@ function P.ListWindow(f, key, def)
         local size = f:Opt("size")
         r:SetHeight(size + 6)
         r.icon:SetSize(size + 4, size + 4)
-        if look.style == "eui" and W.skin and W.skin.ApplyBarFill then
-            pcall(W.skin.ApplyBarFill, r.sb, true)
-        else
-            r.sb:SetStatusBarTexture(look.texture)
-        end
+        D.Fill(r.sb, look)
         for _, fs in ipairs({ r.label, r.value }) do
             D.SetFont(fs, look, size)
             fs:SetShadowOffset(1, -1)

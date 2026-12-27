@@ -1,7 +1,9 @@
 -- Pieces for things drawn on the game screen: the look they share, and the
 -- texts, bars and icons features are built from.
 --
---   D.Look(style)      the UI's look: { style, font, flags, bg, border, accent, text, texture }
+--   D.Look(style)      the UI's look: { style, font, flags, bg, border, accent, text, texture, bar }
+--   D.Fill(sb, look)   gives a StatusBar the bar style picked under General (color it after, as always)
+--   D.Shade(sb, look)  only that style's shading, for a bar whose texture isn't ours; without a look it goes away
 --   D.Text(key, def)   a movable line of text: :Say(msg, r, g, b, seconds), :Clear()
 --   D.Bar(parent)      a status bar with icon, label and value: :Style(opts), :Set(fraction), :SetRaw(min, max, v)
 --   D.Icon(parent)     an icon with border, count and cooldown: :Style(size), :SetIcon(id), :SetCooldown(start, dur)
@@ -16,7 +18,7 @@ local D = {}
 CF.Display = D
 
 ---------------------------------------------------------------------------
--- Look: "eui" is EllesmereUI's font, panel and accent colors and bar texture,
+-- Look: "eui" is EllesmereUI's font, panel and accent colors,
 -- "plain" our own flat style in the theme picked under General; "auto" takes EllesmereUI's when it's there.
 ---------------------------------------------------------------------------
 function D.Available(style)
@@ -47,12 +49,67 @@ function D.Look(want)
     end
     look.font = look.font or W.FontPath() or STANDARD_TEXT_FONT
     look.flags = look.flags or ""
+    look.bar = D.BarStyle()
+    if style == "eui" and want == "eui" then look.bar = "eui" end      -- asked for by name (BG Timers)
+    if look.bar == "eui" and not (style == "eui" and W.skin and W.skin.ApplyBarFill) then look.bar = D.BAR_STYLES[1][1] end
     if not look.bg then
         local r, g, b = W.Shade(0.04)
         look.bg = { r, g, b, 0.75 }
     end
     if not look.accent or not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = { W.Accent() } end
     return look
+end
+
+---------------------------------------------------------------------------
+-- Bar styles, saved as db.general.barStyle = key. The gradient is a layer of its own over
+-- the fill, so the bar's color stays whatever it was given, hidden or not.
+---------------------------------------------------------------------------
+-- key, label, direction, then red, green, blue and strength at the start and at the end
+D.BAR_STYLES = {
+    { "fade", "Fade", "along", { 0, 0, 0, 0.62 }, { 0, 0, 0, 0 } },
+    { "twotone", "Two-tone", "along", { 0.10, 0.05, 0.45, 0.70 }, { 0.10, 0.05, 0.45, 0 } },
+    { "shade", "Soft shade", "across", { 0, 0, 0, 0.42 }, { 0, 0, 0, 0 } },
+    { "solid", "Solid" },
+    { "eui", "Match EllesmereUI" },
+}
+
+local function StyleOf(key)
+    for _, s in ipairs(D.BAR_STYLES) do if s[1] == key then return s end end
+end
+
+function D.BarStyle()
+    local key = CF.db and CF.db.general.barStyle
+    return StyleOf(key) and key or D.BAR_STYLES[1][1]
+end
+
+local shades = setmetatable({}, { __mode = "k" })    -- bar -> its gradient texture
+function D.Shade(sb, look)
+    local s, t = look and StyleOf(look.bar), shades[sb]
+    if not (s and s[3] and CreateColor) then
+        if t then t:Hide() end
+        return
+    end
+    if not t then
+        t = sb:CreateTexture(nil, "ARTWORK", nil, 1)
+        t:SetTexture(W.WHITE)
+        shades[sb] = t
+    end
+    t:ClearAllPoints()
+    t:SetAllPoints(sb:GetStatusBarTexture() or sb)      -- only the filled part
+    local standing = sb:GetOrientation() == "VERTICAL"
+    local a, b = s[4], s[5]
+    t:SetGradient((s[3] == "along") == standing and "VERTICAL" or "HORIZONTAL",
+        CreateColor(a[1], a[2], a[3], a[4]), CreateColor(b[1], b[2], b[3], b[4]))
+    t:Show()
+end
+
+function D.Fill(sb, look)
+    if look.bar == "eui" then
+        pcall(W.skin.ApplyBarFill, sb, true)     -- sets a color of its own too
+    else
+        sb:SetStatusBarTexture(look.texture)
+    end
+    D.Shade(sb, look)
 end
 
 function D.SetFont(fs, look, size, flags)
@@ -178,13 +235,9 @@ function D.Bar(parent)
         self.sb:ClearAllPoints()
         self.sb:SetPoint("TOPLEFT", o.icon and h or 1, -1)
         self.sb:SetPoint("BOTTOMRIGHT", -1, 1)
-        if look.style == "eui" and W.skin and W.skin.ApplyBarFill then
-            pcall(W.skin.ApplyBarFill, self.sb, true)
-        else
-            self.sb:SetStatusBarTexture(look.texture)
-        end
+        D.Fill(self.sb, look)
         local c = o.color or look.accent
-        self.sb:SetStatusBarColor(c[1], c[2], c[3], 1)   -- after ApplyBarFill, which sets its own
+        self.sb:SetStatusBarColor(c[1], c[2], c[3], 1)   -- after Fill, which may set its own
         local size = math.max(9, math.min(16, h - 6))
         D.SetFont(self.label, look, size)
         D.SetFont(self.value, look, size)
