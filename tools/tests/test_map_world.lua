@@ -85,3 +85,7 @@ F("mapFade"):Set(true); assert(cvars.mapFade == "1")
 F("mapFade"):SetOpt("how", "keep"); assert(cvars.mapFade == "0")
 F("mapFade"):SetOpt("how", "fade")
 F("mapFade"):Set(false); assert(cvars.mapFade == "0" and CF.modules.map.db.cvars == nil)
+
+-- What other features keep in there stays
+F("mapFade"):Set(true); CF.modules.map.db.cvars.objects = { x = "1" }; F("mapFade"):Set(false)
+assert(cvars.mapFade == "0" and CF.modules.map.db.cvars.objects.x == "1" and CF.modules.map.db.cvars.mapFade == nil)

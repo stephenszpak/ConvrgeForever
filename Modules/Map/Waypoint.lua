@@ -10,9 +10,15 @@
 --   T.Way.arrived, .cleared      lists of fn(target), for one picked by hand
 --   T.Way.Next                   set while a click on the arrow goes to the next stop
 --   T.Way.Read(text)             list of { map, x, y, name } from "/way" lines, and what's wrong
+--   T.Way.Follow()               where to go now, with the arrow on or off: { map, x, y, name, c, n, w }
+--   T.Way.Seek(f, got)           from Enable, with events = T.Way.QUEST_EVENTS: got(f, quest), if given, each time
+--                                we've looked where the quest to follow is: the tracked one, else the
+--                                nearest one (picked = false; nil if f's option "nearest" is off)
+--   T.Way.Marked()               what the game's navigation leads to, in words; nil for nothing
 --
 -- The one picked by hand is char.way = { map, x, y, name, route }, so it's still there after a reload.
--- In the world itself it's the game's own marker that shows it (SuperTrackedFrame).
+-- In the world itself Marker.lua shows what the game tracks (C_SuperTrack), so what's followed is
+-- given to the game to track; Trail.lua draws the dots.
 
 local _, CF = ...
 local W, D, T = CF.W, CF.Display, CF.Map
@@ -24,16 +30,17 @@ local PIN, PIN_SMALL = "Waypoint-MapPin-Tracked", "waypoint-mappin-minimap-track
 local CONTINENT, ZONE = 2, 3        -- Enum.UIMapType
 local NAME_MAX = 60
 
-local Way = { arrived = {}, cleared = {} }
+local Way = { arrived = {}, cleared = {}, BLUE = { 0.2, 0.6, 1 } }
 T.Way = Way
 local plain = T.Go                  -- the game's pin and nothing else
 
-local feature
+local feature, questFeature
 local manual                        -- the one picked by hand (char.way)
 local offers = {}                   -- [key] = target
 local dismissed                     -- an offer the player sent away
 local shown                         -- the one the arrow is for
 local pinned                        -- { map, x, y } of the game's pin while it's ours
+local before                        -- the quest you had the game track when our pin took its place
 local card, driver, layer, mini
 local previewing = false
 
@@ -64,6 +71,24 @@ end
 local function SamePlace(a, b) return a ~= nil and b ~= nil and a.map == b.map and a.x == b.x and a.y == b.y end
 
 ---------------------------------------------------------------------------
+-- What the game tracks
+---------------------------------------------------------------------------
+local function Ask(name, ...)
+    local fn = C_SuperTrack and C_SuperTrack[name]
+    if fn then return fn(...) end
+end
+
+local function Tracked()
+    local id = Number(Ask("GetSuperTrackedQuestID"))
+    return id and id > 0 and id or nil
+end
+
+local function OnQuest(id)
+    local fn = C_QuestLog.IsOnQuest
+    return not fn or Plain(fn(id)) == true
+end
+
+---------------------------------------------------------------------------
 -- The game's own pin
 ---------------------------------------------------------------------------
 local function GamePin()
@@ -81,17 +106,33 @@ local function Close(a, b)
     return c ~= nil and c == c2 and math.abs(n - n2) + math.abs(w - w2) < 10
 end
 
+-- The quest you were on goes back, unless there's another pin of ours by now (the next stop of a
+-- route) or you've had the game track something since.
+local function GiveBack()
+    if pinned or not before then return end
+    local quest = before
+    before = nil
+    if not Plain(Ask("IsSuperTrackingAnything")) and OnQuest(quest) then Ask("SetSuperTrackedQuestID", quest) end
+end
+
 local function Unpin()
     local mine = pinned
     pinned = nil
     local now = mine and GamePin()
     if now and Close(now, mine) then C_Map.ClearUserWaypoint() end
+    if mine and before then C_Timer.After(0.1, GiveBack) end
+end
+
+local function Remember()
+    local quest = Tracked()
+    if quest and quest ~= M.char.autoQuest then before = quest end
 end
 
 local function Pin(t)
     if t and pinned and SamePlace(t, pinned) then return end
     if t and feature:Opt("game") and not t.noPin then
         local was = pinned
+        Remember()
         pinned = { map = t.map, x = t.x, y = t.y }
         if plain(t.map, t.x, t.y) then return end
         pinned = was
@@ -374,15 +415,16 @@ local function PinChanged(f)
     local now = GamePin()
     if now then
         if pinned and Close(now, pinned) then return end
-        local before = pinned
+        local was = pinned
         pinned = now
+        Remember()
         if Way.Set(now.map, now.x, now.y, "Map pin") then
             if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then C_SuperTrack.SetSuperTrackedUserWaypoint(true) end
         else
-            pinned = before
+            pinned = was
         end
     elseif pinned then
-        pinned = nil
+        pinned, before = nil, nil
         Way.Clear()
     end
 end
@@ -527,7 +569,7 @@ feature = CF:NewFeature("map", {
         { key = "minimap", label = "Pin on the minimap", default = true },
         { key = "mapPin", label = "Pin on the world map", default = true },
         { key = "game", label = "Set the game's waypoint too", tip = "So the game's own marks show it as well. "
-            .. "See also Marker in the world, below.", default = true },
+            .. "Marker in the world needs it to show a place you picked.", default = true },
         { key = "adopt", label = "Follow a pin you set on the map", default = true },
     },
     events = {
@@ -575,24 +617,6 @@ feature = CF:NewFeature("map", {
     end,
 })
 
--- The game works out where its marker goes on screen, but on WoW Forever calls the target
--- "invalid" and so keeps the marker see-through. Read in Blizzard_QuestNavigation.
-local function Marker(_, frame)
-    local N, state = C_Navigation, Enum.NavigationState
-    if Plain(N.GetTargetState()) ~= state.Invalid or Plain(N.HasValidScreenPosition()) ~= true then return end
-    local far = Number(N.GetDistance())
-    if not far or far < 10 then return end
-    frame:SetAlpha(frame:IsMouseOver() and 0.25 or 0.9)
-end
-CF:NewFeature("map", {
-    key = "worldMarker", label = "Marker in the world", page = "waypoint", group = "Waypoint",
-    tip = "Shows the game's own marker, with the distance, over the waypoint or quest it's tracking. "
-        .. "The game has it on WoW Forever but doesn't show it.",
-    Enable = function(f)
-        if SuperTrackedFrame and C_Navigation and C_Navigation.GetTargetState then f:Hook(SuperTrackedFrame, "UpdateAlpha", Marker) end
-    end,
-})
-
 ---------------------------------------------------------------------------
 -- The tracked quest
 ---------------------------------------------------------------------------
@@ -617,44 +641,137 @@ local function QuestPlace(id)
     end
 end
 
-local function FindQuest(f)
+-- One look at the quests serves the arrow, the marker and the trail.
+--   char.autoQuest   the quest we had the game track, not you: it doesn't count as picked, so
+--                    another one that's nearer can take its place
+local users = {}         -- [feature] = got
+local quest              -- { id, map, x, y, name, picked, c, n, w }
+local held               -- the game was seen tracking char.autoQuest
+local refused            -- you told the game to stop tracking it: no more of that until your list changes
+local unwatched          -- the list changed since the last look
+local soon = false
+
+local function Nearest()
     local Q = C_QuestLog
-    local id, map, x, y = C_SuperTrack and C_SuperTrack.GetSuperTrackedQuestID and Number(C_SuperTrack.GetSuperTrackedQuestID())
-    if id and id > 0 then map, x, y = QuestPlace(id) end
-    if not map and f:Opt("nearest") and Q.GetNumQuestWatches and Q.GetQuestIDForQuestWatchIndex then
-        local best
-        for i = 1, Number(Q.GetNumQuestWatches()) or 0 do
-            local q = Number(Q.GetQuestIDForQuestWatchIndex(i))
-            if q then
-                local m, qx, qy = QuestPlace(q)
-                local yards = m and T.Yards(m, qx, qy)
-                if yards and q == f.quest then yards = yards - 60 end       -- don't swing between two that are as far
-                if yards and (not best or yards < best) then best, id, map, x, y = yards, q, m, qx, qy end
-            end
+    if not (Q.GetNumQuestWatches and Q.GetQuestIDForQuestWatchIndex) then return end
+    local best, id, map, x, y
+    for i = 1, Number(Q.GetNumQuestWatches()) or 0 do
+        local q = Number(Q.GetQuestIDForQuestWatchIndex(i))
+        if q then
+            local m, qx, qy = QuestPlace(q)
+            local yards = m and T.Yards(m, qx, qy)
+            if yards and quest and q == quest.id then yards = yards - 60 end       -- don't swing between two that are as far
+            if yards and (not best or yards < best) then best, id, map, x, y = yards, q, m, qx, qy end
         end
     end
-    f.quest = map and id or nil
-    Way.Offer("quest", 9, map, x, y, map and Plain(Q.GetTitleForQuestID(id)) or nil, true)
+    return id, map, x, y
 end
 
-local function Look(f)
-    if f.soon then return end
-    f.soon = true
-    f:After(0.5, function() f.soon = nil; FindQuest(f) end)
+-- The quest the game tracks because you, not we, told it to.
+local function PickedQuest()
+    local id, mine = Tracked(), M.char.autoQuest
+    if id and id ~= mine then
+        M.char.autoQuest, held, refused = nil, nil, nil
+        return id
+    elseif id then
+        held = true
+    elseif mine then
+        refused = held and not unwatched and not Plain(Ask("IsSuperTrackingAnything")) and OnQuest(mine) or nil
+        M.char.autoQuest, held = nil, nil
+    end
+    if unwatched then refused = nil end
 end
-CF:NewFeature("map", {
-    key = "questWaypoint", label = "Lead to your quest", page = "waypoint", group = "Followed when you picked no place yourself",
-    tip = "The arrow goes to the quest you're tracking, where the game says it is. Needs Waypoint arrow.",
+
+local function Wants(f) return f.active and f:Opt("nearest") ~= false end
+
+local function Find()
+    soon = false
+    local any, near
+    for f in pairs(users) do any, near = any or f.active, near or Wants(f) end
+    if not any or not M.char then quest = nil return end
+    local id, map, x, y = PickedQuest()
+    unwatched = nil
+    if id then map, x, y = QuestPlace(id) end
+    local picked = map ~= nil
+    if not map and near then id, map, x, y = Nearest() end
+    local name = map and Way.Clean(C_QuestLog.GetTitleForQuestID(id)) or nil
+    if not (quest and map and quest.id == id and quest.map == map and quest.x == x and quest.y == y and quest.name == name) then
+        quest = map and Way.Target(map, x, y, name) or nil
+        if quest then quest.id = id end
+    end
+    if quest then quest.picked = picked end
+    for f, got in pairs(users) do
+        if f.active and got then CF.Try(f.key, got, f, quest and (quest.picked or Wants(f)) and quest or nil) end
+    end
+end
+
+local function Look()
+    if soon then return end
+    soon = true
+    C_Timer.After(0.5, function() CF.Try("quest to follow", Find) end)
+end
+Way.QUEST_EVENTS = { QUEST_LOG_UPDATE = Look, SUPER_TRACKING_CHANGED = Look, QUEST_POI_UPDATE = Look, WAYPOINT_UPDATE = Look, ZONE_CHANGED_NEW_AREA = Look,
+    QUEST_WATCH_LIST_CHANGED = function() unwatched = true; Look() end }
+
+function Way.Seek(f, got)
+    users[f] = got or false
+    Look()
+    f:Every(5, Look)
+end
+Way.Look = Look
+
+-- Has the game track the nearest quest while it tracks nothing you picked: what it doesn't
+-- track it can't place in the world. No quest takes ours back.
+function Way.Track(q)
+    local mine, now = M.char.autoQuest, Tracked()
+    if q and not q.picked and not refused and now ~= q.id and (now == mine or now == nil) and (now or not Plain(Ask("IsSuperTrackingAnything"))) then
+        M.char.autoQuest, held = q.id, nil
+        Ask("SetSuperTrackedQuestID", q.id)
+    elseif not q and mine then
+        M.char.autoQuest, held = nil, nil
+        if now == mine then Ask("SetSuperTrackedQuestID", 0) end
+    end
+end
+
+local pin          -- the last of the game's pins asked about
+function Way.Follow()
+    if feature.active then
+        if shown then return shown end
+        if questFeature.active then return nil end        -- sent away, or nothing to go to
+    elseif Plain(Ask("IsSuperTrackingUserWaypoint")) then
+        local p = GamePin()
+        if p and not SamePlace(p, pin) then pin = Way.Target(p.map, p.x, p.y, "Map pin") end
+        if p then return pin end
+    end
+    return quest
+end
+
+-- The game can track other things than quests and pins; those have a name of their own.
+function Way.Marked()
+    local kind, K = Plain(Ask("GetHighestPrioritySuperTrackingType")), Enum.SuperTrackingType or {}
+    local id = Tracked()
+    if kind == nil then kind = id and K.Quest or Plain(Ask("IsSuperTrackingUserWaypoint")) and K.UserWaypoint or nil end
+    if kind == nil then return nil end
+    if kind == K.Quest then return id and Way.Clean(C_QuestLog.GetTitleForQuestID(id)) or "Quest" end
+    if kind == K.UserWaypoint then return feature.active and pinned and shown and shown.name or "Map pin" end
+    if kind == K.Corpse then return "Your body" end
+    return Way.Clean((Ask("GetSuperTrackedItemName"))) or ""
+end
+
+questFeature = CF:NewFeature("map", {
+    key = "questWaypoint", label = "Lead to your quest", page = "waypoint", group = "Waypoint",
+    tip = "While you picked no place yourself, the arrow goes to the quest you're tracking, where the game says it is. Needs Waypoint arrow.",
     options = {
         { key = "nearest", label = "The nearest quest on your tracker when none is picked", default = true },
     },
-    events = { QUEST_LOG_UPDATE = Look, QUEST_WATCH_LIST_CHANGED = Look, SUPER_TRACKING_CHANGED = Look, QUEST_POI_UPDATE = Look,
-        WAYPOINT_UPDATE = Look, ZONE_CHANGED_NEW_AREA = Look },
+    events = Way.QUEST_EVENTS,
+    -- noPin: the game marks quests on its map itself, and a pin of ours would have it track that
+    -- in the quest's place.
     Enable = function(f)
-        f.soon = nil
-        Look(f)
-        f:Every(5, Look)
+        Way.Seek(f, function(_, q)
+            if q then Way.Offer("quest", 9, q.map, q.x, q.y, q.name, true) else Way.Offer("quest") end
+        end)
     end,
     Changed = Look,
-    Disable = function(f) f.quest = nil; Way.Offer("quest") end,
+    Disable = function() Way.Offer("quest") end,
 })

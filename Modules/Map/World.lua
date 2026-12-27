@@ -354,7 +354,8 @@ local function HoldFade()
             if now ~= want then SetCVar("mapFade", want) end
         elseif kept and kept.mapFade ~= nil then
             SetCVar("mapFade", kept.mapFade)
-            M.db.cvars = nil
+            kept.mapFade = nil
+            if not next(kept) then M.db.cvars = nil end        -- others keep theirs in there too
         end
     end)
 end

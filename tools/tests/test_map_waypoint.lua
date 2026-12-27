@@ -100,12 +100,71 @@ guides:Set(false); quest:Set(false); assert(W.Get() == nil)
 CF.Layout.Open(); assert(card:IsShown()); CF.Layout.Close(); T.run(0.5); assert(not card:IsShown())
 f:Set(false); assert(M.Go(1411, 0.1, 0.1) and W.Get() == nil)
 
--- The game's marker, see-through only because its target counts as invalid
-local state, far = Enum.NavigationState.Invalid, 200
-C_Navigation = { GetTargetState = function() return state end, HasValidScreenPosition = function() return true end, GetDistance = function() return far end }
-SuperTrackedFrame = CreateFrame("Frame"); SuperTrackedFrame.UpdateAlpha = function(self) self:SetAlpha(0) end
+-- Marker in the world: works by itself, for what the game tracks
+local quests = { [7] = { 0.6, 0.6, "Boars" }, [8] = { 0.5, 0.5, "Crabs" } }
+C_QuestLog.GetTitleForQuestID = function(id) return quests[id] and quests[id][3] end
+C_QuestLog.IsOnQuest = function(id) return quests[id] ~= nil end
+C_QuestLog.GetQuestsOnMap = function(map)
+    local l = {}
+    for id, q in pairs(map == 1411 and quests or {}) do l[#l + 1] = { questID = id, x = q[1], y = q[2] } end
+    return l
+end
+local watched = { 7, 8 }
+C_QuestLog.GetNumQuestWatches = function() return #watched end
+C_QuestLog.GetQuestIDForQuestWatchIndex = function(i) return watched[i] end
+C_SuperTrack.GetSuperTrackedQuestID = function() return T.trackedQuest end
+T.ShutMap(); C_Map.ClearUserWaypoint(); T.pos = { 0.5, 0.4 }
+Enum.NavigationState = { Invalid = 0, Occluded = 1, InRange = 2, Disabled = 3 }
+Enum.SuperTrackingType = { Quest = 0, UserWaypoint = 1, Corpse = 2, Content = 4 }
+local state, dist, valid, clamped, cvars = 0, 200, true, false, { showInGameNavigation = "0" }
+local nav = CreateFrame("Frame", nil, UIParent); nav:SetSize(4, 4)
+local function at(x, y) nav:ClearAllPoints(); nav:SetPoint("CENTER", UIParent, "CENTER", x, y) end
+at(100, 50)
+C_Navigation = { GetFrame = function() return (T.trackedQuest or T.superTracked) and nav end, GetTargetState = function() return state end,
+    HasValidScreenPosition = function() return valid end, WasClampedToScreen = function() return clamped end, GetDistance = function() return dist end }
+SuperTrackedFrame = CreateFrame("Frame"); SuperTrackedFrame.UpdateAlpha = function(self) self:SetAlpha(1) end
+local GetC, SetC = GetCVar, SetCVar
+GetCVar = function(k) if cvars[k] then return cvars[k] end return GetC(k) end
+SetCVar = function(k, v) if cvars[k] then cvars[k] = tostring(v) else SetC(k, v) end end
 local marker = CF:Feature("map", "worldMarker")
-local function alpha() SuperTrackedFrame:UpdateAlpha(); return SuperTrackedFrame:GetAlpha() end
-marker:Set(true); assert(alpha() == 0.9)
-far = 5; assert(alpha() == 0); far = SECRET; assert(alpha() == 0); far = 200; state = 99; assert(alpha() == 0, "the game's own say")
-state = Enum.NavigationState.Invalid; marker:Set(false); assert(alpha() == 0)
+local function game() SuperTrackedFrame:UpdateAlpha(); return SuperTrackedFrame:GetAlpha() end
+assert(game() == 1)
+marker:Set(true); T.run(2)
+local m = W.marker
+assert(cvars.showInGameNavigation == "1", "the client's own switch")
+assert(T.trackedQuest == 8 and CF.char.map.autoQuest == 8, "nothing picked: the nearest one")
+assert(m:IsShown() and m.name:GetText() == "Crabs" and m.far:GetText() == "200 yd" and game() == 0, "one marker, ours")
+near(m:GetCenter(), 960 + 100, "on the game's place"); assert(not m.arrow:IsShown() and m.name:IsShown())
+-- walking to the other quest changes what we picked, never what you did
+T.pos = { 0.6, 0.62 }; T.run(6); assert(T.trackedQuest == 7, T.trackedQuest)
+C_SuperTrack.SetSuperTrackedQuestID(8); T.run(6); assert(T.trackedQuest == 8 and CF.char.map.autoQuest == nil and m.name:GetText() == "Crabs")
+-- told to stop: left alone until the list changes
+C_SuperTrack.SetSuperTrackedQuestID(0); T.run(6); assert(T.trackedQuest == 7)
+C_SuperTrack.SetSuperTrackedQuestID(0); T.run(12); assert(T.trackedQuest == nil and not m:IsShown(), "you stopped it")
+T.fire("QUEST_WATCH_LIST_CHANGED"); T.run(2); assert(T.trackedQuest == 7 and m:IsShown())
+quests[7] = nil; watched = { 8 }; C_SuperTrack.SetSuperTrackedQuestID(0); T.run(2); assert(T.trackedQuest == 8, "handed in: on to the next")
+-- a place you picked takes the quest's place, and gives it back
+C_SuperTrack.SetSuperTrackedQuestID(8); CF.char.map.autoQuest = nil; T.run(2)
+f:Set(true); T.run(1); assert(M.Go(1411, 0.1, 0.1, "Mine")); T.run(2)
+assert(T.superTracked and not T.trackedQuest and m.name:GetText() == "Mine", m.name:GetText())
+W.Clear(); T.run(2); assert(T.trackedQuest == 8 and m.name:GetText() == "Crabs", "back to your quest")
+T.OpenMap(1411); C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(1411, 0.3, 0.3)); T.run(1); T.ShutMap()
+assert(T.superTracked and m.name:GetText() == "Map pin"); W.Clear(); T.run(1); assert(T.trackedQuest == 8, "after a pin of your own too")
+f:Set(false)
+-- out of sight: on the ring, with an arrow
+clamped = true; at(900, 0); T.run(0.5)
+near(m:GetCenter(), 960 + 0.4 * 1920); assert(m.arrow:IsShown() and not m.name:IsShown() and m.far:IsShown())
+at(0, -500); T.run(0.5); local _, y = m:GetCenter(); near(y, 540 - 0.36 * 1080); assert(m.above, "words over it, clear of the arrow")
+nav.GetCenter = function() return SECRET, SECRET end; T.run(0.5); assert(m:IsShown() and not m.arrow:IsShown()); nav.GetCenter = nil
+marker:SetOpt("edge", false); T.run(0.5); assert(not m:IsShown()); marker:SetOpt("edge", true); clamped = false; at(100, 50)
+-- nothing to go by: nothing shown, and the game's stays away as well
+valid = false; T.run(0.5); assert(not m:IsShown() and game() == 0); valid = SECRET; T.run(0.5); assert(not m:IsShown()); valid = true
+state = 3; T.run(0.5); assert(not m:IsShown()); state = SECRET; T.run(0.5); assert(not m:IsShown()); state = 0
+dist = SECRET; T.run(0.5); assert(m:IsShown() and m.far:GetText() == "", "how far is hidden")
+dist = 5; T.run(0.5); assert(not m:IsShown(), "you're there"); dist = 200
+T.combat = true; T.run(0.5); assert(m:IsShown()); marker:SetOpt("hideCombat", true); T.run(0.5); assert(not m:IsShown()); T.combat = false; T.run(1); assert(m:IsShown())
+m.IsMouseOver = function() return true end; T.run(1); near(m:GetAlpha(), 0.3, "under the mouse"); m.IsMouseOver = nil
+-- off: the quest we had tracked is let go of, yours isn't
+marker:Set(false); T.run(1); assert(not m:IsShown() and game() == 1 and cvars.showInGameNavigation == "0" and T.trackedQuest == 8)
+C_SuperTrack.SetSuperTrackedQuestID(0); marker:Set(true); T.run(1); assert(T.trackedQuest == 8); marker:Set(false); assert(T.trackedQuest == nil)
+marker:SetOpt("nearest", false); marker:Set(true); T.run(6); assert(T.trackedQuest == nil and not m:IsShown()); marker:Set(false)
