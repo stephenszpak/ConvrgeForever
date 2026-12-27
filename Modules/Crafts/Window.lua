@@ -128,7 +128,7 @@ function K.Sheet(parent, width)
             local h = item.spark and 26 or ROW
             r:SetHeight(h)
             r.text:SetText(item.text or "")
-            if item.header then r.text:SetTextColor(W.Accent()) else r.text:SetTextColor(0.9, 0.9, 0.9) end
+            if item.header then r.text:SetTextColor(W.AccentForText()) else r.text:SetTextColor(0.9, 0.9, 0.9) end
             r.value:SetText(item.value or "")
             -- bar = 0 to 1: a small one between the words and the number
             r.track:SetShown(item.bar ~= nil)

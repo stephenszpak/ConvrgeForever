@@ -18,7 +18,7 @@ local D = {}
 CF.Display = D
 
 ---------------------------------------------------------------------------
--- Look: "eui" is EllesmereUI's font, panel and accent colors,
+-- Look: "eui" is EllesmereUI's font, panel color and (unless one is picked) accent,
 -- "plain" our own flat style in the theme picked under General; "auto" takes EllesmereUI's when it's there.
 ---------------------------------------------------------------------------
 function D.Available(style)
@@ -45,7 +45,6 @@ function D.Look(want)
         look.font, look.flags = Call(S.GetFont)
         local r, g, b, a = Call(S.GetPanelColor)
         if r and g and b then look.bg = { r, g, b, math.min(a or 1, 0.85) } end
-        look.accent = { Call(S.GetAccentColor) }
     end
     look.font = look.font or W.FontPath() or STANDARD_TEXT_FONT
     look.flags = look.flags or ""
@@ -56,7 +55,8 @@ function D.Look(want)
         local r, g, b = W.Shade(0.04)
         look.bg = { r, g, b, 0.75 }
     end
-    if not look.accent or not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = { W.Accent() } end
+    look.accent = { Call(W.Accent) }
+    if not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = CF.Themes.Get().accent end
     return look
 end
 

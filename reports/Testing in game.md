@@ -41,6 +41,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] An anvil or fire turns green within a second as you walk up; the queue counts down by one per craft; groups are named as in the game's list
 - [ ] Crafting window moved and resized, then `/reload`: the same place and size
 - [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
+- [ ] Accent color (Look page, also with EllesmereUI on): Horde red turns switches, borders, headings and accent-colored bars red at once, and back with "EllesmereUI's"; anything that stays blue is worth a screenshot
 
 ## Then, because the game decides
 

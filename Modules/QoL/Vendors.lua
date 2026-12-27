@@ -453,7 +453,7 @@ CF:NewFeature("qol", {
         end)
         f:Hook(GameTooltip, "SetMerchantItem", function(_, tip)
             if not f:Opt("hint") then return end
-            tip:AddLine("Alt-click to buy several stacks", W.Accent())
+            tip:AddLine("Alt-click to buy several stacks", W.AccentForText())
             tip:Show()
         end)
         f.open = MerchantFrame and MerchantFrame:IsShown() or nil

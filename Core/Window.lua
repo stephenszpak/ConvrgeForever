@@ -757,7 +757,7 @@ function CF.UpdateMenuButton()
         end)
         local function Skin()
             if W.EUI() and W.skin.Button then pcall(W.skin.Button, b) end
-            local r, g, bl = W.Accent()
+            local r, g, bl = W.AccentForText()
             b:SetText(("Convrge|cff%02x%02x%02xForever|r"):format(r * 255, g * 255, bl * 255))
         end
         W.OnSkinChanged(Skin)

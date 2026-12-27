@@ -12,12 +12,13 @@ local FALLBACK_FONT = "Fonts\\ARIALN.TTF"
 W.WHITE = WHITE
 
 W.ACCENT_PRESETS = {
-    { 0.31, 0.76, 0.97 },  -- lake blue (default)
-    { 0.05, 0.82, 0.62 },  -- teal
-    { 0.98, 0.76, 0.18 },  -- gold
-    { 0.95, 0.42, 0.30 },  -- coral
-    { 0.67, 0.49, 0.98 },  -- violet
-    { 0.55, 0.85, 0.35 },  -- green
+    { 0.31, 0.76, 0.97, name = "Lake blue" },
+    { 0.70, 0.13, 0.12, name = "Horde red" },
+    { 0.05, 0.82, 0.62, name = "Teal" },
+    { 0.98, 0.76, 0.18, name = "Gold" },
+    { 0.95, 0.42, 0.30, name = "Coral" },
+    { 0.67, 0.49, 0.98, name = "Violet" },
+    { 0.55, 0.85, 0.35, name = "Green" },
 }
 
 W.skin = nil   -- EllesmereUI skin API (S), set at login if available
@@ -29,10 +30,31 @@ local accentHooks = {}   -- fn(r, g, b), for what follows the accent some other 
 ---------------------------------------------------------------------------
 function W.EUI() return W.skin and W.skin.IsEnabled and W.skin.IsEnabled() end
 
+-- The color picked on the Look page, else EllesmereUI's, else the theme's.
 function W.Accent()
-    if W.EUI() then return W.skin.GetAccentColor() end
-    local a = (CF.db and CF.db.general.accent) or CF.Themes.Get().accent   -- your own color wins over the theme's
+    local a = CF.db and CF.db.general.accent
+    if not a then
+        if W.EUI() then return W.skin.GetAccentColor() end
+        a = CF.Themes.Get().accent
+    end
     return a[1], a[2], a[3]
+end
+
+-- The accent for text: a dark one is made brighter until it can be read on our backgrounds.
+local READABLE = 0.21
+local function Light(r, g, b) return 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 end
+function W.AccentForText()
+    local r, g, b = W.Accent()
+    local light, top = Light(r, g, b), math.max(r, g, b)
+    if light >= READABLE then return r, g, b end
+    if top <= 0 then return 0.5, 0.5, 0.5 end
+    local up = math.min(1 / top, (READABLE / light) ^ (1 / 2.2))        -- the same color, only brighter
+    r, g, b = r * up, g * up, b * up
+    for _ = 1, 20 do                                                     -- not enough (blue): paler too
+        if Light(r, g, b) >= READABLE - 0.001 then break end
+        r, g, b = r + (1 - r) * 0.05, g + (1 - g) * 0.05, b + (1 - b) * 0.05
+    end
+    return r, g, b
 end
 
 -- Fonts to choose from: the game's, then what LibSharedMedia knows when another addon
@@ -184,7 +206,7 @@ end
 function W.ApplyAccent()
     local r, g, b = W.Accent()
     for _, t in ipairs(accentTextures) do t:SetColorTexture(r, g, b) end
-    for _, fs in ipairs(accentTexts) do fs:SetTextColor(r, g, b) end
+    for _, fs in ipairs(accentTexts) do fs:SetTextColor(W.AccentForText()) end
     for _, fn in ipairs(accentHooks) do fn(r, g, b) end
     if W.onAccent then W.onAccent() end
 end
@@ -256,7 +278,7 @@ end
 
 function W.AccentText(parent, size)
     local fs = W.Text(parent, size)
-    fs:SetTextColor(W.Accent())
+    fs:SetTextColor(W.AccentForText())
     accentTexts[#accentTexts + 1] = fs
     return fs
 end
