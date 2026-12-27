@@ -9,6 +9,7 @@ GetProfessionInfo = function() return "Enchanting", 1, 200, 225, 1, 1, 333, 0 en
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(8)
 local M = CF.modules.crafts
 assert(M.running and not CF.modules.loot.running and not CF.modules.map.running)
+assert(not CF:Feature("crafts", "workshop").db.on, "only for those who had the facts panel")
 for _, f in ipairs(M.features) do f:Set(true); assert(f.active and not f.failed, f.key) end
 T.run(8)
 for _, e in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "TRADE_SHOW", "TRADE_UPDATE", "TRADE_CLOSED", "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE" }) do T.fire(e); T.run(1) end

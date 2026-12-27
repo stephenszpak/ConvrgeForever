@@ -4,6 +4,9 @@
 --   K.OpenRecipes(line, text)   the recipe window; nil: the last profession, or your first
 --   K.OpenPlan(line)            the skill plan
 --   K.Plan(line, from, to, o)   the cheapest way; see below
+--   K.Skillup                   the plan's parts, for the crafting window (Workshop.lua): Target(line) the skill to
+--                               plan for, Aim(line, skill) sets it, Work(line) the plan or nil, Steps(plan, line) and
+--                               Needs(plan) rows for a list, ToList(plan) and ToQueue(plan)
 --   K.Nearest(who)              the closest person of a source on your side, or the first one
 --
 -- Per character in char: planTo[line] = the skill to plan for, rankTold[line] = the cap you were last
@@ -118,15 +121,15 @@ local function SourceLines(tt, r)
 end
 
 local function ReagentLines(tt, r)
-    tt:AddLine("Reagents", 1, 0.82, 0)
+    tt:AddLine("Materials (you have / it takes)", 1, 0.82, 0)
     for _, g in ipairs(r.reagents) do
         local bags, bank, others = K.Have(g[1])
         local mine, more = bags + bank, others > 0 and (" (+%d elsewhere)"):format(others) or ""
         tt:AddDoubleLine("   " .. W.ItemName(g[1]), ("%d / %d%s"):format(mine, g[2], more), 1, 1, 1, mine >= g[2] and 0.3 or 1, mine >= g[2] and 1 or 0.4, 0.3)
     end
     local cost, unknown = K.Cost(r)
-    if #unknown == 0 then tt:AddDoubleLine("Reagents cost", Money(cost), 0.7, 0.7, 0.7, 1, 1, 1)
-    elseif #unknown < #r.reagents then tt:AddDoubleLine("Reagents cost", ("%s and %d with no known price"):format(Money(cost), #unknown), 0.7, 0.7, 0.7, 1, 1, 1) end
+    if #unknown == 0 then tt:AddDoubleLine("Materials cost", Money(cost), 0.7, 0.7, 0.7, 1, 1, 1)
+    elseif #unknown < #r.reagents then tt:AddDoubleLine("Materials cost", ("%s and %d with no known price"):format(Money(cost), #unknown), 0.7, 0.7, 0.7, 1, 1, 1) end
 end
 
 ---------------------------------------------------------------------------
@@ -515,12 +518,12 @@ local function NextRankAt(line, cap)
     for _, r in ipairs(K.Ranks(line)) do if r.cap > cap then return r end end
 end
 
-local function PlanRows()
-    local rows, _, cap = {}, K.Rank(planLine)
+local function PlanRows(plan, line)
+    local rows, _, cap = {}, K.Rank(line)
     cap = cap or 75
     local function Caps(from)
         while from >= cap and cap < TOP do
-            local rank = NextRankAt(planLine, cap)
+            local rank = NextRankAt(line, cap)
             rows[#rows + 1] = { cols = { C(YELLOW, cap), C(YELLOW, "Get the next rank first"), "", rank and rank.cost > 0 and Money(rank.cost) or "" }, who = rank and rank.who,
                 tip = function(tt)
                     tt:SetText("The next rank", 1, 1, 1)
@@ -550,7 +553,7 @@ local function PlanRows()
     return rows
 end
 
-local function NeedRows()
+local function NeedRows(plan)
     local rows = {}
     for _, n in ipairs(plan.need) do
         local lack, have, others = Lacking(n)
@@ -572,6 +575,11 @@ local function Names(items, most)
     return table.concat(out, ", ")
 end
 
+local function Work(line, rank, to)
+    local f = skillPlan
+    return K.Plan(line, min(rank, to), to, { trainer = f:Opt("trainer"), vendor = f:Opt("vendor"), sell = f:Opt("sell") })
+end
+
 local drawn = ""        -- what the plan on show was made from: it isn't made again for every loot
 local function DrawPlan(bags)
     if not (pwin and pwin:IsShown() and M.char) then return end
@@ -588,12 +596,12 @@ local function DrawPlan(bags)
     local to = Target(planLine)
     local f = skillPlan
     local from = table.concat({ planLine, rank, to }, " ")
-    if bags == true and plan and from == drawn then w.need:SetData(NeedRows(), "Nothing to get.") return end
+    if bags == true and plan and from == drawn then w.need:SetData(NeedRows(plan), "Nothing to get.") return end
     drawn = from
-    plan = K.Plan(planLine, min(rank, to), to, { trainer = f:Opt("trainer"), vendor = f:Opt("vendor"), sell = f:Opt("sell") })
-    w.steps:SetData(PlanRows(), rank >= TOP and "You're at the top." or "Nothing to do.")
-    w.need:SetData(NeedRows(), "Nothing to get.")
-    local text = ("From %d (of %d) to %d, about %s for reagents"):format(rank, cap, to, C(YELLOW, Money(plan.cost)))
+    plan = Work(planLine, rank, to)
+    w.steps:SetData(PlanRows(plan, planLine), rank >= TOP and "You're at the top." or "Nothing to do.")
+    w.need:SetData(NeedRows(plan), "Nothing to get.")
+    local text = ("From %d (of %d) to %d, about %s for materials"):format(rank, cap, to, C(YELLOW, Money(plan.cost)))
     if plan.learnCost > 0 then text = text .. (" and %s to learn recipes"):format(Money(plan.learnCost)) end
     if f:Opt("sell") and plan.sales > 0 then text = text .. ("; what you make sells for about %s"):format(Money(plan.sales)) end
     text = text .. "."
@@ -604,7 +612,7 @@ local function DrawPlan(bags)
     w.sum:SetText(text)
 end
 
-local function ToList()
+local function ToList(plan)
     local L = CF.Loot
     if not (plan and L and L.AddToShopping) then return end
     local n, seen = 0, true
@@ -616,10 +624,10 @@ local function ToList()
         end
     end
     if n == 0 then return Say("you have everything it needs.") end
-    Say(("%d kinds of reagents are on the shopping list."):format(n) .. (seen and "" or " Switch on Task list in Loot & Bags to see it."))
+    Say(("%d kinds of materials are on the shopping list."):format(n) .. (seen and "" or " Switch on Task list in Loot & Bags to see it."))
 end
 
-local function ToQueue()
+local function ToQueue(plan)
     if not (plan and K.Queue and K.Queue.Add) then return end
     local n, skipped = 0, 0
     for _, s in ipairs(plan.steps) do
@@ -630,6 +638,14 @@ local function ToQueue()
     end
     Say(("%d steps are in the craft queue."):format(n) .. (skipped > 0 and (" %d more need a recipe you don't know yet."):format(skipped) or ""))
 end
+
+-- The same plan for the crafting window: see the top.
+K.Skillup = {
+    Target = Target,
+    Aim = function(line, v) M.char.planTo = M.char.planTo or {}; M.char.planTo[line] = v end,
+    Work = function(line) local rank = K.Rank(line); return rank and Work(line, rank, Target(line)) end,
+    Steps = PlanRows, Needs = NeedRows, ToList = ToList, ToQueue = ToQueue, TOP = TOP,
+}
 
 local function MakePlan()
     local w = MakeFrame("ConvrgeForeverSkillPlan", "Skill plan", 620, 620)
@@ -655,7 +671,7 @@ local function MakePlan()
     w.sum:SetHeight(44)
     w.sum:SetJustifyV("TOP")
     local columns = { { 70, "LEFT" }, { 300, "LEFT", flex = true }, { 60, "RIGHT" }, { 110, "RIGHT" } }
-    local head = W.ListHeader(w, columns, { "Skill", "Make", "About", "" })
+    local head = W.ListHeader(w, columns, { "Skill", "Make", "How many", "" })
     head:SetPoint("TOPLEFT", 14, -136)
     head:SetPoint("TOPRIGHT", -14, -136)
     w.steps = W.List(w, columns, 20, 11)
@@ -669,15 +685,15 @@ local function MakePlan()
         end)
     end
     local cols = { { 240, "LEFT", flex = true }, { 90, "RIGHT" }, { 100, "RIGHT" }, { 110, "RIGHT" } }
-    local below = W.ListHeader(w, cols, { "Reagents", "Have", "", "Cost" })
+    local below = W.ListHeader(w, cols, { "Materials", "Have / need", "", "Cost" })
     below:SetPoint("TOPLEFT", 14, -384)
     below:SetPoint("TOPRIGHT", -14, -384)
     w.need = W.List(w, cols, 20, 8)
     w.need:SetPoint("TOPLEFT", 14, -404)
     w.need:SetPoint("TOPRIGHT", -14, -404)
-    w.shop = W.Button(w, "Put what's missing on the shopping list", 250, 22, ToList)
+    w.shop = W.Button(w, "Put what's missing on the shopping list", 250, 22, function() ToList(plan) end)
     w.shop:SetPoint("BOTTOMLEFT", 14, 12)
-    w.queue = W.Button(w, "Add the steps to the craft queue", 220, 22, ToQueue)
+    w.queue = W.Button(w, "Add the steps to the craft queue", 220, 22, function() ToQueue(plan) end)
     w.queue:SetPoint("LEFT", w.shop, "RIGHT", 8, 0)
     w:SetScript("OnShow", function(self)
         self.queue:SetShown(K.Queue and K.Queue.Add and true or false)
@@ -773,7 +789,7 @@ recipeWindow = CF:NewFeature("crafts", {
 
 skillPlan = CF:NewFeature("crafts", {
     key = "skillPlan", page = "recipes", label = "Skill plan",
-    tip = "The cheapest way to the skill you choose, about how many of each to make, and all the reagents for it. The chance of a point is worked out as in Classic, so the numbers are estimates. "
+    tip = "The cheapest way to the skill you choose, about how many of each to make, and all the materials for it. The chance of a point is worked out as in Classic, so the numbers are estimates. "
         .. "Prices come from the auction house addons and lists you have. Open it with /cf skillplan.",
     options = {
         { key = "trainer", label = "Use recipes a trainer will teach me", default = true },

@@ -1,4 +1,4 @@
--- Professions: the craft queue, what it takes, buying reagents at vendors, and where herbs and ore grow.
+-- Professions: the craft queue, what it takes, buying materials at vendors, and where herbs and ore grow.
 --
 --   K.Queue (Q), for this character, in the order it was added:
 --     Q.Add(spellID, count)     returns false when nobody sees it because the feature is off
@@ -9,6 +9,10 @@
 --                               and what's missing: { { item, n = to get, bank = waiting in the bank } }
 --     Q.Next()                  the first step something can be made of now, or nil
 --     Q.Missing()               the second list of Plan
+--     Q.Made(spellID), Q.Stopped()   what the game said about crafting, while the feature is off
+--     Q.Label(), Q.CraftNext(), Q.ToShopping()   the big button's words, its click, and what's missing on the shopping list
+--     Q.Row(step)               a step of the plan as a row: { label, value, icon, tip, click }
+--     Q.Look()                  the queue's own window goes where it should be now
 --     Q.Amount()                the number in the profession window's own box, at least 1
 --   K.Gather: Node(itemID) the names of the herbs or veins it comes from; Zones(itemID, fn) fn({ { map, n } })
 --     with most spots first, now or once they're counted; Tip(tooltip, itemID); Open(itemID)
@@ -26,8 +30,10 @@ K.Queue, K.Gather = Q, G
 
 local MOST, DEPTH = 9999, 6
 local queue, shop           -- the features
+local function InWindow() return K.Workshop and K.Workshop.On() or false end      -- the crafting window has it too
 local Soon
 local told
+local started               -- { id, auto }: what our button began last
 
 local function Num(v)
     v = Plain(v)
@@ -59,7 +65,7 @@ function Q.Add(id, n)
     local e = Find(id)
     if e then e[2] = min(MOST, e[2] + n) else table.insert(Saved(), { id, min(MOST, n) }) end
     Changed()
-    if queue.active then return true end
+    if queue.active or InWindow() then return true end
     if told and GetTime() - told < 5 then return false end      -- a whole plan may be added at once
     told = GetTime()
     Say(("%s is on the list. Switch on Craft queue in /cf > Professions > Profession window to see it."):format(K.Get(id).name))
@@ -72,6 +78,17 @@ function Q.Remove(id, n)
     if e[2] <= 0 then table.remove(Saved(), i) end
     Changed()
 end
+-- One of them was made: the game says so with the spell.
+function Q.Made(spell)
+    if not Find(spell) then return end
+    -- One made on the way isn't one of those you asked for.
+    if not (started and started.id == spell and started.auto) then Q.Remove(spell, 1) end
+end
+-- Making has stopped.
+function Q.Stopped()
+    local was = started
+    C_Timer.After(1, function() if started == was then started = nil end end)
+end
 function Q.Clear() M.char.queue = {}; Changed() end
 function Q.List()
     local out = {}
@@ -79,6 +96,7 @@ function Q.List()
     return out
 end
 function Q.Amount()
+    if K.StandIn() then return K.Workshop.Amount() end
     local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
     local box = page and page.CreateMultipleInputBox
     return max(1, floor(box and box.GetValue and Num(box:GetValue()) or 1))
@@ -250,8 +268,6 @@ end
 ---------------------------------------------------------------------------
 -- Crafting the next one
 ---------------------------------------------------------------------------
-local started               -- { id, auto }: what our button began last
-
 local function Crafting()
     local trade = select(6, UnitCastingInfo("player"))
     return Plain(trade) == true
@@ -272,7 +288,7 @@ local function CraftNext()
     steps = nil                     -- the bags as they are at the click
     local s = Q.Next()
     if not s then
-        return Say(#Saved() == 0 and "it's empty. Alt-click a recipe in the profession window to add it." or "there's nothing you have all the reagents for.")
+        return Say(#Saved() == 0 and "it's empty. Alt-click a recipe in the profession window to add it." or "there's nothing you have all the materials for.")
     end
     if K.OpenLine() ~= s.r.line then
         -- One click opens the profession, the next one crafts.
@@ -299,7 +315,7 @@ local function ToShopping()
         end
     end
     if n == 0 then return Say("nothing is missing.") end
-    Say(("%d %s on your shopping list%s"):format(n, n == 1 and "reagent is" or "reagents are",
+    Say(("%d %s on your shopping list%s"):format(n, n == 1 and "material is" or "materials are",
         seen and "." or ". Switch on Task list in /cf > Loot & Bags > Tasks to see it."))
 end
 
@@ -324,7 +340,7 @@ local function StepRow(s)
                 tt:AddDoubleLine(K.ItemName(g[1]), ("%d / %d%s"):format(bags, g[2] * s.n, bank > 0 and not ok and (" (%d in the bank)"):format(bank) or ""),
                     0.9, 0.9, 0.9, ok and 0.4 or 1, ok and 1 or 0.5, 0.4)
             end
-            if s.auto then tt:AddLine("A reagent you can make yourself.", 0.7, 0.7, 0.7)
+            if s.auto then tt:AddLine("One of the materials, and you can make it yourself.", 0.7, 0.7, 0.7)
             else Hint(tt, "Click: one more\nRight-click: one less\nShift + right-click: take it off") end
         end,
         click = not s.auto and function(button)
@@ -353,7 +369,7 @@ local function Rows()
 end
 
 local function Draw(f)
-    local open = K.WindowOpen()
+    local open = K.WindowOpen() and not K.StandIn()      -- the crafting window shows it itself
     local show = f.asked or open or f:Opt("show") == "ALWAYS" and #Saved() > 0
     if show then
         f.list:Fill(Rows())
@@ -375,7 +391,7 @@ local function Dock(f)
     local frame = f.list.frame
     local panel = CF:Feature("crafts", "recipeInfo")
     panel = panel.active and panel.panel
-    if f:Opt("dock") and K.WindowOpen() then
+    if f:Opt("dock") and K.WindowOpen() and not K.StandIn() then
         frame:ClearAllPoints()
         if panel and panel:IsShown() then frame:SetPoint("TOPLEFT", panel, "BOTTOMLEFT", 0, -4)
         else frame:SetPoint("TOPLEFT", ProfessionsFrame, "TOPRIGHT", CF:Feature("crafts", "recipeInfo"):Opt("gap"), 0) end
@@ -390,6 +406,9 @@ local function Dock(f)
 end
 local function Moved(f) f:After(0.3, function() Dock(f); Draw(f) end) end
 
+Q.Label, Q.Row, Q.ToShopping = NextLabel, StepRow, ToShopping
+function Q.Look() if queue.active then Dock(queue); Draw(queue) end end
+
 local function MakeWindow(f)
     f.list = CF.Progress.ListWindow(f, KEY, {
         label = "Craft queue", default = SPOT,
@@ -399,7 +418,7 @@ local function MakeWindow(f)
     f.craft = W.Button(frame, "", 100, 24, CraftNext)
     f.craft:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -2)
     f.craft:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -2)
-    W.Tooltip(f.craft, "Makes the next thing you have all the reagents for. If its profession isn't open, the first click opens it.")
+    W.Tooltip(f.craft, "Makes the next thing you have all the materials for. If its profession isn't open, the first click opens it.")
     f.small = {
         W.Button(frame, "Add", 60, 20, function()
             local r = K.WindowOpen() and K.Selected()
@@ -419,12 +438,12 @@ end
 queue = CF:NewFeature("crafts", {
     key = "queue", label = "Craft queue", page = "window",
     tip = "A list of what you want to make. Alt-click a recipe in the profession window to add it. One button makes the next thing you have "
-        .. "the reagents for, and what's missing can go on your shopping list. Herbs and ore show the zones they're found in.",
+        .. "the materials for, and what's missing can go on your shopping list. Herbs and ore show the zones they're found in.",
     options = {
-        { key = "own", label = "Make reagents myself when I can", default = true, tip = "Bars, cloth bolts and other reagents you know how to make come first in the queue." },
+        { key = "own", label = "Make materials myself when I can", default = true, tip = "Bars, cloth bolts and other materials you know how to make come first in the queue." },
         { key = "bank", label = "Count on what's in the bank", default = true, tip = "It isn't missing then, but you still have to fetch it." },
         { key = "show", label = "Show it", kind = "choice", default = "WINDOW",
-          choices = { { "WINDOW", "With the profession window" }, { "ALWAYS", "While something is on it" } } },
+          choices = { { "WINDOW", "With the game's profession window" }, { "ALWAYS", "While something is on it" } } },
         { key = "dock", label = "Put it beside the profession window", default = true, tip = "Elsewhere it stays where you drag it." },
         { key = "lock", label = "Lock the window", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 180, max = 400, step = 10, big = 50, default = 250 },
@@ -437,14 +456,9 @@ queue = CF:NewFeature("crafts", {
         GET_ITEM_INFO_RECEIVED = function(f) if f.list.want then Soon(f) end end,
         UNIT_SPELLCAST_SUCCEEDED = function(_, unit, _, spell)
             spell = Plain(unit) == "player" and Num(spell)
-            if not spell or not Find(spell) then return end
-            -- A reagent made on the way isn't one of those you asked for.
-            if not (started and started.id == spell and started.auto) then Q.Remove(spell, 1) end
+            if spell then Q.Made(spell) end
         end,
-        UPDATE_TRADESKILL_CAST_STOPPED = function(f)
-            local was = started
-            f:After(1, function() if started == was then started = nil end end)
-        end,
+        UPDATE_TRADESKILL_CAST_STOPPED = Q.Stopped,
     },
     Enable = function(f)
         f.soon, f.asked, steps = nil, nil, nil
@@ -543,7 +557,7 @@ local function ShopSoon(f)
 end
 
 shop = CF:NewFeature("crafts", {
-    key = "vendorBuy", label = "Reagents at vendors", page = "window", says = "Reagents",
+    key = "vendorBuy", label = "Materials at vendors", page = "window", says = "Materials",
     tip = "At a vendor who sells what your craft queue or shopping list lacks, shows it with the price. One click buys what's listed.",
     options = {
         { key = "queue", label = "For the craft queue", default = true },
