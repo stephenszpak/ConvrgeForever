@@ -268,51 +268,28 @@ local function BuildLook(p)
         function(v) g.menuButton.hide = not v end,
         nil, function() CF.UpdateMenuButton() end)
     p.menuCheck:SetPoint("LEFT", p.minimapCheck, "RIGHT", 28, 0)
-    -- How every bar of ours on the game screen is filled, with two to look at
-    p.barStyles = {}
-    p.barStyle = W.Pick(body, "Bar style", p.barStyles, CF.Display.BarStyle,
-        function(v) g.barStyle = v ~= CF.Display.BAR_STYLES[1][1] and v or nil end, W.FireSkinChanged)
-    p.barStyle:SetPoint("TOPLEFT", 0, -56)
-    for i, s in ipairs({ { "78%", 0.78 }, { "45%", 0.45, { 0.95, 0.70, 0.20 } } }) do
-        local b = CF.Display.Bar(body)
-        b:Style({ width = 200, height = 18, icon = false, color = s[3] })
-        b:SetPoint("TOPLEFT", (i - 1) * 208, -86)
-        b:Set(s[2])
-        b.label:SetText("Sample")
-        b.value:SetText(s[1])
-    end
-    p.follow = W.Text(body, 12, 0.55, 0.55, 0.55)
-    W.Span(p.follow, body, 0, 118, nil, 10)
-    p.follow:SetText("Colors and font follow your EllesmereUI theme.")
-
-    -- Everything EllesmereUI decides when its skin is on our window
-    local own = CreateFrame("Frame", nil, body)
-    p.own = own
-    own:SetPoint("TOPLEFT", 0, -120)
-    own:SetPoint("TOPRIGHT", 0, -120)
-
-    W.Header(own, "Theme"):SetPoint("TOPLEFT", 0, 0)
-    p.tiles = {}
-    for i, t in ipairs(CF.Themes.list) do p.tiles[i] = ThemeTile(own, t) end
-
-    local below = CreateFrame("Frame", nil, own)     -- moves down as the tiles need more rows
-    below:SetHeight(252)
+    local accent = CreateFrame("Frame", nil, body)
+    accent:SetPoint("TOPLEFT", 0, -56)
+    accent:SetPoint("TOPRIGHT", 0, -56)
+    accent:SetHeight(20)
     W.Note("Accent color")
-    local label = W.Text(below, 12)
+    local label = W.Text(accent, 12)
     label:SetPoint("TOPLEFT", 0, -3)
     label:SetText("Accent color")
-    p.themeAccent = W.Button(below, "The theme's", 90, 20, function() SetAccent(nil); Refresh() end)
+    p.themeAccent = W.Button(accent, "The theme's", 90, 20, function() SetAccent(nil); Refresh() end)
     p.themeAccent:SetPoint("TOPLEFT", 100, 0)
     p.swatches = {}
     for i, c in ipairs(W.ACCENT_PRESETS) do
-        local b = CreateFrame("Button", nil, below, "BackdropTemplate")
+        local b = CreateFrame("Button", nil, accent, "BackdropTemplate")
         b:SetSize(18, 18)
         b:SetPoint("LEFT", p.themeAccent, "RIGHT", 10 + (i - 1) * 24, 0)
         b.color = c
+        W.Tooltip(b, c.name)
+        W.Note(c.name .. " accent")
         b:SetScript("OnClick", function() SetAccent({ c[1], c[2], c[3] }); Refresh() end)
         p.swatches[i] = b
     end
-    p.anyAccent = W.Button(below, "Any color", 90, 20, function()
+    p.anyAccent = W.Button(accent, "Any color", 90, 20, function()
         local before, marked = g.accent, false
         local r, gr, b = W.Accent()
         W.PickColor(r, gr, b, function(...)
@@ -322,15 +299,44 @@ local function BuildLook(p)
     end)
     p.anyAccent:SetPoint("LEFT", p.themeAccent, "RIGHT", 10 + #W.ACCENT_PRESETS * 24 + 4, 0)
 
+    -- How every bar of ours on the game screen is filled, with two to look at
+    p.barStyles = {}
+    p.barStyle = W.Pick(body, "Bar style", p.barStyles, CF.Display.BarStyle,
+        function(v) g.barStyle = v ~= CF.Display.BAR_STYLES[1][1] and v or nil end, W.FireSkinChanged)
+    p.barStyle:SetPoint("TOPLEFT", 0, -88)
+    for i, s in ipairs({ { "78%", 0.78 }, { "45%", 0.45, { 0.95, 0.70, 0.20 } } }) do
+        local b = CF.Display.Bar(body)
+        b:Style({ width = 200, height = 18, icon = false, color = s[3] })
+        b:SetPoint("TOPLEFT", (i - 1) * 208, -118)
+        b:Set(s[2])
+        b.label:SetText("Sample")
+        b.value:SetText(s[1])
+    end
+    p.follow = W.Text(body, 12, 0.55, 0.55, 0.55)
+    W.Span(p.follow, body, 0, 150, nil, 10)
+    p.follow:SetText("The font and the other colors follow your EllesmereUI theme.")
+
+    -- Everything EllesmereUI decides when its skin is on our window
+    local own = CreateFrame("Frame", nil, body)
+    p.own = own
+    own:SetPoint("TOPLEFT", 0, -152)
+    own:SetPoint("TOPRIGHT", 0, -152)
+
+    W.Header(own, "Theme"):SetPoint("TOPLEFT", 0, 0)
+    p.tiles = {}
+    for i, t in ipairs(CF.Themes.list) do p.tiles[i] = ThemeTile(own, t) end
+
+    local below = CreateFrame("Frame", nil, own)     -- moves down as the tiles need more rows
+    below:SetHeight(220)
     p.gradient = W.Check(below, "Color the window's background with a gradient", function() return g.gradient end,
         function(v) g.gradient = v and true or nil end, "The theme's second color, rising from the bottom of this window.",
         W.ApplyTheme)
-    p.gradient:SetPoint("TOPLEFT", 0, -32)
+    p.gradient:SetPoint("TOPLEFT", 0, 0)
 
-    W.Header(below, "Font"):SetPoint("TOPLEFT", 0, -66)
+    W.Header(below, "Font"):SetPoint("TOPLEFT", 0, -34)
     p.fonts = W.List(below, FONT_COLS, 22, 7)
-    p.fonts:SetPoint("TOPLEFT", 0, -88)
-    p.fonts:SetPoint("TOPRIGHT", -6, -88)
+    p.fonts:SetPoint("TOPLEFT", 0, -56)
+    p.fonts:SetPoint("TOPRIGHT", -6, -56)
 
     local about = CreateFrame("Frame", nil, body)
     about:SetHeight(76)
@@ -359,8 +365,8 @@ local function BuildLook(p)
         below:ClearAllPoints()
         below:SetPoint("TOPLEFT", 0, -y)
         below:SetPoint("TOPRIGHT", 0, -y)
-        own:SetHeight(y + 252)
-        local top = W.EUI() and 152 or 120 + y + 264
+        own:SetHeight(y + 220)
+        local top = W.EUI() and 184 or 152 + y + 232
         about:ClearAllPoints()
         about:SetPoint("TOPLEFT", 0, -top)
         about:SetPoint("TOPRIGHT", 0, -top)
@@ -378,13 +384,6 @@ local function RefreshLook(p)
     for _, s in ipairs(CF.Display.BAR_STYLES) do
         if s[1] ~= "eui" or themed or g.barStyle == "eui" then p.barStyles[#p.barStyles + 1] = s end
     end
-    p.barStyle.Refresh()
-    p.follow:SetShown(themed)
-    p.own:SetShown(not themed)
-    p.Layout()
-    if themed then return end
-    local now = CF.Themes.Get()
-    for _, b in ipairs(p.tiles) do b.Mark(b.theme == now) end
     local preset
     for _, b in ipairs(p.swatches) do
         local on = Same(g.accent, b.color)
@@ -395,6 +394,14 @@ local function RefreshLook(p)
     local dim = function(b, on) local c = on and 1 or 0.55; b.text:SetTextColor(c, c, c) end
     dim(p.themeAccent, not g.accent)
     dim(p.anyAccent, g.accent and not preset)
+    p.themeAccent:SetText(themed and "EllesmereUI's" or "The theme's")
+    p.barStyle.Refresh()
+    p.follow:SetShown(themed)
+    p.own:SetShown(not themed)
+    p.Layout()
+    if themed then return end
+    local now = CF.Themes.Get()
+    for _, b in ipairs(p.tiles) do b.Mark(b.theme == now) end
     p.gradient.Refresh()
 
     local rows, fonts, inUse = {}, W.Fonts(), nil

@@ -781,7 +781,7 @@ local function Rows(run, f, zone)
     local grey = { 0.65, 0.65, 0.65 }
     local list = {
         { label = zone or run and run.zone or "Gold per hour", value = run and (run.paused and "paused" or Clock(run.secs)) or "not started",
-          text = run and not run.paused and { W.Accent() } or grey },
+          text = run and not run.paused and { W.AccentForText() } or grey },
         { label = "Per hour", value = run and PerHour(run) and L.Money(PerHour(run)) or "-" },
         { label = "This run", value = run and L.Money(Total(run)) or "-" },
     }

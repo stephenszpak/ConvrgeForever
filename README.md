@@ -35,7 +35,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 - `/cf off` switches everything off and keeps your settings. `/cf report` shows what's on and any errors, as text to copy.
 - The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
-- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style and you pick an accent color under **Look**. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
+- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style. Either way you can pick an accent color of your own under **Look** (blue, Horde red, teal, gold, coral, violet, green or any other) for borders, switches, headings and bars. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
 
 ## Modules
 

@@ -96,6 +96,20 @@ assert(win.bg == nil, "theirs to paint")
 local h = Th.list[1].panel; assert(Near(card.bg, h[1], h[2], h[3]) and W.Accent() == 0.1)
 CF.Open("general", "look")
 
+-- An accent of your own wins over EllesmereUI's too, and a dark one is brighter as text.
+CF.db.general.accent = nil
+assert(W.Accent() == 0.1 and CF.Display.Look().accent[1] == 0.1)
+local picked
+for _, f in ipairs(T.frames) do if f.color and f.color.name == "Horde red" then picked = f end end
+picked:Click()
+assert(W.Accent() == 0.70 and CF.Display.Look().accent[1] == 0.70)
+local tr, tg = W.AccentForText(); assert(tr > 0.9 and tg < 0.25, "still red, only brighter")
+CF.db.general.accent = { 0.31, 0.76, 0.97 }; assert(W.AccentForText() == 0.31, "bright ones stay as they are")
+CF.db.general.accent = { 0, 0, 0.4 }; local dr, _, db = W.AccentForText(); assert(dr > 0.2 and db > 0.9)
+CF.db.general.accent = { 0, 0, 0 }; assert(W.AccentForText() == 0.5)
+CF.db.general.accent = nil
+CF.Open("general", "look")
+
 -- A choice as one button: a menu, or the next one without menus.
 do
     local W, v = CF_NS.W, "b"

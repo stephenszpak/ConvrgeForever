@@ -287,7 +287,7 @@ local function Lines(body)
             r.text:SetPoint("LEFT", item.icon and 24 or 2, 0)
             r.text:SetPoint("RIGHT", r.value, "LEFT", -6, 0)
             r.text:SetText(item.header or item.text or "")
-            if item.header then r.text:SetTextColor(W.Accent()) else r.text:SetTextColor(0.88, 0.9, 0.92) end
+            if item.header then r.text:SetTextColor(W.AccentForText()) else r.text:SetTextColor(0.88, 0.9, 0.92) end
             if item.header then h = 22 end
         end
         r:SetHeight(h)

@@ -84,7 +84,7 @@ end
 local clockRow, nextRow, nextAt
 local function Build(f, run)
     rows, nextRow, nextAt = {}, nil, nil
-    rows[1] = { label = run.name, text = { W.Accent() }, value = W.C(W.GREY, ref and "against " .. ref.what or "nothing to compare yet"),
+    rows[1] = { label = run.name, text = { W.AccentForText() }, value = W.C(W.GREY, ref and "against " .. ref.what or "nothing to compare yet"),
         click = function() J.OpenRuns(run.instance) end }
     local gold = run.gold or {}
     for _, name in ipairs(run.order) do
@@ -107,7 +107,7 @@ local function Build(f, run)
             if i == 1 and at then nextRow, nextAt = row, at end
         end
     end
-    clockRow = { label = "Time", text = { W.Accent() } }
+    clockRow = { label = "Time", text = { W.AccentForText() } }
     rows[#rows + 1] = clockRow
     if f:Opt("ideal") then
         local best = J.SplitsIdeal(run.instance)
@@ -192,11 +192,11 @@ end
 
 local function Sample()
     return {
-        { label = "A raid", text = { W.Accent() }, value = W.C(W.GREY, "against best") },
+        { label = "A raid", text = { W.AccentForText() }, value = W.C(W.GREY, "against best") },
         { label = W.C(GOLD, "The first boss"), value = Delta(-14) .. "  4:11" },
         { label = "The second boss", value = Delta(9) .. "  9:40" },
         { label = "The third boss", value = W.C(W.GREY, "15:02") },
-        { label = "Time", text = { W.Accent() }, value = "11:26" },
+        { label = "Time", text = { W.AccentForText() }, value = "11:26" },
     }
 end
 
