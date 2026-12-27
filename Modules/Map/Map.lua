@@ -287,13 +287,27 @@ local function Square()
     return shape == "SQUARE"
 end
 
+-- The minimap still notices the mouse under a pin. The game refuses to change this in combat, on
+-- any frame, so a pin first needed in a fight gets it afterwards.
+local function LetThrough()
+    for _, m in ipairs(minis) do
+        for _, pin in ipairs(m.pins) do
+            if not pin.through then
+                pin.through = true
+                pin:SetPropagateMouseMotion(true)
+            end
+        end
+    end
+end
+
 local function MiniPin(self, i)
     local pin = self.pins[i]
     if pin then return pin end
     pin = CreateFrame("Button", nil, Minimap)
     pin:SetFrameLevel(Minimap:GetFrameLevel() + 4)
     pin:RegisterForClicks("AnyUp")
-    pin:SetPropagateMouseMotion(true)
+    self.pins[i] = pin
+    CF.AfterCombat("map.minipins", LetThrough)
     pin.icon = pin:CreateTexture(nil, "OVERLAY")
     pin.icon:SetAllPoints()
     pin:SetScript("OnEnter", function(p)
@@ -305,7 +319,6 @@ local function MiniPin(self, i)
     end)
     pin:SetScript("OnLeave", GameTooltip_Hide)
     pin:SetScript("OnClick", function(p, button) if p.entry and p.entry.press then p.entry.press(p.entry, button) end end)
-    self.pins[i] = pin
     return pin
 end
 

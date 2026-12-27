@@ -67,3 +67,4 @@ Everything below passes its automated tests, which run against a stand-in for th
 ## Found
 
 <!-- date, build, section, what happened, fixed in -->
+- 27 Dec 2026, Map & travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.

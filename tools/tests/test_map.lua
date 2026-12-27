@@ -38,4 +38,12 @@ local _, _, _, px, py = mini.pins[2]:GetPoint()
 near(px, 0.95 * 70, "east is right"); near(py, 0)
 mini:Clear(); assert(mini.shown == 0)
 
+-- A pin first needed in a fight shows at once, and lets the mouse through once it's over.
+T.combat = true
+mini:Set({ { c, n + 10, w }, { c, n + 20, w }, { c, n + 30, w } })
+assert(mini.shown == 3 and mini.pins[2]._through and not mini.pins[3]._through)
+T.combat = false; T.fire("PLAYER_REGEN_ENABLED")
+assert(mini.pins[3]._through, "the late pin lets the mouse through")
+mini:Clear()
+
 assert(M.Go(1411, 0.1, 0.2) and T.userWaypoint.uiMapID == 1411 and T.superTracked)
