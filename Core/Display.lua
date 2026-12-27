@@ -238,11 +238,11 @@ function D.Bar(parent)
         D.Fill(self.sb, look)
         local c = o.color or look.accent
         self.sb:SetStatusBarColor(c[1], c[2], c[3], 1)   -- after Fill, which may set its own
-        local size = math.max(9, math.min(16, h - 6))
+        local size = o.textSize or math.max(9, math.min(16, h - 6))
         D.SetFont(self.label, look, size)
         D.SetFont(self.value, look, size)
     end
-    -- opts: any of width, height, icon (bool), color { r, g, b }, style
+    -- opts: any of width, height, icon (bool), color { r, g, b }, style, textSize (else it goes by the height)
     function b:Style(opts)
         for k, v in pairs(opts) do o[k] = v end
         self:Restyle()
