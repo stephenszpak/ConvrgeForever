@@ -125,14 +125,14 @@ function WatchDraw()
             if x.key == watchPick then pick = x end
             local hit = Hit(x)
             rows[#rows + 1] = {
-                cols = { Name(x.key), x.gone and "none" or x.price and Coins(x.price) or "?", x.max and Coins(x.max) or "-", x.quantity and tostring(x.quantity) or "" },
-                icon = Icon(x.key), dim = x.gone, value = x.gone and "none" or x.price and Coins(x.price) or "?", below = x.quantity and x.quantity .. " on sale" or x.t and A.Age(x.t) .. " ago" or "",
-                sub = x.max and "Tell me at " .. Coins(x.max) or "Only watched, no price set", tag = hit and { "Now", 0.45, 0.85, 0.45 } or nil, mark = x.key == watchPick,
+                cols = { Name(x.key), x.gone and "none on sale" or x.price and Coins(x.price) or "no price", x.max and Coins(x.max) or "-", x.quantity and tostring(x.quantity) or "" },
+                icon = Icon(x.key), dim = x.gone, value = x.gone and "none on sale" or x.price and Coins(x.price) .. " each" or W.C(W.GREY, "no price"), below = x.quantity and x.quantity .. " on sale" or x.t and "seen " .. A.Age(x.t) .. " ago" or "",
+                sub = x.max and "Your price: " .. Coins(x.max) .. " or less" or "Click to set your price", tag = hit and { "At your price", 0.45, 0.85, 0.45 } or nil, mark = x.key == watchPick,
                 tip = function(tt)
                     tt:SetItemByID(A.ItemID(x.key))
                     if x.t then tt:AddLine(("Price seen %s ago"):format(A.Age(x.t)), 0.7, 0.7, 0.7) end
                     local usual = A.Average(x.key)
-                    if usual then tt:AddLine(("Usually %s"):format(Coins(usual)), 0.7, 0.7, 0.7) end
+                    if usual then tt:AddLine(("Usual price %s each"):format(Coins(usual)), 0.7, 0.7, 0.7) end
                 end,
                 onClick = function() watchPick = x.key; WatchDraw() end,
             }
@@ -211,7 +211,7 @@ A.Tab({ key = "watch", label = "Watch list", order = 11, group = "buy", when = f
             WatchDraw()
         end)
         p.most:SetPoint("LEFT", l, "RIGHT", 6, 0)
-        for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "Or less, for one. Leave it empty to only see its price here.") end
+        for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "This price or less, for one. Leave it empty to only see its price here.") end
         p.buy = W.Button(e, "Buy", 54, 24, function()
             local w = watchPick and List()[watchPick]
             if w then Shop(watchPick, 1, w.max) end
@@ -395,7 +395,7 @@ local function Start()
     DealsDraw()
 end
 
-local WHY = { vendor = "A vendor pays", usual = "Usually", watch = "Your price" }
+local WHY = { vendor = "A vendor pays", usual = "Usual price", watch = "Your price" }
 
 function DealsDraw()
     local p = dealsPage
@@ -413,23 +413,23 @@ function DealsDraw()
         local under = floor((1 - f.price / f.worth) * 100 + 0.5)
         rows[#rows + 1] = {
             cols = { Name(f.key), Coins(f.price), tostring(f.quantity), Coins(f.worth), "-" .. under .. "%" },
-            icon = Icon(f.key), sub = ("%s %s"):format(WHY[f.why], Coins(f.worth)), value = Coins(f.price), below = f.quantity .. " on sale",
-            tag = f.why == "vendor" and { "Vendor -" .. under .. "%", 0.45, 0.85, 0.45 } or { "-" .. under .. "%", 1, 0.76, 0.3 },
+            icon = Icon(f.key), sub = ("%s %s each"):format(WHY[f.why], Coins(f.worth)), value = Coins(f.price) .. " each", below = f.quantity .. " on sale",
+            tag = f.why == "vendor" and { "Below vendor price", 0.45, 0.85, 0.45 } or { under .. "% less", 1, 0.76, 0.3 },
             tip = function(tt)
                 tt:SetItemByID(A.ItemID(f.key))
-                tt:AddLine(("%s %s, this is %s"):format(WHY[f.why], Coins(f.worth), Coins(f.price)), 0.4, 0.87, 0.4)
-                tt:AddLine(("%d for %s less than that in all"):format(f.quantity, Coins(f.gain)), 0.9, 0.9, 0.9)
-                if f.why == "usual" then tt:AddLine(("Sold again at that price you'd keep %s of it."):format(Coins(floor(f.worth * (1 - A.Cut())))), 0.7, 0.7, 0.7, true) end
+                tt:AddLine(("%s %s each, on sale for %s"):format(WHY[f.why], Coins(f.worth), Coins(f.price)), 0.4, 0.87, 0.4)
+                tt:AddLine(("%d on sale at a price like that: %s less in all"):format(f.quantity, Coins(f.gain)), 0.9, 0.9, 0.9)
+                if f.why == "usual" then tt:AddLine(("Sold again for that you'd get %s each, after the auction house's cut."):format(Coins(floor(f.worth * (1 - A.Cut())))), 0.7, 0.7, 0.7, true) end
                 tt:AddLine("Click: look at it and buy", 0.4, 0.8, 1)
             end,
             onClick = function() Small(f.key, B.Stacks(f.key) == false and 1 or f.quantity, f.most) end,      -- never above what makes it a deal
         }
     end
-    p.list:SetData(rows, hunt and "Nothing yet." or "What a vendor pays more for comes first, in green.")
+    p.list:SetData(rows, hunt and "No deals found yet." or "Shows what's for sale far below its usual price, or for less than a vendor pays you.")
     p.start.text:SetText(hunt and "Stop" or "Start")
     if hunt then
         local left = max(0, hunt.ends - GetTime())
-        p.note:SetText(("Round %d, %d looked at, stops in %d:%02d"):format(hunt.round, hunt.looked, left / 60, left % 60))
+        p.note:SetText(("Search %d, %d prices looked at, stops in %d:%02d"):format(hunt.round, hunt.looked, left / 60, left % 60))
     else p.note:SetText(dealsNote) end
 end
 
@@ -494,7 +494,7 @@ local STATS = { { "ITEM_MOD_STRENGTH_SHORT", "Strength" }, { "ITEM_MOD_AGILITY_S
 local USUAL_STATS = { WARRIOR = "1,2,3,10", PALADIN = "1,3,4", HUNTER = "2,3,4,10", ROGUE = "1,2,3,10", PRIEST = "3,4,5,6,7", SHAMAN = "1,3,4", MAGE = "3,4,6", WARLOCK = "3,4,6", DRUID = "1,2,3,4" }
 
 local better = {}           -- { key, price, gain, was, slot, link }
-local upPage, upNote, search = nil, "Click Look to go through the gear on sale that you can wear.", nil
+local upPage, upNote, search = nil, "Finds gear on sale that beats what you wear.", nil
 local UpDraw
 
 -- How it's compared right now. Without a spec there are no weights: then it's the ticked stats.
@@ -608,7 +608,7 @@ local function Ended(s)
         for i = #s.later, 1, -1 do if Try(s.later[i]) then table.remove(s.later, i) end end
         UpDraw()
         if #s.later > 0 and tries < 4 then return C_Timer.After(1.5, Again) end
-        Halt(("%d looked at, %d better."):format(s.looked, #better) .. (#s.later > 0 and (" %d couldn't be read."):format(#s.later) or ""))
+        Halt(("%d looked at, %d better than yours."):format(s.looked, #better) .. (#s.later > 0 and (" %d couldn't be read."):format(#s.later) or ""))
     end
     Again()
 end
@@ -662,7 +662,7 @@ function UpDraw()
             tag = { x.percent and ("+%.1f%%"):format(x.percent) or ("+%d%s"):format(floor(x.gain + 0.5), unit), 0.45, 0.85, 0.45 },
             tip = function(tt)
                 if tt.SetHyperlink then tt:SetHyperlink(x.link) end
-                if x.value then tt:AddLine(("Counts for %d, what you wear there for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
+                if x.value then tt:AddLine(("Counts for %d, what you wear there counts for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
                 else
                     local over = x.over and Plain((C_Item.GetItemInfo(x.over)))
                     tt:AddLine(over and "Better than " .. over or "Better than what you wear there", 0.4, 0.87, 0.4)
@@ -674,7 +674,7 @@ function UpDraw()
         }
     end
     p.list:SetData(rows, search and "Nothing better yet." or "")
-    p.go.text:SetText(search and "Stop" or "Look")
+    p.go.text:SetText(search and "Stop" or "Find upgrades")
     p.note:SetText(search and ("Looking... %d so far"):format(search.looked) or upNote)
     local by = how == "STATS"
     for _, c in ipairs(p.checks) do c:SetShown(by); c.Refresh() end
@@ -687,11 +687,13 @@ end
 A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = function() return upgrades.active end,
     build = function(p)
         upPage = p
-        p.go = W.Primary(W.Button(p, "Look", 80, 26, Search))
+        p.go = W.Primary(W.Button(p, "Find upgrades", 116, 26, Search))
         p.go:SetPoint("TOPLEFT")
         p.note = W.Text(p, 11, 0.7, 0.7, 0.7)
-        p.note:SetPoint("TOPLEFT", 90, -6)
-        p.note:SetPoint("TOPRIGHT", 0, -6)
+        p.note:SetPoint("TOPLEFT", 126, 0)
+        p.note:SetPoint("TOPRIGHT")
+        p.note:SetHeight(26)
+        p.note:SetWordWrap(true)
         p.how = W.Text(p, 11, 0.6, 0.6, 0.6)
         W.Span(p.how, p, 0, 30)
         p.checks = {}
@@ -702,7 +704,7 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = 
                 M.char.upgradeStats = t
                 wipe(better)
                 if search then Halt("Stopped.") end
-                upNote = "Click Look again to count with these."
+                upNote = "Search again to count with these."
                 UpDraw()
             end)
             c:SetPoint("TOPLEFT", (i - 1) % 3 * 122, -62 - floor((i - 1) / 3) * 20)
@@ -734,5 +736,5 @@ upgrades = CF:NewFeature("market", {
     events = { AUCTION_HOUSE_CLOSED = function() if search then Halt("The auction house was closed.") end end },
     Enable = function() A.PanelChanged() end,
     Disable = function() if search then Halt("Stopped.") end; wipe(better); A.PanelChanged() end,
-    Changed = function() wipe(better); if search then Halt("Stopped.") end; upNote = "Click Look again."; UpDraw() end,
+    Changed = function() wipe(better); if search then Halt("Stopped.") end; upNote = "Search again to see them."; UpDraw() end,
 })

@@ -22,7 +22,9 @@ A.Gathering = G
 
 local KINDS = { { "herb", "Herbs" }, { "ore", "Ore" }, { "cloth", "Cloth" }, { "leather", "Leather" }, { "fish", "Fish" } }
 local LINE = { herb = 182, ore = 186, leather = 393, fish = 356 }
-local WHAT = { herb = "%d spots", ore = "%d spots", cloth = "about %d", leather = "about %d", fish = "%d of 100" }
+local WHAT = { herb = "%d spots", ore = "%d spots", cloth = "about %d", leather = "about %d", fish = "%d of 100 casts" }
+-- What the money on a row is for: all of it in that zone, once.
+local ONCE = { herb = "for every spot, once", ore = "for every spot, once", cloth = "for every kill, once", leather = "for every kill, once", fish = "for 100 casts" }
 local MEANS = { herb = "Known spots of it in the zone", ore = "Known spots of it in the zone", cloth = "From everything that lives there, killed once (Classic)",
     leather = "From everything that lives there, skinned once (Classic)", fish = "Of 100 casts on open water (Classic)" }
 
@@ -133,12 +135,12 @@ function G.ZoneTip(z)
         tt:SetText(A.NameOf(item.id), 1, 1, 1)
         local function Two(a, b) tt:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
         local price, when = A.PriceOf(item.id)
-        Two("Price of one", A.Copper(price))
-        if when then Two("Seen", date("%b %d, %H:%M", when)) end
+        Two("Auction house, each", A.Copper(price))
+        if when then Two("Price seen", A.Age(when) .. " ago") end
         local usual = A.Average and A.Average(item.id, 14)
-        if usual then Two("Usual", A.Copper(usual)) end
+        if usual then Two("Usual price", A.Copper(usual)) end
         local skill = Needs(item)
-        if skill then Two(item.kind == "herb" and "Herbalism" or "Mining", tostring(skill)) end
+        if skill then Two(item.kind == "herb" and "Herbalism needed" or "Mining needed", tostring(skill)) end
         if item.kind == "fish" and CF.Map.FishingNeed then
             local need = CF.Map.FishingNeed(z.map)
             if need then Two("Fishing at which nothing gets away", tostring(need)) end
@@ -176,7 +178,7 @@ local function MaterialRows(p, kind)
             local z, price = Best(item), A.PriceOf(id)
             if z then
                 rows[#rows + 1] = { worth = price and price * z.n or -1, name = item.name, icon = Icon(id), sub = z.name .. ", " .. z.text,
-                    value = price and A.Copper(price * z.n) or "", mark = p.item == id, id = id, map = z.map,
+                    value = price and A.Copper(price * z.n) or W.C(W.GREY, "no price"), below = price and ONCE[kind] or "", mark = p.item == id, id = id, map = z.map,
                     cols = { A.NameOf(id), z.name, z.text, price and A.Copper(price * z.n) or W.C(W.GREY, "price not known") },
                     tip = G.ZoneTip(z), onClick = function() p.item, p.map = id, z.map; DrawFarm(p) end }
             end
@@ -249,7 +251,7 @@ local function DrawPlace(p)
                 dim = not Suits(item, z), mark = z.map == p.map, tip = G.ZoneTip(z), onClick = function() p.map = z.map; DrawPlace(p) end }
         end
     end
-    p.zones:SetData(rows, "Nobody has seen it anywhere.")
+    p.zones:SetData(rows, "We know no zone for it.")
     -- As big as fits between the header and the graph
     local wide = min(p.right:GetWidth() - 212, (p.right:GetHeight() - 48 - 138) * 1.5)
     p.picture:SetWidth(max(120, wide))
@@ -259,7 +261,7 @@ local function DrawPlace(p)
     local points = {}
     for _, d in ipairs(A.History and A.History(id) or {}) do if d[2] then points[#points + 1] = { date("%b %d", d[1] * 86400 + 43200), d[2] } end end
     p.plot.title:SetText("Lowest price each day")
-    p.plot.empty:SetText("Two days of prices are needed for a line.")
+    p.plot.empty:SetText("The graph starts once there are prices from two days.")
     p.plot:Set(points, function(v, short) return short and CF.Crafts.Short(v) or A.Copper(v) end)
 end
 
@@ -308,7 +310,7 @@ local function BuildFarm(p)
     p.list = W.Rows(side, 40, 6)
     p.list:SetPoint("TOPLEFT", 1, -68)
     p.list:SetPoint("BOTTOMRIGHT", -1, 118)
-    p.runHead = W.ListHeader(side, RUNS, { "Your own runs", "Runs", "Time", "Per hour" })
+    p.runHead = W.ListHeader(side, RUNS, { "Your runs in", "Runs", "Time", "Gold per hour" })
     p.runHead:SetPoint("BOTTOMLEFT", 2, 94)
     p.runHead:SetPoint("BOTTOMRIGHT", -2, 94)
     p.runs = W.List(side, RUNS, 18, 5)
@@ -385,30 +387,30 @@ local function ReagentRows(line)
                 local vendor, made, recipe = K.VendorPrice(id), Make(id)
                 local buy = vendor and min(vendor, market or vendor) or market
                 local hint, color = "", W.GREY
-                if vendor and buy == vendor and not (made and made < vendor) then hint, color = "vendor", "ffffff"
+                if vendor and buy == vendor and not (made and made < vendor) then hint, color = "buy at a vendor", "ffffff"
                 elseif made and buy then hint, color = made < buy and "make it" or "buy it", made < buy and W.GREEN or "ffffff"
                 elseif made then hint, color = "make it", W.GREEN end
                 local save = made and buy and buy - made
                 s = { used = 1, sort = buy or made or -1, name = A.NameOf(id), icon = Icon(id), have = (K.Have(id)),
                     value = hint ~= "" and W.C(color, hint:sub(1, 1):upper() .. hint:sub(2)) or "", below = save and math.abs(save) >= 1 and
-                        ("%s %s each"):format(A.Copper(math.abs(save)), save > 0 and "less" or "more to make") or "",
-                    prices = (buy and "Buy " .. A.Copper(buy) or "No price known") .. (made and ", make " .. A.Copper(made) or ""),
+                        ("%s %s each"):format(A.Copper(math.abs(save)), save > 0 and "cheaper" or "more to make") or "",
+                    prices = (buy and "Buy for " .. A.Copper(buy) or "No price yet") .. (made and ", make for " .. A.Copper(made) or ""),
                     cols = { A.NameOf(id), A.Copper(buy), made and A.Copper(made) or "", W.C(color, hint) } }
                 s.tip = function(tt)
                     tt:SetItemByID(id)
                     local function Two(a, b) tt:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
-                    Two("Auction price", A.Copper(market))
-                    if when then Two("Seen", date("%b %d, %H:%M", when)) end
+                    Two("Auction house, each", A.Copper(market))
+                    if when then Two("Price seen", A.Age(when) .. " ago") end
                     local usual = A.Average and A.Average(id, 14)
-                    if usual then Two("Usual", A.Copper(usual)) end
-                    if vendor then Two("Vendors ask", A.Copper(vendor)) end
+                    if usual then Two("Usual price", A.Copper(usual)) end
+                    if vendor then Two("Vendor sells it for", A.Copper(vendor)) end
                     if made then
                         local known = K.Known(recipe.id)
-                        Two("Made with " .. recipe.name, A.Copper(made))
+                        Two("Materials to make it: " .. recipe.name, A.Copper(made))
                         tt:AddLine(known and "You know it." or known == false and "You don't know that recipe." or K.LineName(recipe.line), 0.7, 0.7, 0.7)
                     end
                     local bags, bank, others = K.Have(id)
-                    Two("In your bags, bank, others", ("%d, %d, %d"):format(bags, bank, others))
+                    Two("In your bags, your bank, other characters", ("%d, %d, %d"):format(bags, bank, others))
                     Two("Recipes that use it", tostring(s.used))
                     tt:AddLine("Click: its price chart", 0.4, 0.8, 1)
                 end
@@ -435,7 +437,7 @@ local function DrawReagents(p)
     end
     p.list:SetData(rows, #all == 0 and (p.line == BAGS and "You carry nothing any recipe we know takes." or "No materials known for it.") or "No material with that in its name.")
     p.note:SetText(unknown > 0 and ("%d of %d have no price yet: scan the auction house to learn them."):format(unknown, #all)
-        or ("%d materials. What making one costs is worked out from the same prices."):format(#all))
+        or ("%d materials, prices for one of each. Making one is its own materials at the same prices."):format(#all))
     p.pick.Refresh()
 end
 
@@ -465,7 +467,7 @@ end
 farm = CF:NewFeature("market", {
     key = "farmPrices", label = "What's worth gathering", page = "ledger",
     tip = "Herbs, ore, cloth, leather and fish by what they sell for now and how common they are: the best zone for each, for your skill and level, "
-        .. "and what you made in an hour in each zone. A click shows where on the map, and its price over time.",
+        .. "and what you made in an hour in each zone. The amount beside each is for one round of the zone, not for an hour. A click shows where on the map, and its price over time.",
     options = {
         { key = "mine", label = "Only what my skill and level are enough for", default = true },
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("farm") end, when = function(f) return f.active end },

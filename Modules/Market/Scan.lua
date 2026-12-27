@@ -262,8 +262,8 @@ local function MakeBox()
             self.fill:SetWidth(max(1, 328 * min(1, job.part)))
             self.text:SetText(("%s, %d%%"):format(job.step, job.part * 100))
         else
-            self.text:SetText((at and "Read " .. A.Age(at) .. " ago." or "Never read.")
-                .. (wait > 0 and not scan:Opt("pages") and " Full scan in " .. Clock(wait) or ""))
+            self.text:SetText((at and "Prices read " .. A.Age(at) .. " ago." or "No prices read yet.")
+                .. (wait > 0 and not scan:Opt("pages") and " Full scan again in " .. Clock(wait) or ""))
         end
     end
     local since = 0

@@ -1,10 +1,17 @@
--- The market: crates, writs and hand-ins. What each takes, what that costs right now with what you
--- have already, and what it gives. The lists are in OrdersData.lua and Turn-ins' own; handing in is
--- Turn-ins' job (or yours).
+-- The market: crates, writs and hand-ins. What each takes, what that goes for, and what it gives. The
+-- lists are in OrdersData.lua and Turn-ins' own; handing in is Turn-ins' job (or yours).
 --
 --   crates   "Waylaid Crate: ...": filled with any one of the bundles it lists, then handed in
 --   writs    "Craftsman's Writ: ...": starts a quest for a crafted item
 --   handins  repeatable quests, ours and those Turn-ins knows, that take something you can buy
+--
+--   A.Orders.Of(itemID, data)   for a crate or a writ, also with the tab off: { kind, options, priced = how many
+--       options have a price, at = time() of the oldest price }; nil for anything else. options, the cheapest first:
+--       { needs = { { item, n, have, price = for one, name }, ... }, whole = what all of it goes for (nil: a price is
+--       unknown), missing = { { item, n, price }, ... }, cost of what's missing, cheapest = true on one of several }.
+--       data, a tooltip's, is read for crates that aren't in our list: lines like "- 40 Mageweave Cloth"
+--
+-- Options are ranked by what the whole bundle goes for, also what you have of it: that could be sold instead.
 --
 -- What they give: nobody has a list of what crates and WoW Forever's writs give, so it's read when
 -- you hand one in (db.orderRewards["q<quest>" or "s<filled crate>"] = { rep = { [faction] = n }, money,
@@ -16,16 +23,16 @@ local M = CF.modules.market
 local D = CF.ORDERS
 local W, Plain = CF.W, CF.Plain
 local B = A.Buying
-local floor, max = math.floor, math.max
+local floor, min = math.floor, math.min
 
 local feature, page
 local Draw
-local all                   -- every order, made on first use
-local view, pick, note = "crates", nil, nil
+local all, byItem           -- every order, made on first use; [crate or writ] = order
+local view, pick, way, note = "crates", nil, nil, nil      -- pick: the order chosen, way: the option of it
 
 local function Num(v) v = Plain(v); return type(v) == "number" and v or nil end
 local function Coins(copper) return CF.Loot.Money(copper) end
-local function Say(text) CF.Print(text, "Orders") end
+local function Say(text) CF.Print(text, "Crates") end
 
 ---------------------------------------------------------------------------
 -- The orders: { kind, id, quest, item = the crate or writ itself, grade, name, side, bundles = { { { item, n }, ... }, ... } }
@@ -40,7 +47,7 @@ local rewards               -- [quest] = { rep, items, money }: Classic's
 local grades = {}           -- [filled crate] = grade
 local function Load()
     if all then return all end
-    all, rewards = {}, {}
+    all, byItem, rewards = {}, {}, {}
     for item, grade, needs in D.CRATES:gmatch("(%d+)=(%a+)=(%S+)") do
         local bundles = {}
         for _, x in ipairs(Pairs(needs)) do bundles[#bundles + 1] = { x } end
@@ -68,6 +75,7 @@ local function Load()
             all[#all + 1] = { kind = "handins", id = "t" .. e.name, quest = e.ids and e.ids[1], grade = e.group, name = e.name, side = e.faction, bundles = { need }, turnin = e }
         end
     end
+    for _, o in ipairs(all) do if o.item then byItem[o.item] = o end end
     for quest, rep, items, money in D.REWARDS:gmatch("(%d+)=([%d:,]*)=([%d:,]*)=(%d*)") do
         local r = { rep = {}, items = {}, money = tonumber(money) }
         for _, x in ipairs(Pairs(rep)) do r.rep[#r.rep + 1] = x end
@@ -86,37 +94,73 @@ local function CanBuy(item)
     return bind ~= 1 and bind ~= 4
 end
 
--- One bundle: { cost of what's missing (nil: a price is unknown), missing = { { item, n } }, whole = cost of all of it }
-local function Bundle(b)
-    local out = { cost = 0, whole = 0, missing = {}, needs = b }
+-- What one bundle comes to: see A.Orders.Of at the top.
+local function Bundle(b, i)
+    local out = { i = i, cost = 0, whole = 0, missing = {}, needs = {} }
     for _, x in ipairs(b) do
-        local need, price = max(0, x[2] - Have(x[1])), CF.Items.Price(x[1])
-        if need > 0 then
-            out.missing[#out.missing + 1] = { x[1], need, price }
-            out.cost = price and out.cost and out.cost + price * need or nil
-            if not CanBuy(x[1]) then out.bound = true end
+        local item, n = x[1], x[2]
+        local have, price, at = 0, nil, nil
+        if item then
+            local _
+            have = Have(item)
+            price, _, at = CF.Items.Price(item)
         end
-        out.whole = price and out.whole and out.whole + price * x[2] or nil
+        out.needs[#out.needs + 1] = { item = item, n = n, have = have, price = price, name = item and W.ItemName(item) or x.name }
+        if at and (not out.at or at < out.at) then out.at = at end
+        if have < n then
+            out.missing[#out.missing + 1] = { item, n - have, price }
+            out.cost = price and out.cost and out.cost + price * (n - have) or nil
+            if item and not CanBuy(item) then out.bound = true end
+        end
+        out.whole = price and out.whole and out.whole + price * n or nil
     end
     return out
 end
 
--- The bundle to go for: one you have, else the cheapest whose price is known.
-local function Best(o)
-    local best, bundles = nil, {}
+-- Every option, the cheapest first. Without prices, one you have all of comes first.
+local function Options(o)
+    local out, priced, oldest, ready = {}, 0, nil, false
     for i, b in ipairs(o.bundles) do
-        local x = Bundle(b)
-        bundles[i] = x
-        local function Better()
-            if not best then return true end
-            if (#x.missing == 0) ~= (#best.missing == 0) then return #x.missing == 0 end
-            if #x.missing == 0 then return x.whole and (not best.whole or x.whole < best.whole) end      -- keep the dearer one
-            if (x.bound or false) ~= (best.bound or false) then return not x.bound end
-            return x.cost and (not best.cost or x.cost < best.cost)
+        local x = Bundle(b, i)
+        out[i] = x
+        if x.whole then
+            priced = priced + 1
+            if x.at and (not oldest or x.at < oldest) then oldest = x.at end
         end
-        if Better() then best = x end
+        if #x.missing == 0 then ready = true end
     end
-    return best, bundles
+    table.sort(out, function(a, b)
+        local x, y = a.whole or math.huge, b.whole or math.huge
+        if x ~= y then return x < y end
+        if (#a.missing == 0) ~= (#b.missing == 0) then return #a.missing == 0 end
+        return a.i < b.i
+    end)
+    if priced > 1 then out[1].cheapest = true end
+    return { kind = o.kind, options = out, priced = priced, at = oldest, ready = ready }
+end
+
+-- A crate we don't have in our list says what fills it: "- 40 Mageweave Cloth" for each bundle.
+local function Written(data)
+    local lines, bundles = type(data) == "table" and Plain(data.lines), {}
+    for _, line in ipairs(type(lines) == "table" and lines or {}) do
+        local text = type(line) == "table" and Plain(line.leftText)
+        for row in (type(text) == "string" and text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") or ""):gmatch("[^\r\n]+") do
+            local n, name = row:match("^%s*%-%s*(%d+)%s+(.-)%s*$")
+            n = tonumber(n)
+            if n and n > 0 and name ~= "" then
+                local key = A.FindKey(name)
+                bundles[#bundles + 1] = { { key and A.ItemID(key) or nil, n, name = name } }
+            end
+        end
+    end
+    return #bundles > 1 and { kind = "crates", bundles = bundles } or nil
+end
+
+A.Orders = {}
+function A.Orders.Of(item, data)
+    Load()
+    local o = byItem[item] or not grades[item] and Written(data)
+    return o and Options(o) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -237,19 +281,23 @@ local function Mine(o) return o.item and Have(o.item) or 0 end
 local function Shown()
     local out, side = {}, Plain((UnitFactionGroup("player")))
     for _, o in ipairs(Load()) do
-        local best = Best(o)
+        local x = Options(o)
+        local best = x.options[1]
         local ok
         if view == "mine" then
             -- Crates and writs you hold, and hand-ins you can do now.
-            ok = Mine(o) > 0 or o.kind == "handins" and #best.missing == 0
+            ok = Mine(o) > 0 or o.kind == "handins" and x.ready
         else ok = o.kind == view end
         -- What can't be bought is a thing for Turn-ins' own page.
         if ok and o.kind == "handins" and best.bound and view ~= "mine" then ok = false end
-        if ok and not (o.side and side and o.side ~= side) then out[#out + 1] = { o = o, best = best, mine = Mine(o) } end
+        if ok and not (o.side and side and o.side ~= side) then
+            x.o, x.best, x.mine = o, best, Mine(o)
+            out[#out + 1] = x
+        end
     end
     table.sort(out, function(a, b)
         if (a.mine > 0) ~= (b.mine > 0) then return a.mine > 0 end
-        local x, y = a.best.cost or math.huge, b.best.cost or math.huge
+        local x, y = a.best.whole or math.huge, b.best.whole or math.huge
         if x ~= y then return x < y end
         return a.o.id < b.o.id
     end)
@@ -296,11 +344,58 @@ end
 
 local function NeedText(b)
     local parts = {}
-    for _, x in ipairs(b.needs) do
-        local have = Have(x[1])
-        parts[#parts + 1] = ("%s %s"):format(W.C(have >= x[2] and W.GREEN or W.YELLOW, math.min(have, x[2]) .. "/" .. x[2]), W.ItemName(x[1]))
-    end
+    for _, x in ipairs(b.needs) do parts[#parts + 1] = ("%d %s"):format(x.n, x.name) end
     return table.concat(parts, ", ")
+end
+local NO_PRICE = W.C(W.GREY, "no price")
+local function HaveText(x) return x.have > 0 and W.C(x.have >= x.n and W.GREEN or W.YELLOW, x.have) or "" end
+
+local ABOUT = {
+    crates = "Each with its cheapest bundle. Click one to compare them all.",
+    writs = "What the item each writ asks for goes for.",
+    handins = "What the goods for each quest go for.",
+    mine = "Crates and writs you have, and quests you can hand in now.",
+}
+
+-- Under the list: a line for each bundle of a crate, or for each thing a writ or quest asks for.
+local function DrawPick(p, x)
+    local o, crate, best = x.o, x.o.kind == "crates", x.best
+    for _, b in ipairs(x.options) do if b.i == way then best = b end end
+    p.name:SetText(Label(o))
+    p.age:SetText(x.at and "Prices from " .. A.Age(x.at) .. " ago" or "")
+    p.head.first:SetText(crate and "Fill it with one of these" or "It asks for")
+    local rows = {}
+    local function Row(b, n)
+        rows[#rows + 1] = { cols = { ("%d %s"):format(n.n, n.name), HaveText(n), b.cheapest and W.C(W.GREEN, "cheapest") or "", n.price and Coins(n.price * n.n) or NO_PRICE },
+            mark = crate and b == best, onClick = crate and function() way = b.i; Draw() end or nil,
+            tip = function(tt)
+                tt:SetItemByID(n.item)
+                tt:AddLine(n.price and ("%s each, %s for %d"):format(Coins(n.price), Coins(n.price * n.n), n.n) or "No price yet", 1, 1, 1)
+                if crate then tt:AddLine("Click: buy this one instead", 0.4, 0.8, 1) end
+            end }
+    end
+    for _, b in ipairs(x.options) do for _, n in ipairs(b.needs) do Row(b, n) end end
+    if not crate and #best.needs > 1 then rows[#rows + 1] = { cols = { "All of it", "", "", best.whole and Coins(best.whole) or NO_PRICE } } end
+    p.ways:SetData(rows, "")
+    -- Only as high as it has to be
+    local high = 98 + 17 * min(#rows, 5)
+    p.pick:SetHeight(high)
+    p.list:SetPoint("BOTTOMRIGHT", 0, high + 8)
+
+    local text = #best.missing == 0 and "You have all of it. " or best.cost and best.whole and best.cost < best.whole and ("%s still to buy. "):format(Coins(best.cost)) or ""
+    local gives, classic = RewardLines(o)
+    text = text .. (gives[1] and (classic and "Gave in Classic: " or "Gives ") .. table.concat(gives, ", ") or "What it gives isn't known until you hand one in")
+    if o.item and x.mine == 0 then
+        local price = CF.Items.Price(o.item)
+        text = text .. (crate and ". You don't have this crate" or ". You don't have this writ") .. (price and (", one sells for %s"):format(Coins(price)) or "")
+    end
+    p.gives:SetText(text .. ".")
+    p.shop:SetShown(#best.missing > 0)
+    local m = best.missing[1]
+    p.buy:SetShown(m ~= nil and CanBuy(m[1]))
+    p.buy.next = m
+    if m then p.buy.text:SetText(("Buy %d %s"):format(m[2], Plain(C_Item.GetItemNameByID(m[1])) or "of the next")) end
+    p.shop.missing = best
 end
 
 function Draw()
@@ -312,83 +407,77 @@ function Draw()
         local o, best = x.o, x.best
         if o.id == pick then chosen = x end
         local done = #best.missing == 0
+        local below = done and "you have it" or best.cost and best.whole and best.cost < best.whole and Coins(best.cost) .. " to buy" or ""
         rows[#rows + 1] = {
-            cols = { Label(o), done and "ready" or best.cost and Coins(best.cost) or "?", x.mine > 0 and "have " .. x.mine or "" },
-            icon = Plain(C_Item.GetItemIconByID(o.item or best.needs[1] and best.needs[1][1] or 0)) or 134400, sub = NeedText(best),
-            value = done and "" or best.cost and Coins(best.cost) or "?", below = x.mine > 0 and "have " .. x.mine or "",
-            tag = done and { "Ready", 0.45, 0.85, 0.45 } or nil, mark = o.id == pick,
+            title = Label(o) .. (x.mine > 0 and W.C(W.GREY, "  you have " .. x.mine) or ""),
+            icon = Plain(C_Item.GetItemIconByID(o.item or best.needs[1] and best.needs[1].item or 0)) or 134400,
+            sub = (best.whole or #x.options == 1) and NeedText(best) or ("%d ways to fill it"):format(#x.options),
+            value = best.whole and Coins(best.whole) or NO_PRICE, below = below,
+            tag = x.ready and { "Ready", 0.45, 0.85, 0.45 } or nil, mark = o.id == pick,
             tip = function(tt)
                 tt:SetText(Label(o), 1, 1, 1)
                 tt:AddLine(o.grade, 0.6, 0.6, 0.6)
-                local _, bundles = Best(o)
-                if #bundles > 1 then tt:AddLine("Any one of these:", 0.6, 0.6, 0.6) end
-                for _, b in ipairs(bundles) do tt:AddDoubleLine(NeedText(b), #b.missing == 0 and "ready" or b.cost and Coins(b.cost) or "?", 0.9, 0.9, 0.9, 1, 1, 1) end
+                for _, b in ipairs(x.options) do
+                    tt:AddDoubleLine(NeedText(b), (b.whole and Coins(b.whole) or NO_PRICE) .. (b.cheapest and " " .. W.C(W.GREEN, "cheapest") or ""), 0.9, 0.9, 0.9, 1, 1, 1)
+                end
                 local gives, classic = RewardLines(o)
                 if gives[1] then
                     tt:AddLine(classic and "Gave in Classic:" or "Gives:", 0.6, 0.6, 0.6)
                     for _, g in ipairs(gives) do tt:AddLine("  " .. g, 0.9, 0.9, 0.9) end
                 else tt:AddLine("What it gives isn't known until you hand one in.", 0.6, 0.6, 0.6, true) end
+                if x.ready then tt:AddLine("Ready: you have everything for " .. (#x.options > 1 and "one of these." or "it."), 0.45, 0.85, 0.45) end
             end,
-            onClick = function() pick = pick ~= o.id and o.id or nil; note = nil; Draw() end,
+            onClick = function() pick, way, note = pick ~= o.id and o.id or nil, nil, nil; Draw() end,
         }
     end
     p.list:SetData(rows, view == "mine" and "No crates or writs with you, and nothing you could hand in now." or "Nothing here.")
     p.prices.text:SetText(asking and "..." or "Get prices")
-    p.note:SetText(note or "")
+    p.note:SetText(note and W.C(W.YELLOW, note) or ABOUT[view])
     p.pick:SetShown(chosen ~= nil)
-    if not chosen then return end
-    local o, best = chosen.o, chosen.best
-    p.name:SetText(Label(o))
-    p.need:SetText("Needs " .. NeedText(best))
-    local gives, classic = RewardLines(o)
-    local text = gives[1] and (classic and "Gave in Classic: " or "Gives ") .. table.concat(gives, ", ") or "What it gives isn't known until you hand one in"
-    if o.item and chosen.mine == 0 then
-        local price = CF.Items.Price(o.item)
-        text = text .. (o.kind == "crates" and ". You don't have this crate" or ". You don't have this writ") .. (price and (", one sells for %s"):format(Coins(price)) or "")
-    end
-    p.gives:SetText(text .. ".")
-    p.shop:SetShown(#best.missing > 0)
-    local x = best.missing[1]
-    p.buy:SetShown(x ~= nil and CanBuy(x[1]))
-    p.buy.next = x
-    if x then p.buy.text:SetText(("Buy %d %s"):format(x[2], Plain(C_Item.GetItemNameByID(x[1])) or "of the next")) end
-    p.shop.missing = best
+    if chosen then DrawPick(p, chosen) else p.list:SetPoint("BOTTOMRIGHT") end
 end
 
-A.Tab({ key = "orders", label = "Orders", order = 14, group = "buy", when = function() return feature.active end,
+local WAYS = { { 120, "LEFT", flex = true }, { 34, "RIGHT" }, { 54, "RIGHT" }, { 84, "RIGHT" } }
+A.Tab({ key = "orders", label = "Crates", order = 14, group = "buy", wide = 380, when = function() return feature.active end,
     build = function(p)
         page = p
-        p.views = W.Choice(p, "", { { "crates", "Crates" }, { "writs", "Writs" }, { "handins", "Hand-ins" }, { "mine", "Mine" } },
-            function() return view end, function(v) view, pick, note = v, nil, nil; Draw() end)
+        p.views = W.Choice(p, "", { { "crates", "Crates" }, { "writs", "Writs" }, { "handins", "Hand-ins" }, { "mine", "I have" } },
+            function() return view end, function(v) view, pick, way, note = v, nil, nil, nil; Draw() end)
         p.views:SetPoint("TOPLEFT", -10, 0)
         p.prices = W.Button(p, "Get prices", 80, 20, Prices)
         p.prices:SetPoint("TOPRIGHT", 0, 0)
-        p.note = W.Text(p, 11, 1, 0.8, 0.2)
+        W.Tooltip(p.prices, "Asks the auction house for the price of everything in this list")
+        p.note = W.Text(p, 11, 0.6, 0.63, 0.67)
         p.note:SetPoint("TOPLEFT", 0, -26)
         p.note:SetPoint("TOPRIGHT", 0, -26)
         p.list = W.Rows(p, 38, 6)
         p.list:SetPoint("TOPLEFT", 0, -42)
-        p.list:SetPoint("BOTTOMRIGHT", 0, 112)
         local d = CreateFrame("Frame", nil, p)
         p.pick = d
-        d:SetHeight(106)
         d:SetPoint("BOTTOMLEFT")
         d:SetPoint("BOTTOMRIGHT")
         p.name = W.Text(d, 12, 1, 1, 1)
         p.name:SetPoint("TOPLEFT")
-        p.name:SetPoint("TOPRIGHT")
-        p.need = W.Text(d, 11)
-        W.Span(p.need, d, 0, 17)
-        p.need:SetHeight(26)
+        p.name:SetPoint("TOPRIGHT", -130, 0)
+        p.age = W.Text(d, 11, 0.6, 0.63, 0.67)
+        p.age:SetPoint("TOPRIGHT")
+        p.head = W.ListHeader(d, WAYS, { "", "Have", "", "All of them" })
+        p.head:SetPoint("TOPLEFT", 0, -16)
+        p.head:SetPoint("TOPRIGHT", 0, -16)
+        p.head.first = W.Text(p.head, 11, 0.55, 0.55, 0.55)
+        p.head.first:SetPoint("LEFT", 6, 0)
+        p.ways = W.List(d, WAYS, 17, 5)
+        p.ways:SetPoint("TOPLEFT", 0, -36)
+        p.ways:SetPoint("BOTTOMRIGHT", 0, 60)
         p.gives = W.Text(d, 11, 0.6, 0.6, 0.6)
-        W.Span(p.gives, d, 0, 46)
+        W.Span(p.gives, d, 0, 28, "BOTTOM", 0)
         p.gives:SetHeight(28)
         p.buy = W.Primary(W.Button(d, "Buy", 200, 24, function(self) if self.next then BuyNext(self.next) end end))
         p.buy:SetPoint("BOTTOMLEFT")
         W.Tooltip(p.buy, "Opens our window with the cheapest ones. You see the price and click again to buy; then the next item.")
         p.shop = W.Button(d, "Shopping list", 100, 24, function(self) if self.missing then ToList(self.missing) end end)
         p.shop:SetPoint("BOTTOMRIGHT")
-        W.Tooltip(p.shop, "Puts what's missing on your shopping list")
+        W.Tooltip(p.shop, "Puts what you still need on your shopping list")
     end,
     show = function() Draw() end,
     hide = function() if asking then A.Stop(asking); asking = nil end end,
@@ -402,7 +491,7 @@ end
 
 feature = CF:NewFeature("market", {
     key = "crates", page = "buying", label = "Crates, writs and hand-ins",
-    tip = "A tab with WoW Forever's waylaid crates and craftsman's writs, and repeatable quests that take crafted or gathered goods: what filling each costs right now after what you have in your bags and bank, and what it gives. What crates and new writs give is learned when you hand one in.",
+    tip = "A tab with WoW Forever's waylaid crates and craftsman's writs, and repeatable quests that take crafted or gathered goods: every way to fill each and what it goes for, the cheapest marked, what you have of it, and what it gives. What crates and new writs give is learned when you hand one in.",
     events = {
         QUEST_PROGRESS = OnProgress, QUEST_COMPLETE = OnComplete, QUEST_TURNED_IN = OnTurnedIn, CHAT_MSG_COMBAT_FACTION_CHANGE = OnRep,
         BAG_UPDATE_DELAYED = Soon, GET_ITEM_INFO_RECEIVED = Soon,
