@@ -116,6 +116,8 @@ function S.Suggest(offers, o)
         price, note = o.usual, "nobody sells it now: the usual price"
     elseif o.last then
         price, note = o.last, "nobody sells it now: what you asked last time"
+    elseif o.seen then
+        price, note = o.seen, "nobody sells it now: the last price seen"
     else
         return nil, "nobody sells it now, and no price is known: type one"
     end
@@ -273,9 +275,12 @@ local function Price(form)
     form.price, form.note = S.Suggest(form.offers, {
         mode = feature:Opt("mode"), percent = feature:Opt("percent"), amount = feature:Opt("amount"),
         matchOwn = feature:Opt("matchOwn"), skipLone = feature:Opt("skipLone"), gap = feature:Opt("gap"),
-        usual = form.usual, last = last and last.price, floor = form.floor, step = Step(),
+        usual = form.usual, last = last and last.price, seen = A.Price(e.key), floor = form.floor, step = Step(),
     })
-    if not form.offers and form.price then form.note = "nobody could be asked: " .. (form.usual and "the usual price" or "what you asked last time") end
+    if not form.offers then
+        form.note = form.price and "the auction house didn't answer: " .. (form.usual and "the usual price" or last and last.price and "what you asked last time" or "the last price seen")
+            or "the auction house didn't answer: ask again, or type a price"
+    end
     if feature:Opt("bid") and form.price and not e.commodity then
         form.bid = math.max(Step(), math.floor(form.price * feature:Opt("bidPercent") / 100 / Step()) * Step())
     end
@@ -291,7 +296,11 @@ local function Ask(form)
     TakeBack(form)
     if not A.Open() then form.asking = nil return Price(form) end
     form.asking, form.failed = true, nil
-    local def = { key = form.e.key, first = true }
+    local loc = form.e.bag and Location(form.e.bag, form.e.slot)
+    local def = { key = form.e.key, first = true, summary = true }
+    if loc and Plain(C_Container.GetContainerItemID(form.e.bag, form.e.slot)) == form.e.id then
+        def.itemKey = C_AuctionHouse.GetItemKeyFromItem(loc)        -- as the game's own sell page asks
+    end
     def.done = function(results)
         if S.form ~= form or form.def ~= def then return end
         form.def, form.asking, form.offers = nil, nil, results or {}
@@ -553,7 +562,7 @@ local function DrawOffers(form)
     for i, r in ipairs(form and form.offers or {}) do
         if i > 100 then break end
         if type(r.price) == "number" and r.price > 0 then
-            rows[#rows + 1] = { cols = { Coins(r.price), r.quantity or 1, r.mine and C(W.GREEN, "yours") or "" },
+            rows[#rows + 1] = { cols = { Coins(r.price), r.quantity or 1, r.summary and C(W.GREY, "in all") or r.mine and C(W.GREEN, "yours") or "" },
                 mark = form.price == r.price,
                 onClick = function()
                     if form ~= S.form or form.posting then return end

@@ -32,7 +32,7 @@ assert(P(own, { mode = "percent", percent = 5, matchOwn = true }) == 100 and P(o
 local lone = { { price = 10, quantity = 1 }, { price = 100, quantity = 200 }, { price = 101, quantity = 9 }, { price = 102, quantity = 9 } }
 assert(P(lone, { mode = "match", skipLone = true, gap = 30 }) == 100 and P(lone, { mode = "match" }) == 10)
 lone[1].quantity = 80; assert(P(lone, { mode = "match", skipLone = true, gap = 30 }) == 10)         -- too many to look past
-assert(P({}, { usual = 77, last = 50 }) == 77 and P({}, { last = 50 }) == 50 and P({}, {}) == nil)
+assert(P({}, { usual = 77, last = 50 }) == 77 and P({}, { last = 50 }) == 50 and P({}, { seen = 40 }) == 40 and P({}, {}) == nil)
 assert(P(list, { mode = "match", floor = 150 }) == 150)
 
 -- The bags
