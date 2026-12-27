@@ -28,6 +28,9 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Hover a waylaid crate in the bags and as a chat link, after a scan: one line per bundle, the cheapest first, right counts and prices
 - [ ] Buy > Crates: click a crate, pick another bundle; the Buy button follows it
 - [ ] A crafted item's tooltip: materials cost, then profit or loss; Shift on a stack changes the labels to "stack of N"
+- [ ] Minimap spots: with Find Herbs or Find Minerals on, our pin goes at about 100 yards and only the game's dot is left. Note where the game's dot first shows. With tracking off the pin stays
+- [ ] `/cf gather`: copy a zone as text and paste it on another account: the preview counts, then the pins say "Shared by"
+- [ ] Share spots live with a guild member: a new herb shows up for them within about 10 seconds; names with a surname look right
 <!-- more -->
 
 ## Then, because the game decides

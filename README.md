@@ -200,7 +200,7 @@ Each switch is off until you switch it on.
 - **Zone info**: a panel, a box on the world map, or both, with levels, dungeons, ships, herbs, ore and neighbouring zones. What nobody knows says so.
 - **Waypoint**: an arrow with distance and time, `/way 52 41`, routes you can save, shorten and share, and following your quest or the step of RestedXP, Zygor or Polestar.
 - **Flights & boats**: time left on a flight and its stops, landing early, a word when you pass a flight master you don't know, boat, zeppelin and tram times (learned by riding, or click the bar when one docks), and a lava timer.
-- **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you.
+- **Herbs, ore & chests**: what's near gets a label with the skill it needs, where you've gathered is remembered, known spots and chests on the map and minimap, and `/cf farm` makes a round trip of the spots around you. Pins on the minimap make way where the game's tracking shows what's there, and spots can be shared as text or live with guild and group (`/cf gather`).
 
 Known spots from WoW Classic that nobody has reported in WoW Forever are paler and say so. The arrow, pins and coordinates stop inside instances: the game doesn't tell addons where you are there.
 
