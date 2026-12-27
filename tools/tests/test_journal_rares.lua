@@ -48,7 +48,7 @@ CF.Alerts.Show = function(a) calls[#calls + 1] = a end
 alert:Set(true)
 local function Plate() unit.token = "nameplate1"; T.fire("NAME_PLATE_UNIT_ADDED", "nameplate1") end
 Plate()
-assert(#calls == 1 and calls[1].text:find("Geolord Mottle, level 9 rare") and calls[1].sound)
+assert(#calls == 1 and calls[1].text:find("Geolord Mottle, level 9 rare") and calls[1].sound == (UnitFactionGroup("player") == "Horde" and 8174 or 8212), "the other side's horn")
 local b = ConvrgeForeverRareButton
 assert(b:IsShown() and b:GetAttribute("macrotext") == "/targetexact Geolord Mottle", b:GetAttribute("macrotext"))
 Plate(); assert(#calls == 1, "not twice")

@@ -144,6 +144,7 @@ end
 ---------------------------------------------------------------------------
 -- def = { label = name in the layout editor, point = { point, relPoint, x, y },
 --         size = font size, width, db = table the position is saved in (db[key]), active = fn }
+local FLOAT = 60          -- how far above and below its place a floating text starts and ends
 function D.Text(key, def)
     local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     f:SetFrameStrata("HIGH")
@@ -162,11 +163,28 @@ function D.Text(key, def)
     end
     function f:SetSizeOf(n) size = n; self:Restyle() end
 
+    -- Where the text is on its way down, 0 to 1; nil: standing still in the middle.
+    local function Place(done)
+        local y, alpha = 0, 1
+        if done then
+            y = FLOAT * (1 - 2 * done)
+            alpha = math.min(1, done / 0.12, (1 - done) / 0.3)
+        end
+        f.text:ClearAllPoints()
+        f.text:SetPoint("CENTER", 0, y)
+        f.text:SetAlpha(alpha)
+    end
+    local function Still()
+        f:SetScript("OnUpdate", nil)
+        Place()
+    end
+
     -- Shows a message; with seconds it goes away after that long.
     function f:Say(msg, r, g, b, seconds)
         token = token + 1
         local mine = token
         showing = { msg, r, g, b }
+        Still()
         if not previewing then
             self.text:SetText(msg)
             self.text:SetTextColor(r or 1, g or 1, b or 1)
@@ -174,13 +192,26 @@ function D.Text(key, def)
         end
         if seconds then C_Timer.After(seconds, function() if token == mine then self:Clear() end end) end
     end
+    -- The same, floating from above its place to below it and fading out on the way.
+    function f:SayFloating(msg, r, g, b, seconds)
+        self:Say(msg, r, g, b, seconds)
+        if previewing then return end
+        local gone = 0
+        Place(0)
+        self:SetScript("OnUpdate", function(_, elapsed)
+            gone = gone + elapsed
+            Place(math.min(1, gone / seconds))
+        end)
+    end
     function f:Clear()
         token = token + 1
         showing = nil
+        Still()
         if not previewing then self:Hide() end
     end
     function f:Preview(on)
         previewing = on
+        Still()
         if on then
             self.text:SetText(def.label)
             self.text:SetTextColor(1, 1, 1)

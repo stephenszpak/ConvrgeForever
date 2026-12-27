@@ -35,7 +35,11 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Click another quest in the tracker: the marker follows. Click it again to stop: it stays gone
 - [ ] With Waypoint arrow on, `/way 52 41`, then clear it: the marker goes to the waypoint, then back to your quest
 - [ ] No diamond at all? Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
-- [ ] Trail of dots: minimap (zoomed, turning with you, square), your zone's map, a neighbor zone, the continent; the dots stand still while you run and pins under them can be clicked
+- [ ] Herbs, ore and chests: pins on a zone's map, none on the continent or world map
+- [ ] Rare alert: "Try it" on its card (Journal > Rares) plays the enemy's battleground horn; the other sounds in the list play too
+- [ ] Gold widget after a full restart of the game: the same font as after a click on it, from the first second
+- [ ] Combat alert: the text floats down and fades, entering and leaving; quick in-and-out doesn't leave text behind
+- [ ] Crafting window: Create all left, Create right; with something that can't be made in numbers, Create fills the row
 - [ ] Crafting window: opens in place of the game's with only one window visible (also with EllesmereUI); Escape and x close it; the profession icons switch; Create, Create all and an enchant on a picked item work without an error
 - [ ] "Game's window" and back; the all-professions page; a linked profession from chat; first opening in combat
 - [ ] An anvil or fire turns green within a second as you walk up; the queue counts down by one per craft; groups are named as in the game's list

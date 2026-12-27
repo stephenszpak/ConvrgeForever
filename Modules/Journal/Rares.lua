@@ -450,14 +450,21 @@ local function Offer(name)
     alert:After(STAY, function() if button.run == run then PutAway() end end)
 end
 
-local SOUNDS = { { "RAID_WARNING", "Horn" }, { "READY_CHECK", "Ready check" }, { "MAP_PING", "Ping" }, { "NONE", "None" } }
+-- The horns of the battlegrounds, when a side takes the flag. The game has no names for them, so by sound kit ID.
+local HORNS = { HORDE = 8212, ALLIANCE = 8174 }
+local SOUNDS = { { "ENEMY", "Enemy's battleground horn" }, { "HORDE", "Horde horn" }, { "ALLIANCE", "Alliance horn" }, { "RAID_WARNING", "Raid warning" }, { "READY_CHECK", "Ready check" }, { "MAP_PING", "Ping" }, { "NONE", "None" } }
+
+local function SoundOf(key)
+    if key == "ENEMY" then key = UnitFactionGroup("player") == "Horde" and "ALLIANCE" or "HORDE" end
+    return HORNS[key] or SOUNDKIT and SOUNDKIT[key] or nil
+end
 
 local function Show(r)
     local inside, sound = IsInInstance(), alert:Opt("sound")
     CF.Alerts.Show({
         key = "journal.rare", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", color = { 0.75, 0.85, 1 }, seconds = 8,
         text = r.name and ("%s, level %s %s"):format(r.name, Level(r), Rank(r)) or ("A %s is near, level %s"):format(Rank(r), Level(r)),
-        sound = sound ~= "NONE" and (not inside or alert:Opt("dungeonSound")) and SOUNDKIT and SOUNDKIT[sound] or nil,
+        sound = sound ~= "NONE" and (not inside or alert:Opt("dungeonSound")) and SoundOf(sound) or nil,
     })
     if r.name and alert:Opt("button") then Offer(r.name) end
 end
@@ -475,11 +482,11 @@ function Call(r)
 end
 
 alert = CF:NewFeature("journal", {
-    key = "rareAlert", label = "Tell me when a rare is near", page = "rares",
+    key = "rareAlert", label = "Tell me when a rare is near", page = "rares", version = 2,
     tip = "When a rare gets a nameplate, or you target it or point at it. It says which one and its level, and out of combat puts up a button to target it. "
         .. "How far away that works depends on how far your nameplates show. Move both with /cf move.",
     options = {
-        { key = "sound", label = "Sound", kind = "choice", choices = SOUNDS, default = "RAID_WARNING" },
+        { key = "sound", label = "Sound", kind = "choice", choices = SOUNDS, default = "ENEMY", was = "RAID_WARNING" },
         { key = "button", label = "A button to target it", default = true, tip = "It can't be put up during a fight." },
         { key = "mark", label = "Put a mark on it with that click", kind = "choice", choices = MARKS, default = 0,
           tip = "In a raid only its leader and assistants can." },

@@ -343,7 +343,9 @@ local ALERT_SOUNDS = { READY = { "READY_CHECK", 8960 }, WARNING = { "RAID_WARNIN
 
 local function CombatFlash(f, which)
     local words, c = f:Opt(which), f:Opt(which .. "Color")
-    if words ~= "" then f.text:Say(words, c[1], c[2], c[3], f:Opt("seconds")) else f.text:Clear() end
+    if words == "" then f.text:Clear()
+    elseif f:Opt("float") then f.text:SayFloating(words, c[1], c[2], c[3], f:Opt("seconds"))
+    else f.text:Say(words, c[1], c[2], c[3], f:Opt("seconds")) end
     local s = ALERT_SOUNDS[f:Opt(which .. "Sound")]
     if s then PlaySound(SOUNDKIT and SOUNDKIT[s[1]] or s[2], "Master") end
 end
@@ -361,6 +363,7 @@ CF:NewFeature("qol", {
         { key = "leaveSound", label = "Sound when leaving", kind = "choice", choices = SOUND_CHOICES, default = "NONE" },
         SizeOption(26),
         { key = "seconds", label = "Seconds on screen", kind = "stepper", min = 1, max = 10, default = 2 },
+        { key = "float", label = "Float from top to bottom", default = true, tip = "Off, it stands still." },
         { label = "Try it", kind = "button", width = 80, click = function(f) if f.active then CombatFlash(f, "enter") end end,
           when = function(f) return f.active end },
     },

@@ -1,6 +1,5 @@
-"""Draws the marker in the world (Media/Diamond.tga), what points from it to
-where it is out of sight (Media/Pointer.tga) and the dots of the trail to it
-(Media/Trail.tga). Run again after changing them:
+"""Draws the marker in the world (Media/Diamond.tga) and what points from it to
+where it is out of sight (Media/Pointer.tga). Run again after changing them:
 
     python3 tools/make_diamond.py
 
@@ -38,11 +37,6 @@ def pointer(x, y):
     return EDGE if head(11, 28, 53, 43) else None
 
 
-def dot(x, y):
-    far = ((x - 8) ** 2 + (y - 8) ** 2) ** 0.5
-    return None if far > 7.5 else EDGE if far > 5.7 else 255
-
-
 def pixel(shape, px, py):
     n = total = 0
     for i in range(FINE * FINE):
@@ -73,4 +67,3 @@ def draw(name, size, shape):
 
 draw("Diamond.tga", 128, diamond)
 draw("Pointer.tga", 64, pointer)
-draw("Trail.tga", 16, dot)

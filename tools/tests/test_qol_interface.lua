@@ -157,10 +157,18 @@ ca:SetOpt("enterSound", "READY")
 ca:SetOpt("size", 40); assert(select(2, ca.text.text:GetFont()) == 40)
 played = {}
 Combat(true); assert(Text(ca) == "Combat" and #played == 1)
+local function At() local _, _, _, x, y = ca.text.text:GetPoint(); return y or x, ca.text.text:GetAlpha() end
+local high, clear = At(); assert(high > 0 and clear == 0, "starts above, faded")
+T.run(1); local mid, full = At(); assert(mid < high and full == 1, "on its way down")
+T.run(0.75); local low, pale = At(); assert(low < 0 and pale < 1, "below, fading out")
 T.run(3); assert(not Text(ca))
 ca:SetOpt("leave", "")
 Combat(false); assert(not Text(ca) and #played == 1)
 Combat(true); ca:Set(false); assert(not Text(ca)); Combat(false)
+
+ca:Set(true); ca:SetOpt("float", false); Combat(true); local y, a = At(); assert((y or 0) == 0 and a == 1, "stands still")
+ca:SetOpt("float", true); Combat(true); ca.text:Preview(true); y, a = At(); assert((y or 0) == 0 and a == 1, "in its place while moved")
+ca.text:Preview(false); ca:Set(false); Combat(false)
 
 -- Combat timer
 local ti = F("combatTimer")

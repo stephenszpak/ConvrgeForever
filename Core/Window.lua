@@ -789,7 +789,7 @@ if EllesmereUI and EllesmereUI.RegisterSkin then
         if S.OnLooksChanged then
             S.OnLooksChanged(function() W.ApplyAccent(); W.FireSkinChanged() end)
         end
-        if frame then W.ApplySkin(frame) end
+        W.ApplySkin(frame)      -- also with no window yet: some things of ours are on screen from login on
         W.FireSkinChanged()
     end)
 end
