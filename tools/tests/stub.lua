@@ -185,6 +185,10 @@ function F:RegisterUnitEvent(e) self._events[e] = true; return true end
 function F:UnregisterEvent(e) self._events[e] = nil end
 function F:UnregisterAllEvents() self._events = {} end
 function F:IsEventRegistered(e) return self._events[e] end
+-- Refused in combat on every frame, protected or not.
+function F:SetPropagateMouseMotion(v) assert(not T.combat, "SetPropagateMouseMotion in combat"); self._through = v end
+function F:SetPropagateMouseClicks() assert(not T.combat, "SetPropagateMouseClicks in combat") end
+function F:SetPassThroughButtons() assert(not T.combat, "SetPassThroughButtons in combat") end
 function F:SetAttribute(k, v) assert(not T.combat, "SetAttribute in combat"); self._attr[k] = v end
 function F:GetAttribute(k) return self._attr[k] end
 function F:IsMouseOver() return false end
