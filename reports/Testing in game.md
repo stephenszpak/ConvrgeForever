@@ -23,6 +23,13 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Padlock an item, then visit a vendor with junk selling on: it stays
 - [ ] "Put my points in" at the talents, then Undo in the game's own window: nothing is spent
 
+## Asked for on 27 Dec 2026, new and untried
+
+- [ ] Hover a waylaid crate in the bags and as a chat link, after a scan: one line per bundle, the cheapest first, right counts and prices
+- [ ] Buy > Crates: click a crate, pick another bundle; the Buy button follows it
+- [ ] A crafted item's tooltip: materials cost, then profit or loss; Shift on a stack changes the labels to "stack of N"
+<!-- more -->
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

@@ -322,6 +322,11 @@ handIns = CF:NewFeature("market", {
 -- Up to December 2026 hand-ins were an option of "The best way to sell", which is gone.
 function M:Migrate()
     local all = self.db.features
+    -- Prices on tooltips came before the crates': whoever has them gets those too, once.
+    if not self.db.crateTipsGiven then
+        self.db.crateTipsGiven = true
+        if all.priceTips.on then all.crateTips.on = true end
+    end
     local old = all.bestWay
     if type(old) ~= "table" then return end
     if old.on and old.handIn ~= false then all.handInTips.on = true end

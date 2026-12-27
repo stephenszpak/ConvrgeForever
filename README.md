@@ -167,9 +167,9 @@ Auction prices come from The market's scans, Auctionator, TSM or the Consumables
 Each switch is off until you switch it on. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
-- **Bags & tooltips**: auction, stack, usual, vendor and craft prices on tooltips, the best way to get rid of an item, and what your bags and mailbox are worth.
+- **Bags & tooltips**: on every item, the auction price and how old it is, the usual price, what vendors pay and ask, what the materials cost and the profit; on a waylaid crate, every bundle it takes with the cheapest marked; and what your bags and mailbox are worth.
 - **Selling**: a panel beside the auction house (`/cf ah`) that lists what in your bags is worth posting, suggests a price by your undercut rules and posts one auction per click, and your auctions with who undercut them and a button to take the next one back.
-- **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what crates, writs and other hand-ins cost to fill (`/cf orders`).
+- **Buying**: search and buy up to a price, your shopping list with what it comes to, a watch list (`/cf watch <item>`), a deal finder, cheap upgrades, and what each way to fill a crate, writs and other hand-ins cost (`/cf orders`).
 - **A big window** for the rest: what you bought and sold with your gold over time (`/cf ledger`), price graphs (`/cf chart <item>`), what's worth gathering and where on the map (`/cf worth`) and material prices (`/cf materials`). A button at the mailbox takes auction mail.
 
 ### Upgrades & best in slot
