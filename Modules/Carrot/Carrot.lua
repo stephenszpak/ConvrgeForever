@@ -12,6 +12,7 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("carrot", {
     title = "Carrot",
+    short = "Puts your riding trinket on while you're mounted",
     description = "Equips Carrot on a Stick in your top trinket slot while mounted, then puts your trinket back.",
     defaults = {
         enabled = true,

@@ -8,6 +8,7 @@
 local _, CF = ...
 local M = CF:NewModule("loot", {
     title = "Loot & Bags",
+    short = "Loot, rolls, bag space, marks and reminders",
     description = "What you loot, rolls, bag space, marks for the vendor, bank and mail, restocking and reminders.",
     group = "account",
     offByDefault = true,

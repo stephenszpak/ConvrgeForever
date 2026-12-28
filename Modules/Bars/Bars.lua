@@ -23,6 +23,7 @@ local _, CF = ...
 local Plain = CF.Plain
 local M = CF:NewModule("bars", {
     title = "Bars & Macros",
+    short = "Saved action bars, unused spells and macros",
     description = "Save and load your action bars, find spells that are on no bar, macros that keep themselves up to date, and a macro library.",
     group = "character",
     offByDefault = true,

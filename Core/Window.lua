@@ -460,7 +460,7 @@ function UpdateHead()
     local def = sec.current
     local reload = CF.NeedsReload()
     head.title:SetText(sec.key == "general" and def and def.label or sec.title)
-    local sub = m and m.description or sec.key == "general" and def and def.about or sec.about or ""
+    local sub = m and (m.short or m.description) or sec.key == "general" and def and def.about or sec.about or ""
     head.sub:SetText(reload and "Reload to use what you switched: the button at the top right." or sub)
     head.sub:SetTextColor(unpack(reload and W.GOLD or W.TEXT2))
     head.title:ClearAllPoints()
@@ -498,9 +498,15 @@ local function BuildHead(f)
     head.sub = W.Text(head, 13, unpack(W.TEXT2))
     head.sub:SetPoint("TOPLEFT", INSET, -49)
     head.sub:SetPoint("TOPRIGHT", -20, -49)
-    local whole = CreateFrame("Frame", nil, head)      -- the rest of a line that's too long for the window
+    local whole = CreateFrame("Frame", nil, head)      -- all of what it does
     whole:SetAllPoints(head.sub)
-    whole:SetScript("OnEnter", function(self) W.ShowTruncated(self, { head.sub }) end)
+    whole:SetScript("OnEnter", function(self)
+        local m = CF.modules[currentSection]
+        if not (m and m.short and m.description) then return W.ShowTruncated(self, { head.sub }) end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 0, -4)
+        GameTooltip:SetText(m.description, 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
     whole:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Not f.close: EllesmereUI would draw its own cross over it.

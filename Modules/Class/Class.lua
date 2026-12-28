@@ -34,6 +34,7 @@ local function Ensure()
     if M then return end
     M = CF:NewModule("class", {
         title = className or "Class",
+        short = "Reminders and tools for your class",
         description = "Tools for your class.",
         defaults = {},
         charDefaults = {},

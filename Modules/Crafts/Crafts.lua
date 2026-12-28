@@ -23,6 +23,7 @@
 local _, CF = ...
 local M = CF:NewModule("crafts", {
     title = "Professions",
+    short = "Recipes, skill-up plans and a craft queue",
     description = "Skill-up plans, recipes you lack, costs and profit, a craft queue, who can make what, and gathering and enchanting tools.",
     group = "character",
     offByDefault = true,

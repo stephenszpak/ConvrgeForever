@@ -36,6 +36,7 @@
 local _, CF = ...
 local M = CF:NewModule("market", {
     title = "Market",
+    short = "Auction prices, selling, buying and a ledger",
     description = "Auction prices from your own scans, selling, undercut auctions, a watch list, deals, and a ledger of what you bought and sold.",
     group = "account",
     offByDefault = true,

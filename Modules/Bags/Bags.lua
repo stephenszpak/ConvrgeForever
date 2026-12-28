@@ -24,6 +24,7 @@
 local _, CF = ...
 local M = CF:NewModule("bags", {
     title = "Bag Windows",
+    short = "Bags and banks in one window each, sorted",
     description = "Your bags, bank and guild bank in one window each, in sections, with sorting, item marks and a padlock for what must stay.",
     group = "account",
     offByDefault = true,

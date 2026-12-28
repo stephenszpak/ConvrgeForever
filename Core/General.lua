@@ -17,9 +17,9 @@ end
 ---------------------------------------------------------------------------
 -- Modules
 ---------------------------------------------------------------------------
-local TALL = 46         -- a module's card while it's shut
+local TALL, FOOT, INDENT = 50, 48, 48     -- a module's card while it's shut, the bar at the bottom, where names start
 
--- Every module once, in the sidebar's order, then what's in none of its groups: { key, group }
+-- Every module once, in the window's order, then what's in none of its groups: { key, group }
 local function Ordered()
     local out, seen = {}, {}
     for _, e in ipairs(CF.NavModules()) do out[#out + 1], seen[e.key] = e, true end
@@ -27,29 +27,202 @@ local function Ordered()
     return out
 end
 
+-- A module's features under the names of its pages, when it has many on more than one: { { title or nil, f, ... } }
+local MANY = 8
+local function ByPage(m)
+    local all, out = m.features or {}, {}
+    if #all > MANY then
+        local rest = {}
+        for _, f in ipairs(all) do rest[f] = true end
+        for _, page in ipairs(m.pages or {}) do
+            local list = { title = page.label }
+            for _, f in ipairs(all) do if f.page == page.key and rest[f] then list[#list + 1] = f; rest[f] = nil end end
+            if #list > 0 then out[#out + 1] = list end
+        end
+        local other = { title = "Other" }
+        for _, f in ipairs(all) do if rest[f] then other[#other + 1] = f end end
+        if #other > 0 then out[#out + 1] = other end
+        if #out > 1 then return out end
+    end
+    local one = {}
+    for _, f in ipairs(all) do one[#one + 1] = f end
+    return #one > 0 and { one } or {}
+end
+
+-- What waits for a reload, by name
+local function Waiting()
+    local names = {}
+    for _, key in ipairs(CF.moduleOrder) do
+        local m = CF.modules[key]
+        if not m.blockedByLegacy and (CF.db.modules[key] ~= false) ~= (m.running and true or false) then names[#names + 1] = m.title end
+    end
+    return names
+end
+
+-- A feature's switch in a row: the switch, then its label.
+local function MakeSwitch(row, f)
+    local m = row.m
+    local c = W.Check(row, f.label, function() return f.db.on end, function(v)
+        if v and CF.db.modules[m.key] == false then CF.db.modules[m.key] = true end   -- a feature needs its module
+        f:Set(v)
+    end, f.tip, Refresh)
+    c.feature, c.pair = f, CF.Overlaps.For(m.key, f.key)
+    c.label:SetPoint("RIGHT")
+    return c
+end
+
+local function MakeModule(p, body, key, group)
+    local m = CF.modules[key]
+    local row = CreateFrame("Frame", nil, body, "BackdropTemplate")
+    row.m, row.group, row.features, row.parts = m, group, {}, {}
+    row.icon = W.Icon(row, CF.ICONS[key] and key or "puzzle", 20)
+    row.icon:SetPoint("TOPLEFT", 15, -15)
+    row.check = W.Check(row, "", function() return CF.db.modules[key] ~= false end,
+        function(v) CF.db.modules[key] = v; if v and #row.features > 0 then row.open = true end end, nil, Refresh)
+    row.check:SetPoint("TOPRIGHT", -14, -15)
+    W.Tooltip(row.check, "The whole module, on or off. Takes a reload.")
+    row.arrow = W.Icon(row, "right", 12, unpack(W.TEXT2))
+    row.arrow:SetPoint("RIGHT", row.check, "LEFT", -14, 0)
+    row.status = W.Text(row, 12, unpack(W.TEXT2))
+    row.status:SetJustifyH("RIGHT")
+    row.status:SetPoint("RIGHT", row.arrow, "LEFT", -12, 0)
+    row.title = W.Text(row, 14, 1, 1, 1, "semibold")
+    row.title:SetPoint("TOPLEFT", INDENT, -9)
+    row.title:SetText(m.title)
+    W.Note(m.title)
+    row.desc = W.Text(row, 12, unpack(W.TEXT2))
+    row.desc:SetPoint("TOPLEFT", INDENT, -28)
+    row.desc:SetText(m.short or m.description or "")
+    -- Only the top opens and shuts it: a click that misses a switch does nothing.
+    row.head = CreateFrame("Button", nil, row)
+    row.head:SetPoint("TOPLEFT")
+    row.head:SetPoint("TOPRIGHT")
+    row.head:SetHeight(TALL)
+    row.check:SetFrameLevel(row.head:GetFrameLevel() + 2)       -- it's on the top and takes its own clicks
+    local hl = row.head:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.03)
+    row.head:SetScript("OnClick", function()
+        if #row.features > 0 then row.open = not row.open; Refresh() else CF.ShowSection(key) end
+    end)
+    row.head:SetScript("OnEnter", function(self)
+        if not m.description then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
+        GameTooltip:SetText(m.title, 1, 1, 1)
+        GameTooltip:AddLine(m.description, 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    row.head:SetScript("OnLeave", GameTooltip_Hide)
+
+    for _, list in ipairs(ByPage(m)) do
+        local part = { switches = {} }
+        if list.title then
+            part.title = W.Text(row, 12, unpack(W.FAINT))
+            part.title:SetText(W.Title(list.title))
+        end
+        for _, f in ipairs(list) do
+            local c = MakeSwitch(row, f)
+            part.switches[#part.switches + 1] = c
+            row.features[#row.features + 1] = c
+        end
+        row.parts[#row.parts + 1] = part
+    end
+    if #row.features > 0 and m.pages then
+        row.line = W.Divider(row)
+        row.go = CreateFrame("Button", nil, row)
+        row.go.text = W.Text(row.go, 12, unpack(W.TEXT2))
+        row.go.text:SetPoint("LEFT")
+        row.go.text:SetText("Open its pages")
+        row.go.icon = W.Icon(row.go, "right", 11, unpack(W.TEXT2))
+        row.go.icon:SetPoint("LEFT", row.go.text, "RIGHT", 6, 0)
+        row.go:SetSize(math.ceil(row.go.text:GetUnboundedStringWidth()) + 20, 22)
+        row.go:SetScript("OnEnter", function(self) self.text:SetTextColor(unpack(W.TEXT)); self.icon:SetVertexColor(unpack(W.TEXT)) end)
+        row.go:SetScript("OnLeave", function(self) self.text:SetTextColor(unpack(W.TEXT2)); self.icon:SetVertexColor(unpack(W.TEXT2)) end)
+        row.go:SetScript("OnClick", function() CF.ShowSection(key) end)
+    end
+    p.rows[#p.rows + 1] = row
+
+    -- Lays it out for a width and returns its height.
+    function row:Layout(w)
+        self:SetWidth(w)
+        local text = math.max(60, w - INDENT - 96 - math.ceil(self.status:GetUnboundedStringWidth()))
+        self.title:SetWidth(text)
+        self.desc:SetWidth(text)
+        local on = self.open and self.line ~= nil
+        if self.line then self.line:SetShown(on); self.go:SetShown(on) end
+        for _, part in ipairs(self.parts) do
+            if part.title then part.title:SetShown(on) end
+            for _, c in ipairs(part.switches) do c:SetShown(on) end
+        end
+        if not on then self:SetHeight(TALL) return TALL end
+        -- As many columns, up to four, as nine labels in ten leave room for; a longer one takes two places
+        local room, needs = w - INDENT - 14, {}
+        for _, c in ipairs(self.features) do
+            c.need = math.ceil(c.label:GetUnboundedStringWidth()) + 42
+            needs[#needs + 1] = c.need
+        end
+        table.sort(needs)
+        local need = needs[math.ceil(#needs * 0.9)]
+        local cols = math.max(1, math.min(4, math.floor((room + 20) / (need + 20))))
+        local cell = math.floor((room - (cols - 1) * 20) / cols)
+        local y = TALL
+        self.line:SetPoint("TOPLEFT", INDENT, -y)
+        self.line:SetWidth(room)
+        y = y + 10
+        for _, part in ipairs(self.parts) do
+            if part.title then
+                part.title:ClearAllPoints()
+                part.title:SetPoint("TOPLEFT", INDENT, -(y + 3))
+                y = y + 22
+            end
+            local col = 0
+            for _, c in ipairs(part.switches) do
+                local places = math.min(cols, math.max(1, math.ceil((c.need + 20) / (cell + 20))))
+                if col + places > cols then col, y = 0, y + 28 end
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", INDENT + col * (cell + 20), -y)
+                c.spread = places * (cell + 20) - 20
+                c:SetWidth(c.spread)
+                col = col + places
+            end
+            y = y + 28 + 6
+        end
+        self.go:ClearAllPoints()
+        self.go:SetPoint("TOPLEFT", INDENT, -y)
+        y = y + 32
+        self:SetHeight(y)
+        return y
+    end
+    return row
+end
+
 local function BuildModules(p)
-    local db = CF.db
     local s = W.Scroll(p)
     s:SetPoint("TOPLEFT")
-    s:SetPoint("BOTTOMRIGHT", 0, 40)
+    s:SetPoint("BOTTOMRIGHT", 0, FOOT)
     local body = s.body
 
-    p.intro = W.Text(body, 12, 0.75, 0.75, 0.75)
+    p.intro = W.Text(body, 13, unpack(W.TEXT))
     W.Span(p.intro, body, 0, 0, nil, 6)
-    p.intro:SetText(CF.fresh and "Welcome! Nothing is switched on yet. Switch on what you want, then press Reload UI. "
-        .. "You can come back here any time." or "Everything ConvrgeForever can do. Click a line for the switches in it.")
+    p.intro:SetText(CF.fresh and "Welcome! Nothing is switched on yet. Switch on what you want, then press Reload UI at the bottom. "
+        .. "You can come back here any time." or "")
 
     -- Jobs EllesmereUI is doing too, with a choice for each. Filled in as they turn up.
     p.pairs = {}
     if EllesmereUI then
-        p.pairHead = W.Text(body, 12, 1, 0.8, 0.2)
-        W.Span(p.pairHead, body, 0, 0, nil, 6)
-        p.pairHead:SetText("EllesmereUI is doing these too. Pick one of each:")
+        p.pairBox = CreateFrame("Frame", nil, body, "BackdropTemplate")
+        W.Flat(p.pairBox, 0.05, 0.05, 0.05, 1, 0.05, 0.05, 0.05, 1)
+        local mark = W.Icon(p.pairBox, "info", 16)
+        mark:SetPoint("TOPLEFT", 14, -12)
+        W.OnAccent(function() mark:SetVertexColor(W.AccentForText()) end)
+        local head = W.Text(p.pairBox, 13, unpack(W.TEXT))
+        head:SetPoint("TOPLEFT", 40, -12)
+        head:SetText("EllesmereUI is doing these too. Pick one of each:")
     end
     function p.Pair(i)
         local r = p.pairs[i]
         if r then return r end
-        r = CreateFrame("Frame", nil, body)
+        r = CreateFrame("Frame", nil, p.pairBox)
         r:SetHeight(24)
         r:EnableMouse(true)
         r:SetScript("OnEnter", function(self)
@@ -59,12 +232,13 @@ local function BuildModules(p)
                 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
+        r:SetScript("OnLeave", GameTooltip_Hide)
         r.theirs = W.Button(r, "Use EllesmereUI's", 130, 20, function() CF.Overlaps.UseTheirs(r.e); Refresh() end)
-        r.theirs:SetPoint("RIGHT", -6, 0)
+        r.theirs:SetPoint("RIGHT", -10, 0)
         r.ours = W.Button(r, "Use ours", 90, 20, function() CF.Overlaps.UseOurs(r.e); Refresh() end)
         r.ours:SetPoint("RIGHT", r.theirs, "LEFT", -6, 0)
-        r.text = W.Text(r, 12)
-        r.text:SetPoint("LEFT", 22, 0)
+        r.text = W.Text(r, 12, unpack(W.TEXT2))
+        r.text:SetPoint("LEFT", 40, 0)
         r.text:SetPoint("RIGHT", r.ours, "LEFT", -8, 0)
         p.pairs[i] = r
         p.newPairs = true
@@ -72,146 +246,106 @@ local function BuildModules(p)
     end
 
     -- A card per module: its switch, and its features when it's opened
-    p.rows = {}
-    for _, item in ipairs(Ordered()) do
-        local key = item.key
-        local m = CF.modules[key]
-        local row = CreateFrame("Frame", nil, body, "BackdropTemplate")
-        row.m, row.group, row.features = m, item.group, {}
-        W.Flat(row, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
-        row.icon = W.Icon(row, CF.ICONS[key] and key or "puzzle", 20)
-        row.icon:SetPoint("TOPLEFT", 14, -13)
-        row.check = W.Check(row, "", function() return db.modules[key] ~= false end,
-            function(v) db.modules[key] = v; if v then row.open = true end end, nil, Refresh)
-        row.check:SetPoint("TOPRIGHT", -14, -13)
-        row.title = W.Text(row, 13, 1, 1, 1)
-        row.title:SetPoint("TOPLEFT", 46, -8)
-        row.title:SetText(m.title)
-        W.Note(m.title)
-        row.status = W.Text(row, 11)
-        row.status:SetPoint("LEFT", row.title, "RIGHT", 10, 0)
-        row.desc = W.Text(row, 11, 0.58, 0.61, 0.65)
-        row.desc:SetPoint("TOPLEFT", 46, -26)
-        row.desc:SetPoint("TOPRIGHT", -114, -26)
-        row.desc:SetText(m.description or "")
-        row.arrow = W.Icon(row, "right", 12, 0.6, 0.63, 0.67)
-        row.arrow:SetPoint("RIGHT", row.check, "LEFT", -12, 0)
-        row.arrow:SetShown(m.features ~= nil)
-        -- Only the top bar opens and shuts it: a click that misses a switch does nothing.
-        row.head = CreateFrame("Button", nil, row)
-        row.head:SetPoint("TOPLEFT")
-        row.head:SetPoint("TOPRIGHT")
-        row.head:SetHeight(TALL)
-        row.check:SetFrameLevel(row.head:GetFrameLevel() + 2)       -- it's on the bar and takes its own clicks
-        local hl = row.head:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.03)
-        row.head:SetScript("OnClick", function()
-            if m.features then row.open = not row.open; Refresh() elseif m.running then CF.ShowSection(key) end
-        end)
-        row.head:SetScript("OnEnter", function() W.ShowTruncated(row, { row.desc }) end)
-        row.head:SetScript("OnLeave", GameTooltip_Hide)
-        for _, f in ipairs(m.features or {}) do
-            local c = W.Check(row, f.label, function() return f.db.on end, function(v)
-                if v and db.modules[key] == false then db.modules[key] = true end   -- a feature needs its module
-                f:Set(v)
-            end, f.tip, Refresh)
-            c.feature, c.pair = f, CF.Overlaps.For(key, f.key)
-            row.features[#row.features + 1] = c
-        end
-        p.rows[#p.rows + 1] = row
-    end
-    p.heads = {}
+    p.rows, p.heads = {}, {}
+    for _, item in ipairs(Ordered()) do MakeModule(p, body, item.key, item.group) end
 
     function p.Layout()
         local w = body:GetWidth()
         if not w or w <= 0 then return end
-        local y = p.intro:GetStringHeight() + 14
+        local y = CF.fresh and p.intro:GetStringHeight() + 16 or 0
         local pairsOn = CF.Overlaps.Conflicts()
-        if p.pairHead then p.pairHead:SetShown(#pairsOn > 0) end
-        if #pairsOn > 0 then
-            W.Span(p.pairHead, body, 0, y, nil, 6)
-            y = y + 20
+        if p.pairBox then
+            p.pairBox:SetShown(#pairsOn > 0)
+            for i, e in ipairs(pairsOn) do
+                local r = p.Pair(i)
+                r.e = e
+                r.text:SetText(CF.Overlaps.Label(e))
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", 0, -(34 + (i - 1) * 26))
+                r:SetPoint("TOPRIGHT", 0, -(34 + (i - 1) * 26))
+                r:Show()
+            end
+            for i = #pairsOn + 1, #p.pairs do p.pairs[i]:Hide() end
+            if #pairsOn > 0 then
+                local high = 34 + #pairsOn * 26 + 8
+                p.pairBox:ClearAllPoints()
+                p.pairBox:SetPoint("TOPLEFT", 0, -y)
+                p.pairBox:SetSize(w, high)
+                y = y + high + 16
+            end
         end
-        for i, e in ipairs(pairsOn) do
-            local r = p.Pair(i)
-            r.e = e
-            r.text:SetText(CF.Overlaps.Label(e))
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", 0, -y)
-            r:SetPoint("TOPRIGHT", 0, -y)
-            r:Show()
-            y = y + 24
-        end
-        for i = #pairsOn + 1, #p.pairs do p.pairs[i]:Hide() end
-        if #pairsOn > 0 then y = y + 12 end
         if p.newPairs then p.newPairs = nil; W.ApplySkin() end
         local group
         for _, row in ipairs(p.rows) do
             if row.group and row.group ~= group then
+                if group then y = y + 12 end
                 group = row.group
-                p.heads[group] = p.heads[group] or W.Section(body, group)
-                if y > 40 then y = y + 8 end
+                p.heads[group] = p.heads[group] or W.Header(body, group)
                 p.heads[group]:ClearAllPoints()
                 p.heads[group]:SetPoint("TOPLEFT", 0, -y)
-                p.heads[group]:SetPoint("TOPRIGHT", 0, -y)
-                y = y + 28
+                y = y + 24
             end
-            local h, room = TALL, w - 60
-            local cols = math.max(1, math.floor((room + 28) / 290))
-            local cell = math.floor((room - (cols - 1) * 28) / cols)
-            for i, c in ipairs(row.features) do
-                c:SetShown(row.open and true or false)
-                c:ClearAllPoints()
-                c:SetPoint("TOPLEFT", 46 + ((i - 1) % cols) * (cell + 28), -(TALL + 5 + math.floor((i - 1) / cols) * 28))
-                c:Spread(cell)
-            end
-            if row.open and #row.features > 0 then h = TALL + math.ceil(#row.features / cols) * 28 + 10 end
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -y)
-            row:SetSize(w, h)
-            y = y + h + 6
+            y = y + row:Layout(w) + 6
         end
         s:SetContentHeight(y)
     end
     body:HookScript("OnSizeChanged", function(_, w) if w ~= p.width then p.width = w; p.Layout() end end)
 
-    p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
-    p.note:SetPoint("BOTTOMLEFT", 0, 10)
-    local off = W.Button(p, "Switch everything off", 150, 24, CF.AskAllOff)
-    off:SetPoint("BOTTOMRIGHT", 0, 4)
+    -- At the bottom, always in view: what waits for a reload
+    local line = W.Divider(p)
+    line:SetPoint("BOTTOMLEFT", 0, FOOT - 6)
+    line:SetPoint("BOTTOMRIGHT", 0, FOOT - 6)
+    p.off = W.Button(p, "Switch everything off", 150, 28, CF.AskAllOff)
+    p.off:SetPoint("BOTTOMRIGHT", 0, 2)
+    p.reload = W.Primary(W.Button(p, "Reload UI", 100, 28, function() ReloadUI() end))
+    p.reload:SetPoint("RIGHT", p.off, "LEFT", -8, 0)
+    p.note = W.Text(p, 13, unpack(W.TEXT2))
+end
+
+-- How a module stands: words, color, and whether that needs the player's eye.
+local function Standing(row, on)
+    local m = row.m
+    local wanted = CF.db.modules[m.key] ~= false
+    if m.blockedByLegacy then return C(YELLOW, "paused") end
+    if wanted ~= (m.running and true or false) then return C(YELLOW, "reload to apply") end
+    if m.failed then return C(RED, "stopped by an error") end
+    if not m.running then return "off" end
+    return #row.features > 0 and ("%d of %d on"):format(on, #row.features) or "on"
 end
 
 local function RefreshModules(p)
-    p.Layout()
-    local reload = false
     for _, row in ipairs(p.rows) do
         local m = row.m
+        local lit = CF.db.modules[m.key] ~= false
         row.check.Refresh()
         W.SetIcon(row.arrow, row.open and "down" or "right")
-        if m.running then row.icon:SetVertexColor(unpack(W.TEXT2)) else row.icon:SetVertexColor(0.5, 0.53, 0.57) end
+        -- One that's off is only an outline.
+        if lit then W.Flat(row, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1) else W.Flat(row, 0.067, 0.067, 0.067, 1, 0.22, 0.22, 0.22, 1) end
+        row.icon:SetVertexColor(unpack(lit and W.TEXT2 or W.FAINT))
+        row.title:SetTextColor(unpack(lit and W.TEXT or W.TEXT2))
         local on = 0
-        for _, c in ipairs(row.features) do if c.feature.db.on then on = on + 1 end end
         for _, c in ipairs(row.features) do
+            if c.feature.db.on then on = on + 1 end
             local both = c.pair and not c.pair.shared and CF.Overlaps.State(c.pair) == "both"
             c.label:SetText(c.feature.label .. (both and C(YELLOW, "  EllesmereUI too") or ""))
             c.Refresh()
         end
-        local wanted = CF.db.modules[m.key] ~= false
-        if m.blockedByLegacy then
-            row.status:SetText(C(YELLOW, "paused: disable " .. m.legacyAddon .. " and reload"))
-        elseif wanted ~= (m.running and true or false) then
-            row.status:SetText(C(YELLOW, "reload to apply"))
-            reload = true
-        elseif m.failed then
-            row.status:SetText(C(RED, "stopped by an error, see /cf report"))
-        elseif m.running then
-            row.status:SetText(#row.features > 0 and C(on > 0 and GREEN or GREY, ("%d of %d on"):format(on, #row.features)) or C(GREEN, "on"))
-        else
-            row.status:SetText(C(GREY, "off"))
-        end
+        row.status:SetText(Standing(row, on))
+        row.desc:SetText(m.blockedByLegacy and C(YELLOW, "Disable " .. m.legacyAddon .. " in your AddOns list, then reload")
+            or m.failed and C(RED, "See /cf report") or m.short or m.description or "")
     end
-    p.note:SetText(reload and C(YELLOW, "Reload to apply what you changed.") or "Modules need a reload. Features switch at once.")
+    p.Layout()
+
+    local names = Waiting()
+    p.reload:SetShown(#names > 0)
+    p.note:ClearAllPoints()
+    p.note:SetPoint("LEFT", p, "BOTTOMLEFT", 0, 16)
+    p.note:SetPoint("RIGHT", #names > 0 and p.reload or p.off, "LEFT", -12, 0)
+    local more = #names > 3 and (" and %d more"):format(#names - 2) or ""
+    p.note:SetText(#names == 0 and "No reload needed."
+        or C(YELLOW, "Reload to apply: " .. table.concat(names, ", ", 1, #names > 3 and 2 or #names) .. more))
 end
 
 ---------------------------------------------------------------------------
@@ -585,7 +719,7 @@ local function RefreshProfiles(p)
 end
 
 CF.generalPages = {
-    { key = "general", label = "Modules", about = "What runs. A module takes a reload, the switches in it work at once.", build = BuildModules, refresh = RefreshModules },
+    { key = "general", label = "Modules", about = "A module takes a reload. The switches in it work at once.", build = BuildModules, refresh = RefreshModules },
     { key = "look", label = "Look", about = "Colors and fonts.", build = BuildLook, refresh = RefreshLook },
     { key = "layout", label = "Layout", about = "Where things are on your screen.", build = BuildLayout, refresh = RefreshLayout },
     { key = "profiles", label = "Profiles", about = "A set of all your settings, per character if you like.", build = BuildProfiles, refresh = RefreshProfiles },

@@ -9,6 +9,7 @@
 local _, CF = ...
 local M = CF:NewModule("progress", {
     title = "Progress",
+    short = "Experience and reputation bars, and your pace",
     description = "Experience and reputation bars, experience per hour, your group's levels and a list of what you're working on.",
     group = "character",
     offByDefault = true,

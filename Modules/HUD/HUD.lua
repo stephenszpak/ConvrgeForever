@@ -9,6 +9,7 @@
 local _, CF = ...
 local M = CF:NewModule("hud", {
     title = "Combat",
+    short = "Threat, swing timer, casts, cursor and low health",
     description = "Threat, swing timer, casts, cursor and crosshair, low health, campfires and your group's tanks and healers.",
     group = "character",
     offByDefault = true,

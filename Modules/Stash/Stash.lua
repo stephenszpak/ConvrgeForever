@@ -13,6 +13,7 @@ local C, GREY, GREEN, RED = W.C, W.GREY, W.GREEN, W.RED
 
 local M = CF:NewModule("stash", {
     title = "Stash",
+    short = "What your characters and banks hold, in tooltips",
     description = "Counts of every item across your characters' bags, banks and Warband bank, in item tooltips.",
     legacyAddon = "StashCount",
     defaults = {

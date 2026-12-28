@@ -26,6 +26,7 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
 local M = CF:NewModule("controller", {
     title = "Controller",
+    short = "Cast from A, B, X and Y without a trigger",
     description = "Cast from A, B, X and Y without holding a trigger, for WoW Forever's Gamepad UI.",
     group = "character",
     offByDefault = true,

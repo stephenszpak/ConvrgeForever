@@ -24,6 +24,7 @@ local W = CF.W
 
 local M = CF:NewModule("gold", {
     title = "Gold",
+    short = "What you earn and spend, on every character",
     description = "Movable gold tracker: session earnings, gold per hour, net gold per day across your characters, the gold your alts on this faction and ruleset hold, best farming zones and session history.",
     settings = { ["widget.pos"] = "point" },
     defaults = {

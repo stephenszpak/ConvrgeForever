@@ -23,6 +23,7 @@ local C, GREY, GREEN, YELLOW = W.C, W.GREY, W.GREEN, W.YELLOW
 
 local M = CF:NewModule("played", {
     title = "Time Played",
+    short = "/played added up across all your characters",
     description = "Adds up /played across all your characters on every ruleset. Each character is read once at login.",
     defaults = {
         chars = {},          -- see the header

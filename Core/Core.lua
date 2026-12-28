@@ -1,7 +1,8 @@
 -- ConvrgeForever core: module registry, saved variables, migration, slash commands.
 --
 -- A module is registered with CF:NewModule(key, def). Fields a module can set:
---   title, description         shown in the window and on the Modules page
+--   title, short, description  shown in the window and on the Modules page: short is what it does in one line of
+--                              at most 50 letters, description the whole of it, for the tooltip and the search
 --   defaults, charDefaults     account-wide / per-character saved settings
 --   offByDefault               true: off until the player turns it on under Modules
 --   legacyAddon                name of the standalone addon this module replaces
