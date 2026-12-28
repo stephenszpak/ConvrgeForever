@@ -1,4 +1,4 @@
--- The Market: the ledger (what you posted, bought and sold, what expired or was cancelled), and
+-- Market: the ledger (what you posted, bought and sold, what expired or was cancelled), and
 -- taking the money and items out of auction mail.
 --
 --   A.Ledger (all of it works with the feature off, on what was written down before)
@@ -694,7 +694,7 @@ local function Draw(p)
                 onClick = e.key and A.OpenChart and function() A.OpenChart(e.key) end or nil }
         end
         p.list:SetData(rows, ledger.active and "Nothing yet. Buying and posting are written down as you do them, sales when you open a mailbox."
-            or "The ledger is off: switch it on in /cf > The Market > Ledger.")
+            or "The ledger is off: switch it on in /cf > Market > Ledger.")
     end
 end
 

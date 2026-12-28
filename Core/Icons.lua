@@ -62,4 +62,5 @@ CF.ICONS = {
     bell = 57,
     filter = 58,
     list = 59,
+    info = 60,
 }

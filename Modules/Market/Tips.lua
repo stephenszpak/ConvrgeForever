@@ -1,4 +1,4 @@
--- The Market: prices on tooltips, and what your bags and mail are worth.
+-- Market: prices on tooltips, and what your bags and mail are worth.
 --
 --   priceTips       auction price for one or for the stack and how old it is, the usual price, what a vendor pays
 --   soldByVendors   "Vendor sells it for": from the game's tables (Professions) and the vendors you opened

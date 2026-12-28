@@ -354,7 +354,7 @@ local function Menu(bag, slot, id, link)
 end
 
 -- The game's bags do nothing with a right-click while only Ctrl is held. Alt is taken by Loot & Bags' marks,
--- Shift by the game, Ctrl and Alt together by The Market.
+-- Shift by the game, Ctrl and Alt together by Market.
 local function HookClicks()
     if hooked.clicks or type(HandleModifiedItemClick) ~= "function" then return end
     hooked.clicks = true

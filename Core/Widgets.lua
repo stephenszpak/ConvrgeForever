@@ -453,9 +453,12 @@ function W.Button(parent, label, w, h, onClick)
 end
 
 -- A button in the accent color, for the one thing a place is for. It's ours with EllesmereUI's skin too.
-function W.Primary(b)
+-- strength: how bright, 0.62 unless said.
+function W.Primary(b, strength)
     b.primary = true
-    W.OnAccent(function(r, g, bl) W.Paint(b, r * 0.62, g * 0.62, bl * 0.62, 1, r * 0.85, g * 0.85, bl * 0.85, 1) end)
+    local s = strength or 0.62
+    local e = math.min(1, s + 0.23)
+    W.OnAccent(function(r, g, bl) W.Paint(b, r * s, g * s, bl * s, 1, r * e, g * e, bl * e, 1) end)
     return b
 end
 
@@ -704,6 +707,8 @@ function W.MoneyBox(parent, onChange)
         t:SetSize(11, 11)
         t:SetPoint("RIGHT", -4, 0)
         b:SetScript("OnTabPressed", function() f.boxes[i % 3 + 1]:SetFocus() end)
+        b:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)      -- typing replaces the 0
+        b:HookScript("OnEditFocusLost", function(self) self:HighlightText(0, 0) end)
         f.boxes[i], x = b, x + c[3] + 4
     end
     function f:GetText()
@@ -717,7 +722,7 @@ function W.MoneyBox(parent, onChange)
     function f:SetText(text)
         text = text or ""
         quiet = true
-        for i, c in ipairs(COIN) do self.boxes[i]:SetText(text:match("(%d+)" .. c[1]) or "") end
+        for i, c in ipairs(COIN) do self.boxes[i]:SetText(text:match("(%d+)" .. c[1]) or text:find("%d+[gsc]") and "0" or "") end
         if text ~= "" and not text:find("%d+[gsc]") then self.boxes[1]:SetText(text) end    -- a number alone is gold
         quiet = false
         if onChange then onChange(self:GetText()) end
@@ -1097,7 +1102,8 @@ end
 
 ---------------------------------------------------------------------------
 -- Scrolling list with columns. columns = { { width, justify, flex = bool }, ... }
--- Items: { cols = { ... }, r, g, b, mark = bool, onClick = fn, itemID = n, tip = fn(tooltip) }
+-- Items: { cols = { ... }, r, g, b, mark = bool, onClick = fn, itemID = n, tip = fn(tooltip) }, or
+-- { cols = {}, rule = text } for a line across with a word in front
 -- Rows with itemID show the item tooltip on hover; rows with tip fill the tooltip themselves;
 -- other rows show the full text of any cell that's cut off.
 --
@@ -1266,7 +1272,16 @@ function W.List(parent, columns, rowH, nRows)
             fs:SetJustifyH(col[2] or "LEFT")
             row.cols[c] = fs
         end
+        row.rule = W.Text(row, 11, 0.6, 0.63, 0.67)
+        row.rule:SetPoint("LEFT", LIST_PAD, 0)
+        row.ruleLine = row:CreateTexture(nil, "ARTWORK")
+        row.ruleLine:SetColorTexture(1, 1, 1, 0.3)
+        row.ruleLine:SetHeight(1)
+        row.ruleLine:SetPoint("LEFT", row.rule, "RIGHT", 6, 0)
+        row.ruleLine:SetPoint("RIGHT", -6, 0)
     end, function(row, item)
+        row.rule:SetText(item.rule or "")
+        row.ruleLine:SetShown(item.rule ~= nil)
         for c, fs in ipairs(row.cols) do
             fs:SetText(item.cols[c] or "")
             fs:SetTextColor(item.r or 0.9, item.g or 0.9, item.b or 0.9)

@@ -1,4 +1,4 @@
--- The Market: what's worth gathering, and the prices of a profession's materials.
+-- Market: what's worth gathering, and the prices of a profession's materials.
 --
 --   A.Gathering (G)
 --     G.Kind(itemID)     "herb", "ore", "cloth", "leather" or "fish"; nil for anything else

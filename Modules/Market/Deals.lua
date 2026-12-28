@@ -1,4 +1,4 @@
--- The Market: a watch list, a look-out for cheap auctions, and gear better than what you wear.
+-- Market: a watch list, a look-out for cheap auctions, and gear better than what you wear.
 -- All three only ever find things: buying is a click of the player's, in A.Buying's window.
 --
 --   A.Watch.On(), .Has(key), .Add(key, max), .Remove(key)
@@ -260,7 +260,7 @@ end)
 A.OnPrices(function() WatchDraw() end)
 
 A.Command("watch", function(text)
-    if not watch.active then return CF.Print("the watch list is off: switch it on in /cf > The Market > Buying.", M.title) end
+    if not watch.active then return CF.Print("the watch list is off: switch it on in /cf > Market > Buying.", M.title) end
     if text == "" then A.OpenTab("watch") return end
     B.Find(text, function(key, name)
         if not key then return CF.Print(name, M.title) end
