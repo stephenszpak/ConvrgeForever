@@ -110,7 +110,7 @@ local function ApplyDefaults(t, defaults)
     for k, v in pairs(defaults) do
         if t[k] == nil then
             t[k] = DeepCopy(v)
-        elseif type(v) == "table" and type(t[k]) == "table" then
+        elseif type(v) == "table" and #v == 0 and type(t[k]) == "table" then     -- a list is one value: what was taken off stays off
             ApplyDefaults(t[k], v)
         end
     end

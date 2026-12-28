@@ -27,7 +27,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 ## Getting around
 
 - `/cf` (or `/convrge`) opens the window. The button on the Escape menu, the minimap button and the AddOn compartment menu open it too (the first two can be switched off under **Look**).
-- The window opens on **Home**: up to three cards you pin with a star, every window there is to open, and the switches for your class.
+- The window opens on **Home**: your level, experience, gold, bag space and durability, up to three cards you pin, every window there is to open in four groups (point at one and click its star to pin it), and the switches for your class.
 - The **rail** on the left has Home, Character, Combat, World, Bags & Gold and Interface, with **Setup** at the bottom (Modules, Look, Layout, Profiles). Beside it is what's in the section you picked, with how many of its features are on. Modules that are off are dimmed: open one to switch it on. A new install starts with everything off.
 - Every setting is a card with a switch. Click a card for what it does and its options.
 - **Move things on screen** with `/cf move`: every bar and widget gets a handle. Drag to move (it snaps to edges and to other pieces, hold Alt for no snapping), Shift-click to select several, arrow keys to nudge, mouse wheel to resize. Save the result as a named layout under **Layout**. It closes when combat starts.

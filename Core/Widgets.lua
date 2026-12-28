@@ -59,8 +59,8 @@ end
 -- The accent for text: a dark one is made brighter until it can be read on our backgrounds.
 local READABLE = 0.26
 local function Light(r, g, b) return 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 end
-function W.AccentForText()
-    local r, g, b = W.Accent()
+function W.AccentForText() return W.Readable(W.Accent()) end
+function W.Readable(r, g, b)
     local light, top = Light(r, g, b), math.max(r, g, b)
     if light >= READABLE then return r, g, b end
     if top <= 0 then return 0.5, 0.5, 0.5 end

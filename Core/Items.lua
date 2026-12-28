@@ -3,6 +3,8 @@
 --   CF.Items.Owned(itemID)       total across characters and the Warband bank, or nil when Stash is off
 --   CF.Items.Vendor(itemID)      what a vendor pays for one, or nil while the game loads the item
 --   CF.Items.Price(itemID)       auction price of one: copper, source name, time() it was read (if known)
+--   CF.Items.BagSpace()          free slots, all slots (in bags that take anything), and { name, free, slots } per bag
+--   CF.Items.Durability()        the most worn thing you wear in percent (nil: nothing wears), and { slot, pct } each, worst first
 --   CF.Items.AddPrices(name, fn, place)   another source: fn(itemID) returns copper and maybe a time;
 --                                place is where in the order it's asked (1 = first), else last
 --
@@ -49,3 +51,44 @@ I.AddPrices("Consumables", function(itemID)
     local p = m and m.db and m.db.prices[itemID]
     if p then return p.unit, p.t end
 end)
+
+---------------------------------------------------------------------------
+-- What you carry and wear
+---------------------------------------------------------------------------
+local function Num(fn, ...)
+    if type(fn) ~= "function" then return end
+    local a, b = fn(...)
+    a, b = CF.Plain(a), CF.Plain(b)
+    return type(a) == "number" and a or nil, type(b) == "number" and b or nil
+end
+
+function I.BagSpace()
+    local free, total, each = 0, 0, {}
+    for bag = 0, NUM_BAG_SLOTS or 4 do
+        local slots = Num(C_Container.GetContainerNumSlots, bag) or 0
+        if slots > 0 then
+            local left, family = Num(C_Container.GetContainerNumFreeSlots, bag)
+            left = left or 0
+            if (family or 0) == 0 then free, total = free + left, total + slots end    -- quivers and the like don't count
+            each[#each + 1] = { name = C_Container.GetBagName and CF.Plain(C_Container.GetBagName(bag)) or "Bag " .. bag, free = left, slots = slots }
+        end
+    end
+    return free, total, each
+end
+
+function I.Durability()
+    local low, each = nil, {}
+    for slot = 1, 19 do
+        local now, full = Num(GetInventoryItemDurability, slot)
+        if now and full and full > 0 then
+            local pct = now / full * 100
+            low = math.min(low or 100, pct)
+            each[#each + 1] = { slot = slot, pct = pct }
+        end
+    end
+    table.sort(each, function(a, b)
+        if a.pct ~= b.pct then return a.pct < b.pct end
+        return a.slot < b.slot
+    end)
+    return low, each
+end

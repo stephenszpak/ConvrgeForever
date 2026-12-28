@@ -389,6 +389,13 @@ local function ReadQuests()
     quests = q
 end
 
+-- For Home: experience waiting in finished quests, and the bar's own colors for it all. Works with the bar off.
+function P.WaitingXP() ReadQuests(); return quests.ready end
+function P.XPColors()
+    local f = CF:Feature("progress", "xpBar")
+    return f:Opt("theme") and { W.Accent() } or f:Opt("color"), f:Opt("readyColor"), f:Opt("restedColor")
+end
+
 local XP_CHOICES, XP_TEXTS = Texts({
     { "LEVEL", "Level", function(d) return "Level " .. d.level end },
     { "NOW", "Now and needed", function(d) return Comma(d.now) .. " / " .. Comma(d.need) end },
