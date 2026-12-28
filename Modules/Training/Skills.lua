@@ -297,14 +297,26 @@ local function Fill(s, list)
     s:Fit(n)
 end
 
-local function DrawSkills(s)
-    if not H.Where(s.f) then return s:Fit(0) end
-    local list = S.Rows(s.f:Opt("show"))
+-- Without what the options leave out
+local function Pick(f, list)
     for i = #list, 1, -1 do
         local e = list[i]
-        if e.line == DEFENSE and not s.f:Opt("defense") or s.f:Opt("hideFull") and not e.learn and e.rank >= e.max then table.remove(list, i) end
+        if e.line == DEFENSE and not f:Opt("defense") or f:Opt("hideFull") and not e.learn and e.rank >= e.max then table.remove(list, i) end
     end
-    Fill(s, list)
+    return list
+end
+
+local function DrawSkills(s)
+    if not H.Where(s.f) then return s:Fit(0) end
+    Fill(s, Pick(s.f, S.Rows(s.f:Opt("show"))))
+end
+
+local function SampleSkills(s)
+    local list = { { name = "Defense", rank = 300, max = 300, extra = 0, line = DEFENSE }, { name = "Swords", rank = 291, max = 300, extra = 0 },
+        { name = "Bows", rank = 212, max = 300, extra = 0 } }
+    if s.f:Opt("show") ~= "worn" then list[4] = { name = "Daggers", rank = 300, max = 300, extra = 0 } end
+    if s.f:Opt("show") == "learn" then list[5] = { name = "Polearms", learn = true, level = 1, rank = 0, max = 0, extra = 0 } end
+    Fill(s, Pick(s.f, list))
 end
 
 local function Soon(f)
@@ -338,15 +350,13 @@ CF:NewFeature("training", {
         if not stack then
             stack = H.Stack(f, "training.skills", {
                 label = "Weapon skills", default = { "LEFT", "LEFT", 40, -160 }, draw = DrawSkills,
-                sample = function(s)
-                    Fill(s, { { name = "Defense", rank = 300, max = 300, extra = 0 }, { name = "Swords", rank = 291, max = 300, extra = 0 },
-                        { name = "Bows", rank = 212, max = 300, extra = 0 } })
-                end,
+                sample = SampleSkills,
             })
         end
         stack:Style()
     end,
     Changed = function() stack:Style() end,
+    Sample = function(f, stage) return H.Stack(f, nil, { sample = SampleSkills }, stage) end,
     Disable = function() if stack then stack:Update() end end,
 })
 R.Command("weapons", OpenSkills, "/cf weapons (weapon skills, and who teaches them)")

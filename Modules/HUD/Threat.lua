@@ -5,7 +5,7 @@
 --   H.Name(unit, full)    first name (or full name); nil when there's none, may be a hidden value
 --   H.ClassColor(unit)    { r, g, b } or nil
 --   H.IsTank()            are you the one meant to tank: your role, else main tank, stance or form
---   H.Stack(f, key, def)  a movable panel of bars for feature f, which has the options H.StackOptions adds
+--   H.Stack(f, key, def, stage)  a movable panel of bars for feature f, which has the options H.StackOptions adds
 --
 -- UnitDetailedThreatSituation can give hidden values. Those go straight into a bar and a text,
 -- but can't be sorted or compared: such a list stays in group order, and says so.
@@ -92,10 +92,11 @@ end
 
 -- def = { label, default (a point), extra = height above and below the rows, active = fn or nil,
 --         draw = fn(s): fill it now, or hide it; sample = fn(s): fill it with an example }
-function H.Stack(f, key, def)
-    local s = { rows = {}, f = f }
-    local holder = CreateFrame("Frame", nil, UIParent)
-    holder:SetFrameStrata("LOW")
+-- With a stage it's a copy for the preview (Core/Preview.lua): always the example, and nothing to move.
+function H.Stack(f, key, def, stage)
+    local s = { rows = {}, f = f, preview = stage and true or nil }
+    local holder = CreateFrame("Frame", nil, stage or UIParent)
+    if not stage then holder:SetFrameStrata("LOW") end
     local panel = CreateFrame("Frame", nil, holder, "BackdropTemplate")
     panel:Hide()
     s.holder, s.panel = holder, panel
@@ -145,6 +146,11 @@ function H.Stack(f, key, def)
     end
     function s:Update()
         if self.preview then def.sample(self) elseif f.active then def.draw(self) else self:Fit(0) end
+    end
+    if stage then
+        s.frame = panel
+        s.Draw = s.Style
+        return s
     end
     CF.Layout.Register(key, {
         frame = holder, label = def.label, default = def.default, place = true, fixedSize = true,
@@ -312,7 +318,9 @@ local SAMPLE = {
     { unit = "a", name = "Bram", color = { 0.78, 0.61, 0.43 }, class = "WARRIOR", on = true, tanking = true, scaled = 100, raw = 100, value = 1240000 },
     { unit = "b", name = "Cora", color = { 0.41, 0.8, 0.94 }, class = "MAGE", on = true, scaled = 71, raw = 92, value = 1141000 },
     { unit = "c", name = "You", me = true, color = { 1, 0.96, 0.41 }, class = "ROGUE", on = true, scaled = 62, raw = 68, value = 843000 },
+    { unit = "e", name = "Tavik", color = { 0.67, 0.83, 0.45 }, class = "HUNTER", on = true, scaled = 44, raw = 57, value = 707000 },
     { unit = "d", name = "Rex", pet = true, on = true, scaled = 21, raw = 23, value = 285000 },
+    { unit = "f", name = "Wren", color = { 1, 1, 1 }, class = "PRIEST", on = true, scaled = 13, raw = 17, value = 211000 },
 }
 
 local function Blocked(f)
@@ -320,7 +328,7 @@ local function Blocked(f)
     return not (f:Opt("solo") or IsInGroup() or Ask(UnitExists, "pet"))
 end
 
-local function Meter(f, token, key, label, default)
+local function Meter(f, token, key, label, default, stage)
     local s
     s = H.Stack(f, key, {
         label = label, default = default,
@@ -360,9 +368,11 @@ local function Meter(f, token, key, label, default)
         end,
         sample = function(self)
             if token == "focus" and not f:Opt("focus") then return self:Fit(0) end
-            Draw(self, SAMPLE, false, token == "focus" and "Your focus" or "Your target")
+            local list = {}
+            for _, e in ipairs(SAMPLE) do if not e.pet or f:Opt("pets") then list[#list + 1] = e end end
+            Draw(self, list, false, token == "focus" and "Your focus" or "Your target")
         end,
-    })
+    }, stage)
     s.list = {}
     s.entries = setmetatable({}, { __index = function(t, unit) local e = { unit = unit }; t[unit] = e; return e end })
     s.over = CreateFrame("Frame", nil, s.panel)
@@ -454,6 +464,7 @@ CF:NewFeature("hud", {
         for _, s in ipairs(f.meters) do s:Style() end
         Wake(f)
     end,
+    Sample = function(f, stage) return Meter(f, "target", nil, nil, nil, stage) end,
     Disable = function(f)
         f.ticker = nil
         for _, s in ipairs(f.meters or {}) do s.preview = false; s:Fit(0) end

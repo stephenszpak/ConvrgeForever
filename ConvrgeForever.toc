@@ -19,6 +19,7 @@ Core\Layout.lua
 Core\Features.lua
 Core\Overlaps.lua
 Core\Groups.lua
+Core\Preview.lua
 Core\Cards.lua
 Core\Alerts.lua
 Core\Items.lua

@@ -263,14 +263,10 @@ local function Preview(on)
     S.Redraw()
 end
 
-local function Build()
-    box = CreateFrame("Frame", nil, UIParent)
-    box:SetFrameStrata("MEDIUM")
-    box:EnableMouse(false)
-    box:Hide()
-    rows = {}
+local function MakeRows(parent)
+    local list = {}
     for i, k in ipairs(KINDS) do
-        local r = { key = k.key, short = k.short, kind = k.kind, bar = D.Bar(box) }
+        local r = { key = k.key, short = k.short, kind = k.kind, bar = D.Bar(parent) }
         local kinds = Enum and Enum.PlayerSwingType
         if kinds and kinds[k.enum] then r.kind = kinds[k.enum] end
         r.window = r.bar.sb:CreateTexture(nil, "ARTWORK", nil, 2)
@@ -281,8 +277,55 @@ local function Build()
         local fill = r.bar.sb:GetStatusBarTexture()
         if fill then r.spark:SetPoint("CENTER", fill, "RIGHT") end
         for _, t in ipairs({ r.window, r.still, r.clip, r.spark }) do t:Hide() end
-        rows[i] = r
+        list[i] = r
     end
+    return list
+end
+
+-- A copy for the preview, with a swing always under way.
+local SPEED = { main = 2.6, off = 1.7, ranged = 3 }
+local function Sample(f, stage)
+    local copy = { frame = CreateFrame("Frame", nil, stage) }
+    local list = MakeRows(copy.frame)
+    copy.rows = list
+    function copy:Draw()
+        local y, wide, high = 0, f:Opt("width"), f:Opt("height")
+        for _, r in ipairs(list) do
+            r.width, r.text = wide - 2, nil
+            r.bar:Style({ width = wide, height = high, icon = false })
+            r.spark:SetSize(2, high - 2)
+            r.spark:SetShown(f:Opt("spark"))
+            r.bar.value:SetText("")
+            Paint(r)
+            r.bar:SetShown(f:Opt(r.key))
+            if f:Opt(r.key) then
+                r.bar:ClearAllPoints()
+                r.bar:SetPoint("TOPLEFT", 0, -y)
+                y = y + high + f:Opt("spacing")
+            end
+        end
+        self.frame:SetSize(wide, math.max(1, y - f:Opt("spacing")))
+        self:Tick(GetTime(), true)
+    end
+    function copy:Tick(now, fresh)
+        for _, r in ipairs(list) do
+            if not r.finish or now >= r.finish then
+                r.dur = SPEED[r.key]
+                r.start, r.finish = now, now + r.dur
+                Marks(r)
+            elseif fresh then Marks(r) end
+            Draw(r, now)
+        end
+    end
+    return copy
+end
+
+local function Build()
+    box = CreateFrame("Frame", nil, UIParent)
+    box:SetFrameStrata("MEDIUM")
+    box:EnableMouse(false)
+    box:Hide()
+    rows = MakeRows(box)
     S.rows = rows
     CF.Layout.Register("hud.swing", {
         frame = box, label = "Swing timer", default = { "CENTER", "CENTER", 0, -200 }, place = true, edge = "TOP",
@@ -399,7 +442,7 @@ swing = CF:NewFeature("hud", {
     tip = "A bar for each weapon, from one swing to the next. The game itself says when each swing starts and how "
         .. "long it takes. Haste gained in the middle of a swing shows at once when the game lets addons see it, "
         .. "else from the next swing.",
-    options = options,
+    options = options, Sample = Sample,
     events = {
         PLAYER_SWING = function(_, dur, kind)
             dur, kind = Number(dur), Number(kind)

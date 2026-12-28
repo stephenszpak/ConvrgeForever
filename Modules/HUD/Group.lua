@@ -352,6 +352,23 @@ end
 
 local HEALER_SAMPLE = { { "Anna", 0.86, { 1, 1, 1 } }, { "Doran", 0.41, { 1, 0.49, 0.04 }, true }, { "Mira", 0.63, { 0.96, 0.55, 0.73 } } }
 
+local function HealerSample(s)
+    local f = s.f
+    local n = math.min(#HEALER_SAMPLE, f:Opt("max"))
+    for i = 1, n do
+        local e, r = HEALER_SAMPLE[i], s:Row(i)
+        r.sb:SetStatusBarColor(0.2, 0.45, 0.9, 1)
+        r:Set(e[2])
+        r.label:SetText(e[1])
+        local t = f:Opt("classText") and e[3] or { 1, 1, 1 }
+        r.label:SetTextColor(t[1], t[2], t[3])
+        r.value:SetText(("%d%%"):format(e[2] * 100))
+        r.icon:SetTexture(DRINK_ICON)
+        r.icon:SetAlpha(e[4] and f:Opt("icons") and 1 or 0)
+    end
+    s:Fit(n)
+end
+
 -- Twice a second while there's a healer to show.
 local function Healers(f)
     f.healers = FindHealers(f)
@@ -387,21 +404,7 @@ CF:NewFeature("hud", {
         if not f.stack then
             f.stack = H.Stack(f, "hud.healerMana", {
                 label = "Healer mana", default = { "LEFT", "LEFT", 260, 60 }, draw = DrawHealers,
-                sample = function(s)
-                    local n = math.min(#HEALER_SAMPLE, f:Opt("max"))
-                    for i = 1, n do
-                        local e, r = HEALER_SAMPLE[i], s:Row(i)
-                        r.sb:SetStatusBarColor(0.2, 0.45, 0.9, 1)
-                        r:Set(e[2])
-                        r.label:SetText(e[1])
-                        local t = f:Opt("classText") and e[3] or { 1, 1, 1 }
-                        r.label:SetTextColor(t[1], t[2], t[3])
-                        r.value:SetText(("%d%%"):format(e[2] * 100))
-                        r.icon:SetTexture(DRINK_ICON)
-                        r.icon:SetAlpha(e[4] and f:Opt("icons") and 1 or 0)
-                    end
-                    s:Fit(n)
-                end,
+                sample = HealerSample,
             })
         end
         f.healers = {}
@@ -409,6 +412,7 @@ CF:NewFeature("hud", {
         Healers(f)
     end,
     Changed = function(f) f.healers = FindHealers(f); f.stack:Style(); Healers(f) end,
+    Sample = function(f, stage) return H.Stack(f, nil, { sample = HealerSample }, stage) end,
     Disable = function(f) f.ticker = nil; if f.stack then f.stack.preview = false; f.stack:Fit(0) end end,
 })
 
