@@ -291,7 +291,7 @@ feature = CF:NewFeature("best", {
         { key = "vendors", label = "At vendors", default = true },
         { key = "loot", label = "In the loot window", default = true },
         { key = "rolls", label = "On loot rolls", default = true },
-        { key = "market", label = "In the Buy tab at the auction house", default = true, tip = "The one of The Market." },
+        { key = "market", label = "In the Buy tab at the auction house", default = true, tip = "Market's Buy tab." },
         { key = "percent", label = "With the percentage", default = true },
         { key = "least", label = "Only from (%)", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 0 },
         { key = "star", label = "A star on what's best in slot or on your list", default = false },

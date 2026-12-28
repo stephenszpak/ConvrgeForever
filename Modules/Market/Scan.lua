@@ -1,4 +1,4 @@
--- The Market: reading the whole auction house, and sharing prices with the guild.
+-- Market: reading the whole auction house, and sharing prices with the guild.
 --
 --   scan          a button under the auction house. A full scan is one question for everything (ReplicateItems),
 --                 allowed every 15 minutes for all addons together; in between, and when it's preferred, the
@@ -222,7 +222,7 @@ end
 ---------------------------------------------------------------------------
 function S.Start()
     if job then return end
-    if not scan.active then return Say("switch on Scan the auction house first, in /cf > The Market.") end
+    if not scan.active then return Say("switch on Scan the auction house first, in /cf > Market.") end
     if not A.Open() then return Say("open the auction house first.") end
     if scan:Opt("pages") or S.Wait() > 0 or not C_AuctionHouse.ReplicateItems then Pages() else Full() end
 end
@@ -238,8 +238,8 @@ local function MakeBox()
     box.fill = W.AccentTexture(box, "BORDER")
     box.fill:SetPoint("BOTTOMLEFT", 1, 1)
     box.fill:SetHeight(2)
-    box.go = W.Button(box, "Full scan", 92, 20, function() if job then S.Stop() else S.Start() end end)
-    box.go:SetPoint("RIGHT", -4, 0)
+    box.go = W.Button(box, "Scan prices", 96, 20, function() if job then S.Stop() else S.Start() end end)
+    box.go:SetPoint("LEFT", 4, 0)
     box.go:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
         GameTooltip:AddLine(job and "Stop the scan" or "Read every price here", 1, 1, 1)
@@ -249,20 +249,19 @@ local function MakeBox()
     end)
     box.go:HookScript("OnLeave", GameTooltip_Hide)
     box.text = W.Text(box, 11, 0.8, 0.8, 0.8)
-    box.text:SetPoint("LEFT", 8, 0)
-    box.text:SetPoint("RIGHT", box.go, "LEFT", -6, 0)
+    box.text:SetPoint("LEFT", box.go, "RIGHT", 8, 0)
+    box.text:SetPoint("RIGHT", -6, 0)
     box.text:SetJustifyH("LEFT")
     box.text:SetWordWrap(false)
     function box:Update()
         local wait, at = S.Wait(), A.ScannedAt()
-        local pages = scan:Opt("pages") or wait > 0
-        self.go.text:SetText(job and "Stop" or pages and "Scan pages" or "Full scan")
+        self.go.text:SetText(job and "Stop" or "Scan prices")
         self.fill:SetShown(job ~= nil and job.part > 0)
         if job then
             self.fill:SetWidth(max(1, 328 * min(1, job.part)))
             self.text:SetText(("%s, %d%%"):format(job.step, job.part * 100))
         else
-            self.text:SetText((at and "Prices read " .. A.Age(at) .. " ago." or "No prices read yet.")
+            self.text:SetText((at and "Last scan " .. A.Age(at) .. " ago." or "No scan yet.")
                 .. (wait > 0 and not scan:Opt("pages") and " Full scan again in " .. Clock(wait) or ""))
         end
     end

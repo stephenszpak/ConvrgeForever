@@ -1,4 +1,4 @@
--- The Market's panel: ours, beside the auction house (or over it), with a tab for each thing
+-- Market's panel: ours, beside the auction house (or over it), with a tab for each thing
 -- the other files here do. It's our own frame: nothing of the game's window is changed or
 -- written into, so it lives next to other addons that add to that window.
 --
@@ -203,7 +203,6 @@ local function Place()
         return
     end
     if strip then strip:Hide() end
-    W.SetIcon(win.fold.icon, ah and "left" or "close")
     local want = math.max(feature:Opt("width"), current and current.wide or 0)
     if not ah then
         win:ClearAllPoints()
@@ -257,7 +256,7 @@ local function Make()
     win.title = W.AccentText(win, 14)
     win.title:SetPoint("TOPLEFT", 12, -8)
     win.title:SetText(M.title)
-    win.fold = W.IconButton(win, "left", 24, function() if Window() then Fold(true) else win:Hide() end end)
+    win.fold = W.IconButton(win, "close", 24, function() if Window() then Fold(true) else win:Hide() end end)
     win.fold:SetPoint("TOPRIGHT", -5, -3)
     W.Tooltip(win.fold, "Fold it away, or close it when you're not at the auction house")
     win.gear = W.IconButton(win, "general", 24, function() CF.Open("market", "selling") end, "Settings")
@@ -365,4 +364,4 @@ local key = CreateFrame("Button", "ConvrgeForeverMarket", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", Toggle)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarket:LeftButton"] = "Open The Market"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarket:LeftButton"] = "Open Market"

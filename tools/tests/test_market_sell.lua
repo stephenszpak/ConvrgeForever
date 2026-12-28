@@ -71,6 +71,13 @@ local function Did(name) local n, last = 0; for _, d in ipairs(T.ah.did) do if d
 assert(#S.list == 4, #S.list)           -- the bound one isn't there, two stacks are one line
 assert(S.list[1].key == 2589 and S.list[1].n == 35 and S.list[#S.list].key == 7005 and S.list[#S.list].why)
 
+-- It opens on the first one, with all there is of it, for 8 hours, and all stays all when more comes in
+assert(S.form and S.form.e.key == 2589 and S.form.qty == 35 and S.form.times == 1 and S.form.dur == 2)
+assert(S.page.bar.text:GetText():find("posted of") and S.page.offersTitle:GetText() == "Listings (2)" and S.page.offers.data[2].rule == "Your price")
+bag[2].n = 18; T.fire("BAG_UPDATE_DELAYED"); T.run(1); assert(S.form.qty == 38)
+S.page.twenty:Click(); assert(S.form.qty == 20 and not S.page.times:IsShown()); S.page.one:Click(); assert(S.page.times:IsShown())
+bag[2].n = 15; T.fire("BAG_UPDATE_DELAYED"); T.run(1); assert(S.form.qty == 1); S.page.max:Click(); assert(S.form.qty == 35)
+
 -- Pick one, see what others ask, post it: one click, one auction, and on to the next
 S.Select(2589); assert(S.form.asking and S.form.price == nil)
 S.Post(); assert(Did("PostCommodity") == 0)
@@ -84,11 +91,11 @@ assert(S.form.price == 100 and S.form.qty == 35 and #S.form.offers == 2)
 f:SetOpt("mode", "amount"); f:SetOpt("amount", 1); assert(S.form.price == 99)
 S.Post(); S.Post()
 local n, d = Did("PostCommodity")
-assert(n == 1 and d[4] == 35 and d[5] == 99 and d[3] == 3, n)
+assert(n == 1 and d[4] == 35 and d[5] == 99 and d[3] == 2, n)        -- all of it, for 8 hours
 bag[1], bag[2] = nil, nil
 T.run(1)
 assert(S.form and S.form.e.key ~= 2589 and CF.db.market.sold[2589].price == 99)
-assert(S.Deposit(T.ah.nextID) == 35 * 3)
+assert(S.Deposit(T.ah.nextID) == 35 * 2)
 T.fire("BAG_UPDATE_DELAYED"); T.run(1); assert(#S.list == 3 and S.Has(2589) == 0)
 
 -- Below what a vendor pays the rules stop at the vendor's price; lower only after a question
@@ -121,6 +128,7 @@ assert(CF.db.market.sold[4306].times == 2 and CF.db.market.sold[4306].n == 4)
 
 -- Skipped without a post; the three quick amounts; what went out on this visit
 n = Did("PostCommodity"); S.Select(4306); T.run(1); S.page.one:Click(); assert(S.form.qty == 1 and S.form.times == S.form.e.n); S.page.max:Click(); assert(S.form.times == 1 and S.form.qty == S.form.e.n)
+assert(S.form.dur == 2)
 S.page.skip:Click(); T.run(1); assert(not (S.form and S.form.e.key == 4306) and Did("PostCommodity") == n and S.visit.n > 0)
 
 -- Gear with a suffix goes by its own price, with a bid if you like

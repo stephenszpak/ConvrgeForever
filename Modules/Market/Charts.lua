@@ -1,4 +1,4 @@
--- The Market: price charts, and the page that looks an item up.
+-- Market: price charts, and the page that looks an item up.
 --
 --   A.Chart(parent, key, days)   a chart of A.History: the lowest and the usual price of each day as lines, how
 --                                many there were as bars below them, and marks where you bought or sold it.

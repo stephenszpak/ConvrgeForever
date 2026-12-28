@@ -49,6 +49,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
 - [ ] Accent color (Look page, also with EllesmereUI on): Horde red turns switches, borders, headings and accent-colored bars red at once, and back with "EllesmereUI's"; anything that stays blue is worth a screenshot
 - [ ] Flight timer: the text on the bar is smaller (11, was 14); **Text size** on its card changes it at once
+- [ ] Sell tab, new look: it opens on the most valuable item with all of it and 8 hours picked; the coins, "Your price" line and Up Next names fit; clicking a price box selects what is in it; Skip and Post go on to the next
 - [ ] Sell tab: pick a recipe (Pattern: Tough Scorpid ...), a stack of cloth and a green piece of gear: each lists what's on sale within a few seconds, with a price filled in
 
 ## Then, because the game decides
@@ -58,7 +59,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 | Map & Travel | Pins in the right places and above the explored parts; the arrow turns the right way; boat times (zone copies may differ); whether lava gives a signal; highlights on herbs and ore |
 | Training & Talents | The next talent glows on the right button, also in EllesmereUI's talent window; ranks replaced on bars |
 | Professions | Known recipes found after opening each profession; "Craft next"; Alt-click on a recipe; an enchant through the trade window |
-| The Market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
+| Market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
 | Upgrades & Best In Slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
 | Bag Windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
 | Journal & Discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
@@ -79,6 +80,6 @@ Everything below passes its automated tests, which run against a stand-in for th
 <!-- date, build, section, what happened, fixed in -->
 - 27 Dec 2026, Map & Travel: "Button:SetPropagateMouseMotion()" blocked when a minimap pin was first needed in combat. The game refuses that call in combat on any frame, so it now waits until the fight ends. Try again: ride through a zone with spots on the minimap while in combat, no error; point at a pin after the fight and its tooltip shows.
 - 27 Dec 2026, Progress: the experience bar looked glossy, since our bars copied EllesmereUI's bar texture. They're a flat gradient now, with a choice of styles on the Look page.
-- 27 Dec 2026, The Market: the Sell tab said "no answer" and "Nobody sells it now" for a pattern with dozens on sale. We asked with an item key at level 0 and dropped answers under any other; it now uses the key of the item in the bag, takes any answer for the item, and searches by name when none comes. (What the game really did isn't confirmed: if it happens again, note how long it took.)
+- 27 Dec 2026, Market: the Sell tab said "no answer" and "Nobody sells it now" for a pattern with dozens on sale. We asked with an item key at level 0 and dropped answers under any other; it now uses the key of the item in the bag, takes any answer for the item, and searches by name when none comes. (What the game really did isn't confirmed: if it happens again, note how long it took.)
 - 27 Dec 2026, Journal & Discovery: "Your runs" opened a second window that mixed with the dungeon window. It's a tab in there now.
 - 28 Dec 2026, memory: 50 MB in use at login (74 with what waits to be cleaned up). Dungeon boss loot took all gear apart 5 seconds after login and kept it. It keeps only who drops what now, some 17 MB less in our stand-in client. Try again: `/cf report` right after a reload, wait 30 seconds first; it has a Memory line and says which saved data is big. Also check that boss tooltips and the loot in the dungeon window are as before.

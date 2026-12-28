@@ -425,4 +425,4 @@ local key = CreateFrame("Button", "ConvrgeForeverMarketCancel", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", function() if feature.active and A.TabShown("mine") then Click() end end)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarketCancel:LeftButton"] = "The Market: cancel the auction shown under My auctions"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarketCancel:LeftButton"] = "Market: cancel the auction shown under My auctions"

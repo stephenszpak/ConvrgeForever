@@ -161,9 +161,9 @@ Each switch is off until you switch it on.
 - **Gathering**: the skill a herb or vein needs on its minimap tooltip, and a word when you can gather something new.
 - **Enchanting**: a disenchant window that does the one item shown per click and leaves your sets and keep list alone (`/cf disenchant`), your enchants for the item in the trade window, and what an item is worth disenchanted.
 
-Auction prices come from The Market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
+Auction prices come from Market's scans, Auctionator, TSM or the Consumables shopping list. What disenchanting gives, and where many recipes come from, is WoW Classic's and says so.
 
-### The Market
+### Market
 Each switch is off until you switch it on. Nothing is ever posted, bought or cancelled without your click on a button that says what and for how much.
 
 - **Prices**: a button at the auction house that scans it, kept for three weeks per ruleset and side, and shared with your guild if you like.
