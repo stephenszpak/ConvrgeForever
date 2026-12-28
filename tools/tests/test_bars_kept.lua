@@ -35,9 +35,10 @@ T.fire("BAG_UPDATE_DELAYED"); T.run(1.5); assert(edits == n, "the same text isn'
 Opt(h, "first", "POTION"); assert(Body("CF Health"):find("item:13446, item:19013", 1, true))
 Opt(h, "press", "BOTH"); Is("CF Health", "#showtooltip item:13446\n/use item:13446\n/use item:19013")
 level = 20; Bags({ { 13446, 3 }, { 929, 9 } }); Is("CF Health", "#showtooltip item:929\n/use item:929"); level = 60
--- The raid kit and the keep list
+-- The raid kit (only left alone when asked) and the keep list
 CF.modules.consumes.char.kit.items = { { ids = { 13446 }, want = 5 } }
-Bags({ { 13446, 3 }, { 929, 9 } }); Is("CF Health", "#showtooltip item:929\n/use item:929")
+Bags({ { 13446, 3 }, { 929, 9 } }); assert(Body("CF Health"):find("13446"), "the best one, in the kit or not")
+Opt(h, "kit", true); Is("CF Health", "#showtooltip item:929\n/use item:929")
 assert(select(2, K.Status("CF Health")):find("in your raid kit", 1, true))
 Opt(h, "kit", false); assert(Body("CF Health"):find("13446"))
 CF.Protect.Keep(13446, true); T.run(1.5); assert(not Body("CF Health"):find("13446"))
@@ -97,11 +98,21 @@ Bags({ { 8008, 1 }, { 12662, 4 }, { 13444, 2 } }); assert(Body("CF Mana"):find("
 Bags({ { 20520, 1 }, { 12662, 4 } }); Is("CF Mana", "#showtooltip item:12662\n/use item:12662")
 Opt(m, "runes", false); assert(not Body("CF Mana"):find("/use"))
 
+-- Better ones are taken up as they're found and as the level allows
+level = 40; Bags({ { 3827, 2 }, { 6149, 1 }, { 13444, 1 } }); Is("CF Mana", "#showtooltip item:6149\n/use item:6149")
+level = 60; T.fire("PLAYER_LEVEL_UP", 60); T.run(1.5); Is("CF Mana", "#showtooltip item:13444\n/use item:13444")
+
 -- Food
 local f = F("foodMacro"); f:Set(true)
+-- What restores the most, conjured or not; conjured when it's the same; Well Fed food when it's better or all there is
+Bags({ { 8075, 5 }, { 8952, 5 }, { 8077, 5 }, { 8766, 5 } }); Is("CF Food", "#showtooltip item:8952\n/use item:8952\n/use item:8766")
+Bags({ { 1645, 5 }, { 8077, 5 }, { 13928, 5 } }); Is("CF Food", "#showtooltip item:13928\n/use item:13928\n/use item:8077")
+Bags({ { 4599, 5 }, { 13928, 5 } }); Is("CF Food", "#showtooltip item:13928\n/use item:13928")
+Opt(f, "buffs", false); Is("CF Food", "#showtooltip item:4599\n/use item:4599"); Opt(f, "buffs", true)
+Opt(f, "conjured", true); Bags({ { 8075, 5 }, { 8952, 5 } }); Is("CF Food", "#showtooltip item:8075\n/use item:8075")
 Bags({ { 8952, 5 }, { 8076, 5 }, { 13928, 3 }, { 8079, 10 }, { 8766, 4 } })
 Is("CF Food", "#showtooltip item:8076\n/use item:8076\n/use item:8079")
-Opt(f, "conjured", false); assert(Body("CF Food"):find("/use item:8079", 1, true))
+Opt(f, "conjured", false); Is("CF Food", "#showtooltip item:8076\n/use item:8076\n/use item:8079")
 Opt(f, "drink", "OWN"); assert(not Body("CF Food"):find("8079")); Is("CF Drink", "#showtooltip item:8079\n/use item:8079")
 Opt(f, "drink", "NO"); assert(not Body("CF Food"):find("8079"))
 Opt(f, "fedFirst", true); assert(Body("CF Food"):find("/use item:13928"))
