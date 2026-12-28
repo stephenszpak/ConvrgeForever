@@ -475,7 +475,7 @@ local function MakeManage()
     tinsert(UISpecialFrames, "ConvrgeForeverWatchList")
     f.kind = "rep"
 
-    local title = W.Text(f, 14, 1, 1, 1)
+    local title = W.Text(f, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Watch List")
     f.close = W.Button(f, "x", 22, 20, function() f:Hide() end)

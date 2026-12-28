@@ -28,14 +28,15 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 
 - `/cf` (or `/convrge`) opens the window. The button on the Escape menu, the minimap button and the AddOn compartment menu open it too (the first two can be switched off under **Look**).
 - The window opens on **Home**: up to three cards you pin with a star, every window there is to open, and the switches for your class.
-- The sidebar lists the modules that are on, in groups, with **Modules**, **Look**, **Layout** and **Profiles** at the bottom. A new install starts with everything off: switch on what you want under **Modules**.
+- The **rail** on the left has Home, Character, Combat, World, Bags & Gold and Interface, with **Setup** at the bottom (Modules, Look, Layout, Profiles). Beside it is what's in the section you picked, with how many of its features are on. Modules that are off are dimmed: open one to switch it on. A new install starts with everything off.
 - Every setting is a card with a switch. Click a card for what it does and its options.
 - **Move things on screen** with `/cf move`: every bar and widget gets a handle. Drag to move (it snaps to edges and to other pieces, hold Alt for no snapping), Shift-click to select several, arrow keys to nudge, mouse wheel to resize. Save the result as a named layout under **Layout**. It closes when combat starts.
 - **Profiles** are full sets of settings. Characters share one until you give a character its own, and a profile can be exported and imported as text. Gold history, item counts and other data aren't part of them.
 - `/cf off` switches everything off and keeps your settings. `/cf report` shows what's on and any errors, as text to copy.
-- The **search box** at the top of the sidebar finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
+- The **search box** at the top of the window finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
-- **EllesmereUI is optional.** With it installed, the window follows your EllesmereUI theme, accent color and font; without it, the addon uses its own dark style. Either way you can pick an accent color of your own under **Look** (blue, Horde red, teal, gold, coral, violet, green or any other) for borders, switches, headings and bars. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
+- **EllesmereUI is optional.** The window and widgets have their own look with or without it. To give them EllesmereUI's font, buttons and colors instead, switch on **Use EllesmereUI's look** under **Look** (it takes a reload).
+- **The accent is your class's color**, so each character has its own. Under **Look** you can take the theme's or any color instead (blue, Horde red, teal, gold, coral, violet, green or your own). The experience bar stays blue, with finished quests in yellow. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
 
 ## Modules
 
@@ -272,7 +273,7 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Warsong Gulch**: who carries each flag (click a name to target them) and the flag respawn timer
 - **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
-The bars take on the look of the UI you run: EllesmereUI's font and panel color, or ConvrgeForever's own flat style. **Style** on the BG Timers page picks one (Auto uses EllesmereUI's when you have it; EUI also takes its bar texture). How the bars are filled is **Bar style** under **Look**. Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+The bars have ConvrgeForever's own flat style, or EllesmereUI's font and panel color. **Style** on the BG Timers page picks one (Auto uses the look our window has; EUI also takes its bar texture). How the bars are filled is **Bar style** under **Look**. Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
 
 ### Turn-ins
 Hands in repeatable item quests when you talk to the NPC with the items in your bags: Argent Dawn scourgestones, Alterac Valley turn-ins (storm crystals, soldier's blood, armor scraps, mine supplies, harnesses, wing commander medals), Timbermaw feathers and beads, Encrypted Twilight Texts and Felwood salves, Thorium Brotherhood, Zandalar coins, Darkmoon Faire tickets, Ravenholdt junkboxes and more. When an NPC offers several, it picks the first one you have the items for. Each talk hands in once (opening an NPC takes a click, which addons can't do), so talk to them again for the next; the chat line says how many more you have.

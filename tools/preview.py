@@ -5,7 +5,7 @@
 
 The scene is Lua that runs after login in the test client (tools/tests/stub.lua); CF is the addon. preview.lua
 lays the frames out by their anchors like the game does. A first line `-- before: <lua>` sets saved variables.
---frame keeps only that global frame's surroundings. Fonts are stand-ins, and the game's own textures are grey unless
+--frame keeps only that global frame's surroundings. Our fonts are the real ones, the game's are stand-ins, and its textures are grey unless
 --art has them as <file ID>.blp or .png. It shows layout, sizes and colors, not whether the client agrees.
 """
 import argparse, functools, os, re, sys
@@ -24,7 +24,14 @@ CODE = re.compile(r"\|c(%s)|(\|r)|\|T([^|]*)\|t|\|A([^|]*)\|a|(\n)" % "[0-9a-fA-
 
 @functools.lru_cache(None)
 def font(px, bold):
+    """bold: True, False, or one of our own files in Media, which is drawn as it is."""
+    if isinstance(bold, str):
+        return ImageFont.truetype(os.path.join(ROOT, "Media", bold), max(1, px))
     return ImageFont.truetype(FONT[1 if bold else 0], max(1, px))
+
+
+def shrink(bold):
+    return 1 if isinstance(bold, str) else SHRINK
 
 
 def pieces(text):
@@ -51,7 +58,7 @@ def pieces(text):
 
 @functools.lru_cache(None)
 def length(text, size, bold):
-    return font(100, bold).getlength(text) * size * SHRINK / 100
+    return font(100, bold).getlength(text) * size * shrink(bold) / 100
 
 
 def measure(text, size, bold=False):
@@ -200,7 +207,7 @@ class Canvas:
         total = high * len(rows)
         top = d["t"] if d["top"] else (d["t"] + d["b"]) / 2 + total / 2
         base = [float(v) for v in (d["color"] or "1,1,1,1").split(",")]
-        f = font(round(size * SHRINK * k), bold)
+        f = font(round(size * shrink(bold) * k), bold)
         for n, row in enumerate(rows):
             w = sum((p[1] or size) if p[0] is None else length(p[0], size, bold) for p in row)
             if not d["wrap"] and w > width + 1:             # cut off with dots

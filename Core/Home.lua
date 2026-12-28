@@ -130,7 +130,7 @@ local function MakeCard(parent)
     top:SetPoint("TOPRIGHT")
     c.kind = W.AccentText(c, 10)
     c.kind:SetPoint("TOPLEFT", 14, -16)
-    c.title = W.Text(c, 17, 1, 1, 1)
+    c.title = W.Text(c, 18, 1, 1, 1, "title")
     c.title:SetPoint("TOPLEFT", 14, -30)
     c.title:SetPoint("TOPRIGHT", -34, -30)
     c.line = W.Text(c, 11, 0.7, 0.73, 0.77)
@@ -325,7 +325,7 @@ function H.Refresh(p)
         r.star:Set(r.w.key)
         local c = ok and 0.92 or 0.5
         r.text:SetTextColor(c, c, c)
-        if ok then r.icon:SetVertexColor(W.Accent()) else r.icon:SetVertexColor(0.42, 0.46, 0.51) end
+        if ok then r.icon:SetVertexColor(unpack(W.TEXT2)) else r.icon:SetVertexColor(0.42, 0.46, 0.51) end
         r.state:SetText(ok and "" or C(GREY, why))
     end
     for _, s in ipairs(p.switches) do s.check.Refresh() end

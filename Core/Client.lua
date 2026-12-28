@@ -199,7 +199,7 @@ function CF.Report()
     local function Add(...) out[#out + 1] = string.format(...) end
     local v, build = GetBuildInfo()
     Add("ConvrgeForever %s, client %s (%s), %s", CF.version, tostring(v), tostring(build), GetLocale and GetLocale() or "?")
-    Add("EllesmereUI: %s", CF.AddOnLoaded("EllesmereUI") and (CF.W.EUI() and "yes, skinning us" or "yes") or "no")
+    Add("EllesmereUI: %s", CF.AddOnLoaded("EllesmereUI") and (CF.W.EUI() and "yes, skinning us" or "yes, in our own look") or "no")
     Add("Hidden values right now: %s", CF.Restricted() and "yes" or "no")
     for _, key in ipairs(CF.moduleOrder) do
         local m = CF.modules[key]

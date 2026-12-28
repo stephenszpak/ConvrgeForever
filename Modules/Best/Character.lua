@@ -596,7 +596,7 @@ local function Art()
 end
 local function Dress(f)
     if not (CharacterFrame and PaperDollFrame) then return end
-    local on = f.active and not W.EUI()
+    local on = f.active and not W.EUIThere()
     if on and not back then
         back = CreateFrame("Frame", nil, CharacterFrame, "BackdropTemplate")
         back:SetAllPoints(CharacterFrame)

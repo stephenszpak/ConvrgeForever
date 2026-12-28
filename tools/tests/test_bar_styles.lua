@@ -26,6 +26,8 @@ W.skin = { IsEnabled = function() return true end, GetAccentColor = function() r
     ApplyBarFill = function(sb) glossy = glossy + 1; sb.tex = "glossy" end }
 local eui, on = W.EUI, true
 W.EUI = function() return on end
+local there = W.EUIThere
+W.EUIThere = W.EUI
 
 local bar = D.Bar(UIParent)
 local t = layers[bar.sb]
@@ -41,4 +43,4 @@ Use("eui"); assert(glossy > 0 and bar.sb.tex == "glossy" and not t:IsShown())
 on = false; Use("eui"); assert(D.Look().bar == "fade" and bar.sb.tex == W.WHITE and t:IsShown(), "without EllesmereUI there's nothing to match")
 on = true; Use("nonsense"); assert(D.BarStyle() == "fade")
 Use(nil); assert(D.Look("eui").bar == "eui" and D.Look("plain").bar == "fade", "BG Timers can still ask for theirs by name")
-W.EUI = eui
+W.EUI, W.EUIThere = eui, there

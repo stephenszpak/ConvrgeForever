@@ -113,7 +113,7 @@ local function MakeCard(parent, f, relayout)
     W.Tooltip(c.switch, "On or off, at once")
     c.arrow = W.Icon(c, "right", 12, 0.6, 0.63, 0.67)
     c.arrow:SetPoint("TOPLEFT", PAD, -(HEAD - 12) / 2)
-    c.label = W.Text(c, 13)
+    c.label = W.Text(c, 13, nil, nil, nil, "semibold")
     c.label:SetPoint("LEFT", c, "TOPLEFT", PAD + 20, -HEAD / 2)
     c.label:SetText(f.label)
     W.Note(f.label)
@@ -137,9 +137,6 @@ local function MakeCard(parent, f, relayout)
             local make = assert(MAKE[o.kind or "check"], "no option kind " .. tostring(o.kind))
             c.options[#c.options + 1] = { w = make(c, f, o), o = o }
         end
-        c.middle = c:CreateTexture(nil, "ARTWORK")
-        c.middle:SetColorTexture(1, 1, 1, 0.05)
-        c.middle:SetWidth(1)
         W.ApplySkin()
     end
 
@@ -148,25 +145,21 @@ local function MakeCard(parent, f, relayout)
         local left, room = PAD + 20, width - 2 * PAD - 20
         local cols = room >= TWO and 2 or 1
         local cell = cols == 2 and math.floor((room - 32) / 2) or room
-        local col, top = 0, y
-        local middle = false
+        local col = 0
         for _, e in ipairs(self.options) do
-            local whole = WHOLE[e.o.kind]
+            local note = WHOLE[e.o.kind]
+            -- One whose label is too long for its column gets the row to itself.
+            local whole = note or cols == 2 and rawget(e.w, "Need") and e.w:Need() > cell
             if whole and col == 1 then y, col = y + ROW, 0 end
             e.w:ClearAllPoints()
             if e.w.Spread then e.w:Spread(whole and room or cell) end
             local high = e.w.High and e.w:High() or ROW
-            e.w:SetPoint("TOPLEFT", left + col * (cell + 32), whole and -y or -(y + (ROW - e.w:GetHeight()) / 2))
+            e.w:SetPoint("TOPLEFT", left + col * (cell + 32), note and -y or -(y + (ROW - e.w:GetHeight()) / 2))
             if whole then y = y + high
             elseif cols == 2 and col == 0 then col = 1
             else y, col = y + ROW, 0 end
-            middle = middle or cols == 2 and not whole
         end
         if col == 1 then y = y + ROW end
-        self.middle:SetShown(middle)
-        self.middle:ClearAllPoints()
-        self.middle:SetPoint("TOPLEFT", left + cell + 16, -top)
-        self.middle:SetHeight(math.max(1, y - top))
         return y
     end
 
@@ -182,7 +175,6 @@ local function MakeCard(parent, f, relayout)
         end
         if self.open and not self.options then MakeOptions() end
         for _, e in ipairs(self.options or {}) do e.w:SetShown(self.open and true or false) end
-        if self.options then self.middle:Hide() end
         if self.open and has then y = PlaceOptions(self, y, width) + 8 end
         self:SetHeight(y)
         return y

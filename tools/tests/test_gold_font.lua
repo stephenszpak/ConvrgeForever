@@ -1,4 +1,4 @@
--- before: ConvrgeForeverDB = { modules = { gold = true } }; EllesmereUI = { RegisterSkin = function(_, fn) SkinReady = fn end }
+-- before: ConvrgeForeverDB = { modules = { gold = true }, general = { euiLook = true } }; EllesmereUI = { RegisterSkin = function(_, fn) SkinReady = fn end }
 -- The gold widget has EllesmereUI's font from the start, not only once our window was opened.
 local CF = CF_NS
 local fonts, on = {}, true

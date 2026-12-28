@@ -280,7 +280,7 @@ local function MakeWindow()
     w:Hide()
     tinsert(UISpecialFrames, "ConvrgeForeverRoute")
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Route")
     W.Button(w, "x", 22, 20, function() w:Hide() end):SetPoint("TOPRIGHT", -8, -8)

@@ -120,7 +120,7 @@ local GENERAL_DEFAULTS = {
     minimap = { hide = false, angle = 200 },
     menuButton = { hide = false },      -- on the Escape menu
     pins = { "kit", "bis", "characters" },   -- the cards at the top of Home
-    -- accent = { r, g, b }   (only used when EllesmereUI isn't theming the window)
+    -- accent = { r, g, b }, else accentFrom = "class" | "theme" (W.AccentFrom), euiLook = true
 }
 
 local function AddOnLoaded(name)

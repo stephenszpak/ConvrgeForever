@@ -189,7 +189,7 @@ local function RefreshModules(p)
         local m = row.m
         row.check.Refresh()
         W.SetIcon(row.arrow, row.open and "down" or "right")
-        if m.running then row.icon:SetVertexColor(W.Accent()) else row.icon:SetVertexColor(0.5, 0.53, 0.57) end
+        if m.running then row.icon:SetVertexColor(unpack(W.TEXT2)) else row.icon:SetVertexColor(0.5, 0.53, 0.57) end
         local on = 0
         for _, c in ipairs(row.features) do if c.feature.db.on then on = on + 1 end end
         for _, c in ipairs(row.features) do
@@ -246,8 +246,10 @@ local function ThemeTile(parent, t)
     return b
 end
 
-local function SetAccent(c)
+-- c: a color, or nil for what `from` says: "class" or "theme"
+local function SetAccent(c, from)
     CF.db.general.accent = c
+    if not c then CF.db.general.accentFrom = from end
     W.ApplyAccent()
     W.FireSkinChanged()
 end
@@ -272,7 +274,14 @@ local function BuildLook(p)
         function(v) g.menuButton.hide = not v end,
         nil, function() CF.UpdateMenuButton() end)
     p.menuCheck:SetPoint("LEFT", p.minimapCheck, "RIGHT", 28, 0)
-    local accent = CreateFrame("Frame", nil, body)
+    -- Only a reload gives back what EllesmereUI has drawn, so the choice is made with one.
+    p.euiCheck = W.Check(body, "Use EllesmereUI's look", function() return g.euiLook end, function(v)
+        W.Confirm(v and "Give our windows EllesmereUI's look? It takes a reload." or "Go back to our own look? It takes a reload.", "Reload", function()
+            g.euiLook = v and true or nil
+            ReloadUI()
+        end)
+    end, "Its font, buttons and colors on our windows and widgets, in place of our own.")
+        local accent = CreateFrame("Frame", nil, body)
     accent:SetPoint("TOPLEFT", 0, -56)
     accent:SetPoint("TOPRIGHT", 0, -56)
     accent:SetHeight(20)
@@ -280,8 +289,11 @@ local function BuildLook(p)
     local label = W.Text(accent, 12)
     label:SetPoint("TOPLEFT", 0, -3)
     label:SetText("Accent color")
-    p.themeAccent = W.Button(accent, "The theme's", 90, 20, function() SetAccent(nil); Refresh() end)
-    p.themeAccent:SetPoint("TOPLEFT", 100, 0)
+    p.classAccent = W.Button(accent, "Your class's", 84, 20, function() SetAccent(nil, "class"); Refresh() end)
+    p.classAccent:SetPoint("TOPLEFT", 84, 0)
+    W.Tooltip(p.classAccent, "Each character has its own class's color.")
+    p.themeAccent = W.Button(accent, "The theme's", 92, 20, function() SetAccent(nil, "theme"); Refresh() end)
+    p.themeAccent:SetPoint("LEFT", p.classAccent, "RIGHT", 6, 0)
     p.swatches = {}
     for i, c in ipairs(W.ACCENT_PRESETS) do
         local b = CreateFrame("Button", nil, accent, "BackdropTemplate")
@@ -293,13 +305,13 @@ local function BuildLook(p)
         b:SetScript("OnClick", function() SetAccent({ c[1], c[2], c[3] }); Refresh() end)
         p.swatches[i] = b
     end
-    p.anyAccent = W.Button(accent, "Any color", 90, 20, function()
+    p.anyAccent = W.Button(accent, "Any color", 76, 20, function()
         local before, marked = g.accent, false
         local r, gr, b = W.Accent()
         W.PickColor(r, gr, b, function(...)
             SetAccent({ ... })
             if not marked then marked = true; Refresh() end      -- this runs all the time while dragging
-        end, function() SetAccent(before); Refresh() end)
+        end, function() SetAccent(before, g.accentFrom); Refresh() end)
     end)
     p.anyAccent:SetPoint("LEFT", p.themeAccent, "RIGHT", 10 + #W.ACCENT_PRESETS * 24 + 4, 0)
 
@@ -308,6 +320,7 @@ local function BuildLook(p)
     p.barStyle = W.Pick(body, "Bar style", p.barStyles, CF.Display.BarStyle,
         function(v) g.barStyle = v ~= CF.Display.BAR_STYLES[1][1] and v or nil end, W.FireSkinChanged)
     p.barStyle:SetPoint("TOPLEFT", 0, -88)
+    p.euiCheck:SetPoint("LEFT", p.barStyle.button, "RIGHT", 28, 0)
     for i, s in ipairs({ { "78%", 0.78 }, { "45%", 0.45, { 0.95, 0.70, 0.20 } } }) do
         local b = CF.Display.Bar(body)
         b:Style({ width = 200, height = 18, icon = false, color = s[3] })
@@ -384,9 +397,11 @@ local function RefreshLook(p)
     local themed = W.EUI() and true or false
     p.minimapCheck.Refresh()
     p.menuCheck.Refresh()
+    p.euiCheck:SetShown(W.EUIThere() and true or false)
+    p.euiCheck.Refresh()
     wipe(p.barStyles)
     for _, s in ipairs(CF.Display.BAR_STYLES) do
-        if s[1] ~= "eui" or themed or g.barStyle == "eui" then p.barStyles[#p.barStyles + 1] = s end
+        if s[1] ~= "eui" or W.EUIThere() or g.barStyle == "eui" then p.barStyles[#p.barStyles + 1] = s end
     end
     local preset
     for _, b in ipairs(p.swatches) do
@@ -396,7 +411,8 @@ local function RefreshLook(p)
         W.Paint(b, c[1], c[2], c[3], 1, e, e, e, 1)
     end
     local dim = function(b, on) local c = on and 1 or 0.55; b.text:SetTextColor(c, c, c) end
-    dim(p.themeAccent, not g.accent)
+    dim(p.classAccent, W.AccentFrom() == "class")
+    dim(p.themeAccent, W.AccentFrom() == "theme")
     dim(p.anyAccent, g.accent and not preset)
     p.themeAccent:SetText(themed and "EllesmereUI's" or "The theme's")
     p.barStyle.Refresh()
@@ -570,7 +586,7 @@ end
 
 CF.generalPages = {
     { key = "general", label = "Modules", about = "What runs. A module takes a reload, the switches in it work at once.", build = BuildModules, refresh = RefreshModules },
-    { key = "look", label = "Look", about = "Colors, font and buttons.", build = BuildLook, refresh = RefreshLook },
+    { key = "look", label = "Look", about = "Colors and fonts.", build = BuildLook, refresh = RefreshLook },
     { key = "layout", label = "Layout", about = "Where things are on your screen.", build = BuildLayout, refresh = RefreshLayout },
     { key = "profiles", label = "Profiles", about = "A set of all your settings, per character if you like.", build = BuildProfiles, refresh = RefreshProfiles },
 }

@@ -392,7 +392,7 @@ local function MakeLog(f)
     W.Flat(w, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
     tinsert(UISpecialFrames, "ConvrgeForeverHiddenChat")
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Hidden Messages")
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)
@@ -466,7 +466,7 @@ spam = Feature({
         { key = "lfg", label = "In Looking for Group too", default = false },
         { key = "words", label = "Also hide", kind = "text", width = 300, default = "", placeholder = "words, separated by commas",
           tip = "Whole words or phrases. End one with * to match the start of a word: boost* also hides \"boosting\"." },
-        { key = "never", label = "Never hide", kind = "text", width = 300, default = "", placeholder = "words or names, separated by commas",
+        { key = "never", label = "Never hide", kind = "text", width = 300, default = "", placeholder = "words or names, with commas",
           tip = "Messages with these words, or from these people, always stay." },
         { label = "See what was hidden", kind = "button", width = 160, click = OpenLog },
     },
