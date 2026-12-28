@@ -53,8 +53,9 @@ CF.db.general.gradient = nil
 W.ApplyTheme()
 
 -- Fonts
-local OURS = "Interface\\AddOns\\ConvrgeForever\\Media\\"
-assert(W.FontPath() == OURS .. "BarlowSemiCondensed-Regular.ttf" and W.FontPath("title") == OURS .. "BarlowSemiCondensed-SemiBold.ttf")
+local GAME, OURS = "Fonts\\FRIZQT__.TTF", "Interface\\AddOns\\ConvrgeForever\\Media\\BarlowSemiCondensed-"
+assert(W.FontPath() == GAME and W.FontPath("title") == GAME and W.Fonts()[1].path == GAME)
+STANDARD_TEXT_FONT = "eui.ttf"; assert(W.Fonts()[1].path == GAME, "whatever another addon makes of the game's"); STANDARD_TEXT_FONT = GAME
 local head = W.Text(UIParent, 20, 1, 1, 1, "title")
 assert(head:GetFont() == W.FontPath("title") and W.Text(UIParent, 12):GetFont() == W.FontPath())
 LibStub = function(name) return name == "LibSharedMedia-3.0" and {
@@ -63,13 +64,16 @@ LibStub = function(name) return name == "LibSharedMedia-3.0" and {
 local names = {}
 for _, f in ipairs(W.Fonts()) do assert(not names[f.name], "twice: " .. f.name); names[f.name] = f.path end
 assert(names.Pretty and names["Friz Quadrata"])
+CF.db.general.font = "Barlow Semi Condensed"
+W.ApplyTheme()
+assert(W.FontPath() == OURS .. "Regular.ttf" and head:GetFont() == OURS .. "SemiBold.ttf" and bar.label:GetFont() == W.FontPath(), "ours has weights")
 CF.db.general.font = "Pretty"
 W.ApplyTheme()
 assert(W.FontPath() == "Interface\\Fonts\\Pretty.ttf" and CF.Display.Look().font == W.FontPath())
 assert(bar.label:GetFont() == W.FontPath() and head:GetFont() == W.FontPath(), "a font you picked is for everything")
 CF.db.general.font = "From an addon that's gone"
 W.ApplyTheme()
-assert(W.FontPath() == OURS .. "BarlowSemiCondensed-Regular.ttf" and head:GetFont() == W.FontPath("title"))
+assert(W.FontPath() == GAME and head:GetFont() == W.FontPath("title"))
 CF.Open("general", "look")
 
 -- The picker: cancelling goes back to the theme's own, not a copy of it.

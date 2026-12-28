@@ -83,15 +83,18 @@ end
 W.TEXT, W.TEXT2, W.FAINT = { 0.937, 0.914, 0.863 }, { 0.706, 0.722, 0.729 }, { 0.576, 0.608, 0.639 }
 W.GOLD = { 0.890, 0.710, 0.361 }      -- what's running out or waiting
 
--- Our own fonts, by what a text is: nothing said is Regular. Barlow has Latin letters only, so in
--- Russian, Korean and Chinese the game's own font stands in.
-local MEDIA = "Interface\\AddOns\\ConvrgeForever\\Media\\"
-local OWN = { regular = MEDIA .. "BarlowSemiCondensed-Regular.ttf", medium = MEDIA .. "BarlowSemiCondensed-Medium.ttf",
-    semibold = MEDIA .. "BarlowSemiCondensed-SemiBold.ttf", title = MEDIA .. "BarlowSemiCondensed-SemiBold.ttf" }
+-- The default is the game's own font: Friz Quadrata, or what the client has for languages it lacks the
+-- letters of. By its file, since other addons change STANDARD_TEXT_FONT.
 local LOCALE = GetLocale and GetLocale() or "enUS"
-local NOT_OURS = LOCALE == "koKR" or LOCALE == "zhCN" or LOCALE == "zhTW" or LOCALE == "ruRU"
+local NOT_LATIN = LOCALE == "koKR" or LOCALE == "zhCN" or LOCALE == "zhTW" or LOCALE == "ruRU"
+local GAME_FONT = NOT_LATIN and STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
+-- Barlow comes with us, to pick on the Look page. It has weights, by what a text is: nothing said is
+-- Regular. It has Latin letters only.
+local MEDIA = "Interface\\AddOns\\ConvrgeForever\\Media\\BarlowSemiCondensed-"
+local BARLOW = "Barlow Semi Condensed"
+local WEIGHTS = { regular = MEDIA .. "Regular.ttf", medium = MEDIA .. "Medium.ttf", semibold = MEDIA .. "SemiBold.ttf", title = MEDIA .. "SemiBold.ttf" }
 
--- Fonts to choose from: ours, the game's, then what LibSharedMedia knows when another addon
+-- Fonts to choose from: the default first, ours, the game's others, then what LibSharedMedia knows when another addon
 -- has loaded it. { { name = , path = }, ... }; saved by name (db.general.font).
 local function SharedMedia()
     local ok, lib = pcall(function() return LibStub and LibStub("LibSharedMedia-3.0", true) end)
@@ -105,12 +108,12 @@ function W.Fonts()
         seen[path:lower()], seen["name:" .. name] = true, true
         list[#list + 1] = { name = name, path = path }
     end
-    if not NOT_OURS then Add("Barlow Semi Condensed", OWN.regular) else Add("The game's own", STANDARD_TEXT_FONT) end
+    Add(NOT_LATIN and "The game's own" or "Friz Quadrata", GAME_FONT)
+    if not NOT_LATIN then Add(BARLOW, WEIGHTS.regular) end
     Add("Arial Narrow", FALLBACK_FONT)
     Add("Friz Quadrata", "Fonts\\FRIZQT__.TTF")
     Add("Morpheus", "Fonts\\MORPHEUS.TTF")
     Add("Skurri", "Fonts\\SKURRI.TTF")
-    Add("The game's own", STANDARD_TEXT_FONT)      -- another file in some languages
     local lib = SharedMedia()
     if lib then
         for _, name in ipairs(lib:List("font") or {}) do Add(name, lib:Fetch("font", name, true)) end
@@ -130,23 +133,18 @@ local function Loads(path)
 end
 
 local fontName, fontPath
--- Without a font picked, each kind of text has its own.
-local function OwnFont(role)
-    if NOT_OURS then return STANDARD_TEXT_FONT end
-    local path = OWN[role or "regular"]
-    return Loads(path) and path or FALLBACK_FONT       -- new files are only seen once the game has been restarted
-end
 local function ChosenFont(role)
     local want = CF.db and CF.db.general.font
-    if not want then return OwnFont(role) end
-    if fontName == want then return fontPath end
-    for _, f in ipairs(W.Fonts()) do
-        if f.name == want and Loads(f.path) then
-            fontName, fontPath = want, f.path
-            return fontPath
+    if not want then return GAME_FONT end
+    if fontName ~= want then
+        fontName, fontPath = nil, nil
+        for _, f in ipairs(W.Fonts()) do
+            if f.name == want and Loads(f.path) then fontName, fontPath = want, f.path; break end
         end
+        if not fontName then return GAME_FONT end    -- from an addon that isn't loaded (yet)
     end
-    return OwnFont(role)    -- from an addon that isn't loaded (yet)
+    local weight = want == BARLOW and WEIGHTS[role or "regular"]
+    return weight and Loads(weight) and weight or fontPath
 end
 
 local function FontPath(role)
@@ -341,7 +339,7 @@ function W.Text(parent, size, r, g, b, role)
     return fs
 end
 
--- A text of ours in another of our fonts: "medium", "semibold" or "title" (for names of windows).
+-- A text of ours in another weight, in a font that has them: "medium", "semibold" or "title" (for names of windows).
 function W.SetRole(fs, role)
     roles[fs] = role
     local _, size, flags = fs:GetFont()

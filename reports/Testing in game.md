@@ -64,7 +64,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 | Upgrades & Best In Slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
 | Bag Windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
 | Journal & Discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
-| Redesign, step 1 | **Restart the game first (not /reload): the fonts are new files.** Our look with EllesmereUI on; class color on two characters; blue experience bar with finished quests in yellow; every section of the rail; the reload icon after switching a module; the window at its smallest size; Use EllesmereUI's look on and off again |
+| Redesign, step 1 | **Restart the game first (not /reload): there are new files.** Cut-off text, since the game's font is drawn with a stand-in here; Our look with EllesmereUI on; class color on two characters; blue experience bar with finished quests in yellow; every section of the rail; the reload icon after switching a module; the window at its smallest size; Use EllesmereUI's look on and off again |
 | New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
 | Combat (Milestone 5) | Swing timer, threat and cast bars in a raid, where most values are hidden |
 
