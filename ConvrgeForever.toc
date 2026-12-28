@@ -141,6 +141,7 @@ Modules\Market\Ask.lua
 Modules\Market\Scan.lua
 Modules\Market\Tips.lua
 Modules\Market\Panel.lua
+Modules\Market\Parts.lua
 Modules\Market\Sell.lua
 Modules\Market\Mine.lua
 Modules\Market\Buy.lua

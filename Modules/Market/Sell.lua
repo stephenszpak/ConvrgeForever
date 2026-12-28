@@ -513,8 +513,7 @@ end
 -- The tab
 ---------------------------------------------------------------------------
 local OFFER_COLS = { { 130, "LEFT" }, { 60, "LEFT", flex = true }, { 44, "RIGHT" } }
-local WIDE, FORM_LEAST, FORM_MOST, FORM_H = 500, 304, 360, 276     -- from WIDE on the list is beside the form, else below it
-local BAR = 24
+local FORM_H = 276          -- when the list is below the form
 
 -- The game tells about a changed text a moment later, ours too: what we wrote isn't typed by the player.
 local function Fill(box, text)
@@ -554,18 +553,16 @@ local function DrawList()
     end
     page.list:SetData(rows, S.loading and "Reading your bags..." or want ~= "" and "Nothing in your bags is called that."
         or "Nothing in your bags can be sold here.")
-    page.upNext:SetText(("%d to post, %s%s"):format(n, Coins(sum), page:GetWidth() >= WIDE and " at your prices" or ""))
+    page.upNext:SetText(("%d to post, %s%s"):format(n, Coins(sum), A.Wide(page) and " at your prices" or ""))
     local posted = S.visit and S.visit.copper or 0
-    page.bar.text:SetText(("%s posted of %s"):format(Coins(posted), Coins(posted + sum)))
-    page.bar.part = posted > 0 and posted / (posted + sum) or 0
-    page.bar:Fit()
+    page.bar:Say(("%s posted of %s"):format(Coins(posted), Coins(posted + sum)), posted > 0 and posted / (posted + sum) or 0)
     page.kept:SetShown(S.hidden > 0 or S.showKept or false)
     page.kept.text:SetText(S.showKept and "Hide kept" or ("Kept: %d"):format(S.hidden))
 end
 
 local function DrawOffers(form)
     local rows, line, n = {}, form and form.price, 0
-    local function Line() rows[#rows + 1] = { cols = {}, rule = "Your price" }; line = nil end
+    local function Line() A.Rule(rows, "Your price"); line = nil end
     for i, r in ipairs(form and form.offers or {}) do
         if i > 100 then break end
         if type(r.price) == "number" and r.price > 0 then
@@ -606,10 +603,7 @@ function Draw()
     page.listed:SetText(form.offers and listed .. " listed" or "")
     page.facts:SetText(form.seen and ("Last seen: %s each%s"):format(Coins(form.seen), form.seenAt and ", " .. A.Age(form.seenAt) .. " ago" or "")
         or form.usual and "Usual price " .. Coins(form.usual) or "No price seen before")
-    page.star:SetShown(A.Watch ~= nil and A.Watch.On())
-    local watched = page.star:IsShown() and A.Watch.Has(e.key)
-    W.SetIcon(page.star.icon, watched and "starred" or "star")
-    if watched then page.star:Tint(1, 0.76, 0.3) else page.star:Tint(0.6, 0.63, 0.67) end
+    page.star:Update()
 
     Fill(page.price, form.price and S.Money(form.price) or "")
     local bids = not e.commodity and feature:Opt("bid")
@@ -674,34 +668,13 @@ local function Skip()
 end
 
 local function Layout()
-    local width = page:GetWidth()
-    local wide = width >= WIDE
-    page.form:ClearAllPoints()
-    page.side:ClearAllPoints()
-    page.form:SetPoint("TOPLEFT")
-    if wide then
-        local w = math.max(FORM_LEAST, math.min(FORM_MOST, math.floor(width * 0.55)))
-        page.form:SetPoint("BOTTOMLEFT", 0, BAR)
-        page.form:SetWidth(w)
-        page.side:SetPoint("TOPLEFT", w + 10, 0)
-    else
-        page.form:SetPoint("TOPRIGHT")
-        page.form:SetHeight(FORM_H)
-        page.side:SetPoint("TOPLEFT", 0, -FORM_H - 8)
-    end
-    page.side:SetPoint("BOTTOMRIGHT", 0, BAR)
-    -- Below the form there's room for one line of heading only.
-    local top = wide and 42 or 26
-    page.upNext:ClearAllPoints()
-    if wide then page.upNext:SetPoint("TOPLEFT", 10, -25) else page.upNext:SetPoint("LEFT", page.head, "RIGHT", 10, 0) end
-    page.upNext:SetWidth(math.max(60, page.side:GetWidth() - (wide and 16 or 176)))
+    local top = A.Split(page, FORM_H)
     page.search:SetPoint("TOPLEFT", 6, -top)
     page.search:SetPoint("TOPRIGHT", -6, -top)
     page.search:SetShown(page.searching or false)
     if page.searching then top = top + 28 end
     page.list:SetPoint("TOPLEFT", 1, -top)
     page.list:SetPoint("BOTTOMRIGHT", -1, 1)
-    page.bar:Fit()
 end
 
 local function DropItem()
@@ -714,14 +687,7 @@ end
 local function Build(p)
     page, S.page = p, p
     -- What's in the bags
-    local side = CreateFrame("Frame", nil, p, "BackdropTemplate")
-    p.side = side
-    W.Flat(side, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
-    local head = W.Text(side, 13, 1, 1, 1)
-    p.head = head
-    head:SetPoint("TOPLEFT", 10, -8)
-    head:SetText("Up Next")
-    p.upNext = W.Text(side, 11, 0.6, 0.63, 0.67)
+    local side = A.NextUp(p)
     p.find = W.IconButton(side, "search", 22, function()
         page.searching = not page.searching
         if not page.searching then page.search:SetText(""); page.search:ClearFocus() end
@@ -736,26 +702,7 @@ local function Build(p)
     p.search = W.EditBox(side, 150, "Search your bags", function() if page and page.list then DrawList() end end)
     p.list = W.Rows(side, 36, 4)
     -- What went out on this visit, of all there is to post
-    local bar = CreateFrame("Frame", nil, p)
-    p.bar = bar
-    bar:SetPoint("BOTTOMLEFT")
-    bar:SetPoint("BOTTOMRIGHT")
-    bar:SetHeight(BAR - 8)
-    bar.text = W.Text(bar, 11, 0.9, 0.9, 0.9)
-    bar.text:SetPoint("LEFT")
-    bar.track = bar:CreateTexture(nil, "ARTWORK")
-    bar.track:SetColorTexture(1, 1, 1, 0.12)
-    bar.track:SetHeight(4)
-    bar.track:SetPoint("LEFT", bar.text, "RIGHT", 8, 0)
-    bar.track:SetPoint("RIGHT")
-    bar.fill = W.AccentTexture(bar, "OVERLAY")
-    bar.fill:SetHeight(4)
-    bar.fill:SetPoint("LEFT", bar.track, "LEFT")
-    function bar:Fit()
-        local room = self:GetWidth() - self.text:GetStringWidth() - 8
-        self.fill:SetShown((self.part or 0) > 0 and room > 0)
-        self.fill:SetWidth(math.max(1, room * math.min(1, self.part or 0)))
-    end
+    A.Bar(p)
     p:EnableMouse(true)
     p:SetScript("OnReceiveDrag", DropItem)
     p:SetScript("OnMouseUp", function() if CursorHasItem() then DropItem() end end)
@@ -889,43 +836,9 @@ local function Build(p)
     W.Span(p.note, f, 0, 194, nil, 0)
     p.note:SetHeight(28)
     -- What others ask
-    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    p.box = box
-    W.Flat(box, 0.05, 0.05, 0.05, 1, 0.17, 0.17, 0.17, 1)
-    box:SetPoint("TOPLEFT", 0, -226)
-    box:SetPoint("TOPRIGHT", 0, -226)
-    p.offersTitle = W.Text(box, 12, 0.75, 0.78, 0.82)
-    p.offersTitle:SetPoint("TOPLEFT", 8, -5)
-    p.star = W.IconButton(box, "star", 20, function()
-        local form = S.form
-        if not form or not A.Watch then return end
-        if A.Watch.Has(form.e.key) then A.Watch.Remove(form.e.key) else A.Watch.Add(form.e.key) end
-        Draw()
-    end, "Puts it on your watch list, or takes it off")
-    p.star:SetPoint("LEFT", p.offersTitle, "RIGHT", 4, 0)
-    p.again = W.IconButton(box, "reload", 22, function()
+    A.Listings(p, f, 226, OFFER_COLS, function() return S.form and S.form.e.key end, function()
         if S.form and not S.form.posting then S.form.typed, S.form.confirm, S.form.trouble = nil, nil, nil; Ask(S.form); Draw() end
     end, "Asks again what others sell it for, and suggests a price")
-    p.again:SetPoint("RIGHT", box, "TOPRIGHT", -25, -12)
-    p.offers = W.List(box, OFFER_COLS, 17, 4)
-    p.offers:SetPoint("TOPLEFT", 1, -24)
-    p.offers:SetPoint("BOTTOMRIGHT", -1, 1)
-    local function Fold()
-        local folded = M.db.panel and M.db.panel.noListings
-        W.SetIcon(p.foldOffers.icon, folded and "right" or "down")
-        p.offers:SetShown(not folded)
-        box:ClearAllPoints()
-        box:SetPoint("TOPLEFT", 0, -226)
-        box:SetPoint("TOPRIGHT", 0, -226)
-        if folded then box:SetHeight(24) else box:SetPoint("BOTTOMRIGHT") end
-    end
-    p.foldOffers = W.IconButton(box, "down", 20, function()
-        M.db.panel = M.db.panel or {}
-        M.db.panel.noListings = not M.db.panel.noListings or nil
-        Fold()
-    end, "Folds the listings away, or back")
-    p.foldOffers:SetPoint("TOPRIGHT", -3, -2)
-    Fold()
     p:SetScript("OnSizeChanged", Layout)
     Layout()
 end
