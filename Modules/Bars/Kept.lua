@@ -38,6 +38,9 @@ local function Spared(f, id, bag, slot, conjured)
     end
 end
 
+-- Of two that restore the same: the conjured one, then a plain one, then one that gives a buff.
+local function Rank(x) return x and (x.conjured and 2 or x.buff and 0) or 1 end
+
 -- want(x, id) names what an item could be used as (or nil) and how good it is at that. Returns
 -- the best of each ({ id, amount, conjured }), what was left alone although it's better, and
 -- whether the bags could be read at all.
@@ -63,8 +66,9 @@ local function Best(f, want)
         local function Take(kind, n)
             local list = why and spared or best
             local old = list[kind]
-            if not old or n > old.amount or (n == old.amount and id < old.id) then
-                list[kind] = { id = id, amount = n, why = why }
+            local rank = Rank(x)
+            if not old or n > old.amount or (n == old.amount and (rank > old.rank or rank == old.rank and id < old.id)) then
+                list[kind] = { id = id, amount = n, rank = rank, why = why }
             end
         end
         Take(as, amount)
@@ -470,15 +474,15 @@ end
 -- The features
 ---------------------------------------------------------------------------
 local KEPT_OPTION = { key = "kept", label = "Leave what's on your keep list alone", default = true }
-local KIT_OPTION = { key = "kit", label = "Don't use up your raid kit", default = true,
-    tip = "The kit you set up under Consumables. Conjured things are used either way." }
+local KIT_OPTION = { key = "kit", label = "Don't use up your raid kit", default = false, was = true,
+    tip = "On, the best potion or food is passed over when it's in the kit you set up under Consumables. Conjured things are used either way." }
 
 -- def: names, Build, OWN = { [option] = true } for options saved per character, and a feature's fields.
 local function Keep(def)
     KEPT[def.key] = { names = def.names, Build = def.Build }
     local OWN = def.OWN or {}
     local f = CF:NewFeature("bars", {
-        key = def.key, label = def.label, page = "macros", group = def.group, tip = def.tip, options = def.options,
+        version = def.version, key = def.key, label = def.label, page = "macros", group = def.group, tip = def.tip, options = def.options,
         events = def.events,
         Enable = function(f)
             f.fed = nil
@@ -518,7 +522,7 @@ local function PerPress() return { key = "press", label = "One press uses", kind
     choices = { { "ONE", "One, then the other" }, { "BOTH", "Both at once" } } } end
 
 Keep({
-    key = "healthMacro", label = "Health macro", names = { "CF Health" }, events = BAGS, OWN = { heal = true },
+    version = 2, key = "healthMacro", label = "Health macro", names = { "CF Health" }, events = BAGS, OWN = { heal = true },
     tip = "Your best healthstone and healing potion. Every macro here is made for this character, brought up to date out of combat, and "
         .. "yours to drag to a bar.",
     options = {
@@ -548,7 +552,7 @@ Keep({
 })
 
 Keep({
-    key = "manaMacro", label = "Mana macro", names = { "CF Mana" }, events = BAGS,
+    version = 2, key = "manaMacro", label = "Mana macro", names = { "CF Mana" }, events = BAGS,
     tip = "Your mana gem, or a rune, and your best mana potion.",
     options = {
         { key = "first", label = "First", kind = "choice", choices = { { "GEM", "Gem or rune" }, { "POTION", "Potion" } }, default = "GEM" },
@@ -578,12 +582,15 @@ end
 local NO_MANA = { WARRIOR = true, ROGUE = true }
 
 Keep({
-    key = "foodMacro", label = "Food macro", names = { "CF Food", "CF Drink" },
-    tip = "The best food and drink in your bags. Food that gives Well Fed is left alone unless you want it first.",
+    version = 2, key = "foodMacro", label = "Food macro", names = { "CF Food", "CF Drink" },
+    tip = "The food and drink in your bags that restore the most at your level.",
     options = {
         { key = "drink", label = "Drink", kind = "choice", default = "WITH",
             choices = { { "WITH", "In the same macro" }, { "OWN", "In its own macro" }, { "NO", "Food only" } } },
-        { key = "conjured", label = "Conjured first", default = true, tip = "As long as it restores at least half as much as the best you carry." },
+        { key = "conjured", label = "Conjured first, even when it restores less", default = false, was = true,
+            tip = "As long as it restores at least half as much as the best you carry. When it restores the same, conjured goes first either way." },
+        { key = "buffs", label = "Use food that gives Well Fed when it restores more", default = true,
+            tip = "Or when it's all you carry. Off, it's left for when you want it." },
         { key = "fedFirst", label = "Buff food first while you aren't Well Fed", default = false,
             tip = "Goes back to plain food once you have the buff. Where the game hides buffs it stays with what it knew last." },
         KIT_OPTION, KEPT_OPTION,
@@ -605,7 +612,7 @@ Keep({
             if not x then return nil end
             if x.buff then
                 if x.food and hungry then return "buff", x.food end
-                return nil
+                if not f:Opt("buffs") then return nil end
             end
             local pre = f:Opt("conjured") and x.conjured and "c" or ""
             if x.food then return pre .. "food", x.food, x.water and thirsty and pre == "" and "water" or nil end
@@ -644,7 +651,7 @@ local WHO = {
     MOUSE = "[@mouseover,help,nodead][@target,help,nodead][@player] ",
 }
 Keep({
-    key = "bandageMacro", label = "Bandage macro", names = { "CF Bandage" }, events = With({ SKILL_LINES_CHANGED = Soon }),
+    version = 2, key = "bandageMacro", label = "Bandage macro", names = { "CF Bandage" }, events = With({ SKILL_LINES_CHANGED = Soon }),
     tip = "The best bandage your First Aid allows.",
     options = {
         { key = "who", label = "Bandage", kind = "choice", default = "TARGET", tip = "Only friendly, living targets. With none, yourself.",
