@@ -49,6 +49,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Bar style (Look page): the experience bar and other bars are a flat gradient, not EllesmereUI's glossy texture; Two-tone, Soft shade, Solid and Match EllesmereUI switch at once; the gradient ends where the fill ends, also on threat and cast bars in combat
 - [ ] Accent color (Look page, also with EllesmereUI on): Horde red turns switches, borders, headings and accent-colored bars red at once, and back with "EllesmereUI's"; anything that stays blue is worth a screenshot
 - [ ] Flight timer: the text on the bar is smaller (11, was 14); **Text size** on its card changes it at once
+- [ ] Buy tab, new look: with something on your shopping list it opens on that with the number needed; the list menu beside Up Next, Skip, the 1 / 20 / Need buttons and "Your limit" line; after a purchase it goes on to the next thing
 - [ ] Sell tab, new look: it opens on the most valuable item with all of it and 8 hours picked; the coins, "Your price" line and Up Next names fit; clicking a price box selects what is in it; Skip and Post go on to the next
 - [ ] Sell tab: pick a recipe (Pattern: Tough Scorpid ...), a stack of cloth and a green piece of gear: each lists what's on sale within a few seconds, with a price filled in
 

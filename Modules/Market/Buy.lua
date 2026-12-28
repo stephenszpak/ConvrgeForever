@@ -34,6 +34,7 @@ local MOST = 99999
 local feature
 local now               -- the purchase under way: { def, state = "sure"|"quote"|"ready"|"paying", stacks, ... }
 local bought = {}
+local spent = 0           -- copper, on this visit
 local win, look         -- our window and what it shows
 local Draw, TabDraw
 
@@ -118,6 +119,7 @@ local function Paid(copper)
     local d = now.def
     local key = A.Key(d.key)
     bought[key] = (bought[key] or 0) + d.n
+    spent = spent + (copper or 0)
     Finish("done", d.n, copper)
 end
 
@@ -509,7 +511,9 @@ end
 -- The Buy tab
 ---------------------------------------------------------------------------
 local tab                   -- its page
-local view = "shopping"     -- which list is on the left
+local view                  -- which list is up next; nil until picked: the first with something in it
+local found                 -- what a search has to say
+local drawn, drawnAt        -- what the Buy button says, and since when
 local pick                  -- { key, n, max, rows, stacks, row = the auction chosen, why, note }
 
 local function Recent()
@@ -572,25 +576,69 @@ local function Look(p)
     TabDraw()
 end
 
--- Shows an item in the tab: how many you want, and the most to pay for one. False: the tab is off.
-function B.Show(key, n, most)
-    if not feature.active then return false end
-    key = A.Key(key)
-    if not key or not A.OpenTab("buy") then return false end
-    Remember(key)
-    local p = { key = key, n = n and n > 0 and min(MOST, n) or 1, max = most }
+local ORDER = { "shopping", "reagents", "watched", "recent" }
+local function View()
+    if view then return view end
+    for _, v in ipairs(ORDER) do if #(SOURCES[v]()) > 0 then return v end end
+    return ORDER[1]
+end
+local function Still(x) return x[2] and max(0, x[2] - B.Bought(x[1])) end      -- nil: the list doesn't say how many
+
+local function Choose(key, n, most, note)
+    local p = { key = key, n = n and n > 0 and min(MOST, n) or 1, max = most, note = note }
+    found = nil
     tab.filling = true
     tab.many:SetText(tostring(p.n))
     tab.most:SetText(most and B.Coins(most) or "")
     tab.filling = nil
     Look(p)
+end
+
+-- The next one of the list after this. needed: only from lists that say how many.
+local function Next(key, needed)
+    local list, at = SOURCES[View()](), 0
+    for i, x in ipairs(list) do if x[1] == key then at = i end end
+    for i = at + 1, #list do
+        local n = Still(list[i])
+        if n and n > 0 or not n and not needed then return list[i][1], n, list[i][3] end
+    end
+end
+
+-- The tab opens on the first thing you still need.
+local skipFirst
+local function Fresh()
+    if skipFirst or not A.Open() or now then return end
+    if pick then if pick.why then Look(pick) end return end
+    local key, n, most = Next(nil, true)
+    if key then Choose(key, n, most) end
+end
+
+-- Shows an item in the tab: how many you want, and the most to pay for one. False: the tab is off.
+function B.Show(key, n, most)
+    if not feature.active then return false end
+    key = A.Key(key)
+    if not key then return false end
+    skipFirst = true
+    local ok = A.OpenTab("buy")
+    skipFirst = nil
+    if not ok then return false end
+    Remember(key)
+    Choose(key, n, most)
     return true
 end
 
 local function Search(text)
-    tab.found:SetText("Looking...")
+    found = "Looking..."
+    TabDraw()
     B.Find(text, function(key, name)
-        if key then tab.found:SetText(""); tab.box:SetText(name or ""); B.Show(key) else tab.found:SetText(name) end
+        if key then
+            found = nil
+            tab.box:SetText(name or "")
+            B.Show(key)
+        else
+            found = name
+            TabDraw()
+        end
     end)
 end
 
@@ -608,17 +656,28 @@ local function Chosen()
     return 1, r.price, r, used, all, whole
 end
 
+-- A click only counts for what the button has said for a moment, so a fast second one never
+-- buys the next thing before anybody could read it.
+local function Mark(p, n, sum, row) return table.concat({ tostring(p.key), n, sum, row and row.id or 0 }, " ") end
+
 local function Buy()
     local p = pick
     if not p then return end
     if p.why then return Look(p) end
     local n, sum, row = Chosen()
     if n == 0 then return end
+    if drawn ~= Mark(p, n, sum, row) or GetTime() - drawnAt < 0.3 then return TabDraw() end
     p.note = nil
     local ok, why = B.Start({ key = p.key, n = n, total = sum, row = row,
         done = function(count, copper)
             p.note = ("Bought %d for %s."):format(count, Coins(copper))
             p.n = max(0, p.n - count)
+            if pick == p and p.n == 0 then
+                -- More of the same if the list still wants it, else on to the next.
+                for _, x in ipairs((SOURCES[View()]())) do if x[1] == p.key then p.n = Still(x) or 0 end end
+                local key, need, most = Next(p.key, true)
+                if p.n == 0 and key then return Choose(key, need, most, p.note) end
+            end
             if pick == p then tab.filling = true; tab.many:SetText(tostring(p.n)); tab.filling = nil end
             if row then
                 p.row = nil
@@ -640,13 +699,14 @@ local function Buy()
     TabDraw()
 end
 
-local OFFERS = { { 90, "RIGHT" }, { 62, "RIGHT" }, { 60, "LEFT" }, { 60, "LEFT", flex = true } }
+local OFFERS = { { 92, "LEFT" }, { 46, "LEFT" }, { 60, "LEFT" }, { 60, "RIGHT", flex = true } }
+local FORM_H = 270          -- when the list is below the form
 local function Icon(key) return Plain(C_Item.GetItemIconByID(A.ItemID(key))) or 134400 end
 
 local function Left(seconds)
     if not seconds then return "" end
-    if seconds < 3600 then return ("%d min"):format(max(1, seconds / 60)) end
-    return ("%d h"):format(seconds / 3600)
+    if seconds < 3600 then return ("%d min left"):format(max(1, seconds / 60)) end
+    return ("%d h left"):format(seconds / 3600)
 end
 
 -- " +3%" after a piece of gear that's better for you, while Upgrades marked is on (Modules/Best/Marks.lua).
@@ -664,12 +724,15 @@ local function OfferRows()
     local taken = {}
     for _, r in ipairs(used or {}) do taken[r] = true end
     local usual, upTo = A.Average(p.key), 0
+    local line = p.max and p.max > 0 and p.max
+    local function Line() A.Rule(rows, "Your limit"); line = nil end
     for _, r in ipairs(p.rows) do
+        if line and r.price > line then Line() end
         if not r.mine or r.others then upTo = upTo + r.quantity - (r.own or 0) end
         local till = upTo
         local color = usual and (r.price <= usual * 0.8 and { 0.4, 0.87, 0.4 } or r.price > usual * 1.2 and { 1, 0.5, 0.5 }) or { 0.9, 0.9, 0.9 }
         rows[#rows + 1] = {
-            cols = { Coins(r.price), tostring(r.quantity), Left(r.left), r.mine and (r.others and "yours and others'" or "yours") or not p.stacks and Better(p.key, r.link) or "" },
+            cols = { Coins(r.price), "x" .. r.quantity, Left(r.left), r.mine and (r.others and "partly yours" or "yours") or not p.stacks and Better(p.key, r.link) or "" },
             r = color[1], g = color[2], b = color[3], mark = p.row and p.row == r or not p.row and taken[r] or false,
             tip = function(tt)
                 if r.link and tt.SetHyperlink then tt:SetHyperlink(r.link) else tt:SetItemByID(A.ItemID(p.key)) end
@@ -686,105 +749,146 @@ local function OfferRows()
             end,
         }
     end
+    if line and #rows > 0 then Line() end
     return rows
 end
 
 function TabDraw()
     if not (tab and tab:IsVisible()) then return end
-    local list, empty = SOURCES[view]()
-    local rows = {}
+    local list, empty = SOURCES[View()]()
+    local rows, many, cost, need = {}, 0, 0, nil
     for _, x in ipairs(list) do
-        local key, need = x[1], x[2]
+        local key, still = x[1], Still(x)
         local price, got = A.Price(key), B.Bought(key)
+        if still and still > 0 then many, cost = many + 1, cost + (price or 0) * still end
+        if pick and pick.key == key then need = still end
+        local n = still and still > 0 and still or 1
         rows[#rows + 1] = {
-            cols = { Name(key) .. Better(key), need and need .. (got > 0 and W.C(W.GREEN, " (" .. got .. " bought)") or "") or x[3] and "up to " .. B.Coins(x[3]) or "",
-                price and Coins(price) or "no price" },
-            icon = Icon(key), sub = need and ("Need %d%s"):format(need, got > 0 and W.C(W.GREEN, (", %d bought"):format(got)) or "") or x[3] and "Up to " .. B.Coins(x[3]) or "",
-            value = price and Coins(price) .. " each" or W.C(W.GREY, "no price"), below = price and need and need > 1 and ("%s for %d"):format(Coins(price * need), need) or "",
+            cols = { Name(key), x[2] and tostring(x[2]) or "" },
+            title = Name(key) .. (n > 1 and " x" .. n or "") .. Better(key),
+            icon = Icon(key), dim = still == 0,
+            sub = still == 0 and ("Bought %d"):format(got) or (price and Coins(price) .. " each" or "No price yet")
+                .. (got > 0 and W.C(W.GREEN, (", %d bought"):format(got)) or x[3] and ", up to " .. Coins(x[3]) or ""),
+            value = still ~= 0 and price and Coins(price * n) or "",
             itemID = A.ItemID(key), mark = pick and pick.key == key or false,
-            onClick = function() B.Show(key, need and max(1, need - got), x[3]) end,
+            onClick = function() Remember(key); Choose(key, still, x[3]) end,
         }
     end
     tab.source.Refresh()
     tab.left:SetData(rows, empty)
+    tab.upNext:SetText(many > 0 and ("%d to buy, about %s"):format(many, Coins(cost)) or #list > 0 and ("%d in this list"):format(#list) or "")
+    tab.bar:Say(cost + spent > 0 and ("%s spent of %s"):format(Coins(spent), Coins(spent + cost)) or "Nothing spent yet", spent > 0 and spent / (spent + cost) or 0)
 
     local p = pick
     tab.right:SetShown(p ~= nil)
-    if not p then return end
+    tab.hint:SetShown(p == nil)
+    tab.hint:SetText(found and W.C(W.YELLOW, found) or "Search for an item above, or click one in the list.")
+    if not p then drawn = nil return end
     tab.icon:SetTexture(Icon(p.key))
-    tab.name:SetText(Name(p.key) .. Better(p.key))
+    tab.name:SetText(Name(p.key) .. (need and need > 1 and " x" .. need or "") .. Better(p.key))
     local usual, days = A.Average(p.key)
-    tab.usual:SetText(usual and ("Usual price %s each, over %d days"):format(Coins(usual), days) or "No usual price yet: that takes prices from 3 days")
+    tab.usual:SetText(usual and ("Usual price: %s each, over %d days"):format(Coins(usual), days) or "No usual price yet: that takes 3 days")
+    local listed = 0
+    for _, o in ipairs(p.rows or {}) do listed = listed + (o.quantity or 1) end
+    tab.listed:SetText(p.rows and listed .. " listed" or "")
+    tab.star:Update()
+    tab.offersTitle:SetText(p.rows and #p.rows > 0 and ("Listings (%d)"):format(#p.rows) or "Listings")
     tab.offers:SetData(p.rows and OfferRows() or {}, p.why or p.rows and "None on sale." or "Asking the auction house...")
+    local _, there = B.Cheapest(p.rows or {}, math.huge, p.max, not p.stacks)
+    tab.of:SetText(p.rows and "of " .. there or "")
+    tab.needed:SetShown(need ~= nil and need > 0)
+    tab.twenty:SetPoint("TOPRIGHT", tab.needed:IsShown() and -38 or 0, -110)
+
     local n, sum, row, used, all, whole = Chosen()
     local text, label = p.note and p.note .. " " or "", "Buy"
+    local after = ""
     if p.why then label = "Look again"
-    elseif p.rows and n == 0 then text = text .. (p.rows[1] and p.n > 0 and "Nothing you could buy at that price." or "")
-    elseif p.rows then
+    elseif not p.rows then text = text .. "Asking what's on sale..."
+    elseif n == 0 then text = text .. (p.rows[1] and p.n > 0 and "Nothing you could buy at that price." or "")
+    else
         label = ("Buy %d for %s"):format(n, Coins(sum))
         if p.stacks then
-            text = text .. ("%s each%s."):format(Coins(floor(sum / n + 0.5)), #used > 1 and " on average, the cheapest first" or "")
+            text = text .. ("%s each%s."):format(Coins(floor(sum / n + 0.5)), #used > 1 and " on average, the cheapest first" or ", the cheapest listing")
             if n < p.n then text = text .. (" Only %d of the %d you want."):format(n, p.n) end
-        elseif all > n and not p.row then text = text .. ("One auction at a time: %d for %s in all."):format(all, Coins(whole)) end
-        local why = B.Why(sum)
-        if why then text = text .. " " .. W.C(W.YELLOW, why) end
+        elseif all > n and not p.row then text = text .. ("One auction at a time: %d for %s in all."):format(all, Coins(whole))
+        else text = text .. (p.row and "The one you picked." or "The cheapest listing.") end
+        local why, have = B.Why(sum), Num(GetMoney())
+        after = why and W.C(W.YELLOW, why) or have and ("You have %s left after this."):format(Coins(have - sum)) or ""
     end
-    tab.sum:SetText(text)
+    tab.sum:SetText(found and W.C(W.YELLOW, found) or text)
+    tab.info:SetShown((tab.sum:GetText() or "") ~= "")
+    tab.note:SetText(after)
     local state = B.State()
     if state == "quote" or state == "paying" then label = "..." end
     tab.buy.text:SetText(label)
     tab.buy:SetAlpha((n > 0 or p.why) and label ~= "..." and 1 or 0.5)
-    tab.watch:SetShown(A.Watch ~= nil and A.Watch.On())
-    if A.Watch then tab.watch.text:SetText(A.Watch.Has(p.key) and "Watched" or "Watch it") end
+    local mark = n > 0 and label ~= "..." and Mark(p, n, sum, row) or nil
+    if drawn ~= mark then drawn, drawnAt = mark, GetTime() end
 end
 
 local function Build(p)
     tab = p
-    p.box = W.EditBox(p, 200, "Search an item: name, ID or link")
+    -- What's next, from one of the lists
+    local side = A.NextUp(p)
+    p.source = W.Pick(side, "", { { "shopping", "Shopping" }, { "reagents", "Materials" }, { "watched", "Watched" }, { "recent", "Recent" } },
+        View, function(v) view = v; TabDraw() end)
+    p.source:SetSize(120, 20)
+    p.source:SetPoint("TOPRIGHT", -6, -5)
+    p.source.button:ClearAllPoints()
+    p.source.button:SetPoint("RIGHT")
+    p.left = W.Rows(side, 36, 3)
+    A.Bar(p)
+
+    -- The item
+    p.form = CreateFrame("Frame", nil, p)
+    p.box = W.EditBox(p.form, 200, "Search an item: name, ID or link")
     p.box:ClearAllPoints()
     p.box:SetPoint("TOPLEFT")
-    p.box:SetPoint("TOPRIGHT", -76, 0)
-    p.go = W.Primary(W.Button(p, "Search", 70, 24, function() p.box:ClearFocus(); Search(p.box:GetText()) end))
+    p.box:SetPoint("TOPRIGHT", -72, 0)
+    p.go = W.Button(p.form, "Search", 66, 24, function() p.box:ClearFocus(); Search(p.box:GetText()) end)
     p.go:SetPoint("TOPRIGHT")
     B.ItemBox(p.box, Search)
-    p.found = W.Text(p, 11, 1, 0.8, 0.2)
-    p.found:SetPoint("TOPLEFT", 0, -28)
-    p.found:SetPoint("TOPRIGHT", 0, -28)
-    p.source = W.Choice(p, "", { { "shopping", "Shopping" }, { "reagents", "Materials" }, { "watched", "Watched" }, { "recent", "Recent" } },
-        function() return view end, function(v) view = v; TabDraw() end)
-    p.source:SetPoint("TOPLEFT", -10, -44)
-    p.left = W.Rows(p, 36, 3)
-
-    local r = CreateFrame("Frame", nil, p)
+    p.hint = W.Text(p.form, 12, 0.6, 0.63, 0.67)
+    W.Span(p.hint, p.form, 2, 40, nil, 2)
+    local r = CreateFrame("Frame", nil, p.form)
     p.right = r
+    r:SetAllPoints()
     p.icon = r:CreateTexture(nil, "ARTWORK")
-    p.icon:SetSize(30, 30)
-    p.icon:SetPoint("TOPLEFT")
+    p.icon:SetSize(34, 34)
+    p.icon:SetPoint("TOPLEFT", 0, -34)
     p.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     p.name = W.Text(r, 14, 1, 1, 1)
-    p.name:SetPoint("TOPLEFT", 38, 0)
-    p.name:SetPoint("TOPRIGHT")
+    p.name:SetPoint("TOPLEFT", 43, -35)
+    p.name:SetPoint("TOPRIGHT", -78, -35)
     p.usual = W.Text(r, 11, 0.6, 0.63, 0.67)
-    p.usual:SetPoint("TOPLEFT", 38, -18)
-    p.usual:SetPoint("TOPRIGHT", 0, -18)
-    local head = W.ListHeader(r, OFFERS, { "Price each", "How many", "Ends in", "" })
-    head:SetPoint("TOPLEFT", 0, -36)
-    head:SetPoint("TOPRIGHT", 0, -36)
-    p.offers = W.List(r, OFFERS, 18, 6)
-    p.offers:SetPoint("TOPLEFT", 0, -55)
-    p.offers:SetPoint("BOTTOMRIGHT", 0, 100)
-    local l1 = W.Text(r, 12)
-    l1:SetText("Buy")
-    l1:SetPoint("BOTTOMLEFT", 0, 77)
-    p.many = W.EditBox(r, 50, "", function(text)
-        if p.filling or not pick then return end
-        pick.n, pick.row = max(0, min(MOST, floor(tonumber(text) or 0))), nil
-        TabDraw()
+    p.usual:SetPoint("TOPLEFT", 43, -54)
+    p.usual:SetPoint("TOPRIGHT", 0, -54)
+    p.listed = W.Text(r, 11, 0.6, 0.63, 0.67)
+    p.listed:SetPoint("TOPRIGHT", 0, -37)
+    p.listed:SetJustifyH("RIGHT")
+    local hover = CreateFrame("Frame", nil, r)
+    hover:SetPoint("TOPLEFT", 0, -34)
+    hover:SetPoint("BOTTOMRIGHT", r, "TOPRIGHT", -78, -70)
+    hover:EnableMouse(true)
+    hover:SetScript("OnEnter", function(self)
+        if not pick then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(A.ItemID(pick.key))
+        GameTooltip:Show()
     end)
-    p.many:SetPoint("LEFT", l1, "RIGHT", 6, 0)
-    local l2 = W.Text(r, 12)
-    l2:SetText("at up to")
-    l2:SetPoint("LEFT", p.many, "RIGHT", 6, 0)
+    hover:SetScript("OnLeave", GameTooltip_Hide)
+    p.info = W.Icon(r, "info", 16, W.AccentForText())
+    p.info:SetPoint("TOPLEFT", 0, -77)
+    W.OnAccent(function() p.info:SetVertexColor(W.AccentForText()) end)
+    p.sum = W.Text(r, 12, 0.85, 0.88, 0.92)
+    W.Span(p.sum, r, 21, 78, nil, 0)
+    p.sum:SetHeight(28)
+    local function Label(text, x)
+        local l = W.Text(r, 11, 0.6, 0.63, 0.67)
+        l:SetPoint("TOPLEFT", x, -113)
+        l:SetText(text)
+    end
+    Label("Pay up to, each", 0)
     p.most = W.MoneyBox(r, function(text)
         if p.filling or not pick then return end
         pick.max, pick.row = B.Parse(text), nil
@@ -792,55 +896,66 @@ local function Build(p)
         if strtrim(text) ~= "" and not pick.max then pick.max = 0 end
         TabDraw()
     end)
-    p.most:SetPoint("LEFT", l2, "RIGHT", 6, 0)
+    p.most:SetPoint("TOPLEFT", 0, -128)
     for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "The most to pay for one. Empty: any price.") end
-    local l3 = W.Text(r, 12)
-    l3:SetText("each")
-    l3:SetPoint("LEFT", p.most, "RIGHT", 6, 0)
-    p.sum = W.Text(r, 11, 0.7, 0.7, 0.7)
-    p.sum:SetPoint("BOTTOMLEFT", 0, 40)
-    p.sum:SetPoint("BOTTOMRIGHT", 0, 40)
-    p.sum:SetHeight(28)
-    p.sum:SetWordWrap(true)
-    p.buy = W.Primary(W.Button(r, "Buy", 190, 32, Buy))
-    p.buy:SetPoint("BOTTOMLEFT")
-    p.buy:SetPoint("BOTTOMRIGHT", -166, 0)
-    p.watch = W.Button(r, "Watch it", 72, 32, function()
-        if not pick then return end
-        if A.Watch.Has(pick.key) then A.OpenTab("watch") else A.Watch.Add(pick.key, pick.max) end
+    Label("Quantity", 156)
+    p.many = W.EditBox(r, 46, "", function(text)
+        if p.filling or not pick then return end
+        pick.n, pick.row = max(0, min(MOST, floor(tonumber(text) or 0))), nil
         TabDraw()
     end)
-    p.watch:SetPoint("BOTTOMRIGHT")
-    p.again = W.Button(r, "Look again", 82, 32, function() if pick then pick.note = nil; Look(pick) end end)
-    p.again:SetPoint("RIGHT", p.watch, "LEFT", -4, 0)
-
-    -- One over the other, or side by side where there's room.
-    local wide
-    local function Place(w)
-        local now2 = (w or 0) >= 600
-        if wide == now2 then return end
-        wide = now2
-        p.left:ClearAllPoints()
-        r:ClearAllPoints()
-        p.left:SetPoint("TOPLEFT", 0, -72)
-        if wide then
-            p.left:SetPoint("BOTTOMLEFT")
-            p.left:SetWidth(270)
-            r:SetPoint("TOPLEFT", 284, -44)
-        else
-            p.left:SetPoint("TOPRIGHT", 0, -72)
-            p.left:SetHeight(72)
-            r:SetPoint("TOPLEFT", 0, -154)
-        end
-        r:SetPoint("BOTTOMRIGHT")
+    p.many:SetPoint("TOPLEFT", 156, -128)
+    p.of = W.Text(r, 12, 0.6, 0.63, 0.67)
+    p.of:SetPoint("LEFT", p.many, "RIGHT", 6, 0)
+    local function Many(label, w, n)
+        local b = W.Button(r, label, w, 15, function()
+            if not pick then return end
+            local many = n
+            if not many then for _, x in ipairs((SOURCES[View()]())) do if x[1] == pick.key then many = Still(x) end end end
+            if many and many > 0 then p.many:ClearFocus(); p.many:SetText(tostring(many)) end
+        end)
+        b.text:SetFont(W.FontPath(), 10, "")
+        return b
     end
-    p:SetScript("OnSizeChanged", function(_, w) Place(w) end)
-    Place(p:GetWidth())
+    p.needed, p.twenty, p.one = Many("Need", 36), Many("20", 24, 20), Many("1", 24, 1)
+    p.needed:SetPoint("TOPRIGHT", 0, -110)
+    p.twenty:SetPoint("TOPRIGHT", 0, -110)
+    p.one:SetPoint("RIGHT", p.twenty, "LEFT", -2, 0)
+    W.Tooltip(p.needed, "As many as the list still says you need")
+    p.skip = W.Button(r, "Skip", 66, 28, function()
+        if now or not pick then return end
+        local key, n, most = Next(pick.key)
+        if key then return Choose(key, n, most) end
+        if pick.asked then A.Stop(pick.asked) end
+        pick = nil
+        TabDraw()
+    end)
+    p.skip:SetPoint("TOPLEFT", 0, -161)
+    W.Tooltip(p.skip, "On to the next one in the list, without buying this")
+    p.buy = W.Primary(W.Button(r, "Buy", 190, 28, Buy), 0.85)
+    p.buy:SetPoint("TOPLEFT", 74, -161)
+    p.buy:SetPoint("TOPRIGHT", 0, -161)
+    p.note = W.Text(r, 11, 0.6, 0.63, 0.67)
+    W.Span(p.note, r, 0, 195, nil, 0)
+    p.note:SetHeight(14)
+    A.Listings(p, r, 214, OFFERS, function()
+        if pick then return pick.key, pick.max and pick.max > 0 and pick.max or nil end
+    end, function()
+        if pick and not now then pick.note = nil; Look(pick) end
+    end, "Looks again what's on sale")
+
+    local function Layout()
+        local top = A.Split(p, FORM_H)
+        p.left:SetPoint("TOPLEFT", 1, -top)
+        p.left:SetPoint("BOTTOMRIGHT", -1, 1)
+    end
+    p:SetScript("OnSizeChanged", Layout)
+    Layout()
 end
 
 feature = CF:NewFeature("market", {
     key = "buy", page = "buying", label = "Buy tab",
-    tip = "Search an item, or pick one from your shopping list, the materials your craft queue still needs or your watch list, and buy the cheapest up to a number and a price you set. What stacks takes two clicks: the first asks for the real price, the second pays it, and it's never more than the button said. The two amounts below count for every purchase made through The market, also while this is off.",
+    tip = "Search an item, or pick one from your shopping list, the materials your craft queue still needs or your watch list, and buy the cheapest up to a number and a price you set. What stacks takes two clicks: the first asks for the real price, the second pays it, and it's never more than the button said. The two amounts below count for every purchase made through Market, also while this is off.",
     options = {
         { key = "reserve", label = "Never go below (gold)", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 0,
             tip = "No purchase here may leave you with less." },
@@ -852,11 +967,13 @@ feature = CF:NewFeature("market", {
     Changed = function() Draw() end,
 })
 
-A.Tab({ key = "buy", label = "Search", order = 10, group = "buy", when = function() return feature.active end,
+A.Tab({ key = "buy", label = "Search", order = 10, group = "buy", wide = 690, when = function() return feature.active end,
     build = Build,
-    show = function() TabDraw() end,
+    show = function() Fresh(); TabDraw() end,
     hide = function() if pick and pick.asked then A.Stop(pick.asked); pick.asked = nil; pick.why = "Look again to see what's on sale." end end,
 })
+A.OnOpen(function() if feature.active and A.TabShown("buy") then Fresh() end end)
+A.OnClose(function() pick, found, spent = nil, nil, 0; TabDraw() end)     -- what was on sale then says nothing about the next visit
 ---------------------------------------------------------------------------
 -- The shopping list, and what the craft queue lacks
 ---------------------------------------------------------------------------
