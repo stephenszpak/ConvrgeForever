@@ -87,15 +87,6 @@ function M.Money(c, signed)
     return sign .. t
 end
 
--- With coin icons, for the widget
-function M.Coins(c, signed)
-    c = math.floor(c or 0)
-    local sign = ""
-    if c < 0 then sign = "-"; c = -c elseif signed and c > 0 then sign = "+" end
-    local f = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString) or GetCoinTextureString
-    return sign .. (f and f(c) or M.Money(c))
-end
-
 function M.Duration(sec)
     sec = math.floor(sec or 0)
     local h, m = math.floor(sec / 3600), math.floor(sec / 60) % 60
