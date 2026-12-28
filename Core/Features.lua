@@ -18,6 +18,7 @@
 --       events    { EVENT = function(f, ...) end }   only while it's on
 --       Enable(f), Disable(f)    for anything that has to be set up and undone
 --       Changed(f, option)       an option changed while it's on
+--       Sample(f, stage)         a copy of it for the preview beside its settings: see Preview.lua
 --   })
 --
 -- There's no way to ship one switched on: that's the point (tools/tests checks it).
@@ -90,6 +91,7 @@ function F:Opt(key) return self.db and self.db[key] end
 function F:SetOpt(key, v)
     self.db[key] = v
     if self.active and self.Changed then CF.Try(self.key, self.Changed, self, key) end
+    if CF.Preview then CF.Preview.Changed(self) end
 end
 
 ---------------------------------------------------------------------------

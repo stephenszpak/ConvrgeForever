@@ -11,7 +11,8 @@ local W = CF.W
 
 local PAD, GAP, ROW = 16, 8, 30
 local HEAD = 42            -- the name and the switch
-local TWO = 560            -- from this width on, options go in two columns
+local BESIDE = 660         -- from this width on, a page has room for a preview
+local TWO = 520            -- from this width on, options go in two columns
 
 ---------------------------------------------------------------------------
 -- Options
@@ -124,6 +125,7 @@ end
 ---------------------------------------------------------------------------
 -- A card
 ---------------------------------------------------------------------------
+local opened = 0            -- counts up, so that the preview knows which was opened last
 local function MakeCard(parent, f, relayout)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     W.Flat(c, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
@@ -137,13 +139,17 @@ local function MakeCard(parent, f, relayout)
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.03)
     local has = #(f.options or {}) > 0
-    local function Flip() c.open = not c.open or nil; relayout() end
+    local function Open(on)
+        c.open = on or nil
+        if on then opened = opened + 1; c.opened = opened end
+    end
+    local function Flip() Open(not c.open); relayout() end
     c.head:SetScript("OnClick", function() if has then Flip() end end)
     c.head:EnableMouse(has)
 
     c.switch = W.Check(c, "", function() return f.db and f.db.on end, function(v)
         f:Set(v)
-        c.open = v and has or nil
+        Open(v and has)
     end, nil, function() relayout() end)
     c.switch:SetPoint("TOPRIGHT", -PAD, -(HEAD - 20) / 2)
     c.switch:SetFrameLevel(c.head:GetFrameLevel() + 2)     -- it's on the top and takes its own clicks
@@ -287,7 +293,8 @@ function CF.FeaturePage(moduleKey, def)
 
     function page.build(p)
         local s = W.Scroll(p)
-        s:SetAllPoints(p)
+        s:SetPoint("TOPLEFT")
+        s:SetPoint("BOTTOMRIGHT")
         p.scroll, p.cards, p.heads = s, {}, {}
         local body = s.body
         if def.note then
@@ -296,7 +303,42 @@ function CF.FeaturePage(moduleKey, def)
             p.note:SetText(def.note)
         end
 
+        -- The feature opened last that has a preview: beside the cards when there's room, a long flat one above them.
+        local function PlacePreview()
+            local wide, high, show = p:GetWidth() or 0, p:GetHeight() or 0, nil
+            local function Strip(f) return f.SampleWide and f:SampleWide() and true or false end
+            for _, c in ipairs(p.cards) do
+                local f = c.feature
+                if c.open and f.Sample and (Strip(f) and high >= 360 or not Strip(f) and wide >= BESIDE)
+                    and (not show or c.opened > show.opened) then show = c end
+            end
+            local strip = show and Strip(show.feature)
+            local room = show and not strip and math.floor(math.max(236, math.min(300, wide * 0.32))) or 0
+            local place = strip and "strip" or room
+            if place ~= p.place then
+                p.place = place
+                s:SetPoint("TOPLEFT", 0, strip and -(CF.Preview.STRIP + 12) or 0)
+                s:SetPoint("BOTTOMRIGHT", room > 0 and -(room + 12) or 0, 0)
+            end
+            if not show then
+                if p.preview then p.preview.f = nil; p.preview:Hide() end
+                return
+            end
+            p.preview = p.preview or CF.Preview.Pane(p)
+            p.preview:ClearAllPoints()
+            p.preview:SetPoint("TOPRIGHT")
+            if strip then
+                p.preview:SetPoint("TOPLEFT")
+                p.preview:SetHeight(CF.Preview.STRIP)
+            else
+                p.preview:SetPoint("BOTTOMRIGHT")
+                p.preview:SetWidth(room)
+            end
+            p.preview:Present(show.feature, high, strip)
+        end
+
         function p.Layout()
+            PlacePreview()
             local width = body:GetWidth()
             if not width or width <= 0 then return end
             local y = p.note and (p.note:GetStringHeight() + 12) or 0
@@ -329,6 +371,7 @@ function CF.FeaturePage(moduleKey, def)
         body:HookScript("OnSizeChanged", function(_, w)
             if w ~= p.width then p.width = w; p.Layout() end   -- only width changes matter: we set the height
         end)
+        p:HookScript("OnSizeChanged", function() if p.preview or p.place then p.Layout() end end)
         p.Layout()
     end
 

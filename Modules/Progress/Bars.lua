@@ -117,9 +117,10 @@ local function StyleFill(sb, look, color, vertical)
     sb:SetStatusBarColor(color[1], color[2], color[3], 1)
 end
 
-local function MakeBar(f, def)
-    local b = CreateFrame("Button", nil, UIParent, "BackdropTemplate")
-    b:SetFrameStrata("LOW")
+-- With a stage it's a copy for the preview (Core/Preview.lua), without a place, a tooltip or a click of its own.
+local function MakeBar(f, def, stage)
+    local b = CreateFrame("Button", nil, stage or UIParent, "BackdropTemplate")
+    if not stage then b:SetFrameStrata("LOW") end
     b:RegisterForClicks("AnyUp")
     b:Hide()
     b.fills, b.texts, b.ticks = {}, {}, {}
@@ -175,7 +176,7 @@ local function MakeBar(f, def)
         self:SetSize(vertical and thick or length, vertical and length or thick)
         length, thick = length - 2, thick - 2
         D.Paint(self, look)
-        local colors = def.colors(look, self.data)
+        local colors = def.colors(look, f)
         for name, sb in pairs(self.fills) do StyleFill(sb, look, colors[name], vertical) end
         for _, fs in pairs(self.texts) do
             D.SetFont(fs, look, f:Opt("size"))
@@ -245,10 +246,13 @@ local function MakeBar(f, def)
             self:DrawTexts()
         end
         self:UpdateShown()
-        if self.hover and data then self:Tip() end
+        if self.hover and data and not stage then self:Tip() end
     end
 
+    b.Fill = b.Draw         -- a copy for the preview has a Draw of its own
+
     function b:UpdateShown()
+        if stage then return self:SetShown(self.data ~= nil) end
         local away = f.fighting and f:Opt("hideCombat") and not self.preview
         self:SetShown(f.active and self.data ~= nil and not away or false)
     end
@@ -269,7 +273,7 @@ local function MakeBar(f, def)
         if not self.data then return end
         self.hover = true
         self:DrawTexts()
-        self:Tip()
+        if not stage then self:Tip() end
     end)
     b:SetScript("OnLeave", function(self)
         self.hover = nil
@@ -277,7 +281,7 @@ local function MakeBar(f, def)
         GameTooltip:Hide()
     end)
     b:SetScript("OnClick", function(self, button)
-        if not self.data then return end
+        if not self.data or stage then return end
         local box = button == "LeftButton" and ChatBox()
         if box then return box:Insert(def.line(self.data)) end
         if def.click then def.click(button, self.data) end
@@ -288,6 +292,18 @@ local function MakeBar(f, def)
         GameTooltip:Hide()
     end)
 
+    if stage then
+        b.frame = b
+        -- Texts stand beside an upright bar.
+        function b:Size() return f:Opt("vertical") and f:Opt("thick") + 180 or f:Opt("length"), f:Opt("vertical") and f:Opt("length") or f:Opt("thick") + 14 end
+        -- Now and then it gains something.
+        function b:Tick(now)
+            if now < (self.nextGain or 0) then return end
+            self.nextGain = now + 4
+            if self.gain then self:Gained(self.gain[1], self.gain[2]) end
+        end
+        return b
+    end
     CF.Layout.Register(def.key, {
         frame = b, label = def.label, default = def.default, place = true, fixedSize = true,
         active = function() return f.active end,
@@ -406,8 +422,8 @@ local XP_CHOICES, XP_TEXTS = Texts({
         if d.ready + d.open <= 0 then return nil end
         return "Quests " .. Comma(d.ready + d.open) .. (d.levels and " (level up)" or "")
     end },
-    { "RATE", "Experience per hour", function() local r = P.Rate(); return r and Comma(r) .. " per hour" or nil end },
-    { "TIME", "Time to the next level", function() local _, s = P.Rate(); return s and Duration(s) .. " to level" or nil end },
+    { "RATE", "Experience per hour", function(d) local r = d.rate or P.Rate(); return r and Comma(r) .. " per hour" or nil end },
+    { "TIME", "Time to the next level", function(d) local _, s = P.Rate(); s = d.time or s; return s and Duration(s) .. " to level" or nil end },
 })
 
 local function XPData(f)
@@ -433,14 +449,33 @@ local function PetData()
     return { level = level, now = now, need = need }
 end
 
+local function MakePet(parent)
+    local pet = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    pet.fill = Fill(pet, 1)
+    return pet
+end
+local function PlacePet(f, pet, bar, part)
+    local look, vertical = D.Look(), f:Opt("vertical")
+    pet:ClearAllPoints()
+    if vertical then
+        pet:SetPoint("BOTTOMLEFT", bar, "BOTTOMRIGHT", 1, 0)
+        pet:SetSize(5, f:Opt("length"))
+    else
+        pet:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -1)
+        pet:SetSize(f:Opt("length"), 5)
+    end
+    D.Paint(pet, look)
+    StyleFill(pet.fill, look, f:Opt("petColor"), vertical)
+    pet.fill:SetValue(part)
+end
+
 -- A thin bar under the player's (beside it when upright), there on its own at the top level.
 local function DrawPet(f)
     local d = f:Opt("pet") and f.active and PetData() or nil
     local pet = f.pet
     if d and not pet then
-        pet = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        pet = MakePet(UIParent)
         pet:SetFrameStrata("LOW")
-        pet.fill = Fill(pet, 1)
         pet:EnableMouse(true)
         pet:SetScript("OnEnter", function(self)
             local p = self.data
@@ -455,20 +490,7 @@ local function DrawPet(f)
     end
     if not pet then return end
     pet.data = d
-    if d then
-        local look, vertical = D.Look(), f:Opt("vertical")
-        pet:ClearAllPoints()
-        if vertical then
-            pet:SetPoint("BOTTOMLEFT", f.bar, "BOTTOMRIGHT", 1, 0)
-            pet:SetSize(5, f:Opt("length"))
-        else
-            pet:SetPoint("TOPLEFT", f.bar, "BOTTOMLEFT", 0, -1)
-            pet:SetSize(f:Opt("length"), 5)
-        end
-        D.Paint(pet, look)
-        StyleFill(pet.fill, look, f:Opt("petColor"), vertical)
-        pet.fill:SetValue(d.now / d.need)
-    end
+    if d then PlacePet(f, pet, f.bar, d.now / d.need) end
     pet:SetShown(d ~= nil and not (f.fighting and f:Opt("hideCombat")))
 end
 
@@ -505,6 +527,10 @@ end
 local XP_BAR = {
     key = "progress.xp", label = "Experience bar", default = { "TOP", "TOP", 0, -24 },
     layers = { "fill", "ready", "open", "rested" }, texts = XP_TEXTS, redraw = DrawXP,
+    colors = function(look, f)
+        return { fill = f:Opt("theme") and look.accent or f:Opt("color"), ready = f:Opt("readyColor"),
+            open = f:Opt("openColor"), rested = f:Opt("restedColor") }
+    end,
     tip = function(tt, d)
         tt:SetText("Level " .. d.level, 1, 1, 1)
         Line(tt, "Experience", ("%s / %s (%s)"):format(Comma(d.now), Comma(d.need), Percent(d.now, d.need)))
@@ -521,6 +547,27 @@ local XP_BAR = {
         return ("Level %d: %s of %s experience (%s), %s to go"):format(d.level, Comma(d.now), Comma(d.need), Percent(d.now, d.need), Comma(d.need - d.now))
     end,
 }
+
+local function Flat(f) return not f:Opt("vertical") end
+
+-- The copy for the preview
+local function SampleXP(f, stage)
+    local b = MakeBar(f, XP_BAR, stage)
+    local pet
+    function b:Draw()
+        self:Restyle()
+        local quests, need = f:Opt("quests"), 6500
+        local d = { level = 9, now = 2600, need = need, rested = 1500, ready = quests and 900 or 0, open = quests and f:Opt("open") and 600 or 0,
+            readyCount = 2, openCount = 1, rate = 5200, time = 2700 }
+        self:Fill(d, { fill = d.now / need, ready = d.ready / need, open = d.open / need, rested = f:Opt("rested") and d.rested / need or 0 })
+        self.gain = { 0.34, 0.4 }
+        if select(2, UnitClass("player")) ~= "HUNTER" then return end
+        pet = pet or MakePet(self)
+        pet:SetShown(f:Opt("pet"))
+        PlacePet(f, pet, self, 0.6)
+    end
+    return b
+end
 
 local function QuestsOn(f) return f:Opt("quests") end
 local function QuestsChanged(f)
@@ -556,10 +603,6 @@ CF:NewFeature("progress", {
     },
     Enable = function(f)
         f.draw, f.last, f.questsChanged = DrawXP, nil, true
-        XP_BAR.colors = function(look)
-            return { fill = f:Opt("theme") and look.accent or f:Opt("color"), ready = f:Opt("readyColor"),
-                open = f:Opt("openColor"), rested = f:Opt("restedColor") }
-        end
         f.bar = f.bar or MakeBar(f, XP_BAR)
         StartBar(f)
         PaceTexts(f)
@@ -569,6 +612,7 @@ CF:NewFeature("progress", {
         StartBar(f)
         PaceTexts(f)
     end,
+    Sample = SampleXP, SampleWide = Flat,
     Disable = function(f) StopBar(f); if f.pet then f.pet.data = nil; f.pet:Hide() end end,
 })
 
@@ -713,6 +757,7 @@ end
 local REP_BAR = {
     key = "progress.rep", label = "Reputation bar", default = { "TOP", "TOP", 0, -50 },
     layers = { "fill" }, texts = REP_TEXTS, redraw = DrawRep,
+    colors = function(_, f) return { fill = f:Opt("color") } end,
     tip = function(tt, d)
         tt:SetText(d.name, 1, 1, 1)
         Line(tt, "Standing", d.label, d.color[1], d.color[2], d.color[3])
@@ -763,13 +808,25 @@ CF:NewFeature("progress", {
     Enable = function(f)
         f.draw, f.changed, f.last, f.following = DrawRep, {}, nil, nil
         wipe(known)     -- anything gained while this was off isn't news
-        REP_BAR.colors = function() return { fill = f:Opt("color") } end
         f.bar = f.bar or MakeBar(f, REP_BAR)
         StartBar(f)
     end,
     Changed = function(f, option)
         if option == "follow" then f.following = nil end
         StartBar(f)
+    end,
+    SampleWide = Flat,
+    Sample = function(f, stage)
+        local b = MakeBar(f, REP_BAR, stage)
+        function b:Draw()
+            self:Restyle()
+            local d = { id = 0, name = "A faction", label = StandingLabel(5), color = FRIEND, value = 2400, max = 6000, total = 2400, gained = 350 }
+            self:Fill(d, { fill = d.value / d.max })
+            local c = f:Opt("standing") and d.color or f:Opt("color")
+            self.fills.fill:SetStatusBarColor(c[1], c[2], c[3], 1)
+            self.gain = { 0.34, 0.4 }
+        end
+        return b
     end,
     Disable = StopBar,
 })

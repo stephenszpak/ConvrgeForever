@@ -153,8 +153,8 @@ local GCD_SPELL = 29515
 local DOTS, DOT_LIFE = 14, 0.35
 local ring, ringFeature
 
-local function Sweep()
-    local s = CreateFrame("Cooldown", nil, ring, "CooldownFrameTemplate")
+local function Sweep(parent)
+    local s = CreateFrame("Cooldown", nil, parent, "CooldownFrameTemplate")
     s:SetPoint("CENTER")
     s:SetDrawEdge(false)
     s:SetDrawBling(false)
@@ -174,27 +174,33 @@ local function DropDot(self, now)
     d:Show()
 end
 
-local function MakeRing()
-    ring = CreateFrame("Frame", nil, UIParent)
-    ring:SetFrameStrata("TOOLTIP")
-    ring:EnableMouse(false)
-    ring:Hide()
-    ring.circle = ring:CreateTexture(nil, "ARTWORK")
-    ring.circle:SetAllPoints()
-    ring.point = ring:CreateTexture(nil, "OVERLAY")
-    ring.point:SetTexture(MEDIA .. "Dot")
-    ring.point:SetPoint("CENTER")
-    ring.gcd, ring.cast = Sweep(), Sweep()
-    ring.trail = CreateFrame("Frame", nil, UIParent)
-    ring.trail:SetFrameStrata("TOOLTIP")
-    ring.trail:EnableMouse(false)
-    ring.dots, ring.dot, ring.dotX, ring.dotY = {}, 0, 0, 0
+-- The ring and what goes with it, in a frame; its trail is in one of its own.
+local function RingParts(parent)
+    local r = CreateFrame("Frame", nil, parent)
+    r:EnableMouse(false)
+    r.circle = r:CreateTexture(nil, "ARTWORK")
+    r.circle:SetAllPoints()
+    r.point = r:CreateTexture(nil, "OVERLAY")
+    r.point:SetTexture(MEDIA .. "Dot")
+    r.point:SetPoint("CENTER")
+    r.gcd, r.cast = Sweep(r), Sweep(r)
+    r.trail = CreateFrame("Frame", nil, parent)
+    r.trail:EnableMouse(false)
+    r.dots, r.dot, r.dotX, r.dotY = {}, 0, 0, 0
     for i = 1, DOTS do
-        local d = ring.trail:CreateTexture(nil, "ARTWORK")
+        local d = r.trail:CreateTexture(nil, "ARTWORK")
         d:SetTexture(MEDIA .. "Dot")
         d:Hide()
-        ring.dots[i] = d
+        r.dots[i] = d
     end
+    return r
+end
+
+local function MakeRing()
+    ring = RingParts(UIParent)
+    ring:SetFrameStrata("TOOLTIP")
+    ring.trail:SetFrameStrata("TOOLTIP")
+    ring:Hide()
     ring:SetScript("OnUpdate", function(self)
         -- The mouse is out of sight while it turns the camera.
         local turning = IsMouselooking and IsMouselooking() or false
@@ -254,7 +260,7 @@ local function Cast()
 end
 local function MyCast(_, unit) if Plain(unit) == "player" then Cast() end end
 
-local function PaintRing(f)
+local function PaintRing(f, ring)
     if not ring then return end
     local r, g, b = ColorOf(f)
     local size, file = f:Opt("size"), RING[f:Opt("thick") and "thick" or "thin"]
@@ -284,10 +290,43 @@ end
 
 local function ShowRing(f)
     local on = f.active and H.Where(f) and (not f:Opt("combat") or Fighting()) or false
-    if on and not ring then MakeRing(); PaintRing(f) end
+    if on and not ring then MakeRing(); PaintRing(f, ring) end
     if not ring then return end
     ring:SetShown(on)
     if on then Gcd(); Cast() else ring.gcd:Clear(); ring.cast:Clear() end
+end
+
+-- A copy for the preview: cooldowns and casts come around again and again, and the trail stands still.
+local function SampleRing(f, stage)
+    local r = RingParts(stage)
+    local copy = { frame = r }
+    function copy:Draw()
+        PaintRing(f, r)
+        r:SetAlpha(r.opacity)
+        local step = f:Opt("size") * 0.2
+        for i, d in ipairs(r.dots) do
+            d:SetShown(r.wantTrail)
+            d:ClearAllPoints()
+            d:SetPoint("CENTER", r, "CENTER", -i * step, -i * step * 0.35)
+            d:SetAlpha((1 - i / (DOTS + 1)) * r.opacity)
+        end
+        r.trail:SetScale(1)
+        self.gcd, self.cast = nil, nil
+        r.gcd:Clear(); r.cast:Clear()
+    end
+    function copy:Size()
+        local all = f:Opt("size") * 1.3
+        return r.wantTrail and all + 2 * DOTS * f:Opt("size") * 0.2 or all, all
+    end
+    function copy:Tick(now)
+        for name, long in pairs({ gcd = 1.5, cast = 2.5 }) do
+            if f:Opt(name) and now >= (self[name] or 0) then
+                self[name] = now + long + 1
+                r[name]:SetCooldown(now, long)
+            end
+        end
+    end
+    return copy
 end
 
 options = {
@@ -313,8 +352,9 @@ ringFeature = CF:NewFeature("hud", {
         UNIT_SPELLCAST_CHANNEL_STOP = MyCast, UNIT_SPELLCAST_CHANNEL_UPDATE = MyCast,
         PLAYER_REGEN_DISABLED = ShowRing, PLAYER_REGEN_ENABLED = ShowRing, PLAYER_ENTERING_WORLD = ShowRing,
     },
-    Enable = function(f) PaintRing(f); ShowRing(f) end,
-    Changed = function(f) PaintRing(f); ShowRing(f) end,
+    Enable = function(f) PaintRing(f, ring); ShowRing(f) end,
+    Changed = function(f) PaintRing(f, ring); ShowRing(f) end,
+    Sample = SampleRing,
     Disable = ShowRing,
 })
 
@@ -331,11 +371,9 @@ local ARMS = { { "top", 0, 1 }, { "right", 1, 0 }, { "bottom", 0, -1 }, { "left"
 local cross, crossFeature
 local previewing = false
 
-local function MakeCross()
-    cross = CreateFrame("Frame", nil, UIParent)
-    cross:SetFrameStrata("LOW")
+local function MakeCross(parent)
+    local cross = CreateFrame("Frame", nil, parent)
     cross:EnableMouse(false)
-    cross:Hide()
     for _, a in ipairs(ARMS) do
         cross[a[1]] = { line = cross:CreateTexture(nil, "ARTWORK"), edge = cross:CreateTexture(nil, "BACKGROUND") }
         cross[a[1]].edge:SetColorTexture(0, 0, 0, 1)
@@ -345,9 +383,10 @@ local function MakeCross()
     cross.circle = cross:CreateTexture(nil, "ARTWORK")
     cross.circle:SetTexture(RING.thin)
     cross.circle:SetPoint("CENTER")
+    return cross
 end
 
-local function Put(tex, edge, shown, outline, w, h, x, y)
+local function Put(cross, tex, edge, shown, outline, w, h, x, y)
     tex:SetShown(shown)
     edge:SetShown(shown and outline > 0)
     tex:ClearAllPoints()
@@ -358,7 +397,7 @@ local function Put(tex, edge, shown, outline, w, h, x, y)
     edge:SetSize(w + outline * 2, h + outline * 2)
 end
 
-local function ColorCross(f, far)
+local function ColorCross(f, cross, far)
     if far == cross.far then return end
     cross.far = far
     local r, g, b = ColorOf(f)
@@ -371,23 +410,32 @@ local function ColorCross(f, far)
     cross.circle:SetVertexColor(r, g, b, 1)
 end
 
-local function PaintCross(f)
+local function PaintCross(f, cross)
     if not cross then return end
     local length, thick, gap, outline = f:Opt("length"), f:Opt("thickness"), f:Opt("gap"), f:Opt("outline")
     for _, a in ipairs(ARMS) do
         local away = gap + length / 2
         local across = a[2] ~= 0
-        Put(cross[a[1]].line, cross[a[1]].edge, f:Opt(a[1]), outline, across and length or thick, across and thick or length,
+        Put(cross, cross[a[1]].line, cross[a[1]].edge, f:Opt(a[1]), outline, across and length or thick, across and thick or length,
             a[2] * away, a[3] * away)
     end
-    Put(cross.dot, cross.dotEdge, f:Opt("dot"), outline, f:Opt("dotSize"), f:Opt("dotSize"), 0, 0)
+    Put(cross, cross.dot, cross.dotEdge, f:Opt("dot"), outline, f:Opt("dotSize"), f:Opt("dotSize"), 0, 0)
     cross.circle:SetShown(f:Opt("circle"))
     cross.circle:SetSize(f:Opt("circleSize"), f:Opt("circleSize"))
     local all = max((gap + length + outline) * 2, f:Opt("circle") and f:Opt("circleSize") or 0)
     cross:SetSize(all, all)
     cross:SetAlpha(f:Opt("opacity") / 100)
     cross.far = nil
-    ColorCross(f, false)
+    ColorCross(f, cross, false)
+end
+
+-- A copy for the preview. With a color for out of reach, it goes back and forth.
+local function SampleCross(f, stage)
+    local c = MakeCross(stage)
+    local copy = { frame = c }
+    function copy:Draw() PaintCross(f, c) end
+    function copy:Tick(now) ColorCross(f, c, f:Opt("recolor") and now % 4 >= 2) end
+    return copy
 end
 
 -- true: out of reach, false: in reach, nil: no enemy, or the game can't say.
@@ -415,7 +463,7 @@ local function Range(f)
     if not cross then return end
     local want = cross.wanted and (f:Opt("recolor") or f:Opt("onlyFar"))
     local far = want and TooFar(f)
-    ColorCross(f, far == true)
+    ColorCross(f, cross, far == true)
     cross:SetShown(previewing or cross.wanted and (not f:Opt("onlyFar") or far == true) or false)
     -- Asked again only while there's an enemy to be near to.
     if far == nil then
@@ -465,7 +513,9 @@ crossFeature = CF:NewFeature("hud", {
     },
     Enable = function(f)
         if not cross then
-            MakeCross()
+            cross = MakeCross(UIParent)
+            cross:SetFrameStrata("LOW")
+            cross:Hide()
             CF.Layout.Register("hud.crosshair", {
                 frame = cross, label = "Crosshair", default = { "CENTER", "CENTER", 0, 0 }, place = true,
                 active = function() return f.active end,
@@ -473,10 +523,11 @@ crossFeature = CF:NewFeature("hud", {
             })
         end
         f.ticker = nil
-        PaintCross(f)
+        PaintCross(f, cross)
         ShowCross(f)
     end,
-    Changed = function(f) PaintCross(f); ShowCross(f) end,
+    Changed = function(f) PaintCross(f, cross); ShowCross(f) end,
+    Sample = SampleCross,
     Disable = function(f)
         f.ticker = nil
         cross.wanted = false
@@ -485,8 +536,8 @@ crossFeature = CF:NewFeature("hud", {
 })
 
 W.OnSkinChanged(function()
-    PaintRing(ringFeature)
-    if cross then PaintCross(crossFeature); ShowCross(crossFeature) end
+    PaintRing(ringFeature, ring)
+    if cross then PaintCross(crossFeature, cross); ShowCross(crossFeature) end
     local f = CF:Feature("hud", "cooldownCursor")
     if f.db then StyleCooldown(f) end
 end)
@@ -514,7 +565,7 @@ local function Hold(f)
 end
 
 local keep = CF:NewFeature("hud", {
-    key = "keepCursor", label = "Keep the cursor in the window during combat", page = "cursor", group = "Game setting",
+    key = "keepCursor", label = "Keep the cursor in the window", page = "cursor", group = "Game setting",
     tip = "So a click never lands on your other screen mid-fight. It's the game's own Lock Cursor to Window, switched on when a fight starts "
         .. "and put back when it ends. Does nothing if you keep that setting on all the time.",
     options = H.WhereOptions({}),

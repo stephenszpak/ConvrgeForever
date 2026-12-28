@@ -521,9 +521,7 @@ function Class.FiveSeconds(page)
     local spentAt, tickAt, aliveAt, strays, lastMana = nil, nil, 0, 0, nil
     local shown, previewing      -- the tenths now in the countdown
 
-    local function Anchor()
-        if not draw then return end
-        local h = host
+    local function Anchor(own, draw, h)
         draw:SetParent(h or own)
         draw:ClearAllPoints()
         draw:SetAllPoints(h or own)
@@ -584,8 +582,7 @@ function Class.FiveSeconds(page)
         Step()
     end
 
-    local function Restyle()
-        if not own then return end
+    local function Dress(own, draw, host)
         local look = D.Look()
         own:SetSize(f:Opt("width"), math.max(4, f:Opt("height") + 2))
         D.Paint(own, look)
@@ -594,8 +591,9 @@ function Class.FiveSeconds(page)
         draw.line:SetStatusBarColor(c[1], c[2], c[3], 1)
         draw.spark:SetSize(2, (host and host:GetHeight() or own:GetHeight()) + 4)
         D.SetFont(draw.count, look, 12, "OUTLINE")
-        Anchor()
+        Anchor(own, draw, host)
     end
+    local function Restyle() if own then Dress(own, draw, host) end end
 
     -- One arrival of mana. Those on the beat keep it exact; two in a row off it move it.
     local function Tick(now)
@@ -638,11 +636,11 @@ function Class.FiveSeconds(page)
         if f:Opt("spark") and not draw:GetScript("OnUpdate") then Start() end
     end
 
-    local function Make()
-        own = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    local function Parts(parent)
+        local own = CreateFrame("Frame", nil, parent, "BackdropTemplate")
         own:EnableMouse(false)
         own:Hide()
-        draw = CreateFrame("Frame", nil, own)
+        local draw = CreateFrame("Frame", nil, own)
         draw:Hide()
         draw.line = CreateFrame("StatusBar", nil, draw)
         draw.line:SetStatusBarTexture(W.WHITE)
@@ -653,6 +651,34 @@ function Class.FiveSeconds(page)
         draw.spark = draw.over:CreateTexture(nil, "OVERLAY")
         draw.spark:SetColorTexture(1, 1, 1, 0.9)
         draw.count = draw.over:CreateFontString(nil, "OVERLAY")
+        return own, draw
+    end
+
+    -- A copy for the preview: the five seconds, then two arrivals of mana, over and over.
+    local function Sample(_, stage)
+        local o, d = Parts(stage)
+        local copy = { frame = o }
+        function copy:Draw()
+            Dress(o, d, nil)
+            o:Show()
+            d:Show()
+            d.line:SetShown(f:Opt("line"))
+            self:Tick(GetTime())
+        end
+        function copy:Size() return f:Opt("width") + 80, math.max(24, o:GetHeight()) end      -- the countdown is beside it
+        function copy:Tick(now)
+            local t = now % (PAUSE + 2 * TICK)
+            local left = math.max(0, PAUSE - t)
+            d.line:SetValue(left)
+            d.count:SetText(f:Opt("count") and left > 0 and ("%.1f"):format(left) or "")
+            d.spark:SetShown(left == 0 and f:Opt("spark"))
+            d.spark:SetPoint("CENTER", d, "LEFT", (t - PAUSE) % TICK / TICK * f:Opt("width"), 0)
+        end
+        return copy
+    end
+
+    local function Make()
+        own, draw = Parts(UIParent)
         events = CreateFrame("Frame")
         events:SetScript("OnEvent", OnEvent)
         F.draw, F.own = draw, own
@@ -689,6 +715,7 @@ function Class.FiveSeconds(page)
             { key = "height", label = "Line height", kind = "stepper", min = 1, max = 20, step = 1, big = 4, default = 4 },
             { key = "width", label = "Width of its own bar", kind = "stepper", min = 60, max = 500, step = 5, big = 20, default = 200 },
         },
+        Sample = Sample,
         Enable = function()
             if not own then Make() end
             spentAt, tickAt, lastMana = nil, nil, Plain(UnitPower("player", MANA))

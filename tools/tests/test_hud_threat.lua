@@ -75,7 +75,7 @@ f:SetOpt("solo", true); assert(m.count == 1)
 f:SetOpt("world", false); assert(m.count == 0); f:SetOpt("world", true)
 
 -- Moving it shows an example
-CF.Layout.Open(); assert(m.count == 4 and Row(1) == "Bram"); CF.Layout.Close(); assert(m.count == 1)
+CF.Layout.Open(); assert(m.count == 6 and Row(1) == "Bram"); CF.Layout.Close(); assert(m.count == 1)
 f:Set(false); assert(not m.panel:IsShown())
 
 -- The sound
