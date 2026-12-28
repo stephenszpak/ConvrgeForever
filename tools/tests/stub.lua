@@ -216,6 +216,7 @@ function F:SetMinMaxValues(a, b) self._min, self._max = a, b end
 function F:GetMinMaxValues() return self._min or 0, self._max or 1 end
 function F:SetValue(v) self._value = v; local fn = self._scripts.OnValueChanged; if fn then fn(self, v) end end
 function F:GetValue() return self._value or 0 end
+function F:Drag(v) self._value = v; local fn = self._scripts.OnValueChanged; if fn then fn(self, v, true) end end      -- by the mouse
 function F:SetVerticalScroll(v) self._scroll = v end
 function F:GetVerticalScroll() return self._scroll or 0 end
 function F:SetScrollChild(c) self._child = c end

@@ -9,8 +9,10 @@
 --                 kind = "check" | "choice" (choices = { { value, label } })
 --                      | "stepper" (min, max, step, big) | "color" ({ r, g, b })
 --                      | "text" (width) | "button" (click = fn(f)) | "note" | "head" (a heading)
+--                 chip = a short name: a switch for a place it shows, drawn as a chip among its like
 --                 when = fn(f): the option is greyed out while it returns false
 --                 was = an older default: see `version`
+--                 With nine or more, sort them into groups in Groups.lua
 --       version   2 or more: goes up when defaults change. Whoever still has an option's `was`
 --                 gets its new default, once
 --       events    { EVENT = function(f, ...) end }   only while it's on

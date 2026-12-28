@@ -42,9 +42,9 @@ function H.Where(f)
 end
 
 function H.WhereOptions(options)
-    for _, o in ipairs({ { "world", "Show in the world" }, { "dungeons", "Show in dungeons" }, { "raids", "Show in raids" },
-        { "battlegrounds", "Show in battlegrounds" } }) do
-        options[#options + 1] = { key = o[1], label = o[2], default = true }
+    for _, o in ipairs({ { "world", "Show in the world", "World" }, { "dungeons", "Show in dungeons", "Dungeons" },
+        { "raids", "Show in raids", "Raids" }, { "battlegrounds", "Show in battlegrounds", "Battlegrounds" } }) do
+        options[#options + 1] = { key = o[1], label = o[2], chip = o[3], default = true }
     end
     return options
 end

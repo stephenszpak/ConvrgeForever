@@ -97,6 +97,10 @@ OPEN_ALL = """
     for _, key in ipairs(CF_NS.moduleOrder) do
         for _, p in ipairs(CF_NS.modules[key].pages or {}) do page(key, p.key) end
     end
+    for _, key in ipairs(CF_NS.moduleOrder) do for _, f in ipairs(CF_NS.modules[key].features or {}) do
+        local bad = CF_NS.OptionGroups.Check(f)
+        T.try("groups " .. key .. "/" .. f.key, function() assert(not bad, bad) end)
+    end end
     for _, p in ipairs(CF_NS.generalPages or { { key = "general" } }) do page("general", p.key) end
     T.run(3)
 """
