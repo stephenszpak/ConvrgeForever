@@ -63,4 +63,5 @@ CF.ICONS = {
     filter = 58,
     list = 59,
     info = 60,
+    diamond = 61,
 }

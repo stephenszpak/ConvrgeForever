@@ -935,7 +935,7 @@ local function MakeBook()
     W.Flat(w, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
     tinsert(UISpecialFrames, "ConvrgeForeverFarmRuns")
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Gold Per Hour")
     local hint = W.Text(w, 11, 0.6, 0.6, 0.6)

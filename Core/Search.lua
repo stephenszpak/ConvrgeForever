@@ -15,7 +15,7 @@ S.KEYWORDS = {
     ["home/home"] = { "start", "overview", "shortcuts", "dashboard" },
     ["general/general"] = { "modules", "features", "turn on", "turn off", "enable", "disable", "reload",
         "switch everything off", "reset", "set up", "first time" },
-    ["general/look"] = { "minimap button", "game menu", "escape menu", "ESC", "accent color", "colour", "red", "blue", "border color", "Horde", "theme", "font", "gradient", "bar style", "bar texture", "dark mode", "appearance", "EllesmereUI", "about", "version",
+    ["general/look"] = { "minimap button", "game menu", "escape menu", "ESC", "accent color", "class color", "colour", "red", "blue", "border color", "Horde", "theme", "font", "gradient", "bar style", "bar texture", "dark mode", "appearance", "EllesmereUI", "about", "version",
         "report", "errors" },
     ["general/layout"] = { "move", "unlock", "position", "scale", "size", "resize", "anchor", "saved layouts", "reset positions",
         "drag", "HUD", "on screen" },

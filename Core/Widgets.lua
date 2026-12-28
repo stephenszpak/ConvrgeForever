@@ -1,7 +1,8 @@
 -- ConvrgeForever widget kit: flat dark style modeled on EllesmereUI, in the colors
 -- of the theme in use (Themes.lua).
--- When EllesmereUI is installed, everything made here is handed to its
--- Skinning API so it follows your EUI theme, accent color and font live.
+-- When EllesmereUI is installed and its look is picked on the Look page (db.general.euiLook),
+-- everything made here is handed to its Skinning API so it follows your EUI theme, accent
+-- color and font live. Otherwise our own look shows with EllesmereUI on too.
 
 local _, CF = ...
 local W = {}
@@ -28,11 +29,26 @@ local accentHooks = {}   -- fn(r, g, b), for what follows the accent some other 
 ---------------------------------------------------------------------------
 -- Theme
 ---------------------------------------------------------------------------
-function W.EUI() return W.skin and W.skin.IsEnabled and W.skin.IsEnabled() end
+-- Is EllesmereUI there with a skin to follow, and does it have our windows? The second changes only
+-- with a reload: what it has drawn can't be taken back.
+function W.EUIThere() return W.skin and W.skin.IsEnabled and W.skin.IsEnabled() end
+function W.EUI() return CF.db and CF.db.general.euiLook and W.EUIThere() end
 
--- The color picked on the Look page, else EllesmereUI's, else the theme's.
+-- What everything takes its accent from: a color picked on the Look page, else what's picked there:
+-- your class's color ("class", and the default) or the theme's ("theme", which is EllesmereUI's in its look).
+function W.AccentFrom()
+    local g = CF.db and CF.db.general or {}
+    if g.accent then return "color" end
+    return g.accentFrom == "theme" and "theme" or g.accentFrom == "class" and "class" or W.EUI() and "theme" or "class"
+end
 function W.Accent()
-    local a = CF.db and CF.db.general.accent
+    local from = W.AccentFrom()
+    local a = from == "color" and CF.db.general.accent
+    if from == "class" then
+        local _, token = UnitClass("player")
+        local c = token and RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]
+        if c then return c.r, c.g, c.b end
+    end
     if not a then
         if W.EUI() then return W.skin.GetAccentColor() end
         a = CF.Themes.Get().accent
@@ -41,7 +57,7 @@ function W.Accent()
 end
 
 -- The accent for text: a dark one is made brighter until it can be read on our backgrounds.
-local READABLE = 0.21
+local READABLE = 0.26
 local function Light(r, g, b) return 0.2126 * r ^ 2.2 + 0.7152 * g ^ 2.2 + 0.0722 * b ^ 2.2 end
 function W.AccentForText()
     local r, g, b = W.Accent()
@@ -57,7 +73,26 @@ function W.AccentForText()
     return r, g, b
 end
 
--- Fonts to choose from: the game's, then what LibSharedMedia knows when another addon
+-- Text on the accent: near-black, or white where that reads better (a shaman's blue).
+function W.OnAccentText()
+    if Light(W.Accent()) >= 0.18 then return 0.078, 0.067, 0.059 end
+    return 1, 1, 1
+end
+
+-- Colors that mean something, whatever the class. They never stand alone: a count, a word or a sign goes with them.
+W.TEXT, W.TEXT2, W.FAINT = { 0.937, 0.914, 0.863 }, { 0.706, 0.722, 0.729 }, { 0.576, 0.608, 0.639 }
+W.GOLD = { 0.890, 0.710, 0.361 }      -- experience, and what's running out or waiting
+
+-- Our own fonts, by what a text is: nothing said is Regular. Fira Sans has no Korean or Chinese and
+-- Marcellus no Cyrillic either, so there the game's own font stands in.
+local MEDIA = "Interface\\AddOns\\ConvrgeForever\\Media\\"
+local OWN = { regular = MEDIA .. "FiraSans-Regular.ttf", medium = MEDIA .. "FiraSans-Medium.ttf",
+    semibold = MEDIA .. "FiraSans-SemiBold.ttf", title = MEDIA .. "Marcellus-Regular.ttf" }
+local LOCALE = GetLocale and GetLocale() or "enUS"
+local NO_FIRA = LOCALE == "koKR" or LOCALE == "zhCN" or LOCALE == "zhTW"
+local NO_TITLE = NO_FIRA or LOCALE == "ruRU"
+
+-- Fonts to choose from: ours, the game's, then what LibSharedMedia knows when another addon
 -- has loaded it. { { name = , path = }, ... }; saved by name (db.general.font).
 local function SharedMedia()
     local ok, lib = pcall(function() return LibStub and LibStub("LibSharedMedia-3.0", true) end)
@@ -71,6 +106,8 @@ function W.Fonts()
         seen[path:lower()], seen["name:" .. name] = true, true
         list[#list + 1] = { name = name, path = path }
     end
+    if not NO_FIRA then Add("Fira Sans", OWN.regular) else Add("The game's own", STANDARD_TEXT_FONT) end
+    if not NO_TITLE then Add("Marcellus", OWN.title) end
     Add("Arial Narrow", FALLBACK_FONT)
     Add("Friz Quadrata", "Fonts\\FRIZQT__.TTF")
     Add("Morpheus", "Fonts\\MORPHEUS.TTF")
@@ -95,9 +132,15 @@ local function Loads(path)
 end
 
 local fontName, fontPath
-local function ChosenFont()
+-- Without a font picked, each kind of text has its own.
+local function OwnFont(role)
+    if NO_FIRA or role == "title" and NO_TITLE then return STANDARD_TEXT_FONT end
+    local path = OWN[role or "regular"]
+    return Loads(path) and path or FALLBACK_FONT       -- new files are only seen once the game has been restarted
+end
+local function ChosenFont(role)
     local want = CF.db and CF.db.general.font
-    if not want then return FALLBACK_FONT end
+    if not want then return OwnFont(role) end
     if fontName == want then return fontPath end
     for _, f in ipairs(W.Fonts()) do
         if f.name == want and Loads(f.path) then
@@ -105,27 +148,35 @@ local function ChosenFont()
             return fontPath
         end
     end
-    return FALLBACK_FONT    -- from an addon that isn't loaded (yet)
+    return OwnFont(role)    -- from an addon that isn't loaded (yet)
 end
 
-local function FontPath()
+local function FontPath(role)
     if W.EUI() then
         local p, flags = W.skin.GetFont()
         return p or FALLBACK_FONT, flags or ""
     end
-    return ChosenFont(), ""
+    return ChosenFont(role), ""
 end
 
-function W.FontPath() return FontPath() end
+-- role: nil, "medium", "semibold" or "title"
+function W.FontPath(role) return FontPath(role) end
 
 -- Greys are written as in the Slate theme and become the same step of the theme in use:
--- Shade(0.067) is its bg, Shade(0.11) its panel, Shade(0.22) its border, others in between.
+-- Shade(0.067) is its bg, Shade(0.11) its panel, Shade(0.22) its border, others in between. In a theme
+-- that has them Shade(0.04) is its well and Shade(0.12) its raised.
+local function Between(a, b, part) return a + (b - a) * part end
+local function CurrentTheme() return W.EUI() and CF.Themes.list[1] or CF.Themes.Get() end
 function W.Shade(grey)
-    local t = W.EUI() and CF.Themes.list[1] or CF.Themes.Get()
+    local t = CurrentTheme()
     local out = {}
     for i = 1, 3 do
         local bg, panel, border = t.bg[i], t.panel[i], t.border[i]
-        if grey <= 0.067 then out[i] = bg * grey / 0.067
+        if t.well and grey <= 0.04 then out[i] = t.well[i] * grey / 0.04
+        elseif t.well and grey <= 0.067 then out[i] = Between(t.well[i], bg, (grey - 0.04) / 0.027)
+        elseif t.raised and grey > 0.11 and grey <= 0.12 then out[i] = Between(panel, t.raised[i], (grey - 0.11) / 0.01)
+        elseif t.raised and grey > 0.12 and grey <= 0.22 then out[i] = Between(t.raised[i], border, (grey - 0.12) / 0.1)
+        elseif grey <= 0.067 then out[i] = bg * grey / 0.067
         elseif grey <= 0.11 then out[i] = bg + (panel - bg) * (grey - 0.067) / 0.043
         elseif grey <= 0.22 then out[i] = panel + (border - panel) * (grey - 0.11) / 0.11
         else out[i] = math.min(1, border * grey / 0.22) end
@@ -144,9 +195,20 @@ local function Repaint(f, c)
         f:SetBackdropColor(r, g, b, c[2])
     end
     if c[3] then
-        local r, g, b = W.Shade(c[3])
+        -- Cards and buttons of a theme with raised shades have no border to be seen.
+        local bare = c[1] and c[1] >= 0.08 and c[3] <= 0.26 and CurrentTheme().raised
+        local r, g, b = W.Shade(bare and c[1] or c[3])
         f:SetBackdropBorderColor(r, g, b, c[4])
     end
+end
+
+-- A plain texture in one of those shades, for what lights up behind a row or a button.
+local shades = setmetatable({}, { __mode = "k" })    -- texture -> grey
+function W.ShadeTexture(parent, grey)
+    local t = parent:CreateTexture(nil, "BACKGROUND")
+    t:SetColorTexture(W.Shade(grey))
+    shades[t] = grey
+    return t
 end
 
 -- Things drawn outside the window (bars, HUD frames) restyle themselves through this
@@ -155,6 +217,7 @@ local skinHooks = {}
 function W.OnSkinChanged(fn) skinHooks[#skinHooks + 1] = fn end
 function W.FireSkinChanged()
     for f, c in pairs(flats) do Repaint(f, c) end
+    for t, grey in pairs(shades) do t:SetColorTexture(W.Shade(grey)) end
     for _, fn in ipairs(skinHooks) do pcall(fn) end
 end
 
@@ -179,11 +242,12 @@ local function Gradient(f)
 end
 
 -- After a change of theme, accent, font or gradient: repaints everything of ours.
+local roles = setmetatable({}, { __mode = "k" })     -- font string -> what it is, for its font
 function W.ApplyTheme()
     if not W.EUI() then
-        local path = FontPath()
         for _, list in ipairs({ fontStrings, editBoxes }) do
             for _, fs in ipairs(list) do
+                local path = FontPath(roles[fs])
                 local now, size, flags = fs:GetFont()
                 if now ~= path then fs:SetFont(path, math.floor((size or 12) + 0.5), flags or "") end
             end
@@ -265,15 +329,25 @@ function W.Flat(f, r, g, b, a, br, bg, bb, ba)
     end
 end
 
-function W.Text(parent, size, r, g, b)
+function W.Text(parent, size, r, g, b, role)
     local fs = parent:CreateFontString(nil, "OVERLAY")
-    local path, flags = FontPath()
+    local path, flags = FontPath(role)
+    roles[fs] = role
     fs:SetFont(path, size, flags)
-    fs:SetTextColor(r or 0.9, g or 0.9, b or 0.9)
+    if not r or r == 1 and g == 1 and b == 1 then r, g, b = unpack(W.TEXT) end
+    fs:SetTextColor(r, g, b)
     fs:SetJustifyH("LEFT")
     fs:SetWordWrap(false)
     fontStrings[#fontStrings + 1] = fs
     if W.EUI() and W.skin.Font then W.skin.Font(fs) end      -- its weight and shadow too, not only the file
+    return fs
+end
+
+-- A text of ours in another of our fonts: "medium", "semibold" or "title" (Marcellus).
+function W.SetRole(fs, role)
+    roles[fs] = role
+    local _, size, flags = fs:GetFont()
+    fs:SetFont(FontPath(role), math.floor((size or 12) + 0.5), flags or "")
     return fs
 end
 
@@ -308,19 +382,19 @@ end
 
 function W.Header(parent, text)
     text = W.Title(text)
-    local fs = W.AccentText(parent, 13)
+    local fs = W.Text(parent, 14, 1, 1, 1, "semibold")
     fs:SetText(text)
     W.Note(text)
     return fs
 end
 
--- A small heading in capitals, with a line under it if it's anchored on both sides.
+-- A small heading, with a line under it if it's anchored on both sides.
 function W.Section(parent, text)
     local f = CreateFrame("Frame", nil, parent)
     f:SetHeight(20)
-    f.text = W.AccentText(f, 11)
+    f.text = W.Text(f, 13, 1, 1, 1, "semibold")
     f.text:SetPoint("LEFT")
-    f.text:SetText(text:upper())
+    f.text:SetText(W.Title(text))
     W.Note(text)
     f.line = W.Divider(f)
     f.line:SetPoint("BOTTOMLEFT")
@@ -330,11 +404,12 @@ end
 
 -- One of our line icons (Icons.lua), white until tinted with SetVertexColor.
 local SHEET, CELLS = "Interface\\AddOns\\ConvrgeForever\\Media\\Icons", 8
-function W.SetIcon(t, name)
+-- half: only its right half.
+function W.SetIcon(t, name, half)
     local n = CF.ICONS[name] or CF.ICONS.general
     local x, y = n % CELLS, math.floor(n / CELLS)
     t:SetTexture(SHEET)
-    t:SetTexCoord(x / CELLS, (x + 1) / CELLS, y / CELLS, (y + 1) / CELLS)
+    t:SetTexCoord((x + (half and 0.5 or 0)) / CELLS, (x + 1) / CELLS, y / CELLS, (y + 1) / CELLS)
 end
 function W.Icon(parent, name, size, r, g, b)
     local t = parent:CreateTexture(nil, "ARTWORK")
@@ -453,12 +528,19 @@ function W.Button(parent, label, w, h, onClick)
 end
 
 -- A button in the accent color, for the one thing a place is for. It's ours with EllesmereUI's skin too.
--- strength: how bright, 0.62 unless said.
-function W.Primary(b, strength)
+function W.Primary(b)
     b.primary = true
-    local s = strength or 0.62
-    local e = math.min(1, s + 0.23)
-    W.OnAccent(function(r, g, bl) W.Paint(b, r * s, g * s, bl * s, 1, r * e, g * e, bl * e, 1) end)
+    W.SetRole(b.text, "medium")
+    -- Colored words (coins, item names) can't be read on an accent: it's all in the one color that can.
+    local set = b.text.SetText
+    b.text.SetText = function(self, text)
+        if type(text) == "string" and not CF.IsSecret(text) then text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") end
+        return set(self, text)
+    end
+    W.OnAccent(function(r, g, bl)
+        W.Paint(b, r, g, bl, 1, r, g, bl, 1)
+        b.text:SetTextColor(W.OnAccentText())
+    end)
     return b
 end
 
@@ -476,14 +558,13 @@ local function Switch(parent)
     knob:SetSize(SH - 4, SH - 4)
     local on
     local function Color(r, g, b)
-        if on then back:SetVertexColor(r, g, b, 1) else back:SetVertexColor(0.30, 0.33, 0.37, 1) end
+        if on then back:SetVertexColor(r, g, b, 1) else back:SetVertexColor(0.235, 0.275, 0.325, 1) end
+        if on then knob:SetVertexColor(W.OnAccentText()) else knob:SetVertexColor(0.62, 0.65, 0.68) end
     end
     function f:Set(v)
         on = v and true or false
         knob:ClearAllPoints()
         knob:SetPoint(on and "RIGHT" or "LEFT", on and -2 or 2, 0)
-        local c = on and 1 or 0.72
-        knob:SetVertexColor(c, c, c)
         Color(W.Accent())
     end
     W.OnAccent(Color)
@@ -495,6 +576,11 @@ local function Spread(self, width)
     self:SetWidth(width)
     self.spread = width
     if self.Refresh then self.Refresh() end
+end
+
+-- f:Need() is how wide its cell has to be for the whole label: the label, and `rest` beside it.
+local function Needs(f, label, rest)
+    function f:Need() return math.ceil(label:GetUnboundedStringWidth()) + (type(rest) == "function" and rest() or rest) + 10 end
 end
 
 -- A switch with its label: get() returns bool, set(v) stores it, onChange() after a click.
@@ -518,6 +604,7 @@ function W.Check(parent, label, get, set, tip, onChange)
         self.label:SetPoint("RIGHT", box, "LEFT", -8, 0)
         Spread(self, width)
     end
+    Needs(c, c.label, SW)
     -- The clickable area follows the label, so neighbouring widgets never overlap it.
     c.Refresh = function()
         local on = get() and true or false
@@ -533,7 +620,7 @@ function W.Check(parent, label, get, set, tip, onChange)
         if onChange then onChange() end
     end)
     c:SetScript("OnEnter", function() c.label:SetTextColor(1, 1, 1) end)
-    c:SetScript("OnLeave", function() c.label:SetTextColor(0.9, 0.9, 0.9) end)
+    c:SetScript("OnLeave", function() c.label:SetTextColor(unpack(W.TEXT)) end)
     if tip then W.Tooltip(c, tip) end
     c.Refresh()
     return c
@@ -637,12 +724,14 @@ function W.Pick(parent, label, options, get, set, onChange)
         l:SetPoint("RIGHT", self.button, "LEFT", -8, 0)
         Spread(self, width)
     end
+    Needs(f, l, function() return f.want end)
     f.Refresh = function()
         local text = "?"
         for _, o in ipairs(options) do if o[1] == get() then text = o[2] end end
         f.button.text:SetText(text)
         local w = math.max(120, math.ceil(f.button.text:GetUnboundedStringWidth()) + 32)
-        f.button:SetWidth(f.spread and math.max(110, math.min(w, f.spread * 0.55)) or w)
+        f.want = w
+        f.button:SetWidth(f.spread and math.max(110, math.min(w, f.spread - math.ceil(l:GetUnboundedStringWidth()) - 10)) or w)
     end
     f.Refresh()
     return f
@@ -684,6 +773,7 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, l
         l:SetWidth(math.max(40, width - 100))
         Spread(self, width)
     end
+    Needs(f, l, 92)
     f.Refresh = function() value:SetText(tostring(get())) end
     f.Refresh()
     return f
@@ -785,6 +875,7 @@ function W.Swatch(parent, label, get, set, onChange)
         l:SetPoint("RIGHT", box, "LEFT", -8, 0)
         Spread(self, width)
     end
+    Needs(f, l, 18)
     f.Refresh = function() box:SetBackdropColor(get()) end
     local function Apply(r, g, b)
         set(r, g, b)
@@ -810,26 +901,18 @@ function W.Tabs(parent, defs, onClick)
     local picked
     local function Paint(b)
         local on = b.key == picked
-        if on then
-            local r, g, bl = W.Accent()
-            W.Paint(b, r * 0.28, g * 0.28, bl * 0.28, 1, r * 0.8, g * 0.8, bl * 0.8, 1)
-        else
-            W.Flat(b, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
-        end
-        b.dot:SetShown(on)
-        b.text:ClearAllPoints()
-        b.text:SetPoint("CENTER", on and 5 or 0, 0)
-        local c = on and 1 or b.over and 0.95 or 0.65
-        b.text:SetTextColor(c, c, c)
+        b.line:SetShown(on)
+        b.text:SetTextColor(unpack((on or b.over) and W.TEXT or W.TEXT2))
     end
     local function Make()
-        local b = CreateFrame("Button", nil, f, "BackdropTemplate")
+        local b = CreateFrame("Button", nil, f)
         b:SetHeight(26)
-        b.text = W.Text(b, 12)
+        b.text = W.Text(b, 13, nil, nil, nil, "medium")
+        b.text:SetPoint("CENTER")
         b.text:SetJustifyH("CENTER")
-        b.dot = W.AccentTexture(b)
-        b.dot:SetSize(5, 5)
-        b.dot:SetPoint("RIGHT", b.text, "LEFT", -6, 0)
+        b.line = W.AccentTexture(b)
+        b.line:SetHeight(2)
+        b.line:SetPoint("BOTTOM")
         b:SetScript("OnEnter", function(self) self.over = true; Paint(self) end)
         b:SetScript("OnLeave", function(self) self.over = nil; Paint(self) end)
         b:SetScript("OnClick", function(self) onClick(self.key) end)
@@ -855,9 +938,10 @@ function W.Tabs(parent, defs, onClick)
         local x, y = 0, 0
         for _, b in ipairs(self.list) do
             if b:IsShown() then
-                local w = math.max(self.tight and 40 or 56, math.ceil(b.text:GetUnboundedStringWidth()) + (self.tight and 21 or 28))
+                local w = math.ceil(b.text:GetUnboundedStringWidth()) + (self.tight and 14 or 22)
                 if x > 0 and x + w > width + 1 then x, y = 0, y + 30 end
                 b:SetWidth(w)
+                b.line:SetWidth(w - (self.tight and 14 or 22))
                 b:ClearAllPoints()
                 b:SetPoint("TOPLEFT", x, -y)
                 x = x + w + (self.tight and 2 or 4)
@@ -1051,7 +1135,7 @@ function W.TextBox(title, hint, text, onAccept)
         f:SetScript("OnDragStop", f.StopMovingOrSizing)
         W.Flat(f, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
         tinsert(UISpecialFrames, "ConvrgeForeverTextBox")
-        f.title = W.Text(f, 14, 1, 1, 1)
+        f.title = W.Text(f, 16, 1, 1, 1, "title")
         f.title:SetPoint("TOPLEFT", 14, -12)
         f.hint = W.Text(f, 11, 0.6, 0.6, 0.6)
         W.Span(f.hint, f, 14, 34, nil, 14)

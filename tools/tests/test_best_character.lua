@@ -81,7 +81,7 @@ assert(not OUT.best:IsShown()); CF:Feature("best", "bisList"):Set(true); f:Draw(
 f:Set(false); assert(not OUT:IsShown() and not OUT.best:IsShown())
 -- The flat look: the window's art see-through and given back, and nothing while EllesmereUI's skin is on
 CharacterFrame.NineSlice = CreateFrame("Frame", nil, CharacterFrame); CharacterFrame.NineSlice:SetAlpha(0.8)
-CharacterHeadSlotFrame = CreateFrame("Frame"); local skin, old = CF:Feature("best", "characterSkin"), CF.W.EUI
+CharacterHeadSlotFrame = CreateFrame("Frame"); local skin, old = CF:Feature("best", "characterSkin"), CF.W.EUIThere
 skin:Set(true); assert(CharacterFrame.NineSlice:GetAlpha() == 0 and CharacterHeadSlotFrame:GetAlpha() == 0); skin:Set(false)
 assert(CharacterFrame.NineSlice:GetAlpha() == 0.8 and CharacterHeadSlotFrame:GetAlpha() == 1)
-CF.W.EUI = function() return true end; skin:Set(true); assert(CharacterFrame.NineSlice:GetAlpha() == 0.8); skin:Set(false); CF.W.EUI = old
+CF.W.EUIThere = function() return true end; skin:Set(true); assert(CharacterFrame.NineSlice:GetAlpha() == 0.8); skin:Set(false); CF.W.EUIThere = old

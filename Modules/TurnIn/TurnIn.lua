@@ -300,7 +300,7 @@ end
 -- Page
 ---------------------------------------------------------------------------
 local SKIP_KEYS = { { "SHIFT", "Shift" }, { "CTRL", "Ctrl" }, { "ALT", "Alt" }, { "NONE", "None" } }
-local COLUMNS = { { 34, "LEFT" }, { 220, "LEFT", flex = true }, { 120, "LEFT" }, { 170, "LEFT" },
+local COLUMNS = { { 34, "LEFT" }, { 220, "LEFT", flex = true }, { 104, "LEFT" }, { 130, "LEFT" },
     { 52, "RIGHT" }, { 52, "RIGHT" } }
 
 local function ItemLabel(r)

@@ -404,7 +404,7 @@ local function MakeWindow()
     w:Hide()
     tinsert(UISpecialFrames, "ConvrgeForeverFind")
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Find A Place or Person")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)

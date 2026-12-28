@@ -97,7 +97,7 @@ end
 function T.moved() pass = pass + 1 end
 
 local function Size(self) local _, s = self:GetFont(); return s or 12 end
-local function Bold(self) local p = self:GetFont(); return tostring(p):lower():find("bold") and true or false end
+local function Bold(self) local p = self:GetFont(); return tostring(p):match("ConvrgeForever\\Media\\(.+%.ttf)$") or tostring(p):lower():find("bold") and true or false end
 function F:GetUnboundedStringWidth() return self._text and self._text ~= SECRET and MEASURE(self._text, Size(self), Bold(self)) or 0 end
 function F:GetStringWidth()
     local w = self:GetUnboundedStringWidth()
@@ -234,7 +234,7 @@ function T.draw()
         if l and f._kind == "EditBox" and f._text and f._text ~= "" then
             local s = f:GetEffectiveScale()
             local i = f._insets or { 0, 0 }
-            Put(f, order, 4, "text", { l + i[1] * s, b, r - i[2] * s, t }, clip, alpha, { text = f._text, size = Size(f) * s, bold = false, color = Color(f._textColor),
+            Put(f, order, 4, "text", { l + i[1] * s, b, r - i[2] * s, t }, clip, alpha, { text = f._text, size = Size(f) * s, bold = Bold(f), color = Color(f._textColor),
                 justify = f._justify or "LEFT", wrap = false, outline = false, top = false })
         end
         if l and f._kind == "StatusBar" then

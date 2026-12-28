@@ -732,7 +732,7 @@ end
 -- The window: rows of paladins by class, and people who get something else
 ---------------------------------------------------------------------------
 local win
-local CELL, ROWH, NAMEW = 30, 26, 130
+local CELL, ROWH, NAMEW = 30, 26, 142
 
 local function Turn(code, back)
     for i, c in ipairs(ORDER) do

@@ -171,7 +171,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverBuilds")
     w.state = { ranks = {}, rows = {}, spent = { 0, 0, 0 }, total = 0 }
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Talent Builds")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)

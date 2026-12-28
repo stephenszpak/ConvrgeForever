@@ -1052,7 +1052,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverBarSets")
     w.view = "sets"
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Bar Sets")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)

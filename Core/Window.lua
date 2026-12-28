@@ -1,6 +1,6 @@
--- ConvrgeForever window: a sidebar with a search box, Home, the modules that are on in
--- groups and the settings of the addon itself; at the top the page's name, the module's
--- switch and what's always at hand; each module's pages as tabs. Typing in the search box
+-- ConvrgeForever window: a rail with Home, five groups of modules and Setup; beside it a column
+-- with what's in the chosen one (Home has none); at the top the page's name, the module's switch,
+-- the search box and what's always at hand; each module's pages as tabs. Typing in the search box
 -- shows a results page (see Search.lua). Also the minimap button, the button on the game
 -- menu and the EllesmereUI skin registration.
 
@@ -12,27 +12,27 @@ local frame
 local sections = {}      -- key -> { nav, host, tabs, pages, defs, current }
 local sectionOrder = {}
 local currentSection
-local searchBox, searchFrom, searchResults   -- sidebar search: box, section to go back to, last results
+local searchBox, searchFrom, searchResults   -- the search: box, section to go back to, last results
 local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 
--- Sidebar groups, in order. A module goes in the group that lists it, or the
--- one its `group` field names; anything else lands in "Other". Modules that are
--- off aren't in the sidebar: they're on the Modules page.
+-- The groups on the rail, in order. A module goes in the group that lists it, or the
+-- one its `group` field names; anything else lands in "Other", which is only on the rail
+-- when something does. Modules that are off are in the column too, dimmed: their switch is on their page.
+-- title is what the Modules page calls it, short what the rail does.
 local GROUPS = {
-    { key = "character", title = "Character",     modules = { "class", "best", "gear", "training", "bars", "progress", "played", "sixty" } },
-    { key = "combat",    title = "Combat & groups", modules = { "hud", "consumes", "lfg", "bg" } },
-    { key = "world",     title = "World",         modules = { "journal", "map", "crafts", "fishing", "turnin", "carrot" } },
-    { key = "account",   title = "Bags & gold",   modules = { "bags", "loot", "stash", "market", "gold" } },
-    { key = "interface", title = "Interface",     modules = { "qol", "ui", "controller", "eui" } },
-    { key = "other",     title = "Other",         modules = {} },
+    { key = "character", title = "Character", icon = "profiles", modules = { "class", "best", "gear", "training", "bars", "progress", "played", "sixty" } },
+    { key = "combat",    title = "Combat & groups", short = "Combat", icon = "hud", modules = { "hud", "consumes", "lfg", "bg" } },
+    { key = "world",     title = "World", icon = "map", modules = { "journal", "map", "crafts", "fishing", "turnin", "carrot" } },
+    { key = "account",   title = "Bags & gold", icon = "bags", modules = { "bags", "loot", "stash", "market", "gold" } },
+    { key = "interface", title = "Interface", icon = "ui", modules = { "qol", "ui", "controller", "eui" } },
+    { key = "other",     title = "Other", icon = "puzzle", modules = {} },
 }
--- What's at the bottom of the sidebar: the pages of General, by icon.
-local FOOT = { general = "modules", look = "look", layout = "layout", profiles = "profiles" }
+-- What's in Setup: the pages of General, by icon.
+local SETUP = { general = "modules", look = "look", layout = "layout", profiles = "profiles" }
 
--- A picture behind each page's name: loading screens of the game's own.
-local HEAD_ART = { home = 7963778, general = 7963775, character = 7963784, combat = 7963780, world = 7963734, account = 7963781, interface = 7963783 }
-
-local SIDE, HEAD = 206, 74          -- how wide the sidebar is, how high the top
+local RAIL, HEAD, INSET = 84, 74, 22         -- how wide the rail is, how high the top, the pages' distance from the edge
+local COL_MIN, COL_MAX = 176, 258            -- the column: narrow in the smallest window, wide from 1300 on
+local content, column                        -- what's right of the rail and column; the column
 
 ---------------------------------------------------------------------------
 -- Sections (General + modules), each with optional tabs
@@ -62,8 +62,8 @@ end
 local function BuildSection(key, title, defs, offMessage)
     for _, def in ipairs(defs) do def.label = W.Title(def.label) end
     local sec = { key = key, title = title, defs = defs, pages = {} }
-    local host = CreateFrame("Frame", nil, frame)
-    host:SetPoint("TOPLEFT", SIDE + 22, -(HEAD + 14))
+    local host = CreateFrame("Frame", nil, content)
+    host:SetPoint("TOPLEFT", INSET, -(HEAD + 6))
     host:SetPoint("BOTTOMRIGHT", -20, 16)
     host:Hide()
     sec.host = host
@@ -72,14 +72,17 @@ local function BuildSection(key, title, defs, offMessage)
     local body = CreateFrame("Frame", nil, host)
     body:SetPoint("BOTTOMRIGHT")
     sec.body = body
-    if #defs > 1 and key ~= "general" then      -- General's are in the sidebar
+    if #defs > 1 and key ~= "general" then      -- General's are in the column
         sec.tabs = W.Tabs(host, defs, function(k) ShowPage(sec, k) end)
-        sec.tabs:SetPoint("TOPLEFT")
+        sec.tabs:SetPoint("TOPLEFT", -11, 0)         -- the first one's text is in line with the page
+        sec.tabLine = W.Divider(host)
+        sec.tabLine:SetPoint("TOPLEFT", sec.tabs, "BOTTOMLEFT", 11 - INSET, 0)
     end
     function sec.Place()
         local w = host:GetWidth()
         if not w or w <= 0 then return end
-        body:SetPoint("TOPLEFT", 0, sec.tabs and -(sec.tabs:Place(w) + 14) or 0)
+        if sec.tabs then sec.tabLine:SetWidth(content:GetWidth()) end
+        body:SetPoint("TOPLEFT", 0, sec.tabs and -(sec.tabs:Place(w + 11) + 14) or 0)
     end
     host:SetScript("OnSizeChanged", sec.Place)
     sec.Place()
@@ -101,26 +104,134 @@ local function BuildSection(key, title, defs, offMessage)
     return sec
 end
 
-local function Paint(b, on)
-    b.bar:SetShown(on)
+---------------------------------------------------------------------------
+-- The rail and the column beside it
+---------------------------------------------------------------------------
+local rail = {}                     -- its buttons: { group }
+local groupOf, inGroup = {}, {}     -- section -> its group; group -> its sections, in order
+local lastIn = {}                   -- group -> the section last looked at, for the way back
+
+local function PaintRail(b)
+    local on = b.group == groupOf[currentSection]
     b.bg:SetShown(on)
-    if on then
-        b.text:SetTextColor(1, 1, 1)
-        b.icon:SetVertexColor(W.Accent())
-    else
-        local c = b.over and 1 or 0.78
-        b.text:SetTextColor(c, c, c)
-        b.icon:SetVertexColor(c * 0.75, c * 0.79, c * 0.84)
-    end
+    b.mark:SetShown(on)
+    b.text:SetTextColor(unpack((on or b.over) and W.TEXT or W.TEXT2))
+    if on then b.icon:SetVertexColor(W.AccentForText()) else b.icon:SetVertexColor(unpack(b.over and W.TEXT or W.TEXT2)) end
 end
 
-local navs = {}      -- every button of the sidebar: { section, page, y = how far down the list }
-local navList
-local function UpdateNav()
+-- How much of a module is on, in a word: "2/20", or on, off, paused, reload. Second: is it off?
+local function Standing(key)
+    local m = CF.modules[key]
+    if not m then return "" end
+    if m.blockedByLegacy then return "paused", true end
+    local wanted = CF.db.modules[key] ~= false
+    if wanted ~= (m.running and true or false) then return C(YELLOW, "reload"), not wanted end
+    if not wanted then return "off", true end
+    if not m.features or #m.features == 0 then return "on" end
+    local on = 0
+    for _, f in ipairs(m.features) do if f.db and f.db.on then on = on + 1 end end
+    return on .. "/" .. #m.features
+end
+
+local function PaintRow(b)
     local sec = sections[currentSection]
-    for _, b in ipairs(navs) do
-        Paint(b, b.section == currentSection and (not b.page or sec.current and sec.current.key == b.page or false))
+    local on = b.section == currentSection and (not b.page or sec and sec.current and sec.current.key == b.page or false)
+    local count, off = Standing(b.section)
+    b.bg:SetShown(on or b.over and true or false)
+    b.bg:SetAlpha(on and 1 or 0.45)
+    b.count:SetText(count)
+    b.count:SetTextColor(unpack(on and W.TEXT2 or W.FAINT))
+    b.text:SetTextColor(unpack((on or b.over) and W.TEXT or off and W.FAINT or W.TEXT2))
+    if on then b.icon:SetVertexColor(W.AccentForText()) else b.icon:SetVertexColor(unpack(off and W.FAINT or W.TEXT2)) end
+end
+
+-- What an accent, a switch or another page changes on both.
+local function UpdateNav()
+    if not column then return end
+    for _, b in ipairs(rail) do PaintRail(b) end
+    for _, b in ipairs(column.rows) do if b:IsShown() then PaintRow(b) end end
+end
+CF.UpdateNav = UpdateNav
+
+local ROW, STEP = 34, 36
+local function MakeRow()
+    local b = CreateFrame("Button", nil, column.list.body)
+    b:SetHeight(ROW)
+    b.bg = W.ShadeTexture(b, 0.12)
+    b.bg:SetAllPoints()
+    b.icon = W.Icon(b, "puzzle", 18)
+    b.icon:SetPoint("LEFT", 9, 0)
+    b.count = W.Text(b, 12)
+    b.count:SetPoint("RIGHT", -8, 0)
+    b.count:SetJustifyH("RIGHT")
+    b.text = W.Text(b, 13)
+    b.text:SetPoint("LEFT", 33, 0)
+    b.text:SetPoint("RIGHT", b.count, "LEFT", -5, 0)
+    b.text:SetWordWrap(true)        -- a long name takes two lines in a narrow window
+    if b.text.SetMaxLines then b.text:SetMaxLines(2) end
+    b:SetScript("OnEnter", function(self) self.over = true; PaintRow(self); W.ShowTruncated(self, { self.text }) end)
+    b:SetScript("OnLeave", function(self) self.over = nil; PaintRow(self); GameTooltip:Hide() end)
+    b:SetScript("OnClick", function(self) CF.ShowSection(self.section, self.page) end)
+    column.rows[#column.rows + 1] = b
+    return b
+end
+
+-- How wide the column is: it gives way in a small window, so the page keeps its room.
+local function PlaceColumn()
+    if not column then return end
+    local part = math.max(0, math.min(1, (frame:GetWidth() - 860) / 440))
+    local wide = column:IsShown() and math.floor(COL_MIN + (COL_MAX - COL_MIN) * part) or 0
+    column:SetWidth(math.max(1, wide))
+    content:SetPoint("TOPLEFT", 1 + RAIL + wide, -1)
+end
+
+-- Fills the column with a group's sections (Setup: the pages of General).
+local function ShowColumn(group)
+    if column.group == group then return end
+    column.group = group
+    local entries, title = {}, nil
+    if group == "setup" then
+        title = "Setup"
+        for _, def in ipairs(CF.generalPages) do
+            entries[#entries + 1] = { section = "general", page = def.key, icon = SETUP[def.key] or "general", text = def.label }
+        end
+    else
+        for _, g in ipairs(GROUPS) do if g.key == group then title = g.short or g.title end end
+        for _, key in ipairs(inGroup[group] or {}) do
+            entries[#entries + 1] = { section = key, icon = CF.ICONS[key] and key or "puzzle", text = sections[key].title }
+        end
     end
+    column:SetShown(title ~= nil)
+    column.title:SetText(title and W.Title(title) or "")
+    for i = 1, math.max(#entries, #column.rows) do
+        local b, e = column.rows[i], entries[i]
+        if e then
+            b = b or MakeRow()
+            b.section, b.page, b.over = e.section, e.page, nil
+            b.y = (i - 1) * STEP
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", 6, -b.y)
+            b:SetPoint("TOPRIGHT", -6, -b.y)
+            W.SetIcon(b.icon, e.icon)
+            b.text:SetText(e.text)
+        end
+        b:SetShown(e ~= nil)
+    end
+    column.list:SetContentHeight(#entries * STEP)
+    column.list:ScrollTo(0)
+    PlaceColumn()
+end
+
+-- A click on the rail: back to what was open in that group, else its first module that's on.
+local function ShowGroup(group)
+    local key = lastIn[group]
+    if not key then
+        for _, k in ipairs(inGroup[group] or {}) do
+            local m = CF.modules[k]
+            if m and m.running then key = k; break end
+        end
+    end
+    CF.ShowSection(key or inGroup[group][1])
 end
 
 function CF.ShowSection(key, pageKey)
@@ -128,6 +239,9 @@ function CF.ShowSection(key, pageKey)
     local sec = sections[key]
     if not sec then return end
     currentSection = key
+    local group = groupOf[key]
+    if group then lastIn[group] = key end
+    ShowColumn(group)
     for k, s in pairs(sections) do s.host:SetShown(k == key) end
     if key ~= "search" and searchBox and searchBox:GetText() ~= "" then
         searchBox:SetText("")   -- leaving the results page ends the search
@@ -144,12 +258,12 @@ function CF.ShowSection(key, pageKey)
                 text = "The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " in your AddOns list and reload."
             else
                 text = CF.db.modules[key] ~= false and "Reload the interface and it's here."
-                    or (m.description or "") .. "\n\nIt's switched off. Turn it on with the switch above, then reload."
+                    or "It's switched off. Turn it on with the switch above, then reload with the button at the top right."
             end
             sec.off:SetText(text)
         end
     end
-    if sec.tabs then sec.tabs:SetShown(running) end
+    if sec.tabs then sec.tabs:SetShown(running); sec.tabLine:SetShown(running) end
     if running then
         ShowPage(sec, pageKey or (sec.current and sec.current.key) or sec.defs[1].key)
     else
@@ -157,10 +271,11 @@ function CF.ShowSection(key, pageKey)
         sec.current = nil
     end
     UpdateNav()
-    for _, b in ipairs(navs) do         -- into view, when it's further down the list
-        if b.section == key and b.y and navList then
-            local top, high = navList:GetVerticalScroll(), navList:GetHeight()
-            if b.y < top then navList:ScrollTo(b.y - 30) elseif b.y + 30 > top + high then navList:ScrollTo(b.y + 56 - high) end
+    for _, b in ipairs(column.rows) do         -- into view, when it's further down the list
+        if b:IsShown() and b.section == key then
+            local list = column.list
+            local top, high = list:GetVerticalScroll(), list:GetHeight()
+            if b.y < top then list:ScrollTo(b.y) elseif b.y + ROW > top + high then list:ScrollTo(b.y + ROW - high) end
         end
     end
     UpdateHead()
@@ -171,13 +286,14 @@ function CF.RefreshCurrent()
     local sec = sections[currentSection]
     local m = CF.modules[currentSection]
     UpdateHead()
+    UpdateNav()
     if sec.current and ((not m) or m.running) then sec.current.refresh(sec.pages[sec.current.key]) end
 end
 
 ---------------------------------------------------------------------------
--- Sidebar groups
+-- What's in which group
 ---------------------------------------------------------------------------
--- The sidebar from top to bottom: { header = title } or { key = section }.
+-- Every section from top to bottom: { header = title } or { key = section }.
 function NavLayout()
     local placed, out = { home = true, search = true }, { { key = "home" } }
     local byGroup = {}
@@ -200,14 +316,14 @@ function NavLayout()
     for _, g in ipairs(GROUPS) do
         if #byGroup[g.key] > 0 then
             out[#out + 1] = { header = g.title }
-            for _, key in ipairs(byGroup[g.key]) do out[#out + 1] = { key = key, group = g.title, art = g.key } end
+            for _, key in ipairs(byGroup[g.key]) do out[#out + 1] = { key = key, group = g.title, rail = g.key } end
         end
     end
     out[#out + 1] = { key = "general" }
     return out
 end
 
--- Module keys in sidebar order, with their group's title (for the Home page).
+-- Module keys in that order, with their group's title (for the Modules page).
 function CF.NavModules()
     local list = {}
     if not frame then return list end
@@ -254,7 +370,7 @@ end
 local RESULT_COLS = { { 170, "LEFT" }, { 200, "LEFT", flex = true } }
 
 function BuildSearch(p)
-    p.title = W.Text(p, 14, 1, 1, 1)
+    p.title = W.Text(p, 16, 1, 1, 1, "title")
     p.title:SetPoint("TOPLEFT", 0, 0)
     p.title:SetPoint("TOPRIGHT", 0, 0)
     p.hdr = W.ListHeader(p, RESULT_COLS, { "Page", "Matches" })
@@ -302,7 +418,7 @@ end
 ---------------------------------------------------------------------------
 -- The top: what's shown, its switch, and what's always at hand
 ---------------------------------------------------------------------------
-local head, artOf
+local head
 
 -- Is there a module switched on or off since the last reload?
 function CF.NeedsReload()
@@ -313,71 +429,200 @@ function CF.NeedsReload()
     return false
 end
 
+-- The name gets smaller before it's cut off; Move things loses its words and the search box
+-- some of its length in a narrow window.
+local function PlaceHead()
+    local w = content:GetWidth()
+    if not w or w <= 0 then return end
+    local small = w < 720
+    head.move.text:SetShown(not small)
+    head.move.icon:ClearAllPoints()
+    head.move.icon:SetPoint(small and "CENTER" or "LEFT", small and 0 or 11, 0)
+    head.move:SetWidth(small and 32 or 44 + math.ceil(head.move.text:GetUnboundedStringWidth()))
+    searchBox:SetWidth(small and 140 or 178)
+    local room = w - INSET - 14 - 32 - 6 - 32 - 8 - head.move:GetWidth() - 8 - searchBox:GetWidth() - 14
+        - (head.switch:IsShown() and 46 or 0)
+    local size = 26
+    local path, _, flags = head.title:GetFont()
+    repeat
+        head.title:SetFont(path, size, flags or "")
+        local wide = head.title:GetUnboundedStringWidth()
+        if wide <= room or size <= 18 then head.title:SetWidth(math.max(1, math.min(room, math.ceil(wide) + 1))); break end
+        size = size - 1
+    until false
+end
+
 function UpdateHead()
     local sec = head and sections[currentSection]
     if not sec then return end
     local m = CF.modules[sec.key]
     local def = sec.current
+    local reload = CF.NeedsReload()
     head.title:SetText(sec.key == "general" and def and def.label or sec.title)
-    head.sub:SetText(m and m.description or sec.key == "general" and def and def.about or sec.about or "")
+    local sub = m and m.description or sec.key == "general" and def and def.about or sec.about or ""
+    head.sub:SetText(reload and "Reload to use what you switched: the button at the top right." or sub)
+    head.sub:SetTextColor(unpack(reload and W.GOLD or W.TEXT2))
+    head.title:ClearAllPoints()
+    head.title:SetPoint("LEFT", head, "TOPLEFT", INSET, (reload or sub ~= "") and -28 or -36)
     head.switch:SetShown(m ~= nil and not m.blockedByLegacy)
     if m then head.switch.Refresh() end
-    local reload = CF.NeedsReload()
-    head.pending:SetShown(reload)
-    head.reload.text:SetTextColor(1, reload and 0.82 or 1, reload and 0.25 or 1)
-    local art = HEAD_ART[artOf[sec.key] or sec.key] or HEAD_ART.home
-    if head.shown ~= art and head:IsVisible() then
-        head.shown = art
-        head.art:Set(W.Screen(art), head.painted:GetWidth(), HEAD, 0.4)
-    end
+    head.reload.dot:SetShown(reload)
+    head.reload.icon:SetVertexColor(unpack(reload and W.GOLD or W.TEXT))
+    PlaceHead()
+end
+
+local function HeadButton(parent, label, icon, onClick, tip)
+    local b = W.Button(parent, label, 32, 32, onClick)
+    b.icon = W.Icon(b, icon, 16, unpack(W.TEXT))
+    b.icon:SetPoint("CENTER")
+    W.Tooltip(b, tip)
+    return b
 end
 
 local function BuildHead(f)
-    head = CreateFrame("Frame", nil, f)
-    head:SetPoint("TOPLEFT", SIDE + 1, -1)
-    head:SetPoint("TOPRIGHT", -1, -1)
+    head = CreateFrame("Frame", nil, content)
+    head:SetPoint("TOPLEFT")
+    head:SetPoint("TOPRIGHT")
     head:SetHeight(HEAD)
     head:EnableMouse(true)
     head:RegisterForDrag("LeftButton")
     head:SetScript("OnDragStart", function() f:StartMoving() end)
     head:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    head:SetScript("OnHide", function() head.shown = nil; head.art:Set(nil) end)
-    head.painted = CreateFrame("Frame", nil, head)
-    head.painted:SetPoint("TOPRIGHT")
-    head.painted:SetPoint("BOTTOMRIGHT")
-    head.painted:SetWidth(HEAD * 6)
-    head.painted:SetFrameLevel(head:GetFrameLevel())
-    head.art = W.Art(head.painted, "left")
-    local line = W.Divider(head)
-    line:SetPoint("BOTTOMLEFT")
-    line:SetPoint("BOTTOMRIGHT")
-
-    -- Over the picture
-    local over = CreateFrame("Frame", nil, head)
-    over:SetAllPoints()
-    over:SetFrameLevel(head:GetFrameLevel() + 3)
-    head.title = W.Text(over, 20, 1, 1, 1)
-    head.title:SetPoint("TOPLEFT", 21, -16)
-    head.switch = W.Check(over, "", function() return CF.db.modules[currentSection] ~= false end, function(v)
+    head.title = W.Text(head, 26, 1, 1, 1, "title")
+    head.switch = W.Check(head, "", function() return CF.db.modules[currentSection] ~= false end, function(v)
         CF.db.modules[currentSection] = v
     end, nil, function() CF.ShowSection(currentSection) end)
     head.switch:SetPoint("LEFT", head.title, "RIGHT", 14, -1)
     W.Tooltip(head.switch, "The whole module, on or off. Takes a reload.")
+    head.sub = W.Text(head, 13, unpack(W.TEXT2))
+    head.sub:SetPoint("TOPLEFT", INSET, -49)
+    head.sub:SetPoint("TOPRIGHT", -20, -49)
+    local whole = CreateFrame("Frame", nil, head)      -- the rest of a line that's too long for the window
+    whole:SetAllPoints(head.sub)
+    whole:SetScript("OnEnter", function(self) W.ShowTruncated(self, { head.sub }) end)
+    whole:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Not f.close: EllesmereUI would draw its own cross over it.
-    head.close = W.IconButton(over, "close", 26, function() f:Hide() end)
-    head.close:SetPoint("TOPRIGHT", -12, -14)
-    head.move = W.Primary(W.Button(over, "Move things", 104, 26, function() f:Hide(); CF.Layout.Open() end))
-    head.move:SetPoint("RIGHT", head.close, "LEFT", -10, 0)
-    W.Tooltip(head.move, "Shows everything on your screen that's ours, to drag and resize. Also /cf move.")
-    head.reload = W.Button(over, "Reload UI", 92, 26, function() ReloadUI() end)
-    head.reload:SetPoint("RIGHT", head.move, "LEFT", -8, 0)
-    head.pending = W.Text(over, 11, 1, 0.82, 0.25)
-    head.pending:SetPoint("TOPRIGHT", head.reload, "BOTTOMRIGHT", 0, -4)
-    head.pending:SetText("needed for what you switched")
-    head.sub = W.Text(over, 11, 0.62, 0.65, 0.69)
-    head.sub:SetPoint("TOPLEFT", 21, -46)
-    head.sub:SetPoint("TOPRIGHT", head, "TOPRIGHT", -262, -46)
+    head.close = W.IconButton(head, "close", 32, function() f:Hide() end)
+    head.close.icon:SetSize(16, 16)
+    head.close:SetPoint("TOPRIGHT", -14, -12)
+    head.reload = HeadButton(head, "", "reload", function() ReloadUI() end,
+        "Reload UI. It's gold with a dot when something you switched needs it.")
+    head.reload:SetPoint("RIGHT", head.close, "LEFT", -6, 0)
+    head.reload.dot = head.reload:CreateTexture(nil, "OVERLAY")
+    head.reload.dot:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Dot")
+    head.reload.dot:SetVertexColor(unpack(W.GOLD))
+    head.reload.dot:SetSize(10, 10)
+    head.reload.dot:SetPoint("CENTER", head.reload, "TOPRIGHT", -3, -3)
+    head.move = HeadButton(head, "Move things", "layout", function() f:Hide(); CF.Layout.Open() end,
+        "Move things: shows everything on your screen that's ours, to drag and resize. Also /cf move.")
+    head.move.text:SetPoint("CENTER", 11, 0)
+    head.move:SetPoint("RIGHT", head.reload, "LEFT", -8, 0)
+
+    searchBox = W.EditBox(head, 178, "Search settings", function(text) OnSearch(text) end)
+    searchBox:SetHeight(32)
+    W.Flat(searchBox, 0.04, 0.04, 0.04, 1, 0.04, 0.04, 0.04, 1)
+    searchBox:SetPoint("RIGHT", head.move, "LEFT", -8, 0)
+    searchBox:SetTextInsets(32, 8, 0, 0)
+    searchBox.placeholder:SetPoint("LEFT", 32, 0)
+    W.Icon(searchBox, "search", 14, unpack(W.TEXT2)):SetPoint("LEFT", 11, 0)
+    searchBox:SetScript("OnEscapePressed", function(self)
+        if self:GetText() ~= "" then self:SetText("") end
+        self:ClearFocus()
+    end)
+    searchBox:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        local first = searchResults and searchResults[1]
+        if first then CF.Open(first.section, first.page) end
+    end)
+    W.Tooltip(searchBox, "Type a word to find a page or setting: e.g. totem, tooltip, minimap, played.")
+end
+
+-- The rail: the logo, Home and the groups from the top, Setup and the version at the bottom.
+local function BuildRail(f)
+    local side = CreateFrame("Frame", nil, f, "BackdropTemplate")
+    side:SetPoint("TOPLEFT", 1, -1)
+    side:SetPoint("BOTTOMLEFT", 1, 1)
+    side:SetWidth(RAIL)
+    W.Flat(side, 0.04, 0.04, 0.04, 1, 0.04, 0.04, 0.04, 1)
+    side:EnableMouse(true)
+    side:RegisterForDrag("LeftButton")
+    side:SetScript("OnDragStart", function() f:StartMoving() end)
+    side:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    local logo = side:CreateTexture(nil, "ARTWORK")
+    logo:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Icon")
+    logo:SetSize(50, 50)
+    logo:SetPoint("TOP", 0, -12)
+
+    local function Button(group, icon, text)
+        local b = CreateFrame("Button", nil, side)
+        b.group = group
+        b:SetSize(RAIL, 60)
+        b.bg = W.ShadeTexture(b, 0.067)
+        b.bg:SetAllPoints()
+        -- The right half of the diamond, on the window's edge
+        b.mark = b:CreateTexture(nil, "OVERLAY")
+        W.SetIcon(b.mark, "diamond", true)
+        b.mark:SetSize(8, 16)
+        b.mark:SetPoint("LEFT")
+        b.icon = W.Icon(b, icon, 22)
+        b.icon:SetPoint("TOP", 0, -9)
+        b.text = W.Text(b, 12)
+        b.text:SetPoint("TOP", 0, -36)
+        b.text:SetJustifyH("CENTER")
+        b.text:SetText(W.Title(text))
+        b:SetScript("OnEnter", function(self) self.over = true; PaintRail(self) end)
+        b:SetScript("OnLeave", function(self) self.over = nil; PaintRail(self) end)
+        rail[#rail + 1] = b
+        return b
+    end
+    local y = 78
+    local function Add(...)
+        local b = Button(...)
+        b:SetPoint("TOPLEFT", 0, -y)
+        y = y + 60
+        return b
+    end
+    Add("home", "home", "Home"):SetScript("OnClick", function() CF.ShowSection("home") end)
+    for _, g in ipairs(GROUPS) do
+        if #inGroup[g.key] > 0 then
+            -- Seven fit at the smallest height: Other makes the rest move up a little.
+            Add(g.key, g.icon, g.short or g.title):SetScript("OnClick", function() ShowGroup(g.key) end)
+        end
+    end
+    local ver = W.Text(side, 11, unpack(W.FAINT))
+    ver:SetPoint("BOTTOM", 0, 8)
+    ver:SetText("v" .. CF.version)
+    local setup = Button("setup", "general", "Setup")
+    setup:SetPoint("BOTTOMLEFT", 0, 26)
+    setup:SetScript("OnClick", function() CF.ShowSection("general") end)
+    if y > 560 - 90 then        -- with Other there too, closer together
+        local step = math.floor((560 - 90 - 78) / (#rail - 1))
+        for i = 1, #rail - 1 do rail[i]:SetHeight(step); rail[i]:SetPoint("TOPLEFT", 0, -(78 + (i - 1) * step)) end
+    end
+    W.OnAccent(function() for _, b in ipairs(rail) do b.mark:SetVertexColor(W.AccentForText()) end end)
+end
+
+local function BuildColumn(f)
+    column = CreateFrame("Frame", nil, f)
+    column.rows = {}
+    column:SetPoint("TOPLEFT", 1 + RAIL, -1)
+    column:SetPoint("BOTTOMLEFT", 1 + RAIL, 1)
+    column:SetWidth(COL_MIN)
+    column:EnableMouse(true)
+    column:RegisterForDrag("LeftButton")
+    column:SetScript("OnDragStart", function() f:StartMoving() end)
+    column:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    local line = column:CreateTexture(nil, "ARTWORK")
+    line:SetColorTexture(1, 1, 1, 0.07)
+    line:SetWidth(1)
+    line:SetPoint("TOPRIGHT")
+    line:SetPoint("BOTTOMRIGHT")
+    column.title = W.Text(column, 20, 1, 1, 1, "title")
+    column.title:SetPoint("TOPLEFT", 15, -24)
+    column.list = W.Scroll(column)
+    column.list:SetPoint("TOPLEFT", 0, -62)
+    column.list:SetPoint("BOTTOMRIGHT", -1, 8)
 end
 
 ---------------------------------------------------------------------------
@@ -456,34 +701,11 @@ local function CreateWindow()
     frame = f
     AddResizeGrip(f)
 
+    content = CreateFrame("Frame", nil, f)
+    content:SetPoint("TOPLEFT", 1 + RAIL, -1)
+    content:SetPoint("BOTTOMRIGHT", -1, 1)
     BuildHead(f)
-
-    -- Sidebar
-    local side = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    side:SetPoint("TOPLEFT", 1, -1)
-    side:SetPoint("BOTTOMLEFT", 1, 1)
-    side:SetWidth(SIDE)
-    side:SetBackdrop({ bgFile = W.WHITE })
-    side:SetBackdropColor(0, 0, 0, 0.22)
-    side:EnableMouse(true)
-    side:RegisterForDrag("LeftButton")
-    side:SetScript("OnDragStart", function() f:StartMoving() end)
-    side:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    local sideLine = side:CreateTexture(nil, "ARTWORK")
-    sideLine:SetColorTexture(1, 1, 1, 0.06)
-    sideLine:SetWidth(1)
-    sideLine:SetPoint("TOPRIGHT")
-    sideLine:SetPoint("BOTTOMRIGHT")
-    local logo = side:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Icon")
-    logo:SetSize(34, 34)
-    logo:SetPoint("TOPLEFT", 14, -14)
-    local name = W.Text(side, 17, 1, 1, 1)
-    name:SetPoint("LEFT", logo, "RIGHT", 10, 1)
-    name:SetText("Convrge")
-    local name2 = W.AccentText(side, 17)
-    name2:SetPoint("LEFT", name, "RIGHT", 0, 0)
-    name2:SetText("Forever")
+    BuildColumn(f)
 
     BuildSection("home", "Home", { { key = "home", label = "Home", build = CF.Home.Build, refresh = CF.Home.Refresh, live = true } })
     for _, key in ipairs(CF.moduleOrder) do
@@ -491,109 +713,27 @@ local function CreateWindow()
         if m.pages then BuildSection(key, m.title, m.pages, true) end
     end
     BuildSection("general", "General", CF.generalPages)
-    sections.home.about = "Type in the search box to find any page or setting."
     BuildSection("search", "Search", { { key = "search", label = "Search", build = BuildSearch, refresh = RefreshSearch } })
 
-    -- Search box, then Home and each group under a small heading; the addon's own pages stay at the bottom.
-    searchBox = W.EditBox(side, 130, "Search settings", function(text) OnSearch(text) end)
-    searchBox:SetPoint("TOPLEFT", 12, -60)
-    searchBox:SetPoint("TOPRIGHT", -13, -60)
-    searchBox:SetTextInsets(28, 8, 0, 0)
-    searchBox.placeholder:SetPoint("LEFT", 28, 0)
-    W.Icon(searchBox, "search", 13, 0.5, 0.53, 0.57):SetPoint("LEFT", 8, 0)
-    searchBox:SetScript("OnEscapePressed", function(self)
-        if self:GetText() ~= "" then self:SetText("") end
-        self:ClearFocus()
-    end)
-    searchBox:SetScript("OnEnterPressed", function(self)
-        self:ClearFocus()
-        local first = searchResults and searchResults[1]
-        if first then CF.Open(first.section, first.page) end
-    end)
-    W.Tooltip(searchBox, "Type a word to find a page or setting: e.g. totem, tooltip, minimap, played.")
-
-    local function Nav(parent, y, section, page, icon, text)
-        local b = CreateFrame("Button", nil, parent)
-        b.section, b.page = section, page
-        b:SetHeight(26)
-        b:SetPoint("TOPLEFT", 0, -y)
-        b:SetPoint("TOPRIGHT", 0, -y)
-        b.bg = W.AccentTexture(b, "BACKGROUND")
-        b.bg:SetAllPoints()
-        b.bg:SetAlpha(0.16)
-        b.bar = W.AccentTexture(b)
-        b.bar:SetWidth(2)
-        b.bar:SetPoint("TOPLEFT")
-        b.bar:SetPoint("BOTTOMLEFT")
-        b.icon = W.Icon(b, icon, 17)
-        b.icon:SetPoint("LEFT", 13, 0)
-        b.text = W.Text(b, 13)
-        b.text:SetPoint("LEFT", 39, 0)
-        b.text:SetPoint("RIGHT", -6, 0)
-        b.text:SetText(text)
-        b:SetScript("OnEnter", function(self) self.over = true; UpdateNav(); W.ShowTruncated(self, { self.text }) end)
-        b:SetScript("OnLeave", function(self) self.over = nil; UpdateNav(); GameTooltip:Hide() end)
-        b:SetScript("OnClick", function() CF.ShowSection(section, page) end)
-        navs[#navs + 1] = b
-        return b
-    end
-
-    local foot = CreateFrame("Frame", nil, side)
-    foot:SetPoint("BOTTOMLEFT")
-    foot:SetPoint("BOTTOMRIGHT", -1, 0)
-    local footLine = W.Divider(foot)
-    footLine:SetPoint("TOPLEFT")
-    footLine:SetPoint("TOPRIGHT")
-    local fy = 8
-    for _, def in ipairs(CF.generalPages) do
-        Nav(foot, fy, "general", def.key, FOOT[def.key] or "general", def.label)
-        fy = fy + 26
-    end
-    local ver = W.Text(foot, 10, 0.42, 0.45, 0.49)
-    ver:SetPoint("BOTTOMLEFT", 14, 9)
-    ver:SetText("v" .. CF.version)
-    foot:SetHeight(fy + 28)
-
-    local list = W.Scroll(side)
-    navList = list
-    list:SetPoint("TOPLEFT", 0, -94)
-    list:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT", 0, 6)
-    local y, off = 2, 0
-    artOf = {}
-    local titled
+    wipe(groupOf); wipe(inGroup)
+    for _, g in ipairs(GROUPS) do inGroup[g.key] = {} end
+    groupOf.home, groupOf.general = "home", "setup"
     for _, item in ipairs(NavLayout()) do
-        local m = item.key and CF.modules[item.key]
-        artOf[item.key or ""] = item.art
-        if item.header then titled = item.header
-        elseif m and not m.running and CF.db.modules[item.key] == false then off = off + 1
-        elseif item.key ~= "general" then
-            if titled then
-                y = y + 10
-                local h = W.Text(list.body, 10, 0.48, 0.52, 0.57)
-                h:SetPoint("TOPLEFT", 14, -y)
-                h:SetText(titled:upper())
-                y, titled = y + 17, nil
-            end
-            Nav(list.body, y, item.key, nil, CF.ICONS[item.key] and item.key or "puzzle", sections[item.key].title).y = y
-            y = y + 26
+        if item.rail then
+            groupOf[item.key] = item.rail
+            table.insert(inGroup[item.rail], item.key)
         end
     end
-    if off > 0 then
-        y = y + 8
-        Nav(list.body, y, "more", nil, "plus", ("%d more to switch on"):format(off)):SetScript("OnClick", function() CF.ShowSection("general", "general") end)
-        y = y + 26
-    end
-    list:SetContentHeight(y + 4)
+    BuildRail(f)
 
     -- Live refresh for pages marked live
     -- (and a quicker one while the window is being resized, for pages laid out in refresh)
     local elapsed, sized = 0, false
-    f:SetScript("OnSizeChanged", function() sized = true end)
+    f:SetScript("OnSizeChanged", function() sized = true; PlaceColumn(); UpdateHead() end)
     f:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + dt
         if sized and elapsed >= 0.15 then
             sized, elapsed = false, 0
-            if head then head.shown = nil end
             CF.RefreshCurrent()
             return
         end
@@ -757,7 +897,8 @@ function CF.UpdateMenuButton()
             CF.Open("home", "home")
         end)
         local function Skin()
-            if W.EUI() and W.skin.Button then pcall(W.skin.Button, b) end
+            -- EllesmereUI draws the menu, so its button there, whatever our own windows look like.
+            if W.EUIThere() and W.skin.Button then pcall(W.skin.Button, b) end
             local r, g, bl = W.AccentForText()
             b:SetText(("Convrge|cff%02x%02x%02xForever|r"):format(r * 255, g * 255, bl * 255))
         end

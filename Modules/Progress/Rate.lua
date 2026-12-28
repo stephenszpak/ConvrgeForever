@@ -629,7 +629,7 @@ local function MakeLog()
     tinsert(UISpecialFrames, "ConvrgeForeverLevels")
     w.side = {}         -- [charKey] = true: in the comparison
 
-    local title = W.Text(w, 14, 1, 1, 1)
+    local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
     title:SetText("Level History")
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)

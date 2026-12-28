@@ -27,6 +27,8 @@ local GENERAL = {
     { path = "general.menuButton.hide", like = false },
     { path = "general.pins", like = { "" } },
     { path = "general.accent", like = { 1, 1, 1 }, optional = true },
+    { path = "general.accentFrom", like = "", optional = true },
+    { path = "general.euiLook", like = false, optional = true },
     { path = "general.theme", like = "", optional = true },
     { path = "general.font", like = "", optional = true },
     { path = "general.gradient", like = false, optional = true },

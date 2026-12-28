@@ -19,16 +19,16 @@ CF.Display = D
 
 ---------------------------------------------------------------------------
 -- Look: "eui" is EllesmereUI's font, panel color and (unless one is picked) accent,
--- "plain" our own flat style in the theme picked under General; "auto" takes EllesmereUI's when it's there.
+-- "plain" our own flat style in the theme picked under General; "auto" takes EllesmereUI's when our windows have it too.
 ---------------------------------------------------------------------------
 function D.Available(style)
-    if style == "eui" then return W.EUI() and true or false end
+    if style == "eui" then return W.EUIThere() and true or false end
     return style == "plain"
 end
 
 function D.StyleInUse(want)
     if want and want ~= "auto" then return D.Available(want) and want or "plain" end
-    return D.Available("eui") and "eui" or "plain"
+    return W.EUI() and "eui" or "plain"
 end
 
 local function Call(fn, ...)
@@ -50,12 +50,12 @@ function D.Look(want)
     look.flags = look.flags or ""
     look.bar = D.BarStyle()
     if style == "eui" and want == "eui" then look.bar = "eui" end      -- asked for by name (BG Timers)
-    if look.bar == "eui" and not (style == "eui" and W.skin and W.skin.ApplyBarFill) then look.bar = D.BAR_STYLES[1][1] end
+    if look.bar == "eui" and not (W.EUIThere() and W.skin.ApplyBarFill) then look.bar = D.BAR_STYLES[1][1] end
     if not look.bg then
         local r, g, b = W.Shade(0.04)
         look.bg = { r, g, b, 0.75 }
     end
-    look.accent = { Call(W.Accent) }
+    look.accent = { Call(style == "eui" and not W.EUI() and W.AccentFrom() ~= "color" and W.skin.GetAccentColor or W.Accent) }
     if not (look.accent[1] and look.accent[2] and look.accent[3]) then look.accent = CF.Themes.Get().accent end
     return look
 end

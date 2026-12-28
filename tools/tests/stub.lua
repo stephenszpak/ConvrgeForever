@@ -431,7 +431,12 @@ function IsSpellKnown() return false end
 function IsPlayerSpell() return false end
 function GetSpellInfo(id) return "Spell " .. tostring(id) end
 function GetNumBindings() return 0 end
-RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { r = 1, g = 1, b = 1, colorStr = "ffffffff" } end })
+RAID_CLASS_COLORS = setmetatable({
+    WARRIOR = { r = 0.776, g = 0.608, b = 0.427, colorStr = "ffc69b6d" }, PALADIN = { r = 0.957, g = 0.549, b = 0.729, colorStr = "fff48cba" },
+    HUNTER = { r = 0.667, g = 0.827, b = 0.447, colorStr = "ffaad372" }, ROGUE = { r = 1, g = 0.957, b = 0.408, colorStr = "fffff468" },
+    PRIEST = { r = 1, g = 1, b = 1, colorStr = "ffffffff" }, SHAMAN = { r = 0, g = 0.439, b = 0.867, colorStr = "ff0070dd" },
+    MAGE = { r = 0.247, g = 0.780, b = 0.922, colorStr = "ff3fc7eb" }, WARLOCK = { r = 0.529, g = 0.533, b = 0.933, colorStr = "ff8788ee" },
+    DRUID = { r = 1, g = 0.486, b = 0.039, colorStr = "ffff7c0a" } }, { __index = function() return { r = 1, g = 1, b = 1, colorStr = "ffffffff" } end })
 NUM_BAG_SLOTS, NUM_CHAT_WINDOWS, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 4, 1, 5
 DEFAULT_CHAT_FRAME = CreateFrame("Frame", "ChatFrame1", UIParent)
 SOUNDKIT = setmetatable({}, { __index = function() return 1 end })

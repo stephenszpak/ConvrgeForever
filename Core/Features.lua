@@ -53,6 +53,14 @@ end
 ---------------------------------------------------------------------------
 -- Settings
 ---------------------------------------------------------------------------
+-- Is a saved value still an older default? Colors are tables, so what's in them counts.
+local function Was(v, was)
+    if type(was) ~= "table" or type(v) ~= "table" then return v == was end
+    for k in pairs(was) do if v[k] ~= was[k] then return false end end
+    for k in pairs(v) do if was[k] == nil then return false end end
+    return true
+end
+
 -- Points every feature of a module at its saved settings, with defaults filled in.
 function CF.LoadFeatures(m)
     if not m.features then return end
@@ -62,7 +70,7 @@ function CF.LoadFeatures(m)
         if type(db) ~= "table" then db = {}; m.db.features[f.key] = db end
         db.on = db.on == true
         for _, o in ipairs(f.options or {}) do
-            if f.version and (db.version or 1) < f.version and o.was ~= nil and db[o.key] == o.was then db[o.key] = nil end
+            if f.version and (db.version or 1) < f.version and o.was ~= nil and Was(db[o.key], o.was) then db[o.key] = nil end
             if o.key and o.default ~= nil and type(db[o.key]) ~= type(o.default) then db[o.key] = CF.DeepCopy(o.default) end
         end
         if f.version then db.version = f.version end
@@ -111,6 +119,7 @@ function F:Set(on)
     self.db.on = on and true or false
     if on then self.failed = nil end
     self:Apply()
+    if CF.UpdateNav then CF.UpdateNav() end      -- the window counts what's on
 end
 
 function CF.StartFeatures(m)

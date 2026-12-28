@@ -109,16 +109,16 @@ local function Row(ed, i)
     r:SetSize(COL, ROW)
     r.name = W.Text(r, 12)
     r.name:SetPoint("LEFT")
-    r.name:SetWidth(150)
+    r.name:SetWidth(158)
     r.name:SetJustifyH("LEFT")
     r.box = W.EditBox(r, 56, "", function(text)
         local v = tonumber(((text or ""):gsub(",", ".")))
         if not r.stat or not r.box:HasFocus() or not Fine(v) then return end
         if v ~= X.Weights(Shown())[r.stat] then TurnOn(); X.SetWeight(Shown(), r.stat, v); r.Mark() end
     end)
-    r.box:SetPoint("LEFT", 154, 0)
+    r.box:SetPoint("LEFT", 160, 0)
     r.back = W.Button(r, "x", 20, 18, function() X.SetWeight(Shown(), r.stat, nil); page.Fill() end)
-    r.back:SetPoint("LEFT", 216, 0)
+    r.back:SetPoint("LEFT", 220, 0)
     W.Tooltip(r.back, "Back to ours")
     function r.Mark() r.back:SetShown(weights.active and X.IsOwn(Shown(), r.stat) or false) end
     ed.rows[i] = r
