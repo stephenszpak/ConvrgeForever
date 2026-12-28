@@ -87,17 +87,20 @@ local WHOLE = { note = true, head = true }
 -- A card
 ---------------------------------------------------------------------------
 local function MakeCard(parent, f, relayout)
-    local c = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     W.Flat(c, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
     c.feature = f
     c.bar = W.AccentTexture(c)
     c.bar:SetWidth(2)
     c.bar:SetPoint("TOPLEFT", 1, -1)
     c.bar:SetPoint("BOTTOMLEFT", 1, 1)
-    local hl = c:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetPoint("TOPLEFT")
-    hl:SetPoint("TOPRIGHT")
-    hl:SetHeight(HEAD)
+    -- Only the top bar opens and shuts a card: a click that misses an option does nothing.
+    c.head = CreateFrame("Button", nil, c)
+    c.head:SetPoint("TOPLEFT")
+    c.head:SetPoint("TOPRIGHT")
+    c.head:SetHeight(HEAD)
+    local hl = c.head:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.03)
     local has = #(f.options or {}) > 0
 
@@ -106,6 +109,7 @@ local function MakeCard(parent, f, relayout)
         c.open = v and has or nil
     end, nil, function() relayout() end)
     c.switch:SetPoint("TOPRIGHT", -PAD, -(HEAD - 20) / 2)
+    c.switch:SetFrameLevel(c.head:GetFrameLevel() + 2)     -- it's on the bar and takes its own clicks
     W.Tooltip(c.switch, "On or off, at once")
     c.arrow = W.Icon(c, "right", 12, 0.6, 0.63, 0.67)
     c.arrow:SetPoint("TOPLEFT", PAD, -(HEAD - 12) / 2)
@@ -120,7 +124,7 @@ local function MakeCard(parent, f, relayout)
     W.Span(c.tip, c, PAD + 20, HEAD - 4, nil, PAD + 60)
     c.tip:SetText(f.tip or "")
     if f.tip then W.Note(f.tip) end
-    c:SetScript("OnClick", function() c.open = not c.open or nil; relayout() end)
+    c.head:SetScript("OnClick", function() c.open = not c.open or nil; relayout() end)
 
     -- EllesmereUI may have a switch for the same job
     local pair = CF.Overlaps.For(f.module.key, f.key)

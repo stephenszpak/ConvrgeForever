@@ -76,7 +76,7 @@ local function BuildModules(p)
     for _, item in ipairs(Ordered()) do
         local key = item.key
         local m = CF.modules[key]
-        local row = CreateFrame("Button", nil, body, "BackdropTemplate")
+        local row = CreateFrame("Frame", nil, body, "BackdropTemplate")
         row.m, row.group, row.features = m, item.group, {}
         W.Flat(row, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
         row.icon = W.Icon(row, CF.ICONS[key] and key or "puzzle", 20)
@@ -97,16 +97,20 @@ local function BuildModules(p)
         row.arrow = W.Icon(row, "right", 12, 0.6, 0.63, 0.67)
         row.arrow:SetPoint("RIGHT", row.check, "LEFT", -12, 0)
         row.arrow:SetShown(m.features ~= nil)
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetPoint("TOPLEFT")
-        hl:SetPoint("TOPRIGHT")
-        hl:SetHeight(TALL)
+        -- Only the top bar opens and shuts it: a click that misses a switch does nothing.
+        row.head = CreateFrame("Button", nil, row)
+        row.head:SetPoint("TOPLEFT")
+        row.head:SetPoint("TOPRIGHT")
+        row.head:SetHeight(TALL)
+        row.check:SetFrameLevel(row.head:GetFrameLevel() + 2)       -- it's on the bar and takes its own clicks
+        local hl = row.head:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
         hl:SetColorTexture(1, 1, 1, 0.03)
-        row:SetScript("OnClick", function()
+        row.head:SetScript("OnClick", function()
             if m.features then row.open = not row.open; Refresh() elseif m.running then CF.ShowSection(key) end
         end)
-        row:SetScript("OnEnter", function() W.ShowTruncated(row, { row.desc }) end)
-        row:SetScript("OnLeave", GameTooltip_Hide)
+        row.head:SetScript("OnEnter", function() W.ShowTruncated(row, { row.desc }) end)
+        row.head:SetScript("OnLeave", GameTooltip_Hide)
         for _, f in ipairs(m.features or {}) do
             local c = W.Check(row, f.label, function() return f.db.on end, function(v)
                 if v and db.modules[key] == false then db.modules[key] = true end   -- a feature needs its module
