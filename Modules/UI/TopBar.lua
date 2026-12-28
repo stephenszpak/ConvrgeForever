@@ -136,36 +136,7 @@ local function Professions()
     return list
 end
 
-local function Bags()
-    local free, total, each = 0, 0, {}
-    for bag = 0, NUM_BAG_SLOTS or 4 do
-        local slots = Num(C_Container.GetContainerNumSlots, bag) or 0
-        if slots > 0 then
-            local left, family = Num(C_Container.GetContainerNumFreeSlots, bag)
-            left = left or 0
-            if (family or 0) == 0 then free, total = free + left, total + slots end    -- quivers and the like don't count
-            each[#each + 1] = { name = C_Container.GetBagName and Plain(C_Container.GetBagName(bag)) or "Bag " .. bag, free = left, slots = slots }
-        end
-    end
-    return free, total, each
-end
-
-local function Durability()
-    local low, each = nil, {}
-    for slot = 1, 19 do
-        local now, full = Num(GetInventoryItemDurability, slot)
-        if now and full and full > 0 then
-            local pct = now / full * 100
-            low = math.min(low or 100, pct)
-            each[#each + 1] = { slot = slot, pct = pct }
-        end
-    end
-    table.sort(each, function(a, b)
-        if a.pct ~= b.pct then return a.pct < b.pct end
-        return a.slot < b.slot
-    end)
-    return low, each
-end
+local Bags, Durability = CF.Items.BagSpace, CF.Items.Durability
 
 local function WearColor(pct)
     if pct < 25 then return W.RED elseif pct < 50 then return W.YELLOW end

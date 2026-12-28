@@ -80,9 +80,9 @@ end
 
 -- Runs fn(...); an error is logged instead of stopping the caller. Returns ok, result.
 function CF.Try(label, fn, ...)
-    local ok, r = pcall(fn, ...)
+    local ok, r, second, third = pcall(fn, ...)
     if not ok then CF.Caught(label, r) end
-    return ok, r
+    return ok, r, second, third
 end
 
 ---------------------------------------------------------------------------
