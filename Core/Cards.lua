@@ -1,6 +1,6 @@
--- Setting cards: a scrolling page with a card per feature. Shut, a card is one line: what it's
--- called, what it does and its switch. Open, the whole explanation and its options in two columns.
--- Switching one on opens it. A line says so when EllesmereUI does the same job (Overlaps.lua).
+-- Setting cards: a scrolling page with a card per feature: what it's called, its switch, what it does. "Its
+-- settings", or a click on the top of the card, opens the options below that, in the groups of Groups.lua.
+-- Switching one on opens it. A box says so when EllesmereUI does the same job (Overlaps.lua).
 --
 --   CF.FeaturePage(moduleKey, { key, label, note })
 --       a page for def.pages holding every feature whose `page` is that key;
@@ -9,8 +9,8 @@
 local _, CF = ...
 local W = CF.W
 
-local PAD, GAP, ROW = 14, 6, 32
-local HEAD = 40            -- a shut card
+local PAD, GAP, ROW = 16, 8, 30
+local HEAD = 42            -- the name and the switch
 local TWO = 560            -- from this width on, options go in two columns
 
 ---------------------------------------------------------------------------
@@ -27,8 +27,10 @@ function MAKE.choice(p, f, o)
     return c
 end
 function MAKE.stepper(p, f, o)
-    return W.Stepper(p, o.label, o.min, o.max, o.step or 1, o.big or (o.step or 1) * 10,
-        function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end, nil, 170)
+    local c = W.Slider(p, o.label, o.min, o.max, o.step or 1, o.big or (o.step or 1) * 10,
+        function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end)
+    if o.tip then c:EnableMouse(true); W.Tooltip(c, o.tip) end
+    return c
 end
 function MAKE.color(p, f, o)
     return W.Swatch(p, o.label, function() local c = f:Opt(o.key); return c[1], c[2], c[3] end,
@@ -83,6 +85,42 @@ end
 -- These take a whole row of the card.
 local WHOLE = { note = true, head = true }
 
+-- The widgets of one group: { title, chips = { w }, items = { { w, o, swatch } or { flow = { w } } } }, with `all`
+-- getting every widget as { w, o }, to refresh.
+local function MakeBlock(c, f, b, all)
+    local out = { chips = {}, items = {} }
+    out.line = W.Divider(c)
+    if b.title then
+        out.title = W.Text(c, 13, 1, 1, 1, "semibold")
+        out.title:SetText(W.Title(b.title))
+    end
+    for _, o in ipairs(b.chips) do
+        local w = W.Chip(c, o.chip, function() return f:Opt(o.key) end, function(v) f:SetOpt(o.key, v) end, o.tip and o.label .. ". " .. o.tip or o.label)
+        out.chips[#out.chips + 1] = w
+        all[#all + 1] = { w = w, o = o }
+    end
+    for _, e in ipairs(b.items) do
+        local o = e.o
+        local make = assert(MAKE[o.kind or "check"], "no option kind " .. tostring(o.kind))
+        local w = make(c, f, o)
+        all[#all + 1] = { w = w, o = o }
+        local last = out.items[#out.items]
+        if o.kind == "button" then              -- buttons stand beside each other
+            if last and last.flow then last.flow[#last.flow + 1] = w else out.items[#out.items + 1] = { flow = { w } } end
+        else
+            local item = { w = w, o = o }
+            if e.with then                      -- its color, on the same line
+                item.swatch = MAKE.color(w, f, { key = e.with.key, label = "" })
+                item.swatch:SetSize(18, 18)
+                W.Tooltip(item.swatch, e.with.label)
+                all[#all + 1] = { w = item.swatch, o = e.with }
+            end
+            out.items[#out.items + 1] = item
+        end
+    end
+    return out
+end
+
 ---------------------------------------------------------------------------
 -- A card
 ---------------------------------------------------------------------------
@@ -90,11 +128,7 @@ local function MakeCard(parent, f, relayout)
     local c = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     W.Flat(c, 0.11, 0.11, 0.11, 1, 0.17, 0.17, 0.17, 1)
     c.feature = f
-    c.bar = W.AccentTexture(c)
-    c.bar:SetWidth(2)
-    c.bar:SetPoint("TOPLEFT", 1, -1)
-    c.bar:SetPoint("BOTTOMLEFT", 1, 1)
-    -- Only the top bar opens and shuts a card: a click that misses an option does nothing.
+    -- Only the top opens and shuts a card: a click that misses an option does nothing.
     c.head = CreateFrame("Button", nil, c)
     c.head:SetPoint("TOPLEFT")
     c.head:SetPoint("TOPRIGHT")
@@ -103,61 +137,98 @@ local function MakeCard(parent, f, relayout)
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.03)
     local has = #(f.options or {}) > 0
+    local function Flip() c.open = not c.open or nil; relayout() end
+    c.head:SetScript("OnClick", function() if has then Flip() end end)
+    c.head:EnableMouse(has)
 
     c.switch = W.Check(c, "", function() return f.db and f.db.on end, function(v)
         f:Set(v)
         c.open = v and has or nil
     end, nil, function() relayout() end)
     c.switch:SetPoint("TOPRIGHT", -PAD, -(HEAD - 20) / 2)
-    c.switch:SetFrameLevel(c.head:GetFrameLevel() + 2)     -- it's on the bar and takes its own clicks
+    c.switch:SetFrameLevel(c.head:GetFrameLevel() + 2)     -- it's on the top and takes its own clicks
     W.Tooltip(c.switch, "On or off, at once")
-    c.arrow = W.Icon(c, "right", 12, 0.6, 0.63, 0.67)
-    c.arrow:SetPoint("TOPLEFT", PAD, -(HEAD - 12) / 2)
-    c.label = W.Text(c, 13, nil, nil, nil, "semibold")
-    c.label:SetPoint("LEFT", c, "TOPLEFT", PAD + 20, -HEAD / 2)
-    c.label:SetText(f.label)
+    c.label = W.Text(c, 15, nil, nil, nil, "semibold")
+    c.label:SetPoint("LEFT", c, "TOPLEFT", PAD, -HEAD / 2)
+    c.label:SetText(W.Title(f.label))
     W.Note(f.label)
-    c.state = W.Text(c, 11, 0.55, 0.58, 0.62)
-    c.state:SetPoint("LEFT", c.label, "RIGHT", 12, 0)
-    c.state:SetPoint("RIGHT", c.switch, "LEFT", -12, 0)
-    c.tip = W.Text(c, 11, 0.62, 0.65, 0.69)
-    W.Span(c.tip, c, PAD + 20, HEAD - 4, nil, PAD + 60)
-    c.tip:SetText(f.tip or "")
+    if has then
+        c.more = W.Button(c, "Its settings", 100, 22, Flip)
+        c.more:SetPoint("RIGHT", c.switch, "LEFT", -12, 0)
+        c.more:SetFrameLevel(c.head:GetFrameLevel() + 2)
+        c.more.text:ClearAllPoints()
+        c.more.text:SetPoint("LEFT", 10, 0)
+        c.more:SetWidth(math.ceil(c.more.text:GetUnboundedStringWidth()) + 32)
+        c.arrow = W.Icon(c.more, "down", 10, unpack(W.TEXT2))
+        c.arrow:SetPoint("RIGHT", -8, 0)
+    end
+    c.label:SetPoint("RIGHT", c.more or c.switch, "LEFT", -10, 0)
+    c.tip = W.Text(c, 12, unpack(W.TEXT2))
+    W.Span(c.tip, c, PAD, HEAD - 4, nil, PAD)
     if f.tip then W.Note(f.tip) end
-    c.head:SetScript("OnClick", function() c.open = not c.open or nil; relayout() end)
 
     -- EllesmereUI may have a switch for the same job
     local pair = CF.Overlaps.For(f.module.key, f.key)
     if pair then c.notice = CF.Overlaps.Notice(c, pair, function() relayout() end) end
     for _, o in ipairs(f.options or {}) do W.Note(o.label) end
+    for _, t in ipairs(CF.OptionGroups.Titles(f)) do W.Note(t) end
 
     local function MakeOptions()
-        c.options = {}
-        for _, o in ipairs(f.options or {}) do
-            local make = assert(MAKE[o.kind or "check"], "no option kind " .. tostring(o.kind))
-            c.options[#c.options + 1] = { w = make(c, f, o), o = o }
-        end
+        c.options, c.blocks = {}, {}
+        for _, b in ipairs(CF.OptionGroups.Of(f)) do c.blocks[#c.blocks + 1] = MakeBlock(c, f, b, c.options) end
         W.ApplySkin()
     end
 
-    -- The options, a column at a time in turn, from y down. Returns where they end.
-    local function PlaceOptions(self, y, width)
-        local left, room = PAD + 20, width - 2 * PAD - 20
+    -- Widgets beside each other, on as many lines as it takes. Returns where they end.
+    local function Flow(list, y, room, high)
+        local x = 0
+        for _, w in ipairs(list) do
+            local wide = w:GetWidth()
+            if x > 0 and x + wide > room then x, y = 0, y + high + 6 end
+            w:ClearAllPoints()
+            w:SetPoint("TOPLEFT", PAD + x, -y)
+            x = x + wide + 8
+        end
+        return y + high
+    end
+
+    -- A group, from y down: a line, its heading, its chips, then the rest a column at a time in turn.
+    local function PlaceBlock(b, y, room)
+        b.line:ClearAllPoints()
+        b.line:SetPoint("TOPLEFT", PAD, -y)
+        b.line:SetWidth(room)
+        y = y + 10
+        if b.title then
+            b.title:ClearAllPoints()
+            b.title:SetPoint("TOPLEFT", PAD, -(y + 2))
+            y = y + 25
+        end
+        if #b.chips > 0 then y = Flow(b.chips, y, room, 26) + 8 end
         local cols = room >= TWO and 2 or 1
         local cell = cols == 2 and math.floor((room - 32) / 2) or room
         local col = 0
-        for _, e in ipairs(self.options) do
-            local note = WHOLE[e.o.kind]
-            -- One whose label is too long for its column gets the row to itself.
-            local whole = note or cols == 2 and rawget(e.w, "Need") and e.w:Need() > cell
-            if whole and col == 1 then y, col = y + ROW, 0 end
-            e.w:ClearAllPoints()
-            if e.w.Spread then e.w:Spread(whole and room or cell) end
-            local high = e.w.High and e.w:High() or ROW
-            e.w:SetPoint("TOPLEFT", left + col * (cell + 32), note and -y or -(y + (ROW - e.w:GetHeight()) / 2))
-            if whole then y = y + high
-            elseif cols == 2 and col == 0 then col = 1
-            else y, col = y + ROW, 0 end
+        for _, e in ipairs(b.items) do
+            local note = e.o and WHOLE[e.o.kind]
+            if e.flow then
+                if col == 1 then y, col = y + ROW, 0 end
+                y = Flow(e.flow, y + 4, room, 22) + 6
+            else
+                -- One whose label is too long for its column gets the row to itself.
+                local need = not note and cols == 2 and rawget(e.w, "Need") and e.w:Need() + (e.swatch and 26 or 0) or 0
+                local whole = note or need > cell
+                if whole and col == 1 then y, col = y + ROW, 0 end
+                e.w:ClearAllPoints()
+                if e.w.Spread then e.w:Spread(whole and room or cell) end
+                if e.swatch then
+                    e.swatch:ClearAllPoints()
+                    e.swatch:SetPoint("RIGHT", e.w.box or e.w.button, "LEFT", -8, 0)
+                    e.w.label:SetPoint("RIGHT", e.swatch, "LEFT", -8, 0)
+                end
+                e.w:SetPoint("TOPLEFT", PAD + col * (cell + 32), note and -y or -(y + (ROW - e.w:GetHeight()) / 2))
+                if note then y = y + (e.w.High and e.w:High() or ROW)
+                elseif cols == 2 and col == 0 and not whole then col = 1
+                else y, col = y + ROW, 0 end
+            end
         end
         if col == 1 then y = y + ROW end
         return y
@@ -166,16 +237,24 @@ local function MakeCard(parent, f, relayout)
     -- Lays the card out for a width and returns its height.
     function c:Layout(width)
         self:SetWidth(width)
-        local y = HEAD
-        self.tip:SetShown(self.open and f.tip ~= nil or false)
-        if self.open and f.tip then y = y - 4 + math.max(12, self.tip:GetStringHeight()) + 10 end
+        local room = width - 2 * PAD
+        local y = HEAD - 4
+        self.tip:SetText(f.failed and W.C(W.RED, "Stopped by an error, see /cf report.") .. " " .. (f.tip or "") or f.tip or "")
+        self.tip:SetWidth(room)
+        if self.tip:GetText() ~= "" then y = y + math.max(12, self.tip:GetStringHeight()) + 12 else y = HEAD end
         if self.notice then
-            local h = self.notice:Place(PAD + 20, y, width - PAD - 60)
-            y = y + h
+            local h = self.notice:Place(PAD, y, room)
+            if h > 0 then y = y + h + 12 end
         end
-        if self.open and not self.options then MakeOptions() end
-        for _, e in ipairs(self.options or {}) do e.w:SetShown(self.open and true or false) end
-        if self.open and has then y = PlaceOptions(self, y, width) + 8 end
+        if self.open and not self.blocks then MakeOptions() end
+        for _, b in ipairs(self.blocks or {}) do
+            local on = self.open and true or false
+            b.line:SetShown(on)
+            if b.title then b.title:SetShown(on) end
+            for _, w in ipairs(b.chips) do w:SetShown(on) end
+            for _, e in ipairs(b.items) do for _, w in ipairs(e.flow or { e.w }) do w:SetShown(on) end end
+            if on then y = PlaceBlock(b, y, room) + 8 end
+        end
         self:SetHeight(y)
         return y
     end
@@ -183,11 +262,8 @@ local function MakeCard(parent, f, relayout)
     function c:Refresh()
         self.switch.Refresh()
         local on = f.db and f.db.on
-        W.SetIcon(self.arrow, self.open and "down" or "right")
-        self.bar:SetShown(on and true or false)
-        local l = on and 1 or 0.78
-        self.label:SetTextColor(l, l, l)
-        self.state:SetText(f.failed and W.C(W.RED, "stopped by an error, see /cf report") or not self.open and f.tip or "")
+        if self.arrow then W.SetIcon(self.arrow, self.open and "fold" or "down") end
+        self.label:SetTextColor(unpack(on and W.TEXT or W.TEXT2))
         for _, e in ipairs(self.options or {}) do
             e.w.Refresh()
             local usable = not e.o.when or e.o.when(f)

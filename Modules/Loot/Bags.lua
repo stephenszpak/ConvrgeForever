@@ -746,7 +746,6 @@ destroy = CF:NewFeature("loot", {
         { key = "auto", label = "Offer it when your bags fill up", default = true },
         { key = "loot", label = "Button beside the loot window when your bags are full", default = true },
         { key = "row", label = "Button on the bag space row when your bags are full", default = true },
-        { label = "What may be offered:", kind = "note" },
         { key = "q0", label = "Poor items", default = true },
         { key = "q1", label = "Common items", default = false },
         { key = "q2", label = "Uncommon items", default = false },

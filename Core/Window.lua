@@ -350,6 +350,7 @@ local function SearchEntries()
                 -- Features are found by name before their page has ever been opened.
                 for _, f in ipairs(m and not def.found and CF.FeaturesOn(m, def.key) or {}) do
                     phrases[#phrases + 1] = f.label
+                    for _, t in ipairs(CF.OptionGroups.Titles(f)) do phrases[#phrases + 1] = t end
                     for _, o in ipairs(f.options or {}) do phrases[#phrases + 1] = o.label end
                 end
                 if item.key == "general" and def.key == "general" then

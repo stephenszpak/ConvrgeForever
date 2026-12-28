@@ -708,6 +708,7 @@ function W.Pick(parent, label, options, get, set, onChange)
         Choose(options[at % #options + 1][1])
     end)
     f.button:SetPoint("LEFT", l, "RIGHT", 10, 0)
+    f.label = l
     f.button.text:ClearAllPoints()
     f.button.text:SetPoint("LEFT", 8, 0)
     f.button.text:SetPoint("RIGHT", -20, 0)
@@ -773,6 +774,159 @@ function W.Stepper(parent, label, min, max, step, bigStep, get, set, onChange, l
     f.Refresh = function() value:SetText(tostring(get())) end
     f.Refresh()
     return f
+end
+
+-- A number: its label, a line to drag and the number itself, which can be clicked and typed. While it's being typed
+-- the mouse wheel and the arrow keys change it a step at a time (Shift: bigStep). The line only knows the steps;
+-- what's typed may be anything between min and max. set(n) runs while dragging, a few times a second at most.
+local KNOB_SIZE = 14
+function W.Slider(parent, label, min, max, step, bigStep, get, set)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(300, 22)
+    f.label = W.Text(f, 12)
+    f.label:SetPoint("LEFT")
+    f.label:SetText(label)
+    W.Note(label)
+    local whole = step % 1 == 0 and min % 1 == 0
+    local function Fit(n)
+        n = math.max(min, math.min(max, n))
+        return whole and math.floor(n + 0.5) or math.floor(n * 100 + 0.5) / 100
+    end
+
+    local s = CreateFrame("Slider", nil, f)
+    f.slider = s
+    s:SetOrientation("HORIZONTAL")
+    s:SetSize(110, 20)
+    s:SetMinMaxValues(min, max)
+    s:SetValueStep(step)
+    s:SetObeyStepOnDrag(true)
+    s:EnableMouse(true)
+    -- The client's own thumb follows the mouse unseen; ours is drawn where the value is.
+    local thumb = s:CreateTexture(nil, "ARTWORK")
+    thumb:SetColorTexture(0, 0, 0, 0)
+    thumb:SetSize(KNOB_SIZE, KNOB_SIZE)
+    s:SetThumbTexture(thumb)
+    local back = W.ShadeTexture(s, 0.22)
+    back:SetHeight(4)
+    back:SetPoint("LEFT")
+    back:SetPoint("RIGHT")
+    local fill = W.AccentTexture(s, "BORDER")
+    fill:SetHeight(4)
+    fill:SetPoint("LEFT")
+    local knob = s:CreateTexture(nil, "OVERLAY")
+    knob:SetTexture(KNOB)
+    knob:SetSize(KNOB_SIZE, KNOB_SIZE)
+    knob:SetVertexColor(unpack(W.TEXT))
+    local function Draw(n)
+        local x = (math.max(min, math.min(max, n)) - min) / math.max(1e-6, max - min) * (s:GetWidth() - KNOB_SIZE)
+        fill:SetWidth(math.max(1, x + KNOB_SIZE / 2))
+        knob:ClearAllPoints()
+        knob:SetPoint("LEFT", x, 0)
+    end
+
+    local box, cancel
+    local want, waiting         -- what the drag is at; is the next write already on its way
+    local function Write()
+        waiting = nil
+        if want ~= nil and want ~= get() then set(want) end
+        want = nil
+    end
+    local function Show(n)
+        Draw(n)
+        if not box:HasFocus() then box:SetText(tostring(n)) end
+    end
+    local function Put(n)
+        n = Fit(n)
+        if n ~= get() then set(n) end
+        want = nil
+        Draw(n)
+        box:SetText(tostring(n))
+    end
+    s:SetScript("OnValueChanged", function(_, v, byHand)
+        if not byHand then return end
+        v = Fit(v)
+        if v == (want or get()) then return end
+        want = v
+        Show(v)
+        if not waiting then waiting = true; C_Timer.After(0.07, Write) end
+    end)
+    s:HookScript("OnMouseUp", Write)
+    s:SetScript("OnEnter", function() knob:SetVertexColor(1, 1, 1) end)
+    s:SetScript("OnLeave", function() knob:SetVertexColor(unpack(W.TEXT)) end)
+
+    box = W.EditBox(f, 48)
+    f.box = box
+    box:SetHeight(20)
+    W.Flat(box, 0.04, 0.04, 0.04, 1, 0.04, 0.04, 0.04, 1)
+    box:SetJustifyH("RIGHT")
+    box:SetTextInsets(4, 6, 0, 0)
+    box:SetPoint("RIGHT")
+    s:SetPoint("RIGHT", box, "LEFT", -10, 0)
+    W.Tooltip(box, ("Click to type a number from %s to %s."):format(tostring(min), tostring(max)))
+    local function Step(dir)
+        Put((tonumber((box:GetText():gsub(",", "."))) or get()) + dir * (IsShiftKeyDown() and bigStep or step))
+    end
+    box:SetScript("OnEscapePressed", function(self) cancel = true; self:ClearFocus() end)
+    box:HookScript("OnEditFocusGained", function(self) cancel = nil; self:HighlightText(); f:EnableMouseWheel(true) end)
+    box:HookScript("OnEditFocusLost", function(self)
+        f:EnableMouseWheel(false)
+        self:HighlightText(0, 0)
+        local n = not cancel and tonumber((self:GetText():gsub(",", ".")))
+        cancel = nil
+        if n then Put(n) else self:SetText(tostring(get())) end
+    end)
+    box:SetAltArrowKeyMode(false)
+    box:SetScript("OnArrowPressed", function(_, key) if key == "UP" then Step(1) elseif key == "DOWN" then Step(-1) end end)
+    f:SetScript("OnMouseWheel", function(_, dir) Step(dir > 0 and 1 or -1) end)
+    f:EnableMouseWheel(false)       -- only while typing, so that scrolling the page over it changes nothing
+
+    function f:Spread(width)
+        local left = width - 58 - 12 - math.ceil(self.label:GetUnboundedStringWidth())        -- a long label takes its room from the line
+        s:SetWidth(math.max(80, math.min(width >= 420 and 170 or 110, left)))
+        self.label:SetPoint("RIGHT", s, "LEFT", -8, 0)
+        Spread(self, width)
+    end
+    function f:Need() return math.ceil(self.label:GetUnboundedStringWidth()) + 58 + 80 + 12 end
+    f.Refresh = function()
+        local n = want or get()
+        s:SetValue(n)
+        Show(n)
+    end
+    f.Refresh()
+    return f
+end
+
+-- A switch as a chip, for a row of things that are on or off: lit with a diamond when it's on.
+function W.Chip(parent, label, get, set, tip, onChange)
+    local c = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    c:SetHeight(26)
+    c.mark = W.Icon(c, "diamond", 11)
+    c.mark:SetPoint("LEFT", 8, 0)
+    c.text = W.Text(c, 12)
+    c.text:SetPoint("LEFT", 23, 0)
+    c.text:SetText(label)
+    local hl = c:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.06)
+    c.Refresh = function()
+        local on = get() and true or false
+        if on then
+            local r, g, b = W.Accent()
+            local x, y, z = W.Shade(0.11)
+            r, g, b = x + (r - x) * 0.24, y + (g - y) * 0.24, z + (b - z) * 0.24
+            W.Paint(c, r, g, b, 1, r, g, b, 1)
+            c.mark:SetVertexColor(W.AccentForText())
+        else
+            W.Flat(c, 0.12, 0.12, 0.12, 1, 0.12, 0.12, 0.12, 1)
+            c.mark:SetVertexColor(0.36, 0.40, 0.45)
+        end
+        c.text:SetTextColor(unpack(on and W.TEXT or W.TEXT2))
+        c:SetWidth(math.ceil(c.text:GetUnboundedStringWidth()) + 34)
+    end
+    c:SetScript("OnClick", function() set(not get()); c.Refresh(); if onChange then onChange() end end)
+    W.OnAccent(function() c.Refresh() end)
+    if tip then W.Tooltip(c, tip) end
+    return c
 end
 
 -- Gold, silver and copper in a box each. It answers to what an edit box does, in text like "1g 20s 5c" ("" when

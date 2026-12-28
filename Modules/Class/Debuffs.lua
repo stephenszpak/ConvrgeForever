@@ -398,7 +398,7 @@ for _, o in ipairs({
     { key = "blink", label = "Blink while it's red", default = true, when = function(f) return f:Opt("time") end },
     { key = "size", label = "Size", kind = "stepper", min = 16, max = 64, step = 1, big = 4, default = 30 },
     { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
-    { key = "solo", label = "Show when you're alone", default = false },
+    { key = "solo", label = "Show when you're alone", chip = "Alone", default = false },
     { key = "elites", label = "Only on elites and bosses", default = false },
 }) do options[#options + 1] = o end
 CF.HUD.WhereOptions(options)

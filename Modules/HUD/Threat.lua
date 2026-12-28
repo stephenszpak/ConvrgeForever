@@ -410,7 +410,7 @@ CF:NewFeature("hud", {
         .. "The game can hide threat in some fights: the bars still move then, but can't be sorted.",
     options = H.StackOptions({
         { key = "focus", label = "A second meter for your focus", default = false },
-        { key = "solo", label = "Also when you're alone", default = false, tip = "Off, it shows in a group or with a pet." },
+        { key = "solo", label = "Also when you're alone", chip = "Alone", default = false, tip = "Off, it shows in a group or with a pet." },
         { key = "pets", label = "Include pets", default = true },
         { key = "percent", label = "Percent of", kind = "choice", default = "pull",
             choices = { { "pull", "What pulls the mob" }, { "tank", "The tank's threat" } },

@@ -544,14 +544,20 @@ end
 -- 0 when there's nothing to say.
 ---------------------------------------------------------------------------
 function O.Notice(parent, e, changed)
-    local n = { text = W.Text(parent, 11, 0.55, 0.55, 0.55) }
+    local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    W.Flat(box, 0.05, 0.05, 0.05, 1, 0.05, 0.05, 0.05, 1)      -- darker than the card, so its buttons stand out
+    local n = { box = box, text = W.Text(box, 12, unpack(W.TEXT)) }
     n.text:SetWordWrap(true)
     n.text:SetJustifyV("TOP")
-    n.ours = W.Button(parent, "Use ours", 90, 20, function() O.UseOurs(e); changed() end)
+    n.text:SetPoint("TOPLEFT", 34, -10)
+    local mark = W.Icon(box, "info", 16)
+    mark:SetPoint("TOPLEFT", 10, -9)
+    W.OnAccent(function() mark:SetVertexColor(W.AccentForText()) end)
+    n.ours = W.Button(box, "Use ours", 90, 20, function() O.UseOurs(e); changed() end)
     W.Tooltip(n.ours, ("Turns EllesmereUI's %s off."):format(e.name))
-    n.theirs = W.Button(parent, "Use EllesmereUI's", 130, 20, function() O.UseTheirs(e); changed() end)
+    n.theirs = W.Button(box, "Use EllesmereUI's", 130, 20, function() O.UseTheirs(e); changed() end)
     W.Tooltip(n.theirs, "Turns ours off.")
-    n.reload = W.Button(parent, "Reload UI", 90, 20, function() ReloadUI() end)
+    n.reload = W.Button(box, "Reload UI", 90, 20, function() ReloadUI() end)
 
     function n:Place(x, y, width)
         local state, text = O.State(e), nil
@@ -566,26 +572,28 @@ function O.Notice(parent, e, changed)
         elseif e.reload and state == "ours" then
             text = C(W.YELLOW, "EllesmereUI's is off now, but only lets go fully after a reload.")
         end
-        self.text:SetShown(text ~= nil)
+        self.box:SetShown(text ~= nil)
         self.ours:SetShown(both)
         self.theirs:SetShown(both)
         local wantReload = e.reload and state == "ours" or false
         self.reload:SetShown(wantReload)
         if not text then return 0 end
-        self.text:ClearAllPoints()
-        self.text:SetPoint("TOPLEFT", x, -y)
-        self.text:SetWidth(math.max(60, width))
+        self.box:ClearAllPoints()
+        self.box:SetPoint("TOPLEFT", x, -y)
+        self.box:SetWidth(math.max(100, width))
+        self.text:SetWidth(math.max(60, width - 44))
         self.text:SetText(text)
-        local h = math.max(12, self.text:GetStringHeight()) + 6
+        local h = math.max(12, self.text:GetStringHeight()) + 20
         if both or wantReload then
             self.ours:ClearAllPoints()
-            self.ours:SetPoint("TOPLEFT", x, -(y + h))
+            self.ours:SetPoint("TOPLEFT", 34, -(h - 4))
             self.theirs:ClearAllPoints()
             self.theirs:SetPoint("LEFT", self.ours, "RIGHT", 6, 0)
             self.reload:ClearAllPoints()
-            self.reload:SetPoint("TOPLEFT", x, -(y + h))
-            h = h + 28
+            self.reload:SetPoint("TOPLEFT", 34, -(h - 4))
+            h = h + 26
         end
+        self.box:SetHeight(h)
         return h
     end
     return n

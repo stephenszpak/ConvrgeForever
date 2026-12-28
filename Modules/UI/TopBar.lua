@@ -558,7 +558,6 @@ local options = {
       choices = { { "SPREAD", "Spread out" }, { "LEFT", "Left" }, { "MIDDLE", "Middle" }, { "RIGHT", "Right" } } },
     { key = "time", label = "Clock shows", kind = "choice", choices = { { "LOCAL", "Your time" }, { "SERVER", "Server time" } }, default = "LOCAL" },
     { key = "h24", label = "24-hour clock", default = true },
-    { kind = "head", label = "What's on it" },
 }
 local events = {
     PLAYER_ENTERING_WORLD = function(f)
