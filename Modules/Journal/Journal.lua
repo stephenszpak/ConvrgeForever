@@ -31,6 +31,7 @@
 local _, CF = ...
 local M = CF:NewModule("journal", {
     title = "Journal & Discovery",
+    short = "Quests, dungeons, raids, rares and collections",
     description = "Every quest for your character, dungeons and raids with bosses and loot, a panel for your run, rares, attunements and collections.",
     group = "world",
     offByDefault = true,

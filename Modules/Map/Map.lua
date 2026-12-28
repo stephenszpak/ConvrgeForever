@@ -25,6 +25,7 @@
 local _, CF = ...
 local M = CF:NewModule("map", {
     title = "Map & Travel",
+    short = "World map, waypoints, flights and gathering",
     description = "The world map, places and waypoints, flight and boat timers, and herbs, ore and chests around you.",
     group = "world",
     offByDefault = true,

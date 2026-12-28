@@ -20,6 +20,7 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("lfg", {
     title = "LFG",
+    short = "Finds groups for your elite and dungeon quests",
     description = "Finds groups in the Group Finder for your elite and dungeon quests, with an eye button in the quest log.",
     defaults = {
         questLogButtons = true,

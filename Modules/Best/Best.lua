@@ -42,6 +42,7 @@
 local _, CF = ...
 local M = CF:NewModule("best", {
     title = "Upgrades & Best In Slot",
+    short = "Upgrades, the best gear per slot and a gear score",
     description = "Stat weights and upgrade marks, the best gear for each slot and where it's from, a gear score, and richer character and inspect windows.",
     group = "character",
     offByDefault = true,

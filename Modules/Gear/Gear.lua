@@ -27,6 +27,7 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("gear", {
     title = "Gear",
+    short = "Gear sets for each situation, on a small bar",
     description = "Situational gear sets on a small bar: equip an on-use trinket for a big pull and your normal gear goes back on after combat.",
     settings = { ["bar.point"] = "point" },
     defaults = {

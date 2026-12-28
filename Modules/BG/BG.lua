@@ -22,6 +22,7 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
 local M = CF:NewModule("bg", {
     title = "BG Timers",
+    short = "Timer bars and flag carriers in battlegrounds",
     description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers.",
     settings = { point = "point", flagPoint = "point" },
     defaults = {

@@ -5,6 +5,7 @@
 local _, CF = ...
 local M = CF:NewModule("ui", {
     title = "Interface",
+    short = "Tooltips, chat filters, a top bar and windows",
     description = "Tooltips, creature info, chat filters, a top bar, tidy minimap buttons and movable game windows.",
     offByDefault = true,
     defaults = {},

@@ -24,6 +24,7 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("consumes", {
     title = "Consumables",
+    short = "A raid kit per spec, buffs and a shopping list",
     description = "A raid kit per spec: what to bring, what's in your bags and bank, which buffs are up, and a shopping list priced at the auction house.",
     defaults = {
         readyCheck = true,     -- print missing buffs on a ready check

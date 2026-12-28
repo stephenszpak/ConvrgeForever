@@ -68,6 +68,7 @@ Everything below passes its automated tests, which run against a stand-in for th
 | Redesign, step 2 (Home) | The strip against the experience bar, bags and durability, also at the top level; the cards' pictures; a star showing when you point at a window and staying while you move to it; pinning a fourth; the raid kit card's progress line |
 | Redesign, step 3 (settings pages) | Sliders: drag, type a number, wheel and arrow keys while typing, Escape; scrolling a page with the mouse over a slider changes nothing; what's on screen follows while dragging, also with the bag window and nameplates; chips; colors beside their switch; EllesmereUI's box |
 | Redesign, step 4 (live preview) | **Restart the game first: a new picture and code file.** The nine previews beside (or above) their settings, on and off; each looks like the real thing; the real one doesn't move or show samples; moving ones (swings, sweeps, five seconds) run smoothly; the sweeps stay inside the panel |
+| Redesign, step 5 (Modules page) | Rows line up; opening one; a feature's switch in a module that's off; what waits for a reload named at the bottom, and its Reload UI button; EllesmereUI's box at the top; the welcome on a first install |
 | New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
 | Combat (Milestone 5) | Swing timer, threat and cast bars in a raid, where most values are hidden |
 

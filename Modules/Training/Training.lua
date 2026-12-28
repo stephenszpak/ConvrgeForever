@@ -8,6 +8,7 @@
 local _, CF = ...
 local M = CF:NewModule("training", {
     title = "Training & Talents",
+    short = "What to train, weapon skills and talent builds",
     description = "What you can train and what's coming, a list of what you just learned, weapon skills, and talent builds to follow.",
     group = "character",
     offByDefault = true,

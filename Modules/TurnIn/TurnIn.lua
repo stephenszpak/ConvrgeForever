@@ -23,6 +23,7 @@ local D = CF.TURNIN
 
 local M = CF:NewModule("turnin", {
     title = "Turn-ins",
+    short = "Hands in repeatable item quests at the NPC",
     description = "Hands in repeatable item quests, like scourgestones and Alterac Valley turn-ins, when you talk to the NPC.",
     group = "world",
     settings = { on = "flags" },

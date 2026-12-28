@@ -5,6 +5,7 @@
 local _, CF = ...
 local M = CF:NewModule("qol", {
     title = "Everyday",
+    short = "Small helpers for vendors, quests and groups",
     description = "Small switches: vendors, loot, quests, group requests, screen clutter, muted sounds and on-screen reminders.",
     offByDefault = true,
     defaults = {},

@@ -9,6 +9,7 @@ local _, CF = ...
 
 local M = CF:NewModule("fishing", {
     title = "Fishing",
+    short = "Easier casting, lures, gear and a catch log",
     description = "Double-click casting, auto-lures, pole and gear swap, zone skill guide, catch log and session stats.",
     legacyAddon = "FishFriend",
     settings = { infoPos = "point" },
