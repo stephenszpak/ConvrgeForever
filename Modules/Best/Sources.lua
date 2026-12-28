@@ -10,7 +10,9 @@
 --                             line, spell, known       of a craft (K.Get(spell) has the rest)
 --                             from, to  the levels of what a world drop comes from
 --                             seen      how often you saw it drop there yourself
---                           {} when nobody knows. Don't change what you get: it's kept.
+--                           {} when nobody knows. Don't change what you get: others use it too.
+--   X.Drops(itemID)         only what our list says bosses and other enemies drop, without the bosses you saw drop it
+--                           yourself. Nothing is kept: for going through every item
 --   X.SourceText(source, short)   in words
 --   X.SourceLine(itemID)    the first source in words, and how many more there are; nil when unknown
 --   X.Places()              { name, map (the game's map ID), raid, size, min, max, order (raids: by the item level of what
@@ -38,8 +40,7 @@ local function Text(v) v = Plain(v); return type(v) == "string" and v ~= "" and 
 -- The data, taken apart when it's asked for
 ---------------------------------------------------------------------------
 local places, byMap, people, quests, factions
-local cache = {}        -- [itemID] = sources
-local rows = {}         -- [itemID / 1000] = { [rest] = text }
+local cache = setmetatable({}, { __mode = "v" })     -- [itemID] = sources, for as long as somebody uses them
 
 function X.Places()
     if places then return places end
@@ -155,13 +156,12 @@ local function Read(text)
 end
 
 local function Row(itemID)
-    local k = floor(itemID / 1000)
-    if not rows[k] then
-        rows[k] = {}
-        for id, text in (DATA.ITEMS[k] or ""):gmatch("(%d+)=([^;]+)") do rows[k][tonumber(id)] = text end
-        DATA.ITEMS[k] = nil     -- the text is done with
-    end
-    return rows[k][itemID % 1000]
+    local text = DATA.ITEMS[floor(itemID / 1000)]
+    if not text then return nil end
+    local key = itemID % 1000 .. "="
+    if text:sub(1, #key) == key then return text:match("^[^;]+", #key + 1) end
+    local _, at = text:find(";" .. key, 1, true)
+    return at and text:match("^[^;]+", at + 1)
 end
 
 ---------------------------------------------------------------------------
@@ -198,6 +198,19 @@ function X.Sources(itemID)
     Crafts(itemID, out)
     Learned(itemID, out)
     cache[itemID] = out
+    return out
+end
+
+function X.Drops(itemID)
+    local out, seen = {}, M.db and M.db.drops and M.db.drops[itemID]
+    seen = type(seen) == "table" and seen.name or nil
+    for part in (Row(itemID) or ""):gmatch("[^/]+") do
+        local kind = part:sub(1, 1)
+        if kind == "b" or kind == "t" then
+            local s = Read(part)
+            if s.kind ~= "boss" or s.name ~= seen then out[#out + 1] = s end
+        end
+    end
     return out
 end
 

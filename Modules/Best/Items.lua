@@ -13,6 +13,7 @@
 --                             needs    what else it asks for, in words ("The Defilers - Exalted")
 --                             unsourced  nobody was known to give it in WoW Classic, nor in WoW Forever
 --   X.EachItem(slot, fn)    fn(item) for everything that goes there: 12 is 11, 14 is 13, 17 has the one-handers too
+--   X.EachID(slot, fn)      fn(itemID) for the ones listed under just that slot; takes no memory, unlike EachItem
 --   X.ItemStats(item)       its stats as X.Stats gives them (Stats.lua)
 --   X.Set(setID)            { id, name, pieces = { itemID, ... }, bonus = { { n, stats, unknown = { text } }, ... } } or nil
 --   X.Learn(link)           keeps an equippable blue or epic we don't list, or an uncommon piece as good as those we do
@@ -36,9 +37,12 @@ local items = {}        -- [itemID] = item, or false when it isn't in the list
 local slots = {}        -- [slot] = { item, ... } once taken apart
 local sets, effects
 
+local limitsOf = {}     -- [hex] = the set, one for every item that has it
 local function Classes(hex)
     if hex == "" then return nil end
+    if limitsOf[hex] then return limitsOf[hex] end
     local n, out = tonumber(hex, 16), {}
+    limitsOf[hex] = out
     for i = 1, 11 do
         if n % 2 == 1 and CLASSES[i] then out[CLASSES[i]] = true end
         n = math.floor(n / 2)
@@ -56,15 +60,19 @@ local function Parse(line, slot)
     if slot == 16 or slot == 17 then held, kind = kind:sub(1, 1), kind:sub(2) end
     local limits, flags = c[7] or "", c[8] or ""
     local side = limits:match("[AH]$")
+    -- What most lack is added after: a constructor makes room for every key it names, nil or not, and there are thousands of these
     local it = {
         id = id, name = c[2], slot = slot, quality = quality, level = level, need = need,
         about = need > 1 and need or math.max(1, math.min(60, level - 5)),
+    }
+    local rest = {
         hand = HAND[held], type = tonumber(kind) or TYPE[kind],
         classes = Classes(limits:gsub("[AH]$", "")), side = side == "A" and "Alliance" or side == "H" and "Horde" or nil,
         unique = flags:find("u", 1, true) and true or nil, soulbound = flags:find("p", 1, true) and true or nil,
         unsourced = flags:find("n", 1, true) and true or nil,
         set = tonumber(c[9]), code = c[10] or "", needs = c[11],
     }
+    for k, v in pairs(rest) do it[k] = v end
     items[id] = it
     return it
 end
@@ -97,6 +105,17 @@ function X.Item(itemID)
     end
     items[itemID] = false
     return nil
+end
+
+-- The IDs alone, without taking the items apart: for going through all of them.
+function X.EachID(slot, fn)
+    LoadLearned()
+    if slots[slot] then
+        for _, it in ipairs(slots[slot]) do fn(it.id) end
+        return
+    end
+    for id in ("\n" .. (data.items[slot] or "")):gmatch("\n(%d+);") do fn(tonumber(id)) end
+    for _, it in ipairs(learned[slot] or {}) do fn(it.id) end
 end
 
 function X.EachItem(slot, fn)

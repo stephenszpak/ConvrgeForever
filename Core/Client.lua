@@ -152,6 +152,48 @@ end)
 ---------------------------------------------------------------------------
 -- /cf report
 ---------------------------------------------------------------------------
+-- About how many KB a saved table takes. Texts used twice are counted once.
+local function Size(root)
+    local seen, todo, n, bytes = { [root] = true }, { root }, 1, 0
+    local function See(v)
+        local t = type(v)
+        if t ~= "table" and t ~= "string" or seen[v] then return end
+        seen[v] = true
+        if t == "string" then bytes = bytes + 24 + #v else n = n + 1; todo[n] = v end
+    end
+    while n > 0 do
+        local t = todo[n]
+        todo[n], n = nil, n - 1
+        bytes = bytes + 64
+        for k, v in next, t do bytes = bytes + 40; See(k); See(v) end
+    end
+    return bytes / 1024
+end
+
+-- What the addon takes, without what was used up and waits to be cleaned (cleaning makes the game
+-- stop for a moment, so never in combat), and the saved data that's big.
+local function Memory(Add)
+    if UpdateAddOnMemoryUsage and GetAddOnMemoryUsage and not InCombatLockdown() then
+        UpdateAddOnMemoryUsage()
+        local before = CF.Plain(GetAddOnMemoryUsage("ConvrgeForever")) or 0
+        collectgarbage()
+        UpdateAddOnMemoryUsage()
+        local after = CF.Plain(GetAddOnMemoryUsage("ConvrgeForever")) or 0
+        Add("Memory: %.1f MB in use, %.1f MB before cleaning up", after / 1024, before / 1024)
+    end
+    local list, all = {}, 0
+    for where, db in pairs({ [""] = ConvrgeForeverDB or {}, [" (character)"] = ConvrgeForeverCharDB or {} }) do
+        for key, v in pairs(db) do
+            local kb = type(v) == "table" and Size(v) or 0
+            all = all + kb
+            if kb >= 50 then list[#list + 1] = { tostring(key) .. where, kb } end
+        end
+    end
+    table.sort(list, function(a, b) return a[2] > b[2] end)
+    for i, e in ipairs(list) do list[i] = ("%s %.1f"):format(e[1], e[2] / 1024) end
+    Add("Saved data: about %.1f MB%s", all / 1024, #list > 0 and " (" .. table.concat(list, ", ") .. ")" or "")
+end
+
 function CF.Report()
     local out = {}
     local function Add(...) out[#out + 1] = string.format(...) end
@@ -168,6 +210,7 @@ function CF.Report()
         Add("%s: %s%s", key, m.failed and "FAILED" or m.running and "on" or "off",
             #on > 0 and (" [" .. table.concat(on, ", ") .. "]") or "")
     end
+    CF.Try("report memory", Memory, Add)
     Add("Errors: %d", #CF.log)
     for _, e in ipairs(CF.log) do Add("  x%d %s", e.n, e.text) end
     return table.concat(out, "\n")
