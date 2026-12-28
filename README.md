@@ -36,7 +36,7 @@ Pass `-AddonDir "<path>\Interface\AddOns\ConvrgeForever"` if your game isn't in 
 - The **search box** at the top of the window finds pages and settings by keyword (try "tooltip", "minimap", "totem" or "played"). Click a result, or press Enter for the first one; Escape clears it.
 - Drag the bottom-right corner to resize the window (lists show more rows and wider columns); double-click it to go back to the default size. The size is remembered.
 - **EllesmereUI is optional.** The window and widgets have their own look with or without it. To give them EllesmereUI's font, buttons and colors instead, switch on **Use EllesmereUI's look** under **Look** (it takes a reload).
-- **The accent is your class's color**, so each character has its own. Under **Look** you can take the theme's or any color instead (blue, Horde red, teal, gold, coral, violet, green or your own). The experience bar stays gold. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
+- **The accent is your class's color**, so each character has its own. Under **Look** you can take the theme's or any color instead (blue, Horde red, teal, gold, coral, violet, green or your own). The experience bar stays blue, with finished quests in yellow. **Bar style** there fills all our bars on the game screen: Fade (a flat gradient, the default), Two-tone, Soft shade, Solid, or EllesmereUI's own bar texture.
 
 ## Modules
 

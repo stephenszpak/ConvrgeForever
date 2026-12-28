@@ -53,8 +53,13 @@ end
 ---------------------------------------------------------------------------
 -- Settings
 ---------------------------------------------------------------------------
--- Is a saved value still an older default? Colors are tables, so what's in them counts.
+-- Is a saved value still an older default? Colors are tables, so what's in them counts;
+-- with more than one older default, `was` is a list of those colors.
 local function Was(v, was)
+    if type(was) == "table" and type(was[1]) == "table" then
+        for _, w in ipairs(was) do if Was(v, w) then return true end end
+        return false
+    end
     if type(was) ~= "table" or type(v) ~= "table" then return v == was end
     for k in pairs(was) do if v[k] ~= was[k] then return false end end
     for k in pairs(v) do if was[k] == nil then return false end end

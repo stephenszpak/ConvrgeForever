@@ -81,7 +81,7 @@ end
 
 -- Colors that mean something, whatever the class. They never stand alone: a count, a word or a sign goes with them.
 W.TEXT, W.TEXT2, W.FAINT = { 0.937, 0.914, 0.863 }, { 0.706, 0.722, 0.729 }, { 0.576, 0.608, 0.639 }
-W.GOLD = { 0.890, 0.710, 0.361 }      -- experience, and what's running out or waiting
+W.GOLD = { 0.890, 0.710, 0.361 }      -- what's running out or waiting
 
 -- Our own fonts, by what a text is: nothing said is Regular. Barlow has Latin letters only, so in
 -- Russian, Korean and Chinese the game's own font stands in.

@@ -3,10 +3,16 @@
 local CF, W = CF_NS, CF_NS.W
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(1)
 
--- The experience bar: gold for whoever had the old default, and nothing else touched
+-- The experience bar: blue for whoever had an older default, and nothing else touched
 local xp = CF:Feature("progress", "xpBar")
-assert(xp:Opt("theme") == false and xp:Opt("color")[1] == 0.890 and xp:Opt("readyColor")[2] == 0.827, "colors take a new default too")
+assert(xp:Opt("theme") == false and xp:Opt("color")[3] == 0.93 and xp:Opt("readyColor")[1] == 0.95, "colors take a new default too")
 assert(xp:Opt("restedColor")[1] == 1, "your own stay")
+xp.db.version, xp.db.color, xp.db.readyColor = 2, { 0.890, 0.710, 0.361 }, { 0.525, 0.827, 0.569 }
+CF.LoadFeatures(CF.modules.progress)
+assert(xp:Opt("color")[3] == 0.93 and xp:Opt("readyColor")[1] == 0.95, "also from the first try of the redesign")
+xp.db.version, xp.db.color = 2, { 0.1, 0.2, 0.3 }
+CF.LoadFeatures(CF.modules.progress)
+assert(xp:Opt("color")[1] == 0.1, "not a color of your own")
 
 CF.Open("home")
 local win = ConvrgeForeverFrame

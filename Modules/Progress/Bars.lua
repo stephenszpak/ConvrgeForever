@@ -523,15 +523,15 @@ local function QuestsChanged(f)
 end
 
 CF:NewFeature("progress", {
-    key = "xpBar", label = "Experience bar", page = "bars", version = 2,
+    key = "xpBar", label = "Experience bar", page = "bars", version = 3,
     tip = "How far you are into your level, with what's waiting in your finished quests and your rested experience drawn past it. It's gone at the top level.",
     options = Options({
         { key = "theme", label = "Experience in the accent color", default = false, was = true },
-        { key = "color", label = "Or in this color", kind = "color", default = { 0.890, 0.710, 0.361 }, was = { 0.58, 0.38, 0.82 }, when = function(f) return not f:Opt("theme") end },
+        { key = "color", label = "Or in this color", kind = "color", default = { 0.27, 0.56, 0.93 }, was = { { 0.58, 0.38, 0.82 }, { 0.890, 0.710, 0.361 } }, when = function(f) return not f:Opt("theme") end },
         { key = "quests", label = "Show experience waiting in quests", default = true, tip = "Quests you've finished and still have to hand in. A bright end means they'd get you to the next level." },
-        { key = "readyColor", label = "Color for finished quests", kind = "color", default = { 0.525, 0.827, 0.569 }, was = { 0.95, 0.75, 0.2 }, when = QuestsOn },
+        { key = "readyColor", label = "Color for finished quests", kind = "color", default = { 0.95, 0.75, 0.2 }, was = { 0.525, 0.827, 0.569 }, when = QuestsOn },
         { key = "open", label = "Unfinished quests too", default = false, when = QuestsOn },
-        { key = "openColor", label = "Color for unfinished quests", kind = "color", default = { 0.27, 0.42, 0.30 }, was = { 0.5, 0.42, 0.22 },
+        { key = "openColor", label = "Color for unfinished quests", kind = "color", default = { 0.5, 0.42, 0.22 }, was = { 0.27, 0.42, 0.30 },
           when = function(f) return f:Opt("quests") and f:Opt("open") end },
         { key = "rested", label = "Show rested experience", default = true },
         { key = "restedColor", label = "Color for rested", kind = "color", default = { 0.16, 0.3, 0.52 }, when = function(f) return f:Opt("rested") end },
