@@ -77,6 +77,14 @@ assert(page.scroll.body:GetHeight() > short + 7 * 20)
 page.cards[1].options[2].w:Click()
 assert(f:Opt("loud") == true)
 page.cards[1].options[6].w:Click()
+-- Only the top bar opens and shuts a card; the rest of it takes no clicks
+do
+    local c = page.cards[1]
+    assert(c.open and not c:GetScript("OnClick") and c.head:GetHeight() < c:GetHeight())
+    assert(c.switch:GetFrameLevel() > c.head:GetFrameLevel(), "the switch is above the bar")
+    c.head:Click(); assert(not c.open)
+    c.head:Click(); assert(c.open)
+end
 assert(log[#log] == "press")
 page.cards[1].switch:Click()
 assert(not f.db.on and page.scroll.body:GetHeight() == short)
