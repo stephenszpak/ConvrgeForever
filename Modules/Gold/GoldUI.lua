@@ -47,6 +47,64 @@ end
 -- Widget
 ---------------------------------------------------------------------------
 local widget
+local PAD, EDGE = 9, 3          -- the same room on every side; the accent line and its border on the left
+local ROW_GAP, COIN_GAP = 4, 3
+
+-- Coins are textures of their own: the client measures text with icons in it too narrow, and it ran out of the box.
+local COINS = { "Interface\\MoneyFrame\\UI-GoldIcon", "Interface\\MoneyFrame\\UI-SilverIcon", "Interface\\MoneyFrame\\UI-CopperIcon" }
+
+local function NewRow(f, size, r, g, b)
+    local row = { size = size, coins = {} }
+    row.lead = W.Text(f, size, r, g, b)
+    for i, file in ipairs(COINS) do
+        local icon = f:CreateTexture(nil, "ARTWORK")
+        icon:SetTexture(file)
+        icon:SetSize(size, size)
+        row.coins[i] = { text = W.Text(f, size, r, g, b), icon = icon }
+    end
+    row.tail = W.Text(f, size, 0.6, 0.6, 0.6)
+    return row
+end
+
+-- Lays out words, an amount in coins and more words from the left, centered on one line. copper and tail may be nil.
+-- Returns where the row ends and the top of the next one.
+local function SetRow(row, top, lead, copper, tail, signed)
+    local x, y = EDGE + PAD, -(top + row.size / 2)
+    local function Put(region, width, gap)
+        region:ClearAllPoints()
+        region:SetPoint("LEFT", widget, "TOPLEFT", x + gap, y)
+        region:Show()
+        x = x + gap + width
+    end
+    local function Words(fs, text, gap)
+        fs:SetText(text or "")
+        if text and text ~= "" then Put(fs, fs:GetStringWidth(), gap) else fs:Hide() end
+    end
+    Words(row.lead, lead, 0)
+    local c = math.abs(math.floor(copper or 0))
+    local sign = signed and copper and (copper < 0 and "-" or copper > 0 and "+") or ""
+    local gap = lead and 8 or 0
+    for i, n in ipairs({ math.floor(c / 10000), math.floor(c / 100) % 100, c % 100 }) do
+        local coin = row.coins[i]
+        local show = copper and (n > 0 or (i == 3 and c == 0))
+        if show then
+            Words(coin.text, sign .. (BreakUpLargeNumbers and BreakUpLargeNumbers(n) or n), gap)
+            Put(coin.icon, row.size, COIN_GAP)
+            sign, gap = "", 6
+        else
+            coin.text:Hide()
+            coin.icon:Hide()
+        end
+    end
+    Words(row.tail, tail, 12)
+    return x, top + row.size + ROW_GAP
+end
+
+local function HideRow(row)
+    row.lead:Hide()
+    row.tail:Hide()
+    for _, coin in ipairs(row.coins) do coin.text:Hide(); coin.icon:Hide() end
+end
 
 function M.CreateWidget()
     if widget then return end
@@ -64,11 +122,7 @@ function M.CreateWidget()
     edge:SetPoint("TOPLEFT", 1, -1)
     edge:SetPoint("BOTTOMLEFT", 1, 1)
 
-    f.line1 = W.Text(f, 13, 1, 1, 1)
-    f.line1:SetPoint("TOPLEFT", 10, -6)
-    f.line2 = W.Text(f, 11, 0.6, 0.6, 0.6)
-    f.line2:SetPoint("TOPLEFT", f.line1, "BOTTOMLEFT", 0, -3)
-    f.line3 = W.Text(f, 11, 0.6, 0.6, 0.6)
+    f.rows = { NewRow(f, 13, 1, 1, 1), NewRow(f, 11, 0.6, 0.6, 0.6), NewRow(f, 11, 0.6, 0.6, 0.6) }
 
     local pos = db.widget.pos
     if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("TOP", UIParent, "TOP", 320, -24) end
@@ -146,34 +200,32 @@ function M.UpdateWidget()
     local s = M.Session()
     local net = M.Net(s)
     local ph = M.PerHour(Earned(net, s.lootValue or 0), s.active)
-    widget.line1:SetText(M.Coins(net, true) .. (ph and C(GREY, "   " .. Money(ph) .. "/hr") or ""))
+    local session, place, total = unpack(widget.rows)
+    -- Letters leave some of their line empty above and below, coins don't: a point less, and it looks like PAD
+    local right, top = SetRow(session, PAD - 1, nil, net, ph and (Money(ph) .. "/hr"), true)
 
-    local h, w, last = 26, widget.line1:GetStringWidth(), widget.line1
     if db.widget.showZone then
         local zone = M.CurrentZoneName()
         local z = s.zones[zone]
         local zph = z and M.PerHour(Earned(z.gold, z.value), z.time)
-        widget.line2:SetText(zone .. (zph and ("  " .. Money(zph) .. "/hr") or ""))
-        widget.line2:Show()
-        h, w, last = h + 16, math.max(w, widget.line2:GetStringWidth()), widget.line2
+        local x
+        x, top = SetRow(place, top, zone .. (zph and ("  " .. Money(zph) .. "/hr") or ""))
+        right = math.max(right, x)
     else
-        widget.line2:Hide()
+        HideRow(place)
     end
     local side = db.widget.showTotal and M.WidgetSel()
     if side then
         local scope = db.widget.totalScope
         local label = (scope == "all") and "All characters" or (scope == "realm") and "Ruleset total"
             or (M.PlayerSide() .. " total")
-        widget.line3:ClearAllPoints()
-        widget.line3:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -3)
-        widget.line3:SetText(label .. "  " .. M.Coins((M.Wealth(side))))
-        widget.line3:Show()
-        h, w = h + 16, math.max(w, widget.line3:GetStringWidth())
+        local x
+        x, top = SetRow(total, top, label, (M.Wealth(side)))
+        right = math.max(right, x)
     else
-        widget.line3:Hide()
+        HideRow(total)
     end
-    widget:SetHeight(h)
-    widget:SetWidth(w + 22)
+    widget:SetSize(math.ceil(right) + PAD + 1, top - ROW_GAP + PAD - 1)
 end
 
 function M.ResetWidgetPos()
