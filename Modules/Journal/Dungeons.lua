@@ -385,24 +385,24 @@ function J.WarmLoot(fn)
     waiting = { fn }
     X.Spread("journal.loot", function()
         local got, seen = {}, {}
-        local function Item(it)
-            if seen[it.id] then return end
-            seen[it.id] = true
+        local function Item(id)
+            if seen[id] then return end
+            seen[id] = true
             X.Breathe()
-            for _, s in ipairs(X.Sources(it.id)) do
-                if s.place and (s.kind == "boss" and not s.seen or s.kind == "trash") then
+            for _, s in ipairs(X.Drops(id)) do
+                if s.place then
                     local at = got[s.place] or {}
                     got[s.place] = at
                     local who = s.kind == "boss" and Under(s.name) or ""
                     at[who] = at[who] or {}
                     local twice
-                    for _, row in ipairs(at[who]) do twice = twice or row.id == it.id end
-                    if not twice then table.insert(at[who], { id = it.id, chance = s.chance, classic = s.classic }) end
+                    for _, row in ipairs(at[who]) do twice = twice or row.id == id end
+                    if not twice then table.insert(at[who], { id = id, chance = s.chance, classic = s.classic }) end
                 end
             end
         end
         for slot = 1, 18 do
-            if slot ~= 4 and slot ~= 12 and slot ~= 14 then X.EachItem(slot, Item) end
+            if slot ~= 4 and slot ~= 12 and slot ~= 14 then X.EachID(slot, Item) end
         end
         for _, at in pairs(got) do for _, rows in pairs(at) do X.Breathe(); table.sort(rows, Better) end end
         return got
