@@ -54,7 +54,7 @@ W.ApplyTheme()
 
 -- Fonts
 local OURS = "Interface\\AddOns\\ConvrgeForever\\Media\\"
-assert(W.FontPath() == OURS .. "FiraSans-Regular.ttf" and W.FontPath("title") == OURS .. "Marcellus-Regular.ttf")
+assert(W.FontPath() == OURS .. "BarlowSemiCondensed-Regular.ttf" and W.FontPath("title") == OURS .. "BarlowSemiCondensed-SemiBold.ttf")
 local head = W.Text(UIParent, 20, 1, 1, 1, "title")
 assert(head:GetFont() == W.FontPath("title") and W.Text(UIParent, 12):GetFont() == W.FontPath())
 LibStub = function(name) return name == "LibSharedMedia-3.0" and {
@@ -69,7 +69,7 @@ assert(W.FontPath() == "Interface\\Fonts\\Pretty.ttf" and CF.Display.Look().font
 assert(bar.label:GetFont() == W.FontPath() and head:GetFont() == W.FontPath(), "a font you picked is for everything")
 CF.db.general.font = "From an addon that's gone"
 W.ApplyTheme()
-assert(W.FontPath() == OURS .. "FiraSans-Regular.ttf" and head:GetFont() == W.FontPath("title"))
+assert(W.FontPath() == OURS .. "BarlowSemiCondensed-Regular.ttf" and head:GetFont() == W.FontPath("title"))
 CF.Open("general", "look")
 
 -- The picker: cancelling goes back to the theme's own, not a copy of it.

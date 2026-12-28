@@ -83,14 +83,13 @@ end
 W.TEXT, W.TEXT2, W.FAINT = { 0.937, 0.914, 0.863 }, { 0.706, 0.722, 0.729 }, { 0.576, 0.608, 0.639 }
 W.GOLD = { 0.890, 0.710, 0.361 }      -- experience, and what's running out or waiting
 
--- Our own fonts, by what a text is: nothing said is Regular. Fira Sans has no Korean or Chinese and
--- Marcellus no Cyrillic either, so there the game's own font stands in.
+-- Our own fonts, by what a text is: nothing said is Regular. Barlow has Latin letters only, so in
+-- Russian, Korean and Chinese the game's own font stands in.
 local MEDIA = "Interface\\AddOns\\ConvrgeForever\\Media\\"
-local OWN = { regular = MEDIA .. "FiraSans-Regular.ttf", medium = MEDIA .. "FiraSans-Medium.ttf",
-    semibold = MEDIA .. "FiraSans-SemiBold.ttf", title = MEDIA .. "Marcellus-Regular.ttf" }
+local OWN = { regular = MEDIA .. "BarlowSemiCondensed-Regular.ttf", medium = MEDIA .. "BarlowSemiCondensed-Medium.ttf",
+    semibold = MEDIA .. "BarlowSemiCondensed-SemiBold.ttf", title = MEDIA .. "BarlowSemiCondensed-SemiBold.ttf" }
 local LOCALE = GetLocale and GetLocale() or "enUS"
-local NO_FIRA = LOCALE == "koKR" or LOCALE == "zhCN" or LOCALE == "zhTW"
-local NO_TITLE = NO_FIRA or LOCALE == "ruRU"
+local NOT_OURS = LOCALE == "koKR" or LOCALE == "zhCN" or LOCALE == "zhTW" or LOCALE == "ruRU"
 
 -- Fonts to choose from: ours, the game's, then what LibSharedMedia knows when another addon
 -- has loaded it. { { name = , path = }, ... }; saved by name (db.general.font).
@@ -106,8 +105,7 @@ function W.Fonts()
         seen[path:lower()], seen["name:" .. name] = true, true
         list[#list + 1] = { name = name, path = path }
     end
-    if not NO_FIRA then Add("Fira Sans", OWN.regular) else Add("The game's own", STANDARD_TEXT_FONT) end
-    if not NO_TITLE then Add("Marcellus", OWN.title) end
+    if not NOT_OURS then Add("Barlow Semi Condensed", OWN.regular) else Add("The game's own", STANDARD_TEXT_FONT) end
     Add("Arial Narrow", FALLBACK_FONT)
     Add("Friz Quadrata", "Fonts\\FRIZQT__.TTF")
     Add("Morpheus", "Fonts\\MORPHEUS.TTF")
@@ -134,7 +132,7 @@ end
 local fontName, fontPath
 -- Without a font picked, each kind of text has its own.
 local function OwnFont(role)
-    if NO_FIRA or role == "title" and NO_TITLE then return STANDARD_TEXT_FONT end
+    if NOT_OURS then return STANDARD_TEXT_FONT end
     local path = OWN[role or "regular"]
     return Loads(path) and path or FALLBACK_FONT       -- new files are only seen once the game has been restarted
 end
@@ -343,7 +341,7 @@ function W.Text(parent, size, r, g, b, role)
     return fs
 end
 
--- A text of ours in another of our fonts: "medium", "semibold" or "title" (Marcellus).
+-- A text of ours in another of our fonts: "medium", "semibold" or "title" (for names of windows).
 function W.SetRole(fs, role)
     roles[fs] = role
     local _, size, flags = fs:GetFont()
