@@ -1,0 +1,5 @@
+Read design/convrge-redesign/BRIEF.md and look at every PNG in design/convrge-redesign/mockups. It's a redesign of this addon's UI that I want to build step by step.
+
+Ask me the EllesmereUI question from "Settle this first". Then plan Step 1 (theme, class color accents and window frame), show me the plan, and build it on a new branch once I say go. Follow CLAUDE.md, except don't merge anything until I've tried it in the game.
+
+When Step 1 is done, show me the previews from tools/preview.py next to the mockups, and tell me what to try in the game. Then stop.
