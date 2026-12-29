@@ -119,6 +119,14 @@ local function Place(e)
     end)
 end
 
+-- Puts a registered frame back at its own place.
+function L.Place(key) if byKey[key] then Place(byKey[key]) end end
+-- "TOP" or "BOTTOM" for a place near the middle of that edge of the screen, else nil
+function L.EdgeOf(pt, within)
+    if pt[2] == "TOP" and pt[1]:find("TOP") and pt[4] > -within then return "TOP" end
+    if pt[2] == "BOTTOM" and pt[1]:find("BOTTOM") and pt[4] < within then return "BOTTOM" end
+end
+
 function L.Register(key, e)
     e.key = key
     if not byKey[key] then elements[#elements + 1] = e end

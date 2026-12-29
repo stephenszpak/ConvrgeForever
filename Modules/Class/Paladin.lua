@@ -276,7 +276,12 @@ local function ReadMember(m, readable)
         if a then
             if CF.IsSecret(a) or CF.IsSecret(a.expirationTime) then hidden = true return Judge(m) end
             local ends = Plain(a.expirationTime) or 0
-            best = math.max(best or 0, ends > 0 and ends - GetTime() or HOUR)
+            local left = ends > 0 and ends - GetTime() or HOUR
+            if left > (best or -1) then
+                best = left
+                local whole = ends > 0 and Plain(a.duration)
+                m.whole = type(whole) == "number" and whole > 0 and whole or HOUR
+            end
         end
     end
     m.left, m.at = best, GetTime()
@@ -370,7 +375,7 @@ local function Gather()
             g.list[#g.list + 1] = m
             if m.state == "missing" or m.state == "soon" or m.state == "unknown" then g[m.state] = g[m.state] + 1 end
             local left = (m.state == "on" or m.state == "soon") and Seconds(m)
-            if left and (not g.left or left < g.left) then g.left = left end
+            if left and (not g.left or left < g.left) then g.left, g.whole = left, m.whole end
         end
     end
     for class, g in pairs(groups) do
@@ -405,19 +410,40 @@ local function SetCast(b, n, c)
     b:SetAttribute("unit" .. n, unit)
 end
 
-local COLORS = { on = { 0.3, 0.85, 0.35, 1 }, soon = { 1, 0.8, 0.2, 1 }, missing = { 1, 0.2, 0.2, 1 }, unknown = { 0.45, 0.45, 0.45, 1 } }
+local GOOD, GOLD, BAD, NONE = { 0.525, 0.827, 0.569 }, { 0.890, 0.710, 0.361 }, { 0.886, 0.341, 0.298 }, { 0.17, 0.2, 0.24 }
+local COLORS = { on = GOOD, soon = GOLD, missing = BAD, unknown = NONE }
+local PAD, LINE, SIDE = 8, 3, 24          -- around the buttons, the strip's height, and the button at the end
 
-local function Paint(b, state, count, time)
+-- What a button says: under it a strip for the time left and the time, and in its corner how many need it.
+-- part: of the time, 0 to 1. grey: what's missing has no color of its own.
+local function Paint(b, state, count, text, part, grey)
+    local c, size = COLORS[state], feature:Opt("size")
     if b.state ~= state then
         b.state = state
-        b.icon:Style(feature:Opt("size"), COLORS[state])
-        b.icon.tex:SetDesaturated(state == "unknown")
+        b.icon:Style(size, (state == "missing" or state == "soon") and { c[1], c[2], c[3], 1 } or { 0, 0, 0, 1 })
+        D.SetFont(b.icon.count, D.Look(), math.max(9, math.floor(size * 0.3)))
+        b.icon.tex:SetDesaturated(state == "unknown" or state == "missing" and grey or false)
+        local dim = state == "missing" and grey and 0.7 or 1
+        b.icon.tex:SetVertexColor(dim, dim, dim)
+        b.strip:SetColorTexture(c[1], c[2], c[3], 1)
+        b.badge:SetColorTexture(c[1], c[2], c[3], 1)
+        if state == "soon" then b.icon.count:SetTextColor(0.1, 0.08, 0.04) else b.icon.count:SetTextColor(1, 1, 1) end
+        if state == "missing" then b.time:SetTextColor(1, 0.66, 0.62)
+        elseif state == "soon" then b.time:SetTextColor(GOLD[1], GOLD[2], GOLD[3])
+        else b.time:SetTextColor(unpack(W.TEXT)) end
     end
     b.icon.count:SetText(count or "")
-    b.time:SetText(time or "")
+    b.badge:SetShown(count ~= nil)
+    if count then b.badge:SetWidth(math.max(b.badge:GetHeight(), math.ceil(b.icon.count:GetUnboundedStringWidth()) + 6)) end
+    part = state == "missing" and 1 or state == "unknown" and 0 or part or 1
+    b.strip:SetShown(part > 0)
+    b.strip:SetWidth(math.max(1, size * math.min(1, part)))
+    b.time:SetText(feature:Opt("time") and text or "")
+    -- A word that would run into its neighbor's: the strip and the number say it too.
+    if b.time:GetUnboundedStringWidth() > size + math.max(4, feature:Opt("gap")) then b.time:SetText("") end
 end
 
--- Is one of these on you, and for how long: true, seconds | false | nil when it can't be known.
+-- Is one of these on you, and for how long: true, seconds, out of how many | false | nil when it can't be known.
 local function OnMe(entry)
     if Class.AurasHidden() then return nil end
     local name = Name(entry[3])
@@ -427,7 +453,7 @@ local function OnMe(entry)
     if not a then return false end
     if CF.IsSecret(a) or CF.IsSecret(a.expirationTime) then return nil end
     local ends = Plain(a.expirationTime) or 0
-    return true, ends > 0 and ends - GetTime() or nil
+    return true, ends > 0 and ends - GetTime() or nil, Plain(a.duration)
 end
 
 local function Entry(list, key)
@@ -443,18 +469,23 @@ local function Show()
                 local need = g.missing + g.soon
                 local state = g.missing > 0 and "missing" or g.soon > 0 and "soon" or g.unknown > 0 and "unknown" or "on"
                 b.icon:SetIcon(Icon(BLESS[g.code or g.list[1].code].ids[1]))
-                Paint(b, state, need > 0 and tostring(need) or g.unknown > 0 and "?" or nil, feature:Opt("time") and g.left and Clock(g.left) or nil)
+                Paint(b, state, need > 0 and tostring(need) or state == "unknown" and "?" or nil,
+                    state == "missing" and "Missing" or state == "unknown" and "Hidden" or g.left and Clock(g.left) or nil,
+                    g.left and g.left / (g.whole or HOUR), true)
             end
         elseif b.kind == "next" then
             local c = Next(feature:Opt("greater"))
             b.icon:SetIcon(Icon(c and c.spell or BLESS.K.ids[1]))
             Paint(b, c and (c.near and "missing" or "soon") or "on", nil, c and c.name:match("^%S+"):sub(1, 6) or nil)
         elseif b.entry then
-            local on, left = OnMe(b.entry)
+            local on, left, whole = OnMe(b.entry)
             local other
-            if on == false and b.second then on, left = OnMe(b.second); other = on end
+            if on == false and b.second then on, left, whole = OnMe(b.second); other = on end
             b.icon:SetIcon(Icon((other and b.second or b.entry)[3]))
-            Paint(b, on and "on" or on == nil and "unknown" or "missing", nil, left and Clock(left) or nil)
+            -- In a fight the client itself draws it over the button, if it's on you.
+            Paint(b, on and "on" or on == nil and "unknown" or "missing", on == nil and not view and "?" or nil,
+                on == false and "Missing" or on == nil and not view and "Hidden" or left and Clock(left) or nil,
+                left and type(whole) == "number" and whole > 0 and left / whole, true)
         end
         b:SetAlpha(hidden and b.class and 0.75 or 1)
     end
@@ -500,9 +531,21 @@ local function MakeButton(key, name)
     b.icon = D.Icon(b)
     b.icon:SetPoint("CENTER")
     b.time = b.icon.over:CreateFontString(nil, "OVERLAY")
-    b.time:SetPoint("TOP", 0, -2)
+    b.time:SetPoint("TOP", b, "BOTTOM", 0, -LINE - 5)
+    b.time:SetWordWrap(false)
     b.label = b.icon.over:CreateFontString(nil, "OVERLAY")
-    b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
+    b.track = b:CreateTexture(nil, "BACKGROUND")
+    b.track:SetColorTexture(1, 1, 1, 0.18)
+    b.track:SetPoint("TOPLEFT", b, "BOTTOMLEFT", 0, -3)
+    b.track:SetPoint("TOPRIGHT", b, "BOTTOMRIGHT", 0, -3)
+    b.track:SetHeight(LINE)
+    b.strip = b:CreateTexture(nil, "ARTWORK")
+    b.strip:SetPoint("TOPLEFT", b.track)
+    b.strip:SetHeight(LINE)
+    b.badge = b.icon.over:CreateTexture(nil, "ARTWORK")
+    b.badge:SetPoint("TOPRIGHT", b, 5, 5)
+    b.icon.count:ClearAllPoints()
+    b.icon.count:SetPoint("CENTER", b.badge)
     b:SetScript("OnEnter", Tip)
     b:SetScript("OnLeave", GameTooltip_Hide)
     b:Hide()
@@ -513,14 +556,16 @@ end
 local ToggleWindow, DrawWindow
 
 local function MakeBar()
-    bar = CreateFrame("Frame", "ConvrgeForeverBlessings", UIParent)
+    bar = CreateFrame("Frame", "ConvrgeForeverBlessings", UIParent, "BackdropTemplate")
     bar:SetFrameStrata("LOW")
     bar:SetClampedToScreen(true)
     bar:SetSize(32, 32)
     bar:Hide()
     for _, key in ipairs(EXTRAS) do MakeButton(key, key == "next" and NEXT or nil).kind = key end
     for _, class in ipairs(CLASSES) do MakeButton(class).class = class end
-    bar.list = W.Button(bar, "...", 18, 14, function() ToggleWindow() end)
+    bar.list = W.Button(bar, "", SIDE, 34, function() ToggleWindow() end)
+    bar.list.icon = W.Icon(bar.list, "list", 14, unpack(W.TEXT))
+    bar.list.icon:SetPoint("CENTER")
     W.Tooltip(bar.list, "Who gives what")
     view = Class.AuraView(bar, "player")
 end
@@ -576,17 +621,26 @@ local function Arrange()
     end
     local shown = {}
     local size, gap, per = f:Opt("size"), f:Opt("gap"), f:Opt("perRow")
-    local step = size + gap + (f:Opt("labels") and 11 or 0)
+    local words = math.max(9, math.floor(size * 0.3))
+    local foot = LINE + 3 + (f:Opt("time") and words + 4 or 0)         -- the strip and the time
+    local high = size + foot + (f:Opt("labels") and 11 or 0)
+    local step = high + math.max(gap, 4)
     local look = D.Look()
+    D.Paint(bar, look, { 0, 0, 0, 0 })
     for i, b in ipairs(order) do
         shown[b] = true
         local col, row = (i - 1) % per, math.floor((i - 1) / per)
-        b.x, b.y = col * (size + gap), -row * step
+        b.x, b.y = PAD + col * (size + gap), -PAD - row * step
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", bar, "TOPLEFT", b.x, b.y)
         b.state = nil
-        D.SetFont(b.time, look, math.max(8, math.floor(size * 0.3)), "OUTLINE")
+        D.SetFont(b.time, look, words)
+        b.time:SetShadowOffset(1, -1)
+        b.badge:SetHeight(math.max(12, math.floor(size * 0.38)))
+        b.icon.count:SetShadowOffset(0, 0)
+        b.label:ClearAllPoints()
+        b.label:SetPoint("TOP", b, "BOTTOM", 0, -foot)
         D.SetFont(b.label, look, 9, "OUTLINE")
         b.label:SetText(f:Opt("labels") and (b.class and ClassName(b.class):sub(1, 6) or b.kind == "next" and "Next") or "")
         if b.class then b.label:SetTextColor(unpack(ClassColor(b.class))) end
@@ -617,10 +671,13 @@ local function Arrange()
         view:On(#order > 0)
     end
     local cols, lines = math.min(per, math.max(1, #order)), math.max(1, math.ceil(#order / per))
-    bar:SetSize(cols * (size + gap) - gap, lines * step - gap)
+    local wide, tall = PAD * 2 + cols * (size + gap) - gap, PAD * 2 - 3 + (lines - 1) * step + high
+    local list = f:Opt("listButton")
+    bar:SetSize(wide + (list and SIDE + PAD or 0), tall)
     bar.list:ClearAllPoints()
-    bar.list:SetPoint("BOTTOMRIGHT", bar, "TOPRIGHT", 0, 2)
-    bar.list:SetShown(f:Opt("listButton"))
+    bar.list:SetPoint("TOPLEFT", bar, "TOPLEFT", wide, -PAD)
+    bar.list:SetHeight(tall - PAD * 2)
+    bar.list:SetShown(list)
     if #order > 0 and f:Opt("combat") == "OUT" and not previewing then
         if not bar.driven then bar.driven = true; RegisterStateDriver(bar, "visibility", "[combat] hide; show") end
     else
@@ -935,9 +992,9 @@ end
 local function Wide(f) return f:Opt("greater") end
 
 feature = CF:NewFeature("class", {
-    key = "blessings", label = "Blessing bar", page = "blessings",
+    key = "blessings", label = "Blessing bar", page = "blessings", version = 2,
     tip = "A button for each class in your group: left click for a greater blessing, right click for a single one on the next who needs "
-        .. "it. The number is how many need it, the time is whose runs out first. Clicks are chosen out of combat and stay as they are "
+        .. "it. The number is how many need it, the strip and the time are whose runs out first. Clicks are chosen out of combat and stay as they are "
         .. "in a fight; buffs the game hides then are shown as they were before it.",
     options = {
         { label = "Who gives what...", kind = "button", width = 150, click = function() ToggleWindow() end },
@@ -965,9 +1022,9 @@ feature = CF:NewFeature("class", {
         { key = "time", label = "Time left", default = true },
         { key = "labels", label = "Names under the buttons", default = false },
         { key = "tips", label = "Tooltips", default = true },
-        { key = "listButton", label = "Small button for who gives what", default = true },
+        { key = "listButton", label = "Button for who gives what", default = true },
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 34 },
-        { key = "gap", label = "Space between", kind = "stepper", min = 0, max = 20, step = 1, big = 2, default = 3 },
+        { key = "gap", label = "Space between", kind = "stepper", min = 0, max = 20, step = 1, big = 2, default = 10, was = 3 },
         { key = "perRow", label = "Buttons in a row", kind = "stepper", min = 1, max = 13, step = 1, big = 2, default = 13 },
         { kind = "note", label = "Move the bar with /cf move." },
     },

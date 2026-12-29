@@ -2,6 +2,10 @@
 -- made of pieces that each say one thing: friends online, the time, bag space... An icon and a
 -- number each, the time in the middle; or in words. As wide as the game's experience bar to begin with.
 -- Names were checked against the 1.60.1 interface code.
+--
+--   CF.TopBar.Frame()       the bar and the edge of the screen it's at ("TOP", "BOTTOM" or nil), while it's switched on
+--   CF.TopBar.Guest(on)     experience is drawn along the bar: its own piece then says the level, at the left
+--   CF.TopBar.OnChange(fn)  the bar was moved, sized, shown, hidden or switched
 
 local _, CF = ...
 local W, D, Plain = CF.W, CF.Display, CF.Plain
@@ -368,6 +372,7 @@ local PIECES = {
         text = function()
             local now, max, rested = Experience()
             if not now then return nil end
+            if CF.TopBar.guest then return Label("Level", Num(UnitLevel, "player") or "?") end
             local text = Label("XP", ("%.1f%%"):format(now / max * 100))
             if rested > 0 then text = text .. W.C("6699ff", (" +%d%%"):format(rested / max * 100)) end
             return text
@@ -388,6 +393,20 @@ local PIECES = {
 -- The bar
 ---------------------------------------------------------------------------
 local bar
+local Redraw
+local DIAMOND = "Interface\\AddOns\\ConvrgeForever\\Media\\Diamond"
+
+local Top = { heard = {} }
+CF.TopBar = Top
+function Top.OnChange(fn) Top.heard[#Top.heard + 1] = fn end
+local function Tell() for _, fn in ipairs(Top.heard) do CF.Try("topbar", fn) end end
+function Top.Guest(on)
+    on = on and true or false
+    if (Top.guest or false) == on then return end
+    Top.guest = on
+    local f = CF:Feature("ui", "topbar")
+    if f and f.active and bar then Redraw(f) end
+end
 
 local EXP_BAR = 804         -- the game's, on its own (STATUS_BAR_MANAGER_WIDTH)
 local function Full(f) return f:Opt("full") end
@@ -408,13 +427,15 @@ end
 
 -- Lines the pieces up in their groups. Hidden ones take no room.
 local function Arrange(f)
+    local guest = Top.guest
     local groups, widths = { LEFT = {}, MIDDLE = {}, RIGHT = {} }, { LEFT = 0, MIDDLE = 0, RIGHT = 0 }
     local all = f:Opt("group")
     for _, p in ipairs(PIECES) do
         local b = bar.pieces[p.key]
         if b and b:IsShown() then
-            local side = groups[all] and all or p.side
-            table.insert(groups[side], b)
+            local level = guest and p.key == "xp"
+            local side = groups[all] and all or level and "LEFT" or p.side
+            if level then table.insert(groups[side], 1, b) else table.insert(groups[side], b) end
             widths[side] = widths[side] + b:GetWidth()
         end
     end
@@ -508,6 +529,8 @@ local function Restyle(f)
     look.bg, look.border = { look.bg[1], look.bg[2], look.bg[3], a }, { 0, 0, 0, a }
     D.Paint(bar, look)
     bar:SetHeight(f:Opt("height"))
+    bar.shade = look.bg
+    bar.line:SetShown(not Top.guest)        -- experience is the line then
     bar.line:SetColorTexture(look.accent[1], look.accent[2], look.accent[3], math.min(1, a + 0.2))
     bar.line:ClearAllPoints()
     local inner = f:Opt("edge") == "TOP" and "BOTTOM" or "TOP"
@@ -520,7 +543,14 @@ local function Restyle(f)
             b.icon:SetShown(icons)
             b.icon:SetSize(size + 4, size + 4)
             b.icon:SetPoint("LEFT", 6, 0)
-            b.icon:SetVertexColor(look.accent[1], look.accent[2], look.accent[3])
+            if key == "xp" and Top.guest then
+                b.icon:SetTexture(DIAMOND)
+                b.icon:SetTexCoord(0, 1, 0, 1)
+                b.icon:SetVertexColor(look.accent[1], look.accent[2], look.accent[3])
+            else
+                if key == "xp" then W.SetIcon(b.icon, "progress") end
+                b.icon:SetVertexColor(unpack(W.TEXT2))
+            end
         end
         if b.icon and icons then b.text:SetPoint("LEFT", b.icon, "RIGHT", 5, 0) else b.text:SetPoint("CENTER") end
         b.text:SetTextColor(look.text[1], look.text[2], look.text[3])
@@ -533,15 +563,16 @@ local function Show(f)
     bar:SetShown(f.active and not (f:Opt("hideCombat") and InCombatLockdown()) or false)
 end
 
-local function Redraw(f)
+function Redraw(f)
     for _, p in ipairs(PIECES) do
         if f:Opt(p.key) and not bar.pieces[p.key] then MakePiece(f, p) end
     end
     Restyle(f)      -- fonts first: widths are measured with them
     for _, p in ipairs(PIECES) do Draw(f, p) end
-    Arrange(f)
     Place(f)
+    Arrange(f)
     Show(f)
+    Tell()
 end
 
 local options = {
@@ -566,8 +597,8 @@ local events = {
     end,
     PLAYER_REGEN_DISABLED = function(f) if f:Opt("hideCombat") then bar:Hide() end end,
     PLAYER_REGEN_ENABLED = Show,
-    UI_SCALE_CHANGED = Place,
-    DISPLAY_SIZE_CHANGED = Place,
+    UI_SCALE_CHANGED = function(f) Place(f); Tell() end,
+    DISPLAY_SIZE_CHANGED = function(f) Place(f); Tell() end,
 }
 for _, p in ipairs(PIECES) do
     options[#options + 1] = { key = p.key, label = p.label, default = true, tip = p.tooltip }
@@ -589,11 +620,19 @@ CF:NewFeature("ui", {
             bar.pieces = {}
             bar.line = bar:CreateTexture(nil, "BORDER")
             bar.line:SetHeight(1)
+            bar:HookScript("OnShow", Tell)
+            bar:HookScript("OnHide", Tell)
+            function Top.Frame()
+                if not f.active then return nil end
+                local saved = CF.db.layout and CF.db.layout.points and CF.db.layout.points[KEY]
+                if Full(f) or not saved then return bar, f:Opt("edge") end
+                return bar, CF.Layout.EdgeOf(saved, 90)
+            end
             W.OnSkinChanged(function() if f.active then Redraw(f) end end)
             CF.Layout.Register(KEY, {
                 frame = bar, label = "Top bar", default = { "TOP", "TOP", 0, 0 }, fixedSize = true,
                 active = function() return f.active and not Full(f) end,
-                changed = function() if f.active then Place(f) end end,
+                changed = function() if f.active then Place(f); Tell() end end,
             })
         end
         f.bar = bar
@@ -614,5 +653,5 @@ CF:NewFeature("ui", {
         if option == "edge" and CF.db.layout and CF.db.layout.points then CF.db.layout.points[KEY] = nil end
         Redraw(f)
     end,
-    Disable = function() if bar then bar:Hide() end end,
+    Disable = function() if bar then bar:Hide(); Tell() end end,
 })

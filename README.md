@@ -58,7 +58,7 @@ Each switch is off until you switch it on.
 - **Tooltips**: spell, item, NPC and quest IDs; a card to copy a name, ID or Wowhead link (Ctrl-C with a tooltip up, or `/cf copy`); healing or damage per mana, with a report comparing your spell ranks.
 - **Creatures**: abilities and immunities you've seen a creature show, armor and resistances when the game tells, pet family, and an alert for rares and elites well above your level.
 - **Chat**: a filter for trade spam that keeps a list of what it hid, zones next to names, a thank-you for buffs, and the game's names over heads on one card.
-- **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP, as icons and numbers or in words. As wide as the game's experience bar, or as you like.
+- **Top bar**: friends, guild, professions, addons, clock, FPS, gold, bags, durability and XP, as icons and numbers or in words. As wide as the game's experience bar, or as you like. With our experience bar on too, the two become one piece.
 - **Windows**: a drawer for minimap buttons, game windows you can drag and resize, a console settings window with search, and HDR.
 
 ### Progress
