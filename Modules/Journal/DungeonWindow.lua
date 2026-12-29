@@ -1,6 +1,7 @@
 -- Journal: the window of dungeons and raids (/cf dungeons, and a key binding), and the ones of a zone beside its map.
 -- It opens on a card for every place, the ones for your level first. A card opens the place: its bosses on the left,
--- and loot, quests and the rest of what there is to know on the right.
+-- and one table of all its loot, the best for you first, quests and the rest of what there is to know on the right.
+-- A boss picked on the left leaves only its loot in the table.
 --
 --   J.OpenJournal(what)     opens it on a dungeon (its key or name), a boss's name, or what drops an item (its ID);
 --                           nil: as it was. false, and the settings, while the window is switched off
@@ -13,6 +14,9 @@ local _, CF = ...
 local J, X, W, Plain = CF.Journal, CF.Best, CF.W, CF.Plain
 local M = CF.modules.journal
 local GREEN, GREY, RED, GOLD, ORANGE = W.GREEN, W.GREY, W.RED, "ffd100", "ff9d45"
+local SOFT = ("%02x%02x%02x"):format(W.TEXT2[1] * 255, W.TEXT2[2] * 255, W.TEXT2[3] * 255)
+local BETTER, TINT = "86d391", { 0.525, 0.827, 0.569, 0.11 }       -- an upgrade, and what's behind its row
+local OTHERS = "*"          -- win.boss for what isn't one of the bosses
 
 local feature
 local win
@@ -45,16 +49,16 @@ local function Star(kind, id) return Fav(kind, id) and STAR or "" end
 ---------------------------------------------------------------------------
 -- Items
 ---------------------------------------------------------------------------
-local function ItemText(id)
+local function ItemText(id, size)
     local it = X.Describe(id)
     local name = it and it.name or Text(C_Item.GetItemNameByID(id)) or "Item " .. id
     local c = it and it.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
     local icon = Plain(C_Item.GetItemIconByID(id)) or 134400
-    return ("|T%s:16:16:0:0:64:64:5:59:5:59|t %s"):format(icon, c and c.hex and c.hex .. name .. "|r" or name), name
+    return ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t  %s"):format(icon, size or 16, size or 16, c and c.hex and c.hex .. name .. "|r" or name), name
 end
 local function SlotText(id)
     local it = X.Describe(id)
-    return it and it.slot and X.SlotName(it.slot) or ""
+    return it and it.slot and (X.SlotName(it.slot):gsub(" %d$", "")) or ""       -- "Ring", whichever finger
 end
 
 -- What an item is to you, once worked out: see `gains`.
@@ -86,7 +90,10 @@ function J.JudgeLoot(key, ids, fn)
 end
 function J.ForgetWorth() wipe(gains) end
 
--- In a few words, for a list
+-- Is it an upgrade you can use now, or a pick of yours that you lack?
+local function Better(g) return g and (g.want or (g.percent or 0) > 0.05) and not g.own and not g.why and true or false end
+
+-- In a few words, for a list. What's worse is said quietly.
 function J.WorthText(id)
     local g = gains[id]
     if not g then return "" end
@@ -95,7 +102,7 @@ function J.WorthText(id)
     local text = ""
     if g.want then text = PICK end
     if g.percent then
-        text = text .. (math.abs(g.percent) < 0.05 and W.C(GREY, "same") or W.C(g.percent > 0 and GREEN or RED, ("%+.1f%%"):format(g.percent)))
+        text = text .. (math.abs(g.percent) < 0.05 and W.C(GREY, "same") or W.C(g.percent > 0 and BETTER or GREY, ("%+.1f%%"):format(g.percent)))
         if g.unknown then text = text .. W.C(GREY, " ?") end
     end
     return g.late and text .. W.C(GREY, " later") or text
@@ -128,18 +135,64 @@ local function Shown(id)
     return not (feature:Opt("missing") and g.own)
 end
 
-local function ItemRow(row, from, click)
+-- from: who or where it's from, slot: shown when there's a column for it
+local function ItemRow(row, from, slot, click)
     local id = row.id
     local chance = row.chance and row.chance .. "%" or row.seen and ("seen %d"):format(row.seen) or ""
+    local cols = { Star("item", id) .. ItemText(id, 22), W.C(SOFT, from) }
+    if slot then cols[3] = slot end
+    cols[#cols + 1] = chance .. (row.classic and " *" or "")
+    cols[#cols + 1] = J.WorthText(id)
     return {
-        cols = { "   " .. Star("item", id) .. ItemText(id), from or SlotText(id), chance .. (row.classic and " *" or ""), J.WorthText(id) },
-        id = id,
+        cols = cols, id = id, tint = Better(gains[id]) and TINT or nil, mark = win.item == id,
         tip = function(tt) ItemTip(tt, id, click and "Click: open the dungeon. Shift-click: link.") end,
         onClick = function()
             if Linked(id) then return end
             if click then click() else Flip("item", id) end
         end,
     }
+end
+
+-- What's best for you comes first: upgrades, what you can use later, the rest, then what isn't judged yet, what you
+-- have, and what isn't for you.
+local function Rank(g)
+    if not g then return 4 end
+    if g.own then return 5 end
+    if g.why and not g.late then return 6 end
+    if Better(g) then return 1 end
+    return g.late and 2 or 3
+end
+-- Sorts { row, name, from, order (of who has it), slot } by a column: "item", "from", "slot", "drops" or "you".
+local function Sort(list, by, up)
+    local function Key(e)
+        if by == "item" then return e.name
+        elseif by == "from" then return e.order
+        elseif by == "slot" then return e.slot
+        elseif by == "drops" then return -(e.row.chance or -1) end
+    end
+    table.sort(list, function(a, b)
+        local x, y = Key(a), Key(b)
+        if x ~= y then
+            if up then return x > y end
+            return x < y
+        end
+        local g, h = gains[a.row.id], gains[b.row.id]
+        local r, q = Rank(g), Rank(h)
+        local turn = up == true and by == "you"
+        if r ~= q then return (r < q) ~= turn end
+        local m, n = g and g.percent or -1000, h and h.percent or -1000
+        if m ~= n then return (m > n) ~= turn end
+        if a.name ~= b.name then return a.name < b.name end
+        return a.order < b.order
+    end)
+    return list
+end
+-- A click on a column: by that one, and the other way round at the second click.
+local function SortBy(which, by, column)
+    local now = win.sorts[which]
+    win.sorts[which] = { by = by, at = column, up = now.by == by and not now.up }
+    win[which].offset = 0
+    Draw()
 end
 
 ---------------------------------------------------------------------------
@@ -162,17 +215,19 @@ local function PlaceTip(tt, i)
 end
 
 -- What a card says beside the picture: quests done, better gear in there (once that's worked out), and tags.
-local function Upgrades(i)
-    local n
-    for _, list in pairs(J.Loot(i) or {}) do
+local function Count(lists)
+    local n, seen = 0, {}
+    for _, list in pairs(lists) do
         for _, row in ipairs(list) do
             local g = gains[row.id]
             if not g then return nil end
-            n = (n or 0) + ((g.want or (g.percent or 0) > 0.05) and not g.own and not g.late and 1 or 0)
+            if Better(g) and not seen[row.id] then seen[row.id] = true; n = n + 1 end
         end
     end
     return n
 end
+local function Upgrades(i) return Count(J.Loot(i) or {}) end
+local function UpgradeText(n) return W.C(BETTER, n == 1 and "1 upgrade" or n .. " upgrades") end
 local function Tags(i)
     local out = {}
     for _, l in ipairs(J.Lockouts(i)) do if l.mine then out[1] = W.C(RED, "Saved") end end
@@ -194,23 +249,23 @@ local function ZoneName(map)
 end
 
 local function OpenPlace(i, boss)
-    at, win.view, win.boss, win.jump, win.tab = i, "place", boss, boss ~= nil, "loot"
+    at, win.view, win.boss, win.item, win.tab = i, "place", boss, nil, "loot"
     win.loot.offset = 0
     Draw()
 end
 
 local function NewCard(body)
     local c = CreateFrame("Button", nil, body, "BackdropTemplate")
-    W.Flat(c, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
+    W.Flat(c, 0.11, 0.11, 0.11, 1, 0.2, 0.2, 0.2, 1)
     c.art = W.Art(c, "bottom")
-    c.name = W.Text(c, 14, 1, 1, 1)
+    c.name = W.Text(c, 15, 1, 1, 1)
     c.name:SetShadowOffset(1, -1)
-    c.line = W.Text(c, 11, 0.86, 0.84, 0.62)
+    c.line = W.Text(c, 12, unpack(W.TEXT))
     c.line:SetShadowOffset(1, -1)
-    c.right = W.Text(c, 11, 0.8, 0.8, 0.8)
+    c.right = W.Text(c, 12, unpack(W.TEXT))
     c.right:SetJustifyH("RIGHT")
     c.right:SetShadowOffset(1, -1)
-    c.tags = W.Text(c, 11)
+    c.tags = W.Text(c, 12)
     c.tags:SetPoint("TOPLEFT", 10, -8)
     c.tags:SetShadowOffset(1, -1)
     c.star = W.IconButton(c, "star", 24, function(self) Flip(self.kind, self.id) end)
@@ -254,7 +309,7 @@ local function FillCard(c, item, w)
     c.star.kind, c.star.id = item.kind, item.id
     local fav = Fav(item.kind, item.id)
     W.SetIcon(c.star.icon, fav and "starred" or "star")
-    if fav then c.star:Tint(1, 0.76, 0.3) else c.star:Tint(0.62, 0.66, 0.71) end
+    if fav then c.star:Tint(W.AccentForText()) else c.star:Tint(0.62, 0.66, 0.71) end
     c.star:SetAlpha(fav and 1 or 0.55)
 end
 
@@ -277,7 +332,7 @@ local function PlaceItem(i, level)
     return {
         place = i, kind = "place", id = i.key, name = i.name, tags = Tags(i),
         line = LevelText(i, level) .. (ZoneName(i.zone) and W.C("9aa3ad", " · ") .. ZoneName(i.zone) or ""),
-        right = (up and up > 0 and W.C(GREEN, up .. " better") .. "   " or "") .. (all > 0 and W.C(done == all and GREEN or GOLD, "! ") .. done .. "/" .. all or ""),
+        right = (up and up > 0 and W.C(BETTER, up == 1 and "1 upgrade" or up .. " upgrades") .. "   " or "") .. (all > 0 and W.C(done == all and GREEN or GOLD, "! ") .. done .. "/" .. all or ""),
         tip = function(tt)
             PlaceTip(tt, i)
             if all > 0 then tt:AddLine(("%d of %d quests done"):format(done, all), 0.9, 0.9, 0.9) end
@@ -350,7 +405,7 @@ local function DrawGrid()
     for k, sec in ipairs(list) do
         local h = win.heads[k] or W.Section(body, "")
         win.heads[k] = h
-        h.text:SetText(sec[1]:upper())
+        h.text:SetText(W.Title(sec[1]))
         h:ClearAllPoints()
         h:SetPoint("TOPLEFT", 0, -y)
         h:SetPoint("TOPRIGHT", 0, -y)
@@ -393,117 +448,157 @@ end
 ---------------------------------------------------------------------------
 -- The bosses of a place, on the left
 ---------------------------------------------------------------------------
-local BOSS = 44
+local BOSS, ALL = 48, 38
+-- Who drops things in there without being one of its bosses: { name, ... }, "" for anybody
+local function Others(i)
+    local known, out = {}, {}
+    for _, b in ipairs(i.bosses) do known[b.name] = true end
+    for who in pairs(J.Loot(i) or {}) do if not known[who] then out[#out + 1] = who end end
+    table.sort(out, function(a, b) return a ~= "" and (b == "" or a < b) end)
+    return out
+end
+
 local function NewBoss(body, n)
     local r = CreateFrame("Button", nil, body)
-    r:SetHeight(BOSS)
-    r:SetPoint("TOPLEFT", 0, -(n - 1) * BOSS)
-    r:SetPoint("TOPRIGHT", 0, -(n - 1) * BOSS)
-    r.back = W.AccentTexture(r, "BACKGROUND")
+    r.back = W.ShadeTexture(r, 0.12)
     r.back:SetAllPoints()
-    r.back:SetAlpha(0.16)
-    r.face = W.Portrait(r, 36)
+    r.face = W.Portrait(r, 38)
     r.face:SetPoint("LEFT", 6, 0)
     r.name = W.Text(r, 13)
-    r.name:SetPoint("TOPLEFT", 52, -8)
-    r.name:SetPoint("TOPRIGHT", -28, -8)
-    r.sub = W.Text(r, 10, 0.55, 0.58, 0.62)
-    r.sub:SetPoint("TOPLEFT", 52, -25)
-    r.sub:SetPoint("TOPRIGHT", -28, -25)
+    r.sub = W.Text(r, 12, unpack(W.FAINT))
     r.star = W.IconButton(r, "star", 22, function(self) Flip("boss", self.id) end)
     r.star:SetPoint("RIGHT", -4, 0)
     W.Tooltip(r.star, "Favorite")
     local hl = r:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 1, 1, 0.05)
+    function r:Star(over)
+        local fav = self.star.id and Fav("boss", self.star.id)
+        local star = self.star.id ~= nil and (over or fav) and true or false
+        self.star:SetShown(star)
+        if self.star.id then        -- a long name has the star's room while there's none
+            self.name:SetPoint("TOPRIGHT", star and -28 or -6, -9)
+            self.sub:SetPoint("TOPRIGHT", star and -28 or -6, -27)
+        end
+        W.SetIcon(self.star.icon, fav and "starred" or "star")
+        if fav then self.star:Tint(W.AccentForText()) else self.star:Tint(unpack(W.TEXT2)) end
+    end
+    -- What's picked is picked off again by a second click.
     r:SetScript("OnClick", function(self)
-        win.boss, win.tab, win.jump = self.boss.name, "loot", true
+        win.boss, win.tab, win.item = win.boss ~= self.pick and self.pick or nil, "loot", nil
+        win.loot.offset = 0
         Draw()
     end)
-    r:SetScript("OnEnter", function(self) W.ShowTruncated(self, { self.name }) end)
-    r:SetScript("OnLeave", GameTooltip_Hide)
+    r:SetScript("OnEnter", function(self)
+        self:Star(true)
+        if not self.boss then return end
+        local mine, all = J.Kills(self.boss.name)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.boss.name, 1, 0.82, 0)
+        GameTooltip:AddLine(("Killed %d times by this character, %d by all of yours"):format(mine, all), 0.9, 0.9, 0.9)
+        if not (CF:Feature("journal", "bossKills") or {}).active then GameTooltip:AddLine("Counting boss kills is switched off.", 0.6, 0.6, 0.6) end
+        GameTooltip:AddLine(win.boss == self.pick and "Click: the loot of all of them" or "Click: only its loot", 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function(self) self:Star(self:IsMouseOver()); GameTooltip:Hide() end)
+    r.star:HookScript("OnEnter", function() r:Star(true) end)
+    r.star:HookScript("OnLeave", function() r:Star(r:IsMouseOver()) end)
     win.bossRows[n] = r
     return r
 end
+
 local function DrawBosses()
-    for n, b in ipairs(at.bosses) do
+    local loot, y, n = J.Loot(at) or {}, 0, 0
+    local function Add(pick, name, sub, high)
+        n = n + 1
         local r = win.bossRows[n] or NewBoss(win.bosses.body, n)
-        local mine, all = J.Kills(b.name)
-        r.boss = b
-        r.star.id = b.name
-        r.back:SetShown(win.boss == b.name)
-        if win.boss == b.name then r.face:Set(J.Face(b), W.Accent())
-        elseif all > 0 then r.face:Set(J.Face(b), 0.36, 0.62, 0.4)
-        else r.face:Set(J.Face(b)) end
-        r.name:SetText(b.name)
-        r.sub:SetText(all == 0 and "Not killed yet" or mine == all and ("Killed %d"):format(all) or ("Killed %d, %d by all of yours"):format(mine, all))
-        local fav = Fav("boss", b.name)
-        W.SetIcon(r.star.icon, fav and "starred" or "star")
-        if fav then r.star:Tint(1, 0.76, 0.3) else r.star:Tint(0.36, 0.40, 0.45) end
+        r.pick, r.boss, r.star.id = pick, nil, nil
+        r:SetHeight(high)
+        r:SetPoint("TOPLEFT", 0, -y)
+        r:SetPoint("TOPRIGHT", 0, -y)
+        r.back:SetShown(win.boss == pick)
+        r.name:ClearAllPoints(); r.sub:ClearAllPoints()
+        r.face:SetShown(high == BOSS)
+        if high == BOSS then
+            r.name:SetPoint("TOPLEFT", 54, -9); r.name:SetPoint("TOPRIGHT", -28, -9)
+            r.sub:SetPoint("TOPLEFT", 54, -27); r.sub:SetPoint("TOPRIGHT", -28, -27)
+        else
+            r.name:SetPoint("LEFT", 12, 0)
+            r.sub:SetPoint("RIGHT", -12, 0)
+        end
+        r.name:SetText(name)
+        r.sub:SetText(sub)
         r:Show()
+        y = y + high + 2
+        return r
     end
-    for n = #at.bosses + 1, #win.bossRows do win.bossRows[n]:Hide() end
-    win.bosses:SetContentHeight(#at.bosses * BOSS)
+    local all = J.Loot(at) and Count(loot)
+    Add(nil, "All bosses", all and all > 0 and UpgradeText(all) or "", ALL):Star()
+    for _, b in ipairs(at.bosses) do
+        local mine, kills = J.Kills(b.name)
+        local up = loot[b.name] and Count({ loot[b.name] })
+        local r = Add(b.name, b.name, up and up > 0 and UpgradeText(up) or kills == 0 and "Not killed yet"
+            or mine == kills and ("Killed %d"):format(kills) or ("Killed %d, %d by all of yours"):format(mine, kills), BOSS)
+        r.boss, r.star.id = b, b.name
+        if win.boss == b.name then r.face:Set(J.Face(b), W.AccentForText())
+        elseif kills > 0 then r.face:Set(J.Face(b), 0.36, 0.62, 0.4)
+        else r.face:Set(J.Face(b)) end
+        r:Star(r:IsMouseOver())
+    end
+    local others = Others(at)
+    if #others > 0 then
+        local lists = {}
+        for _, who in ipairs(others) do lists[#lists + 1] = loot[who] end
+        local up = Count(lists)
+        local r = Add(OTHERS, "Other enemies", up and up > 0 and UpgradeText(up) or "Not its main bosses", BOSS)
+        r.face:Set(nil)
+        if win.boss == OTHERS then r.face:Set(nil, W.AccentForText()) end
+        r:Star()
+    end
+    for k = n + 1, #win.bossRows do win.bossRows[k]:Hide() end
+    win.bosses:SetContentHeight(y)
 end
 
 ---------------------------------------------------------------------------
 -- Bosses and loot
 ---------------------------------------------------------------------------
-local LOOT = { { 260, "LEFT", flex = true }, { 90, "LEFT" }, { 64, "RIGHT" }, { 110, "RIGHT" } }
+local LOOT = { { 260, "LEFT", flex = true }, { 178, "LEFT" }, { 84, "LEFT" }, { 72, "RIGHT" }, { 104, "RIGHT" } }
+local DrawLoot
+local LOOT_BY = { "item", "from", "slot", "drops", "you" }
 
-local function BossRow(b)
-    local mine, all = J.Kills(b.name)
-    local text = all > 0 and (mine == all and ("killed %d"):format(all) or ("killed %d (%d)"):format(mine, all)) or ""
-    return {
-        cols = { Star("boss", b.name) .. W.C(GOLD, b.name), "", "", W.C(GREY, text) }, boss = b.name,
-        tip = function(tt)
-            tt:AddLine(b.name, 1, 0.82, 0)
-            tt:AddLine(("Killed %d times by this character, %d by all of yours"):format(mine, all), 0.9, 0.9, 0.9)
-            if not (CF:Feature("journal", "bossKills") or {}).active then tt:AddLine("Counting boss kills is switched off.", 0.6, 0.6, 0.6) end
-            tt:AddLine("Click: favorite", 0.6, 0.6, 0.6)
-        end,
-        onClick = function() Flip("boss", b.name) end,
-    }
-end
-
+-- One row for each thing somebody drops, of everybody or of who's picked. Second: the IDs of all there is.
 local function LootRows(i)
     local loot = J.Loot(i)
-    local rows, ids, listed = {}, {}, {}
-    local function Add(list)
-        local n = 0
-        for _, row in ipairs(list or {}) do
+    local found, ids, hidden, order = {}, {}, 0, 0
+    local function Add(who, name, pick)
+        order = order + 1
+        for _, row in ipairs(loot and loot[who] or {}) do
             ids[#ids + 1] = row.id
-            if Shown(row.id) then rows[#rows + 1] = ItemRow(row); n = n + 1 end
-        end
-        return n
-    end
-    for _, b in ipairs(i.bosses) do
-        rows[#rows + 1] = BossRow(b)
-        listed[b.name] = true
-        if loot and Add(loot[b.name]) == 0 then
-            rows[#rows + 1] = { cols = { "   " .. W.C(GREY, loot[b.name] and "Nothing that fits what you're looking for" or "Nobody has told us what it drops yet") } }
+            if win.boss == nil or win.boss == pick then
+                if Shown(row.id) then
+                    local _, item = ItemText(row.id)
+                    found[#found + 1] = { row = row, name = item, from = name, order = order, slot = SlotText(row.id) }
+                else hidden = hidden + 1 end
+            end
         end
     end
-    local more = {}
-    for who in pairs(loot or {}) do if not listed[who] and who ~= "" then more[#more + 1] = who end end
-    table.sort(more)
-    if loot and loot[""] then more[#more + 1] = "" end
-    for _, who in ipairs(more) do
-        rows[#rows + 1] = { cols = { W.C(GOLD, who == "" and "Anybody in there" or who), "", "", W.C(GREY, who == "" and "" or "not a main boss") } }
-        if Add(loot[who]) == 0 then rows[#rows] = nil end
-    end
-    return rows, ids, loot ~= nil
+    for _, b in ipairs(i.bosses) do Add(b.name, b.name, b.name) end
+    for _, who in ipairs(Others(i)) do Add(who, who == "" and "Anybody in there" or who, OTHERS) end
+    local sort, rows = win.sorts.loot, {}
+    for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, e.from, e.slot) end
+    return rows, ids, loot ~= nil, hidden > 0 and "Nothing that fits what you're looking for: see the switches below."
+        or win.boss and "Nobody has told us what it drops yet." or "Nobody has told us what's in there yet."
 end
 
-local function DrawLoot()
-    local rows, ids, known = LootRows(at)
-    win.loot:SetData(rows, "Nobody has told us what's in there yet.")
-    if win.jump and win.boss then
-        if known then win.jump = nil end
-        for n, r in ipairs(rows) do if r.boss == win.boss then win.loot.offset = n - 1; win.loot:Refresh() break end end
+function DrawLoot()
+    local rows, ids, known, none = LootRows(at)
+    win.loot:SetData(rows, none)
+    if win.item and win.find then           -- to the item it was opened for
+        for n, r in ipairs(rows) do if r.id == win.item then win.loot.offset = math.max(0, n - 4); win.loot:Refresh() break end end
     end
     if not known then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
-    J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "place" and win.tab == "loot" then win.loot:SetData((LootRows(at)), "") end end)
+    if J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "place" then DrawBosses(); if win.tab == "loot" then DrawLoot() end end end) then return end
+    win.find = nil
 end
 
 ---------------------------------------------------------------------------
@@ -524,22 +619,20 @@ local function FindRows()
                     seen[row.id .. i.key .. who] = true
                     ids[#ids + 1] = row.id
                     if Shown(row.id) then
-                        rows[#rows + 1] = { row = row, i = i, who = who, p = gains[row.id] and not gains[row.id].own and gains[row.id].percent or -1000, name = it.name }
+                        rows[#rows + 1] = { row = row, i = i, who = who, name = it.name, order = i.n, slot = "" }
                     end
                 end
             end
         end
     end
-    table.sort(rows, function(a, b)
-        if a.p ~= b.p then return a.p > b.p end
-        if a.name ~= b.name then return a.name < b.name end
-        return a.i.n < b.i.n
-    end)
+    Sort(rows, win.sorts.found.by, win.sorts.found.up)
     local out = {}
     for n = 1, math.min(#rows, FIND_MOST) do
         local r = rows[n]
-        out[n] = ItemRow(r.row, (r.who ~= "" and r.who .. ", " or "") .. r.i.name, function()
-            J.OpenJournal(r.who ~= "" and J.Boss(r.who) and r.who or r.i.key)
+        out[n] = ItemRow(r.row, (r.who ~= "" and r.who .. ", " or "") .. r.i.name, nil, function()
+            OpenPlace(r.i, r.who ~= "" and J.Boss(r.who) and r.who or OTHERS)
+            win.item, win.find = r.row.id, true
+            Draw()
         end)
     end
     if #rows > FIND_MOST then out[#out + 1] = { cols = { W.C(GREY, ("and %d more: say more of the name, or pick a slot"):format(#rows - FIND_MOST)) } } end
@@ -654,7 +747,8 @@ end
 ---------------------------------------------------------------------------
 local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find loot" }, { "runs", "Your runs" } }
 local TABS = { { "loot", "Loot" }, { "quests", "Quests" }, { "about", "About it" } }
-local TOP, SIDE = 58, 236       -- under the title, and the bosses' column
+local TOP, SIDE = 58, 236       -- under the tabs at the top, and the bosses' column
+local BANNER, LOW = 186, 158    -- how high a place's picture is, and where what's under its name starts
 
 function Draw()
     if not (win and win:IsShown()) then return end
@@ -662,6 +756,8 @@ function Draw()
     local view, tab = win.view, win.tab
     local place = view == "place"
     win.views:Select(place and (at.raid and "raids" or "dungeons") or view)
+    win.banner:SetShown(place)
+    win.topLine:SetShown(not place)
     win.browse:SetShown(view == "dungeons" or view == "raids")
     win.detail:SetShown(place)
     win.finder:SetShown(view == "find")
@@ -669,22 +765,29 @@ function Draw()
     for _, w in ipairs({ win.usable, win.missing, win.note }) do w:SetShown(view ~= "runs") end
     if view == "runs" then return end
     win.usable.Refresh(); win.missing.Refresh()
-    if view == "find" then return DrawFind() end
+    if view == "find" then
+        win.sortHeads.found:Sorted(win.sorts.found.at, win.sorts.found.up)
+        return DrawFind()
+    end
     if not place then
         DrawGrid()
         if J.Loot(J.Instances()[1]) then WeighLevel() else J.WarmLoot(function() if win:IsShown() then WeighLevel() end end) end
         return
     end
     win.name:SetText(at.name)
-    win.sub:SetText(("%s for %d   ·   level %s%s"):format(at.raid and "Raid" or "Dungeon", at.size,
-        at.min == at.max and at.min or at.min .. " to " .. at.max, ZoneName(at.zone) and "   ·   " .. ZoneName(at.zone) or ""))
+    local zone = ZoneName(at.zone)
+    win.sub:SetText(("%s%s, for %d players"):format(zone and zone .. ", level " or "Level ", at.min == at.max and at.min or at.min .. " to " .. at.max, at.size))
+    win.banner:Shade()
     if win.painted ~= at.key then
         win.painted = at.key
         win.banner.art:Set(J.Art(at), win.banner:GetWidth(), win.banner:GetHeight())
     end
     win.tabs:Select(tab)
     for key, list in pairs(win.parts) do for _, p in ipairs(list) do p:SetShown(key == tab) end end
-    win.fav.text:SetText(Fav("place", at.key) and "Not a favorite" or "Favorite")
+    local fav = Fav("place", at.key)
+    W.SetIcon(win.fav.icon, fav and "starred" or "star")
+    if fav then win.fav.icon:SetVertexColor(W.AccentForText()) else win.fav.icon:SetVertexColor(unpack(W.TEXT)) end
+    win.sortHeads.loot:Sorted(win.sorts.loot.at, win.sorts.loot.up)
     win.group:SetShown(CF.modules.lfg ~= nil and CF.modules.lfg.running == true)
     DrawBosses()
     if tab == "loot" then DrawLoot() elseif tab == "quests" then DrawQuests() else DrawAbout() end
@@ -701,30 +804,67 @@ local function Make()
     win:SetFrameStrata("DIALOG")        -- it's opened from the world map too
     win.view, win.tab, win.parts, win.slot, win.stat = "dungeons", "loot", {}, 0, ""
     win.cards, win.heads, win.bossRows = {}, {}, {}
-    local sign = W.Icon(win, "gate", 24, W.Accent())
+    win.sorts, win.sortHeads = { loot = { by = "you", at = 5 }, found = { by = "you", at = 4 } }, {}
+    -- A place's picture, behind the whole top; dark at the top for the tabs, and running out into the window
+    win.banner = CreateFrame("Frame", nil, win)
+    win.banner:SetPoint("TOPLEFT", 1, -1)
+    win.banner:SetPoint("TOPRIGHT", -1, -1)
+    win.banner:SetHeight(BANNER)
+    win.banner.art = W.Art(win.banner)
+    win.banner.dark, win.banner.fade = win.banner:CreateTexture(nil, "BACKGROUND", nil, 5), win.banner:CreateTexture(nil, "BACKGROUND", nil, 6)
+    win.banner.dark:SetPoint("TOPLEFT"); win.banner.dark:SetPoint("TOPRIGHT"); win.banner.dark:SetHeight(TOP + 20)
+    win.banner.fade:SetPoint("BOTTOMLEFT"); win.banner.fade:SetPoint("BOTTOMRIGHT"); win.banner.fade:SetHeight(BANNER - 40)
+    win.banner.side = win.banner:CreateTexture(nil, "BACKGROUND", nil, 5)       -- behind the name
+    win.banner.side:SetPoint("TOPLEFT"); win.banner.side:SetPoint("BOTTOMLEFT"); win.banner.side:SetWidth(560)
+    function win.banner:Shade()
+        if not CreateColor then return end
+        local r, g, b = W.Shade(0.04)
+        self.dark:SetTexture(W.WHITE)
+        self.dark:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, 0.9))
+        self.side:SetTexture(W.WHITE)
+        self.side:SetGradient("HORIZONTAL", CreateColor(r, g, b, 0.75), CreateColor(r, g, b, 0))
+        r, g, b = W.Shade(0.067)
+        self.fade:SetTexture(W.WHITE)
+        self.fade:SetGradient("VERTICAL", CreateColor(r, g, b, 1), CreateColor(r, g, b, 0))
+    end
+    -- Everything else stands over it.
+    local over = CreateFrame("Frame", nil, win)
+    over:SetAllPoints()
+    over:SetFrameLevel(win.banner:GetFrameLevel() + 2)
+
+    win.title:Hide()            -- the tabs say it
+    win.close:Hide()
+    win.shut = W.IconButton(over, "close", 32, function() win:Hide() end)
+    win.shut.icon:SetSize(16, 16)
+    win.shut:SetPoint("TOPRIGHT", -12, -13)
+    local sign = W.Icon(over, "gate", 24)
+    W.OnAccent(function() sign:SetVertexColor(W.AccentForText()) end)
     sign:SetPoint("TOPLEFT", 18, -17)
-    win.title:SetPoint("TOPLEFT", 52, -20)
-    win.title:SetFont(W.FontPath(), 18, "")
-    win.close:SetPoint("TOPRIGHT", -16, -18)
-    win.views = W.Tabs(win, VIEWS, function(key)
+    win.views = W.Tabs(over, VIEWS, function(key)
         if key == "runs" then return J.OpenRuns() end       -- it puts its page in win.runs
         win.view = key
         Draw()
     end)
-    win.views:SetPoint("TOPLEFT", 236, -16)
-    win.views:Place(420)
-    win.search = W.EditBox(win, 280, "Search dungeons, raids and bosses", function(text)
+    win.views:SetPoint("TOPLEFT", 48, -16)
+    win.views:Place(500)
+    win.search = W.EditBox(over, 280, "Dungeons, raids and bosses", function(text)
         if win.view ~= "dungeons" and win.view ~= "raids" and text ~= "" then win.view = "dungeons" end
         DrawSoon()
     end)
-    win.search:SetPoint("TOPRIGHT", -52, -17)
-    local line = W.Divider(win)
-    line:SetPoint("TOPLEFT", 1, -TOP + 2)
-    line:SetPoint("TOPRIGHT", -1, -TOP + 2)
+    win.search:SetHeight(32)
+    W.Flat(win.search, 0.04, 0.04, 0.04, 0.9, 0.04, 0.04, 0.04, 0.9)
+    win.search:SetTextInsets(32, 8, 0, 0)
+    win.search.placeholder:SetPoint("LEFT", 32, 0)
+    W.Icon(win.search, "search", 14, unpack(W.TEXT2)):SetPoint("LEFT", 11, 0)
+    win.search:SetPoint("TOPRIGHT", -56, -13)
+    win.topLine = W.Divider(win)
+    win.topLine:SetPoint("TOPLEFT", 1, -TOP + 2)
+    win.topLine:SetPoint("TOPRIGHT", -1, -TOP + 2)
     local function Part()
         local f = CreateFrame("Frame", nil, win)
         f:SetPoint("TOPLEFT", 18, -TOP - 10)
-        f:SetPoint("BOTTOMRIGHT", -14, 40)
+        f:SetPoint("BOTTOMRIGHT", -14, 44)
+        f:SetFrameLevel(over:GetFrameLevel())
         return f
     end
 
@@ -741,54 +881,63 @@ local function Make()
     -- One of them
     win.detail = Part()
     local d = win.detail
-    win.banner = CreateFrame("Frame", nil, d, "BackdropTemplate")
-    win.banner:SetPoint("TOPLEFT")
-    win.banner:SetPoint("TOPRIGHT", -4, 0)
-    win.banner:SetHeight(112)
-    W.Flat(win.banner, 0.09, 0.09, 0.09, 1, 0.2, 0.2, 0.2, 1)
-    win.banner.art = W.Art(win.banner, "bottom")
-    win.back = W.Button(win.banner, "All places", 100, 24, function() win.view = at.raid and "raids" or "dungeons"; Draw() end)
-    win.back:SetPoint("TOPLEFT", 12, -12)
-    W.Icon(win.back, "left", 11):SetPoint("LEFT", 8, 0)
-    win.back.text:SetPoint("CENTER", 7, 0)
-    win.name = W.Text(win.banner, 22, 1, 1, 1)
-    win.name:SetPoint("BOTTOMLEFT", 14, 32)
+    d:SetPoint("TOPLEFT", 18, -TOP)
+    win.back = CreateFrame("Button", nil, d)
+    win.back:SetPoint("TOPLEFT", 0, -6)
+    local arrow = W.Icon(win.back, "left", 11, unpack(W.TEXT))
+    arrow:SetPoint("LEFT")
+    win.back.text = W.Text(win.back, 13)
+    win.back.text:SetPoint("LEFT", 17, 0)
+    win.back.text:SetText("All places")
+    win.back:SetSize(math.ceil(win.back.text:GetUnboundedStringWidth()) + 22, 22)
+    win.back:SetScript("OnClick", function() win.view = at.raid and "raids" or "dungeons"; Draw() end)
+    win.name = W.Text(d, 28, 1, 1, 1, "title")
+    win.name:SetPoint("TOPLEFT", 0, -30)
     win.name:SetShadowOffset(1, -1)
-    win.sub = W.Text(win.banner, 12, 0.86, 0.84, 0.62)
-    win.sub:SetPoint("BOTTOMLEFT", 14, 13)
+    win.sub = W.Text(d, 13, unpack(W.TEXT))
+    win.sub:SetPoint("TOPLEFT", 0, -65)
     win.sub:SetShadowOffset(1, -1)
-    local function Act(label, width, tip, fn)
-        local b = W.Button(win.banner, label, width, 24, fn)
+    -- A button with its icon in front
+    local function Act(label, icon, tip, fn)
+        local b = W.Button(d, label, 100, 30, fn)
+        b.icon = W.Icon(b, icon, 14, unpack(W.TEXT))
+        b.icon:SetPoint("LEFT", 11, 0)
+        b.text:SetPoint("CENTER", 10, 0)
+        b:SetWidth(math.ceil(b.text:GetUnboundedStringWidth()) + 46)
         W.Tooltip(b, tip)
         return b
     end
-    win.way = Act("The way there", 104, "Points the way to the entrance.", function() J.GoToInstance(at) end)
-    win.way:SetPoint("BOTTOMRIGHT", -12, 12)
-    win.fav = Act("Favorite", 104, "Favorites come first. Click the star of a boss, or an item, to make it one too.", function() Flip("place", at.key) end)
-    win.fav:SetPoint("RIGHT", win.way, "LEFT", -6, 0)
-    win.group = Act("Find a group", 104, "Opens the page of Group Finder.", function() CF.Open("lfg") end)
-    win.group:SetPoint("RIGHT", win.fav, "LEFT", -6, 0)
-    local low = 124
+    win.way = W.Primary(Act("The way there", "map", "Points the way to the entrance.", function() J.GoToInstance(at) end))
+    W.OnAccent(function() win.way.icon:SetVertexColor(W.OnAccentText()) end)
+    win.way:SetPoint("TOPRIGHT", -4, -48)
+    win.fav = Act("Favorite", "star", "Favorites come first. Click the star of a boss, or an item, to make it one too.", function() Flip("place", at.key) end)
+    win.fav:SetPoint("RIGHT", win.way, "LEFT", -8, 0)
+    win.group = Act("Find a group", "lfg", "Opens the page of Group Finder.", function() CF.Open("lfg") end)
+    win.group:SetPoint("RIGHT", win.fav, "LEFT", -8, 0)
+    local low = LOW - TOP
     win.bosses = W.Scroll(d)
     win.bosses:SetPoint("TOPLEFT", 0, -low)
     win.bosses:SetPoint("BOTTOMLEFT")
     win.bosses:SetWidth(SIDE)
     win.tabs = W.Tabs(d, TABS, function(key) win.tab = key; Draw() end)
-    win.tabs:SetPoint("TOPLEFT", SIDE + 16, -low)
+    win.tabs:SetPoint("TOPLEFT", SIDE + 5, -low)
     win.tabs:Place(500)
-    local function List(parent, key, columns, labels, left, top)
-        local head = W.ListHeader(parent, columns, labels)
+    -- sort = { "loot" or "found", what each column sorts by }
+    local function List(parent, key, columns, labels, left, top, sort)
+        local head = W.ListHeader(parent, columns, labels, sort and function(c) SortBy(sort[1], sort[2][c], c) end)
         head:SetPoint("TOPLEFT", left, -top)
         head:SetPoint("TOPRIGHT", -4, -top)
-        local list = W.List(parent, columns, 23, 16)
-        list:SetPoint("TOPLEFT", left, -top - 20)
+        if sort then win.sortHeads[sort[1]] = head end
+        local down = sort and 26 or 20
+        local list = W.List(parent, columns, 30, 12, 13)
+        list:SetPoint("TOPLEFT", left, -top - down)
         list:SetPoint("BOTTOMRIGHT", -4, 0)
         if key then win.parts[key] = { head, list } end
         return list
     end
-    win.loot = List(d, "loot", LOOT, { "Boss and item", "Slot", "Drops", "For you" }, SIDE + 16, low + 34)
-    win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 34)
-    win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 34)
+    win.loot = List(d, "loot", LOOT, { "Item", "Boss", "Slot", "Drops", "For you" }, SIDE + 16, low + 32, { "loot", LOOT_BY })
+    win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 32)
+    win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 32)
 
     -- Your runs (Runs.lua)
     win.runs = CreateFrame("Frame", nil, win)
@@ -797,7 +946,7 @@ local function Make()
 
     -- An item anywhere
     win.finder = Part()
-    win.found = List(win.finder, nil, { LOOT[1], { 260, "LEFT" }, LOOT[3], LOOT[4] }, { "Item", "Who and where", "Drops", "For you" }, 0, 36)
+    win.found = List(win.finder, nil, { LOOT[1], { 320, "LEFT" }, LOOT[4], LOOT[5] }, { "Item", "Who and where", "Drops", "For you" }, 0, 36, { "found", { "item", "from", "drops", "you" } })
     if not SLOTS then
         SLOTS, STATS = { { 0, "Any" } }, { { "", "Any" } }
         for _, slot in ipairs({ 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 13, 16, 17, 18 }) do SLOTS[#SLOTS + 1] = { slot, X.SlotName(slot) } end
@@ -814,12 +963,15 @@ local function Make()
         return W.Check(win, label, function() return feature:Opt(key) end, function(v) feature:SetOpt(key, v) end, tip)
     end
     win.usable = Filter("usable", "Only what I can use", "Loot and quests, now or at a higher level.")
-    win.usable:SetPoint("BOTTOMLEFT", 18, 11)
+    win.usable:SetPoint("BOTTOMLEFT", 18, 13)
     win.missing = Filter("missing", "Only what I don't have")
     win.missing:SetPoint("LEFT", win.usable, "RIGHT", 28, 0)
-    win.note = W.Text(win, 10, 0.5, 0.53, 0.57)
-    win.note:SetPoint("BOTTOMRIGHT", -18, 15)
-    win.note:SetText("* only known from WoW Classic")
+    win.note = W.Text(win, 12, unpack(W.FAINT))
+    win.note:SetPoint("BOTTOMRIGHT", -18, 17)
+    win.note:SetText("* only known from WoW Classic      ? has an effect we can't weigh")
+    local foot = W.Divider(win)
+    foot:SetPoint("BOTTOMLEFT", 1, 43)
+    foot:SetPoint("BOTTOMRIGHT", -1, 43)
     win:SetScript("OnShow", function()
         if RequestRaidInfo then RequestRaidInfo() end
         Draw()
@@ -862,13 +1014,19 @@ function J.OpenJournal(what)
             end
             if not i then Say(("no dungeon, raid or boss called \"%s\"."):format(tostring(what))) return false end
         end
-        at, win.view, win.boss, win.jump, win.tab = i, "place", boss and boss.name or nil, true, "loot"
+        at, win.view, win.boss, win.tab = i, "place", boss and boss.name or nil, "loot"
+        win.item = type(what) == "number" and what or nil
+        win.find = win.item ~= nil
         win.loot.offset = 0
     elseif not win:IsShown() then       -- inside one: that one
         local map = Plain((IsInInstance())) and Num((select(8, GetInstanceInfo())))
         local here = map and J.InstancesAt(map)[1]
         if win.view == "runs" and not here then win.view = "dungeons" end
-        if here then at, win.view = at and at.map == map and at or here, "place" end
+        if here then
+            local same = at and at.map == map
+            if not same then win.boss, win.item = nil, nil end
+            at, win.view = same and at or here, "place"
+        end
     end
     if win:IsShown() then Draw() else win:Show() end
     if win.Raise then win:Raise() end
