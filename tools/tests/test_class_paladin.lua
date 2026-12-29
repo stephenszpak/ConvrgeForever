@@ -68,13 +68,15 @@ f:SetOpt("many", 3); T.run(0.5); Is(war, 1, 19838, "party1"); f:SetOpt("many", 2
 -- One has it: the other is next. Out of range or sight: someone near goes first, unseen is unknown.
 T.units.party1.buffs["Greater Might"] = T.now + 3500
 T.fire("UNIT_AURA", "party1"); T.run(0.5)
-Is(war, 2, 19838, "party2"); assert(war.icon.count:GetText() == "1" and war.time:GetText() == "58m", war.time:GetText())
+Is(war, 2, 19838, "party2"); assert(war.icon.count:GetText() == "1" and war.time:GetText() == "Missing" and war.badge:IsShown(), war.time:GetText())
+assert(war.icon.tex._desat ~= false and war.strip:GetWidth() == f:Opt("size"), "all of the strip, in red")
 T.units.party2.seen, T.units.party2.near = false, false
 T.units.party2.buffs = { Might = T.now + 3000 }
 T.fire("UNIT_AURA", "party2"); T.run(1.5)
 assert(war.state == "missing", "was missing when last seen")
 T.units.party2.seen, T.units.party2.near = nil, nil; T.run(1.5)
 assert(war.state == "on" and not Does(nxt, 1) == false)
+assert(war.time:GetText() == "50m" and not war.badge:IsShown() and math.abs(war.strip:GetWidth() - 50 / 60 * 34) < 0.5, war.strip:GetWidth())
 -- Soon: with so many minutes left
 T.units.party2.buffs = { Might = T.now + 300 }; T.run(1.5)
 assert(war.state == "soon" and war.time:GetText() == "5m"); Is(war, 2, 19838, "party2")
@@ -95,6 +97,10 @@ T.units.party1.buffs, T.units.party2.buffs = {}, {}
 T.fire("PLAYER_REGEN_DISABLED"); T.fire("UNIT_AURA", SECRET); T.fire("UNIT_AURA", "party1"); T.run(65)
 assert(war.state == "on" and war:GetAttribute("spell2") == before)
 T.fire("GROUP_ROSTER_UPDATE"); T.run(3); assert(war.state == "on", "kept over a roster change")
+-- Somebody who joins then was never seen: "?" and not missing
+T.units.party4 = { name = "Rolf", class = "ROGUE", buffs = {} }; T.combat = false; T.fire("GROUP_ROSTER_UPDATE"); T.run(3)
+local rog = Btn("ROGUE"); assert(rog:IsShown() and rog.state == "unknown" and rog.icon.count:GetText() == "?" and rog.time:GetText() == "Hidden" and not rog.strip:IsShown())
+T.units.party4 = nil; T.fire("GROUP_ROSTER_UPDATE"); T.run(3); T.combat = true
 T.hidden, T.combat = false, false; T.fire("PLAYER_REGEN_ENABLED"); T.run(1.5); assert(war.state == "missing")
 
 -- Another paladin: turns are taken by name, and a row set by hand goes first
@@ -126,7 +132,10 @@ mine.cells[1].click(true); T.run(1); assert(d.mine.WARRIOR == "N"); d.mine.WARRI
 -- Tips, layout options, moving, off
 for _, b in ipairs({ war, nxt, aura }) do b:GetScript("OnEnter")(b) end
 f:SetOpt("perRow", 2); f:SetOpt("labels", true); f:SetOpt("hideDone", true); f:SetOpt("rf", true); f:SetOpt("combat", "OUT"); T.run(1)
-assert(Btn("rf"):IsShown() and Btn("rf"):GetAttribute("type2") == "cancelaura" and bar:GetWidth() == 2 * 37 - 3)
+assert(Btn("rf"):IsShown() and Btn("rf"):GetAttribute("type2") == "cancelaura" and bar:GetWidth() == 8 + 2 * 44 - 10 + 8 + 24 + 8, bar:GetWidth())
+assert(bar.list:IsShown() and bar.list:GetHeight() == bar:GetHeight() - 16); f:SetOpt("listButton", false); T.run(1)
+assert(not bar.list:IsShown() and bar:GetWidth() == 8 + 2 * 44 - 10 + 8); f:SetOpt("listButton", true)
+f:SetOpt("time", false); T.run(1); for _, b in ipairs({ war, nxt, aura }) do assert(b.time:GetText() == "") end; f:SetOpt("time", true); T.run(1)
 f:SetOpt("combat", "ALWAYS")
 CF.Layout.Open(); T.run(1); CF.Layout.Close(); T.run(1)
 T.grouped = false; for i = 1, 4 do T.units["party" .. i] = nil end

@@ -72,8 +72,17 @@ assert(db.flights["23-25-40"] == nil and not char.flight)
 
 Over(23); T.fire("TAXIMAP_OPENED", 1); TakeTaxiNode(3); taxi = true; T.run(5)
 local button
-for _, f in ipairs(T.frames) do if f.text and f.text._text == "Land at the next stop" and f:IsVisible() then button = f end end
-assert(button, "the button"); button:GetScript("OnClick")(button); assert(early == 1 and char.flight.asked == 2)
+for _, f in ipairs(T.frames) do if f.text and f.text._text == "Land there" and f:IsVisible() then button = f end end
+assert(button, "the button")
+-- The card: where it ends, the next stop as a mark on the line, and the later ones only if asked for
+local card = M.FlightCard()
+assert(card.name:GetText() == "Gadgetzan" and card.time:GetText():find("^~%d+:%d%d$") and card.next:GetText():find("^Crossroads in %d+:%d%d$"), card.next:GetText())
+assert(card.marks[1]:IsShown() and card.marks[1]._points[1][4] > card.bar._value * card.bar:GetWidth() and not card.landing:IsShown())
+local high = card:GetHeight(); timer:SetOpt("stops", true); assert(card:GetHeight() == high, "nothing between the next stop and the end")
+land:Set(false); assert(not button:IsShown() and card.next:IsShown()); land:Set(true); assert(button:IsShown())
+timer:Set(false); assert(not card.bar:IsShown() and card.next:IsShown() and button:IsShown(), "in its place"); timer:Set(true)
+button:GetScript("OnClick")(button); assert(early == 1 and char.flight.asked == 2)
+assert(card.landing:IsShown() and not button:IsShown() and card.name:GetText() == "Crossroads" and card.marks[1]:IsShown())
 T.run(73); Over(25); taxi = false; T.run(1)
 assert(db.flights["23-25-40"] == nil and math.abs(db.flights["23-25"] - 78) < 2, "only as far as it went")
 
@@ -93,16 +102,10 @@ Over(64); T.run(3); assert(not Told(), "the other side's")
 point:SetOpt("mapColor", true); T.OpenMap(1413); T.ShutMap()
 assert(M.KnowsFlight(25) and M.KnowsFlight(80) == false and M.KnowsFlight(42) == nil)
 
--- The bar's text has a size of its own, whatever the bar's height
-local function TextSize()
-    for _, f in ipairs(T.frames) do
-        if f.sb and f.label and f.value and f:GetWidth() == timer:Opt("width") then
-            local _, a = f.label:GetFont(); local _, b = f.value:GetFont(); assert(a == b); return a
-        end
-    end
-end
-assert(TextSize() == 11)
-timer:SetOpt("height", 30); assert(TextSize() == 11)
+-- The texts have a size of their own, whatever the line's thickness
+local function TextSize() local _, a = card.next:GetFont(); local _, b = card.time:GetFont(); assert(b == a + 7); return a end
+assert(TextSize() == 12)
+timer:SetOpt("height", 30); assert(TextSize() == 12 and card.bar:GetHeight() == 30)
 timer:SetOpt("textSize", 9); assert(TextSize() == 9)
 
 -- Lava: a beat of 2 seconds, one burn jumped over, and a stray hit

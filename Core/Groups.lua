@@ -28,7 +28,7 @@ local GROUPS = {
     ["ui/topbar"] = "What's On It: friends guild professions addons clock speed gold bags durability xp; "
         .. "Place and Size: edge full wide height group; Look: style size opacity hideCombat; Clock: time h24",
     ["ui/hdr"] = "Highlights: factor; Brightness: ownBrightness brightness ownPeak peak",
-    ["progress/xpBar"] = "What It Shows: quests+readyColor open+openColor rested+restedColor pet+petColor effects; Color: theme color; "
+    ["progress/xpBar"] = "With the Top Bar: join joinMarks; What It Shows: quests+readyColor open+openColor rested+restedColor pet+petColor effects; Color: theme color; "
         .. "Text: text size left middle right; Shape: length thick ticks vertical; Hide: hideCombat hideGame",
     ["progress/repBar"] = "Faction: follow back; Color: standing color effects; "
         .. "Text: text size left middle right; Shape: length thick ticks vertical; Hide: hideCombat hideGame",

@@ -95,9 +95,11 @@ end
 
 ---------------------------------------------------------------------------
 -- A bar. def = { key, label, default (its place), layers (names, front first),
---                tip(tooltip, data), line(data), click(button, data) }
+--                tip(tooltip, data), line(data), click(button, data),
+--                host(f) = a frame it's drawn along instead of standing by itself, and the edge of the screen that's at }
 ---------------------------------------------------------------------------
 local SPOTS = { "left", "middle", "right" }
+local LINE = 7              -- how thick a bar is along the top bar
 
 local function Fill(parent, level)
     local sb = CreateFrame("StatusBar", nil, parent)
@@ -171,8 +173,12 @@ local function MakeBar(f, def, stage)
 
     function b:Restyle()
         local look = D.Look()
-        vertical = f:Opt("vertical")
-        length, thick = f:Opt("length"), f:Opt("thick")
+        self.host, self.edge = nil, nil
+        if def.host and not stage then self.host, self.edge = def.host(f) end
+        local host = self.host
+        vertical = not host and f:Opt("vertical")
+        length, thick = host and host:GetWidth() or f:Opt("length"), host and LINE or f:Opt("thick")
+        if host and host.shade then look.bg, look.border = host.shade, { 0, 0, 0, host.shade[4] } end
         self:SetSize(vertical and thick or length, vertical and length or thick)
         length, thick = length - 2, thick - 2
         D.Paint(self, look)
@@ -183,18 +189,35 @@ local function MakeBar(f, def, stage)
             fs:SetTextColor(look.text[1], look.text[2], look.text[3])
         end
         local parts = f:Opt("ticks")
+        if host then parts = f:Opt("joinMarks") and 10 or 1 end
         for i = 1, math.max(parts - 1, #self.ticks) do
             local t = self.ticks[i]
             if i < parts then
                 t = t or self.over:CreateTexture(nil, "BACKGROUND")
                 self.ticks[i] = t
-                t:SetColorTexture(0, 0, 0, 0.6)
+                if host then t:SetColorTexture(1, 1, 1, 0.28) else t:SetColorTexture(0, 0, 0, 0.6) end
                 self:Span(t, i / parts, nil, 1)
             end
             if t then t:SetShown(i < parts) end
         end
         self:Span(self.cap, 1, nil, -3)
         self:PlaceTexts()
+        if host then self:Attach()
+        elseif self.away then       -- back to its own place
+            self.away = nil
+            self:SetHitRectInsets(0, 0, 0, 0)
+            CF.Layout.Place(def.key)
+        end
+    end
+
+    -- Along the edge of its host that looks at the middle of the screen. Easier to point at than it's high.
+    function b:Attach()
+        local top = self.edge == "TOP"
+        self.away = true
+        self:SetScale(self.host:GetScale())
+        self:ClearAllPoints()
+        self:SetPoint(top and "TOPLEFT" or "BOTTOMLEFT", self.host, top and "BOTTOMLEFT" or "TOPLEFT", 0, 0)
+        self:SetHitRectInsets(0, 0, top and 0 or -5, top and -5 or 0)
     end
 
     -- Lays a texture across the bar from one fraction to another, or some pixels wide.
@@ -224,7 +247,7 @@ local function MakeBar(f, def, stage)
     function b:Flash() self:Light(0, 1, 0.9, 1.6) end
 
     function b:DrawTexts()
-        local show = self.data and (self.hover or f:Opt("text") == "ALWAYS")
+        local show = self.data and not self.host and (self.hover or f:Opt("text") == "ALWAYS")
         for _, spot in ipairs(SPOTS) do
             local make = show and def.texts[f:Opt(spot)]
             self.texts[spot]:SetText(make and make(self.data) or "")
@@ -254,6 +277,7 @@ local function MakeBar(f, def, stage)
     function b:UpdateShown()
         if stage then return self:SetShown(self.data ~= nil) end
         local away = f.fighting and f:Opt("hideCombat") and not self.preview
+        if self.host and not self.host:IsShown() then away = true end
         self:SetShown(f.active and self.data ~= nil and not away or false)
     end
 
@@ -306,9 +330,16 @@ local function MakeBar(f, def, stage)
     end
     CF.Layout.Register(def.key, {
         frame = b, label = def.label, default = def.default, place = true, fixedSize = true,
-        active = function() return f.active end,
-        changed = function() if length then b:PlaceTexts() end end,
-        preview = function(on) b.preview = on or nil; if f.active then def.redraw(f) end end,
+        active = function() return f.active and not b.host end,
+        changed = function()
+            if b.host then b:Attach() elseif length then b:PlaceTexts() end
+        end,
+        preview = function(on)
+            b.preview = on or nil
+            if not f.active then return end
+            if not on and def.host then b:Restyle() end      -- it may have been moved to the top bar, or away from it
+            def.redraw(f)
+        end,
     })
     W.OnSkinChanged(function() if f.active then b:Restyle(); def.redraw(f) end end)
     return b
@@ -455,14 +486,15 @@ local function MakePet(parent)
     return pet
 end
 local function PlacePet(f, pet, bar, part)
-    local look, vertical = D.Look(), f:Opt("vertical")
+    local look, vertical = D.Look(), not bar.host and f:Opt("vertical")
     pet:ClearAllPoints()
+    pet:SetScale(bar.host and bar:GetScale() or 1)
     if vertical then
         pet:SetPoint("BOTTOMLEFT", bar, "BOTTOMRIGHT", 1, 0)
         pet:SetSize(5, f:Opt("length"))
     else
-        pet:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -1)
-        pet:SetSize(f:Opt("length"), 5)
+        if bar.edge == "BOTTOM" then pet:SetPoint("BOTTOMLEFT", bar, "TOPLEFT", 0, 1) else pet:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -1) end
+        pet:SetSize(bar.host and bar:GetWidth() or f:Opt("length"), 5)
     end
     D.Paint(pet, look)
     StyleFill(pet.fill, look, f:Opt("petColor"), vertical)
@@ -496,15 +528,17 @@ end
 
 local function DrawXP(f)
     local b = f.bar
+    local function Guest() if CF.TopBar then CF.TopBar.Guest(b.host ~= nil and b.data ~= nil and f.active) end end
     if f.questsChanged then f.questsChanged = nil; ReadQuests() end
     DrawPet(f)
     -- Hidden for a moment: what's drawn is still the best we know.
     if b.data and UnitXP and CF.IsSecret((UnitXP("player"))) then return end
     local d = XPData(f)
-    if not d then f.last = nil; return b:Draw(nil) end
+    if not d then f.last = nil; b:Draw(nil); return Guest() end
     local n = d.need
     b:Draw(d, { fill = d.now / n, ready = d.ready / n, open = d.open / n, rested = f:Opt("rested") and d.rested / n or 0 })
     b.cap:SetShown(d.levels and true or false)
+    Guest()
     if b.preview then return end
     local last = f.last
     f.last = { level = d.level, now = d.now }
@@ -527,6 +561,19 @@ end
 local XP_BAR = {
     key = "progress.xp", label = "Experience bar", default = { "TOP", "TOP", 0, -24 },
     layers = { "fill", "ready", "open", "rested" }, texts = XP_TEXTS, redraw = DrawXP,
+    -- The top bar, while both are at the same edge of the screen. Nothing changes while things are being moved.
+    host = function(f)
+        if not (f:Opt("join") and CF.TopBar and CF.TopBar.Frame) or f:Opt("vertical") then return nil end
+        local top, edge = CF.TopBar.Frame()
+        if not top then return nil end
+        if CF.Layout.IsOpen() then
+            if f.held then return top, f.held end
+            return nil
+        end
+        local saved = CF.db.layout and CF.db.layout.points and CF.db.layout.points["progress.xp"]
+        f.held = edge and CF.Layout.EdgeOf(saved or { "TOP", "TOP", 0, -24 }, 90) == edge and edge or nil
+        if f.held then return top, edge end
+    end,
     colors = function(look, f)
         return { fill = f:Opt("theme") and look.accent or f:Opt("color"), ready = f:Opt("readyColor"),
             open = f:Opt("openColor"), rested = f:Opt("restedColor") }
@@ -580,6 +627,9 @@ CF:NewFeature("progress", {
     key = "xpBar", label = "Experience bar", page = "bars", version = 3,
     tip = "How far you are into your level, with what's waiting in your finished quests and your rested experience drawn past it. It's gone at the top level.",
     options = Options({
+        { key = "join", label = "Join it to the top bar", default = true, when = Flat,
+          tip = "While the top bar is on and at the same edge of the screen, this one is a thin line along it, as wide as it is, and the numbers show when you point at it. Its own length, thickness and texts are for when it stands by itself." },
+        { key = "joinMarks", label = "A mark every 10% on that line", default = true, when = function(f) return Flat(f) and f:Opt("join") end },
         { key = "theme", label = "Experience in the accent color", default = false, was = true },
         { key = "color", label = "Or in this color", kind = "color", default = { 0.27, 0.56, 0.93 }, was = { { 0.58, 0.38, 0.82 }, { 0.890, 0.710, 0.361 } }, when = function(f) return not f:Opt("theme") end },
         { key = "quests", label = "Show experience waiting in quests", default = true, tip = "Quests you've finished and still have to hand in. A bright end means they'd get you to the next level." },
@@ -603,7 +653,21 @@ CF:NewFeature("progress", {
     },
     Enable = function(f)
         f.draw, f.last, f.questsChanged = DrawXP, nil, true
-        f.bar = f.bar or MakeBar(f, XP_BAR)
+        if not f.bar then
+            f.bar = MakeBar(f, XP_BAR)
+            local was
+            if CF.TopBar then CF.TopBar.OnChange(function()
+                if not f.active or f.settling then return end
+                local top, edge = XP_BAR.host(f)
+                local now = top and table.concat({ edge, top:GetWidth(), top:GetScale(), tostring(top:IsShown()), top.shade and top.shade[4] or 0 }, " ") or ""
+                if now == was then return end
+                was = now
+                f.settling = true
+                f.bar:Restyle()
+                f.draw(f)
+                f.settling = nil
+            end) end
+        end
         StartBar(f)
         PaceTexts(f)
     end,
@@ -613,7 +677,7 @@ CF:NewFeature("progress", {
         PaceTexts(f)
     end,
     Sample = SampleXP, SampleWide = Flat,
-    Disable = function(f) StopBar(f); if f.pet then f.pet.data = nil; f.pet:Hide() end end,
+    Disable = function(f) StopBar(f); if CF.TopBar then CF.TopBar.Guest(false) end; if f.pet then f.pet.data = nil; f.pet:Hide() end end,
 })
 
 ---------------------------------------------------------------------------

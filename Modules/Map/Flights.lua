@@ -149,47 +149,89 @@ T.Clock = Clock
 ---------------------------------------------------------------------------
 -- The card
 ---------------------------------------------------------------------------
+-- Where it's going and when, a line with a mark for the next stop, and that stop with the button to land there.
 local card
 local preview = false
-local SAMPLE = { ids = {}, names = { "Orgrimmar", "Crossroads", "Gadgetzan" }, passed = 1 }
+local SAMPLE = { ids = {}, names = { "Orgrimmar", "Kargath", "Thorium Point" }, passed = 1, at = 0 }
+local TIMES = { 0, 194, 250 }           -- the sample's, from now
+local PAD, FOOT = 12, 24
+local DIAMOND = "Interface\\AddOns\\ConvrgeForever\\Media\\Diamond"
 
 local function Line(i)
     local l = card.lines[i]
     if not l then
-        l = W.Text(card, 11, 1, 1, 1)
+        l = W.Text(card, 11, unpack(W.TEXT2))
         l:SetWordWrap(false)
-        l.time = W.Text(card, 11, 1, 1, 1)
+        l.time = W.Text(card, 11, unpack(W.TEXT2))
         l.time:SetJustifyH("RIGHT")
         card.lines[i] = l
     end
     return l
 end
+local function Mark(i)
+    local m = card.marks[i]
+    if not m then
+        m = card.over:CreateTexture(nil, "ARTWORK")
+        m:SetTexture(DIAMOND)
+        m:SetVertexColor(unpack(W.TEXT))
+        m.hole = card.over:CreateTexture(nil, "OVERLAY")
+        m.hole:SetTexture(DIAMOND)
+        m.hole:SetPoint("CENTER", m)
+        m.hole:SetVertexColor(0.06, 0.08, 0.1)
+        card.marks[i] = m
+    end
+    return m
+end
 
 local function Style()
     if not card then return end
-    local width, height = timer:Opt("width") or 220, timer:Opt("height") or 20
-    card.bar:Style({ width = width, height = height, icon = false, textSize = timer:Opt("textSize") or 11 })
-    card.land:SetWidth(width)
-    card.width, card.height = width, height
+    local look = D.Look()
+    local size = timer:Opt("textSize") or 12
+    card.width, card.line, card.size = timer:Opt("width") or 260, timer:Opt("height") or 6, size
+    D.Paint(card, look, { 0, 0, 0, 0 })
+    D.SetFont(card.name, look, size + 1)
+    D.SetFont(card.time, look, size + 7)
+    D.SetFont(card.next, look, size)
+    D.Fill(card.bar, look)
+    card.bar:SetStatusBarColor(look.accent[1], look.accent[2], look.accent[3], 1)
+    card.bar:SetSize(card.width - 2 * PAD, card.line)
 end
 
 local function Build()
     if card then return card end
-    card = CreateFrame("Frame", nil, UIParent)
+    card = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
     card:SetFrameStrata("MEDIUM")
     card:Hide()
-    card.lines = {}
-    card.bar = D.Bar(card)
-    card.bar:SetPoint("TOPLEFT")
-    card.land = W.Button(card, "Land at the next stop", 220, 22, function(b)
+    card.lines, card.marks = {}, {}
+    card.time = W.Text(card, 19, unpack(W.TEXT))
+    card.time:SetPoint("TOPRIGHT", -PAD, -9)
+    card.name = W.Text(card, 13, unpack(W.TEXT))
+    card.name:SetPoint("BOTTOMRIGHT", card.time, "BOTTOMLEFT", -8, 2)
+    card.name:SetJustifyH("LEFT")
+    card.name:SetWordWrap(false)
+    card.next = W.Text(card, 12, unpack(W.TEXT2))
+    card.next:SetWordWrap(false)
+    card.bar = CreateFrame("StatusBar", nil, card)
+    card.bar:SetStatusBarTexture(W.WHITE)
+    card.bar:SetMinMaxValues(0, 1)
+    card.track = card.bar:CreateTexture(nil, "BACKGROUND")
+    card.track:SetAllPoints()
+    card.track:SetColorTexture(1, 1, 1, 0.18)
+    card.over = CreateFrame("Frame", nil, card.bar)
+    card.over:SetAllPoints()
+    card.over:SetFrameLevel(card.bar:GetFrameLevel() + 2)
+    card.land = W.Button(card, "Land there", 90, FOOT, function(b)
         if not (TaxiRequestEarlyLanding and UnitOnTaxi("player")) then return end
         TaxiRequestEarlyLanding()
         b.asked = true
         if flight then flight.asked = min(flight.passed + 1, #flight.ids) end
         T.DrawFlight()
     end)
+    card.landing = W.Primary(W.Button(card, "Landing there", 100, FOOT, function() end))      -- only says so
+    card.landing:EnableMouse(false)
     Style()
-    W.OnSkinChanged(Style)
+    W.OnSkinChanged(function() Style(); T.DrawFlight() end)
+    W.OnAccent(function() if card.width then Style() end end)
     CF.Layout.Register("map.flight", {
         frame = card, label = "Flight timer", default = { "TOP", "TOP", 0, -140 }, place = true, edge = "TOP", fixedSize = true,
         active = function() return timer.active or early.active end,
@@ -197,6 +239,7 @@ local function Build()
     })
     return card
 end
+function T.FlightCard() return card end         -- for tests
 
 -- When a stop comes up, counted from now.
 local function Until(fl, stop, now)
@@ -216,52 +259,83 @@ function T.DrawFlight()
     local fl = flight or preview and SAMPLE
     local stray = not flight and not preview and watch and watch.stray     -- in the air, route unknown
     if not fl and not (stray and early.active) then card:Hide() return end
-    local now, y = GetTime(), 0
-    local last = fl and (fl.asked or #fl.ids)
-    if fl == SAMPLE then last = #fl.names end
+    local now, y = GetTime(), PAD
+    local last = fl and (fl.asked or #fl.names)
+    local on = timer.active and fl and true or false
+    local function When(i)
+        if fl == SAMPLE then return TIMES[i], false end
+        return Until(fl, i, now)
+    end
 
-    card.bar:SetShown(timer.active and fl and true or false)
+    for _, w in ipairs({ card.name, card.time, card.bar }) do w:SetShown(on) end
     for _, l in ipairs(card.lines) do l:Hide(); l.time:Hide() end
-    if timer.active and fl then
-        local left, timed
-        if fl == SAMPLE then left, timed = 83, true else left, timed = Until(fl, last, now) end
-        card.bar.label:SetText(Short(fl.names[last]))
-        card.bar.value:SetText(not left and "" or left < 0.5 and "any moment" or (timed and "" or "~") .. Clock(left))
-        local whole = left and (fl == SAMPLE and 160 or now - fl.at + left)
-        card.bar:Set(whole and whole > 0 and 1 - max(0, left) / whole or 0)
-        y = card.height + 3
-        if timer:Opt("stops") then
-            local n = 0
-            for i = max(2, fl.passed + 1), last - 1 do
-                n = n + 1
-                if n > 6 then break end
-                local l, t = Line(n), fl == SAMPLE and 21 or fl ~= SAMPLE and Until(fl, i, now)
-                l:ClearAllPoints(); l:SetPoint("TOPLEFT", 4, -y); l:SetPoint("TOPRIGHT", -44, -y)
-                l.time:ClearAllPoints(); l.time:SetPoint("TOPRIGHT", -4, -y)
-                l:SetText(Short(fl.names[i])); l:SetTextColor(0.75, 0.75, 0.75)
-                l.time:SetText(t and Clock(t) or ""); l.time:SetTextColor(0.75, 0.75, 0.75)
-                l:Show(); l.time:Show()
-                y = y + 14
+    for _, m in ipairs(card.marks) do m:Hide(); m.hole:Hide() end
+    -- The next stop, unless that's where it ends anyway
+    local stop = fl and (fl.asked or fl.passed + 1)
+    if stop and not fl.asked and stop >= #fl.names then stop = nil end
+    if on then
+        local left, timed = When(last)
+        card.name:SetText(Short(fl.names[last]))
+        card.time:SetText(not left and "" or left < 0.5 and "any moment" or (timed and "" or "~") .. Clock(left))
+        card.name:SetWidth(max(20, card.width - 2 * PAD - 8 - card.time:GetUnboundedStringWidth()))
+        local gone = fl == SAMPLE and 160 or now - fl.at
+        local whole = left and gone + left
+        card.bar:SetValue(whole and whole > 0 and max(0, min(1, 1 - max(0, left) / whole)) or 0)
+        y = 9 + card.size + 7 + 7
+        card.bar:ClearAllPoints()
+        card.bar:SetPoint("TOPLEFT", PAD, -y)
+        y = y + card.line
+        if stop and whole and whole > 0 then
+            local when = When(stop)
+            if when then
+                local m, size = Mark(1), max(14, card.line + 9)
+                m:SetSize(size, size)
+                m.hole:SetSize(size - 5, size - 5)
+                m:ClearAllPoints()
+                m:SetPoint("CENTER", card.bar, "LEFT", (card.width - 2 * PAD) * max(0, min(1, (gone + when) / whole)), 0)
+                m:Show(); m.hole:Show()
             end
-            if n > 0 then y = y + 3 end
         end
+        y = y + 10
     end
 
     -- With nothing but the end ahead there's nowhere to land early.
-    local ahead = not fl or fl == SAMPLE or fl.asked or fl.passed + 1 < #fl.ids
-    local land = early.active and TaxiRequestEarlyLanding and ahead and true or false
-    card.land:SetShown(land)
-    if land then
-        local asked = fl and fl.asked or not fl and card.land.asked
-        card.land.text:SetText(asked and "Landing at the next stop" or "Land at the next stop")
-        card.land:SetEnabled(not asked)
-        card.land:SetAlpha(asked and 0.6 or 1)
-        card.land:ClearAllPoints()
-        card.land:SetPoint("TOPLEFT", 0, -y)
-        y = y + 22
+    local asked = fl and fl.asked or not fl and card.land.asked
+    local land = early.active and TaxiRequestEarlyLanding and (not fl or stop) and true or false
+    card.land:SetShown(land and not asked)
+    card.landing:SetShown(land and asked and true or false)
+    card.next:SetShown((stop or not fl) and true or false)
+    if stop or not fl then
+        local when, timed
+        if stop then when, timed = When(stop) end
+        card.next:SetText(not stop and "The next stop" or Short(fl.names[stop]) .. (when and " in " .. (timed and "" or "~") .. Clock(when) or ""))
+        local b = asked and card.landing or card.land
+        b:SetWidth(math.ceil(b.text:GetUnboundedStringWidth()) + 22)
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", -PAD, -y)
+        local high = land and FOOT or card.size + 2
+        card.next:ClearAllPoints()
+        card.next:SetPoint("LEFT", card, "TOPLEFT", PAD, -y - high / 2)
+        card.next:SetWidth(card.width - 2 * PAD - (land and b:GetWidth() + 8 or 0))
+        y = y + high + 8
     end
-    card:SetSize(card.width, max(1, y))
-    card:SetShown(y > 0)
+    -- The ones after it
+    if on and timer:Opt("stops") and stop then
+        local n = 0
+        for i = stop + 1, last - 1 do
+            n = n + 1
+            if n > 6 then break end
+            local l, t = Line(n), When(i)
+            l:ClearAllPoints(); l:SetPoint("TOPLEFT", PAD, -y); l:SetWidth(card.width - 2 * PAD - 48)
+            l.time:ClearAllPoints(); l.time:SetPoint("TOPRIGHT", -PAD, -y)
+            l:SetText(Short(fl.names[i]))
+            l.time:SetText(t and Clock(t) or "")
+            l:Show(); l.time:Show()
+            y = y + 15
+        end
+    end
+    card:SetSize(card.width, y + 3)
+    card:Show()
 end
 
 ---------------------------------------------------------------------------
@@ -383,17 +457,17 @@ local EVENTS = {
 }
 
 timer = CF:NewFeature("map", {
-    key = "flightTimer", label = "Flight timer", page = "travel", group = "Flights",
+    key = "flightTimer", label = "Flight timer", page = "travel", group = "Flights", version = 2,
     tip = "Where you're flying, the stops on the way and how long it still takes. The first time it's an estimate, "
         .. "marked ~. Every route you've flown is timed.",
     options = {
-        { key = "stops", label = "List the stops on the way", default = true },
+        { key = "stops", label = "List the later stops too", default = false, was = true, tip = "The next one is always shown." },
         { key = "tooltip", label = "Show the time on the flight map", default = true, tip = "When you point at a flight master." },
         { key = "sound", label = "Sound", kind = "choice", default = "none",
           choices = { { "none", "None" }, { "before", "10 s before landing" }, { "landed", "On landing" } } },
-        { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 5, big = 50, default = 220 },
-        { key = "height", label = "Height", kind = "stepper", min = 14, max = 40, step = 1, big = 5, default = 20 },
-        { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
+        { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 5, big = 50, default = 260, was = 220 },
+        { key = "height", label = "Thickness of the line", kind = "stepper", min = 2, max = 40, step = 1, big = 5, default = 6, was = 20 },
+        { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 12, was = 11 },
     },
     events = EVENTS,
     Enable = Start, Disable = Stop,
@@ -402,7 +476,7 @@ timer = CF:NewFeature("map", {
 
 early = CF:NewFeature("map", {
     key = "landEarly", label = "Land early", page = "travel", group = "Flights",
-    tip = "A button that asks to land at the next stop of a longer flight. It's under the flight timer, or in its place "
+    tip = "A button that asks to land at the next stop of a longer flight. It's on the flight timer, or in its place "
         .. "when that's off.",
     events = EVENTS,
     Enable = Start, Disable = Stop,
