@@ -240,6 +240,13 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 - **Raid tools:** marker bar with ready check and pull timer, raid cooldowns, interrupt rotation, taunt alerts, Power Infusion and Innervate requests, raid list, raid ready, smart shopping.
 - **Boss reminders:** text, bars, icons, circles and speech, set off by the boss mod you run; power and shield bars; a fight recorder to learn what the client shows.
 
+Part 1 is built (29 Dec 2026), untried in the game. Left out or different:
+
+- **Marker bar:** which marker a target has is always hidden from addons, so no button lights up for it (the clear button draws your target's marker instead); which world markers are out is only known in the open world.
+- **Battlegrounds:** health, who's dead, roles and specs of the enemy are hidden in a match, and your own numbers until it's over. The spirit healer timer isn't built.
+- **Nearby enemies:** no combat log for addons, so only those with a nameplate, or targeted by you or your group, are noticed.
+- **Fight probe:** records what the client hides; the results decide Part 2.
+
 ## Milestone 10: Gear and best in slot
 
 **Built** (26 Dec 2026), to be tried in game. Left out or different:
@@ -587,7 +594,7 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 - [ ] **Circle Reminders**: Shape; Show Background; Show Timer; Timer Size; Text X Offset; Text Y Offset
 - [ ] **Encounter Power Bar**: Place the Bar
 - [ ] **Boss Shield Bar**: Place the Bar
-- [ ] **Fight Probe**: Recorded Fights; Clear the Log
+- [x] **Fight Probe**: Recorded Fights; Clear the Log
 - [x] **Marker Bar**: Show; Button Size; Ready Check and Pull; Pull Timer
 - [x] **Raid List** (in Consumables: Raid Ready, and its Shopping page): Open It; Yellow When in Bank or Mail; Show Only Missing Items; Open the List; Raid Ready; Smart Shopping; Put the Preset Back; Share This List; Use a Shared List
 

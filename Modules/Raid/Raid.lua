@@ -15,8 +15,8 @@ local Plain = CF.Plain
 
 local M = CF:NewModule("raid", {
     title = "Raid Tools",
-    short = "Markers, ready check and pull timer",
-    description = "For raids and dungeons: target and world markers with a ready check and a pull timer on one bar.",
+    short = "Marker bar, ready check, pull timer, fight probe",
+    description = "For raids and dungeons: target and world markers with a ready check and a pull timer on one bar. Also a recorder that finds out what the game lets addons see in a fight.",
     group = "combat",
     offByDefault = true,
     defaults = {},
