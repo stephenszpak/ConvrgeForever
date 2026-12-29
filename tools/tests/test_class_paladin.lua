@@ -32,6 +32,7 @@ end
 
 T.fire("PLAYER_LOGIN"); T.run(1)
 assert(not _G.ConvrgeForeverBlessings)
+f:SetOpt("pallypower", false)       -- has a test of its own: test_class_blesssync.lua
 f:Set(true); T.run(3)
 local bar = _G.ConvrgeForeverBlessings
 assert(bar and not bar:IsShown(), "alone")
@@ -127,13 +128,13 @@ assert(win:IsShown() and #win.rows == 7, #win.rows)
 local mine = win.rows[1].name:GetText():find("(you)", 1, true) and win.rows[1] or win.rows[2]
 mine.cells[1].click(false); T.run(1); assert(d.mine.WARRIOR == "N", d.mine.WARRIOR)
 mine.cells[1].click(false); T.run(1); assert(d.mine.WARRIOR == nil)
-mine.cells[1].click(true); T.run(1); assert(d.mine.WARRIOR == "N"); d.mine.WARRIOR = nil
+mine.cells[1].click(false); mine.cells[1].click(true); T.run(1); assert(d.mine.WARRIOR == nil, "right-click resets")
 
 -- Tips, layout options, moving, off
 for _, b in ipairs({ war, nxt, aura }) do b:GetScript("OnEnter")(b) end
 f:SetOpt("perRow", 2); f:SetOpt("labels", true); f:SetOpt("hideDone", true); f:SetOpt("rf", true); f:SetOpt("combat", "OUT"); T.run(1)
-assert(Btn("rf"):IsShown() and Btn("rf"):GetAttribute("type2") == "cancelaura" and bar:GetWidth() == 8 + 2 * 44 - 10 + 8 + 24 + 8, bar:GetWidth())
-assert(bar.list:IsShown() and bar.list:GetHeight() == bar:GetHeight() - 16); f:SetOpt("listButton", false); T.run(1)
+assert(Btn("rf"):IsShown() and Btn("rf"):GetAttribute("type2") == "cancelaura" and bar:GetWidth() == 8 + 2 * 44 - 10 + 8 + 20 + 4, bar:GetWidth())
+assert(bar.list:IsShown() and bar.list:GetHeight() == 20); f:SetOpt("listButton", false); T.run(1)
 assert(not bar.list:IsShown() and bar:GetWidth() == 8 + 2 * 44 - 10 + 8); f:SetOpt("listButton", true)
 f:SetOpt("time", false); T.run(1); for _, b in ipairs({ war, nxt, aura }) do assert(b.time:GetText() == "") end; f:SetOpt("time", true); T.run(1)
 f:SetOpt("combat", "ALWAYS")

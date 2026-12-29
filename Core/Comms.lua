@@ -1,6 +1,8 @@
 -- Messages between ConvrgeForever users, on one addon channel.
 --
 --   CF.Comms.On(topic, fn(text, sender, channel))
+--   CF.Comms.Raw(prefix, key, text, channel)       a text as it is on another addon's channel, at the same pace;
+--   CF.Comms.Hear(prefix, fn(text, sender, channel))  a newer one with the same key replaces one still waiting
 --   CF.Comms.Send(topic, text, channel, target)   channel = "PARTY" | "RAID" | "GUILD" | "INSTANCE_CHAT" | "WHISPER"
 --
 -- Long texts are cut up and put together again. Sending is spread out to stay
@@ -35,6 +37,8 @@ local function Locked()
     return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() and true or false
 end
 
+M.Locked = Locked
+
 local function Pump()
     local now = GetTime()
     tokens = math.min(BURST, tokens + (now - filled) * PER_SECOND)
@@ -47,7 +51,7 @@ local function Pump()
             if tokens < 1 or Locked() then return end
             tokens = tokens - 1
             q.sent = (q.sent or 0) + 1
-            local result = C_ChatInfo.SendAddonMessage(PREFIX, q.parts[q.sent], q.channel, q.target)
+            local result = C_ChatInfo.SendAddonMessage(q.prefix or PREFIX, q.parts[q.sent], q.channel, q.target)
             local throttled = Enum and Enum.SendAddonMessageResult and Enum.SendAddonMessageResult.AddonMessageThrottle
             if throttled and result == throttled then
                 q.sent, tokens = q.sent - 1, 0
@@ -57,6 +61,20 @@ local function Pump()
         end
     end
     if ticker then ticker:Cancel(); ticker = nil end
+end
+
+local function Queue(q)
+    local placed
+    for i, old in ipairs(queue) do
+        if not old.sent and old.prefix == q.prefix and old.topic == q.topic and old.channel == q.channel and old.target == q.target then
+            queue[i], placed = q, true
+            break
+        end
+    end
+    if not placed then queue[#queue + 1] = q end
+    ticker = ticker or C_Timer.NewTicker(0.5, Pump)
+    Pump()
+    return true
 end
 
 function M.Send(topic, text, channel, target)
@@ -71,17 +89,21 @@ function M.Send(topic, text, channel, target)
     for i = 1, n do
         q.parts[i] = ("1:%s:%d:%d:%d:%s"):format(topic, nextID, i, n, text:sub((i - 1) * CHUNK + 1, i * CHUNK))
     end
-    local placed
-    for i, old in ipairs(queue) do
-        if not old.sent and old.topic == topic and old.channel == channel and old.target == target then
-            queue[i], placed = q, true
-            break
-        end
+    return Queue(q)
+end
+
+local others = {}         -- [prefix] = { functions }: other addons' channels
+function M.Hear(prefix, fn)
+    if not others[prefix] then
+        others[prefix] = {}
+        if C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then C_ChatInfo.RegisterAddonMessagePrefix(prefix) end
     end
-    if not placed then queue[#queue + 1] = q end
-    ticker = ticker or C_Timer.NewTicker(0.5, Pump)
-    Pump()
-    return true
+    table.insert(others[prefix], fn)
+end
+
+function M.Raw(prefix, key, text, channel)
+    if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) or #text > 255 then return false end
+    return Queue({ prefix = prefix, topic = key, channel = channel, at = GetTime(), parts = { text } })
 end
 
 function M.On(topic, fn)
@@ -96,6 +118,10 @@ end
 
 CF.On("CHAT_MSG_ADDON", function(prefix, msg, channel, sender)
     prefix, msg, channel, sender = CF.Plain(prefix), CF.Plain(msg), CF.Plain(channel), CF.Plain(sender)
+    if others[prefix or ""] and type(msg) == "string" and type(sender) == "string" then
+        for _, fn in ipairs(others[prefix]) do CF.Try("message " .. prefix, fn, msg, sender, channel) end
+        return
+    end
     if prefix ~= PREFIX or type(msg) ~= "string" or type(sender) ~= "string" then return end
     local topic, id, part, parts, text = msg:match("^1:(%w+):(%d+):(%d+):(%d+):(.*)$")
     if not topic or not handlers[topic] then return end

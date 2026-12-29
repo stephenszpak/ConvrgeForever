@@ -73,6 +73,12 @@ local function StyleSlot(s, o)
     b:SetSize(o.size, o.size)
     D.SetFont(s.time, look, math.max(9, math.floor(o.size * 0.4)), "OUTLINE")
     D.SetFont(s.count, look, math.max(9, math.floor(o.size * 0.36)), "OUTLINE")
+    if o.below then           -- under the icon, where a bar writes its own times
+        D.SetFont(s.time, look, o.words)
+        s.time:SetShadowOffset(1, -1)
+    end
+    s.time:ClearAllPoints()
+    if o.below then s.time:SetPoint("TOP", b, "BOTTOM", 0, -o.below) else s.time:SetPoint("CENTER") end
     s.time:SetShown(o.time and true or false)
     if o.time then
         local curve = Curve(o.under or 0, o.blink)

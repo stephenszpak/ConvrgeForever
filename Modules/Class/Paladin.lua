@@ -7,6 +7,8 @@
 -- row set by hand is shared between ConvrgeForever users on the topic "bless":
 --   "<?|!>:<can>:<CLASS><code>,..."   my row; a "?" asks for the others'
 --   "S:<CLASS><code>:<paladin>"       the leader (or an assistant) sets that paladin's
+-- PallyPower users get and send theirs on its channel (BlessSync.lua). It works nothing out by
+-- itself, so it's told what our row comes to, and a class it has nothing for is N.
 -- Codes: M Might, W Wisdom, K Kings, N none, A work it out. A class not in a row is A.
 --
 -- On this client (build 1.60.1.71619) blessings and greater blessings both last an hour, there's
@@ -14,14 +16,15 @@
 --
 -- Saved per character: char.blessings = { mine = { [class] = code }, who = { [name] = code },
 -- noted = { [paladin] = { [class] = code } } }: noted is what you wrote down for paladins
--- without ConvrgeForever.
+-- without an addon to share with. led = { row = { [class] = code }, who = { [name] = code | "A" }, aura }
+-- is what a PallyPower raid leader gave you: it goes before your own and is gone with the group.
 
 local _, CF = ...
 local Class = CF.Class
 
 if not Class.Page({ "PALADIN" }, { key = "blessings", label = "Blessings", summary = "blessings" }) then return end
 
-local W, D, Plain = CF.W, CF.Display, CF.Plain
+local W, D, Plain, Sync = CF.W, CF.Display, CF.Plain, Class.BlessSync
 local C, Known = W.C, Class.Known
 
 ---------------------------------------------------------------------------
@@ -88,7 +91,7 @@ local INSTANCE = LE_PARTY_CATEGORY_INSTANCE or 2
 local feature
 local roster, byUnit, paladins = {}, {}, {}
 -- roster: { unit, name, key, class, role, group, me, state, left, at }; paladins: keys, sorted
-local heard = {}      -- [paladin key] = { can = "MWK", row = { [class] = code } } from their client
+local heard = {}      -- [paladin key] = { can = "MWK", row = { [class] = code }, pp, free } from their client (pp: PallyPower's)
 
 local function FullName(unit)
     if unit == "player" then return CF.PlayerName() end
@@ -182,7 +185,9 @@ end
 local function RowOf(key, class)
     local d = Data()
     local row
-    if key == MyKey() then row = d.mine elseif heard[key] then row = heard[key].row else row = d.noted[key] end
+    if key == MyKey() then
+        row = d.led and d.led.row[class] and d.led.row or d.mine
+    elseif heard[key] then row = heard[key].row else row = d.noted[key] end
     local code = row and row[class]
     return code ~= "A" and code or nil
 end
@@ -221,7 +226,8 @@ end
 -- What I give this person, and whether that's something else than their class gets.
 local function For(m)
     local class = Mine(m.class)
-    local who = Data().who[m.key]
+    local d = Data()
+    local who = d.led and d.led.who[m.key] or d.who[m.key]
     if who == "N" then return nil, true end
     if who and BLESS[who] and MyCan():find(who, 1, true) then return who, who ~= class end
     if feature:Opt("roles") and ROLE[m.role] and WISH[m.class] and not RowOf(MyKey(), m.class) then
@@ -350,7 +356,7 @@ local bar, view
 local buttons, order = {}, {}      -- by key; the ones showing, in order
 local previewing = false
 local groups = {}                  -- [class] = { list, code, missing, soon, unknown, left, greater, single }
-local EXTRAS = { "next", "aura", "seal", "rf" }
+local EXTRAS = { "aura", "seal", "rf", "next" }      -- yours, then the group's
 local NEXT = "ConvrgeForeverBlessNext"
 _G["BINDING_NAME_CLICK " .. NEXT .. ":LeftButton"] = "Next blessing"
 
@@ -412,7 +418,7 @@ end
 
 local GOOD, GOLD, BAD, NONE = { 0.525, 0.827, 0.569 }, { 0.890, 0.710, 0.361 }, { 0.886, 0.341, 0.298 }, { 0.17, 0.2, 0.24 }
 local COLORS = { on = GOOD, soon = GOLD, missing = BAD, unknown = NONE }
-local PAD, LINE, SIDE = 8, 3, 24          -- around the buttons, the strip's height, and the button at the end
+local PAD, LINE, SIDE, SPLIT = 8, 3, 20, 13  -- around the buttons, the strip's height, the button at the end, and between yours and the group's
 
 -- What a button says: under it a strip for the time left and the time, and in its corner how many need it.
 -- part: of the time, 0 to 1. grey: what's missing has no color of its own.
@@ -476,7 +482,9 @@ local function Show()
         elseif b.kind == "next" then
             local c = Next(feature:Opt("greater"))
             b.icon:SetIcon(Icon(c and c.spell or BLESS.K.ids[1]))
-            Paint(b, c and (c.near and "missing" or "soon") or "on", nil, c and c.name:match("^%S+"):sub(1, 6) or nil)
+            Paint(b, c and (c.near and "missing" or "soon") or "on", nil, c and c.name:match("^%S+"):sub(1, 6) or "Done")
+            b.icon.tex:SetDesaturated(c == nil)
+            b.icon.tex:SetAlpha(c and 1 or 0.5)
         elseif b.entry then
             local on, left, whole = OnMe(b.entry)
             local other
@@ -484,7 +492,7 @@ local function Show()
             b.icon:SetIcon(Icon((other and b.second or b.entry)[3]))
             -- In a fight the client itself draws it over the button, if it's on you.
             Paint(b, on and "on" or on == nil and "unknown" or "missing", on == nil and not view and "?" or nil,
-                on == false and "Missing" or on == nil and not view and "Hidden" or left and Clock(left) or nil,
+                on == false and "Missing" or on == nil and not view and "Hidden" or left and not b.drawn and Clock(left) or nil,
                 left and type(whole) == "number" and whole > 0 and left / whole, true)
         end
         b:SetAlpha(hidden and b.class and 0.75 or 1)
@@ -502,6 +510,11 @@ local function Tip(b)
     if b.class and groups[b.class] then
         local g, c = groups[b.class], ClassColor(b.class)
         GameTooltip:SetText(ClassName(b.class), c[1], c[2], c[3])
+        if g.code then
+            local d = Data()
+            GameTooltip:AddLine(("Blessing of %s%s"):format(BLESS[g.code].label, d.led and d.led.row[b.class] and " (set by the raid leader)"
+                or not RowOf(MyKey(), b.class) and " (automatic)" or ""), 1, 0.82, 0)
+        end
         for _, m in ipairs(g.list) do
             local left = Seconds(m)
             local text = m.state == "missing" and C(W.RED, "missing") or m.state == "away" and C(W.GREY, "offline or dead")
@@ -511,6 +524,7 @@ local function Tip(b)
         if hidden then GameTooltip:AddLine("Last known before combat.", 0.6, 0.6, 0.6) end
         if not InCombatLockdown() then
             if g.greater then Line("Click", g.greater); Line("Right-click", g.single) else Line("Click", g.single) end
+            GameTooltip:AddLine("Shift-scroll to change the blessing.", 0.6, 0.6, 0.6)
         end
     elseif b.kind == "next" then
         local c = Next(feature:Opt("greater"))
@@ -546,6 +560,11 @@ local function MakeButton(key, name)
     b.badge:SetPoint("TOPRIGHT", b, 5, 5)
     b.icon.count:ClearAllPoints()
     b.icon.count:SetPoint("CENTER", b.badge)
+    b.crestBack = b.icon.over:CreateTexture(nil, "BACKGROUND")      -- which class it's for
+    b.crestBack:SetPoint("TOPLEFT", b, -2, 2)
+    b.crest = b.icon.over:CreateTexture(nil, "ARTWORK")
+    b.crest:SetPoint("TOPLEFT", b.crestBack, 1, -1)
+    b.crest:SetPoint("BOTTOMRIGHT", b.crestBack, -1, 1)
     b:SetScript("OnEnter", Tip)
     b:SetScript("OnLeave", GameTooltip_Hide)
     b:Hide()
@@ -553,7 +572,7 @@ local function MakeButton(key, name)
     return b
 end
 
-local ToggleWindow, DrawWindow
+local ToggleWindow, DrawWindow, Scroll
 
 local function MakeBar()
     bar = CreateFrame("Frame", "ConvrgeForeverBlessings", UIParent, "BackdropTemplate")
@@ -562,11 +581,20 @@ local function MakeBar()
     bar:SetSize(32, 32)
     bar:Hide()
     for _, key in ipairs(EXTRAS) do MakeButton(key, key == "next" and NEXT or nil).kind = key end
-    for _, class in ipairs(CLASSES) do MakeButton(class).class = class end
-    bar.list = W.Button(bar, "", SIDE, 34, function() ToggleWindow() end)
-    bar.list.icon = W.Icon(bar.list, "list", 14, unpack(W.TEXT))
-    bar.list.icon:SetPoint("CENTER")
-    W.Tooltip(bar.list, "Assignments")
+    for _, class in ipairs(CLASSES) do
+        local b = MakeButton(class)
+        b.class = class
+        b:EnableMouseWheel(true)
+        b:SetScript("OnMouseWheel", function(self, delta) Scroll(self, delta) end)
+        local atlas = GetClassAtlas and Plain(GetClassAtlas(class))
+        if atlas then b.crest:SetAtlas(atlas) end
+        b.crested = atlas ~= nil
+        b.crestBack:SetColorTexture(unpack(ClassColor(class)))
+    end
+    bar.list = W.IconButton(bar, "list", SIDE, function() ToggleWindow() end, "Assignments")
+    bar.split = bar:CreateTexture(nil, "ARTWORK")
+    bar.split:SetColorTexture(1, 1, 1, 0.15)
+    bar.split:SetWidth(1)
     view = Class.AuraView(bar, "player")
 end
 
@@ -590,6 +618,11 @@ local function Casts()
     end
 end
 
+local function MyAura()
+    local led = Data().led
+    return led and led.aura and Entry(AURAS, led.aura) and led.aura or feature:Opt("aura1")
+end
+
 local function SetSelf(b, n, entry, kind)
     b:SetAttribute("type" .. n, entry and (kind or "spell") or nil)
     b:SetAttribute("spell" .. n, entry and Name(entry[3]) or nil)       -- by name: the highest rank you know
@@ -605,7 +638,7 @@ local function Arrange()
         for _, key in ipairs(EXTRAS) do
             local b = buttons[key]
             b.entry, b.second = nil, nil
-            if key == "aura" then b.entry, b.second = Entry(AURAS, f:Opt("aura1")), Entry(AURAS, f:Opt("aura2"))
+            if key == "aura" then b.entry, b.second = Entry(AURAS, MyAura()), Entry(AURAS, f:Opt("aura2"))
             elseif key == "seal" then b.entry, b.second = Entry(SEALS, f:Opt("seal1")), Entry(SEALS, f:Opt("seal2"))
             elseif key == "rf" then b.entry = Entry({ FURY }, "rf") end
             if key ~= "next" then
@@ -627,10 +660,24 @@ local function Arrange()
     local step = high + math.max(gap, 4)
     local look = D.Look()
     D.Paint(bar, look, { 0, 0, 0, 0 })
+    -- A line between your own buttons and the group's, when they share a row.
+    local own = 0
+    for _, b in ipairs(order) do if b.entry then own = own + 1 end end
+    local split = own > 0 and own < per and own < #order
+    bar.split:SetShown(split)
+    if split then
+        bar.split:ClearAllPoints()
+        bar.split:SetPoint("TOP", bar, "TOPLEFT", PAD + own * (size + gap) - gap + math.floor((gap + SPLIT) / 2), -PAD)
+        bar.split:SetHeight(high - 3)
+    end
+    local crest = math.max(12, math.floor(size * 0.42))
     for i, b in ipairs(order) do
         shown[b] = true
         local col, row = (i - 1) % per, math.floor((i - 1) / per)
-        b.x, b.y = PAD + col * (size + gap), -PAD - row * step
+        b.x, b.y = PAD + col * (size + gap) + (split and row == 0 and col >= own and SPLIT or 0), -PAD - row * step
+        b.crest:SetShown(b.crested and f:Opt("crest") or false)
+        b.crestBack:SetShown(b.crested and f:Opt("crest") or false)
+        b.crestBack:SetSize(crest, crest)
         b:SetSize(size, size)
         b:ClearAllPoints()
         b:SetPoint("TOPLEFT", bar, "TOPLEFT", b.x, b.y)
@@ -663,7 +710,9 @@ local function Arrange()
                 for _, e in ipairs(key == "aura" and AURAS or key == "seal" and SEALS or { FURY }) do
                     for n = 3, #e do ids[e[n]] = true end
                 end
-                view:Slot(i, { filter = "HELPFUL", ids = ids, x = b.x, y = b.y, size = size, time = key ~= "aura", under = 5 })
+                -- The client writes the time, then; ours would be a second one.
+                b.drawn = view:Slot(i, { filter = "HELPFUL", ids = ids, x = b.x, y = b.y, size = size,
+                    time = key ~= "aura" and f:Opt("time"), under = 5, below = LINE + 5, words = words })
             else
                 view:Off(i)
             end
@@ -671,12 +720,11 @@ local function Arrange()
         view:On(#order > 0)
     end
     local cols, lines = math.min(per, math.max(1, #order)), math.max(1, math.ceil(#order / per))
-    local wide, tall = PAD * 2 + cols * (size + gap) - gap, PAD * 2 - 3 + (lines - 1) * step + high
+    local wide, tall = PAD * 2 + cols * (size + gap) - gap + (split and SPLIT or 0), PAD * 2 - 3 + (lines - 1) * step + high
     local list = f:Opt("listButton")
-    bar:SetSize(wide + (list and SIDE + PAD or 0), tall)
+    bar:SetSize(wide + (list and SIDE + PAD - 4 or 0), tall)
     bar.list:ClearAllPoints()
-    bar.list:SetPoint("TOPLEFT", bar, "TOPLEFT", wide, -PAD)
-    bar.list:SetHeight(tall - PAD * 2)
+    bar.list:SetPoint("TOPLEFT", bar, "TOPLEFT", wide - 2, -PAD - (size - SIDE) / 2)
     bar.list:SetShown(list)
     if #order > 0 and f:Opt("combat") == "OUT" and not previewing then
         if not bar.driven then bar.driven = true; RegisterStateDriver(bar, "visibility", "[combat] hide; show") end
@@ -696,6 +744,7 @@ local function Shape()
     return s
 end
 
+local TellThem
 local function Update()
     local f = feature
     f.dirty = nil
@@ -707,6 +756,7 @@ local function Update()
         Casts()
     end
     Show()
+    TellThem(f)
     if DrawWindow then DrawWindow() end
 end
 
@@ -734,8 +784,70 @@ local function Channel()
     return IsInGroup(INSTANCE) and "INSTANCE_CHAT" or Plain(IsInRaid()) and "RAID" or "PARTY"
 end
 
+---------------------------------------------------------------------------
+-- PallyPower's users
+---------------------------------------------------------------------------
+local NEWS = 1            -- at least so long before a change goes out, so a leader's clicks come as one
+
+local function RankNo(ids)
+    for i = #ids, 1, -1 do if Known(ids[i]) then return i end end
+end
+
+-- What they're told: my row as it comes to, and who gets something else.
+local function MyNews()
+    local row, who = {}, {}
+    for _, class in ipairs(CLASSES) do row[class] = Mine(class) end
+    for _, m in ipairs(roster) do
+        local code, special = For(m)
+        if special and code then who[m.name] = { m.name, m.class, code } end
+    end
+    return row, who
+end
+
+local function Sign(row, who)
+    local digits, s = "", {}
+    for _, class in ipairs(CLASSES) do digits = digits .. (row[class] or "-") end
+    for name, e in pairs(who) do s[#s + 1] = name .. "=" .. e[3] end
+    table.sort(s)
+    return digits .. ":" .. table.concat(s, ",") .. ":" .. (feature:Opt("aura") and MyAura() or "")
+end
+
+local function Send(f)
+    local channel = Channel()
+    if not channel or not f.active or not f:Opt("share") or not f:Opt("pallypower") then return end
+    local row, who = MyNews()
+    local n = 0
+    local function Out(text) n = n + 1; CF.Comms.Raw(Sync.PREFIX, "bless" .. n, text, channel) end
+    local ranks, auras = {}, {}
+    for code, b in pairs(BLESS) do ranks[code] = RankNo(b.ids) end
+    for _, e in ipairs(AURAS) do auras[e[1]] = RankNo({ unpack(e, 3) }) end
+    Out(Sync.Self(ranks, row))
+    Out(Sync.Aura(auras, f:Opt("aura") and MyAura() or nil))
+    local list = {}
+    for _, e in pairs(who) do list[#list + 1] = e end
+    for name, e in pairs(f.told or {}) do if not who[name] then list[#list + 1] = { name, e[2] } end end
+    table.sort(list, function(a, b) return a[1] < b[1] end)
+    for _, text in ipairs(Sync.Who(CF.PlayerName(), list)) do Out(text) end
+    Out(Sync.State(Plain(C_Item.GetItemCount(SYMBOL)) or 0))
+    if f.askThem then CF.Comms.Raw(Sync.PREFIX, "ask", Sync.ASK, channel) end
+    f.askThem, f.told, f.sign = nil, who, Sign(row, who)
+end
+
+-- why: "ask" for theirs too, "answer" when somebody asked, nil when only news is worth a message.
+function TellThem(f, why)
+    if not f:Opt("share") or not f:Opt("pallypower") or not Channel() then return end
+    if f.unsent and not CF.Comms.Locked() then f.unsent = nil; why = "ask" end
+    if not why and (not f.theirs or f.sign == Sign(MyNews())) then return end
+    if why == "ask" then f.askThem = true end
+    if CF.Comms.Locked() then f.unsent = true return end
+    if f.sending then return end
+    f.sending = true
+    f:After(NEWS + math.random() * 2, function() f.sending = nil; Send(f) end)
+end
+
 local function Tell(f, ask)
     f.ask = f.ask or ask
+    if ask then TellThem(f, "ask") end
     if f.telling or not f:Opt("share") or not Channel() then return end
     f.telling = true
     f:After(0.5 + math.random() * 2, function()
@@ -756,6 +868,75 @@ local function Leads(m)
     return Plain(IsInRaid()) and UnitIsGroupAssistant and Plain(UnitIsGroupAssistant(m.unit)) and true or false
 end
 
+local function Led()
+    local d = Data()
+    d.led = d.led or { row = {}, who = {} }
+    return d.led
+end
+
+-- One line for all a leader changes at once.
+local function Say(f, m)
+    if f.saying then return end
+    f.saying = true
+    f:After(1.5, function() f.saying = nil; CF.Print(("%s set your blessings with PallyPower."):format(m.name)) end)
+end
+
+local function HeardThem(f, text, sender, channel)
+    if not f.active or not f:Opt("share") or not f:Opt("pallypower")
+        or not (channel == "RAID" or channel == "PARTY" or channel == "INSTANCE_CHAT" or channel == "WHISPER") then return end
+    local msg, m = Sync.Read(text), ByName(sender)
+    if not msg or not m or m.me then return end
+    local leads, from = Leads(m), heard[m.key]
+    local mayMe = leads and f:Opt("accept")
+    if not (from and not from.pp) then f.theirs = true end
+    -- Whose blessings the sender may change: their own, everyone's as leader, and those open to all.
+    local function May(to)
+        local h = to and heard[to.key]
+        return h and h.pp and (to == m or leads or h.free) and h or nil
+    end
+    if msg.kind == "ask" then
+        TellThem(f, "answer")
+    elseif msg.kind == "self" then
+        if m.class ~= "PALADIN" or from and not from.pp then return end       -- ConvrgeForever's own row says more
+        heard[m.key] = { can = msg.can, row = msg.row, pp = true, free = from and from.free }
+    elseif msg.kind == "free" then
+        if from and from.pp then from.free = msg.on end
+        return
+    elseif msg.kind == "set" then
+        local to = ByName(msg.name)
+        if to and to.me then
+            if not mayMe then f.sign = nil return Soon(f) end                 -- tell them what it still is
+            for class, code in pairs(msg.row) do Led().row[class] = code end
+            Say(f, m)
+        else
+            local h = May(to)
+            if not h then return end
+            for class, code in pairs(msg.row) do h.row[class] = code end
+        end
+    elseif msg.kind == "who" then
+        local any
+        for _, e in ipairs(msg.list) do
+            local giver, to = ByName(e[1]), ByName(e[2])
+            if giver and giver.me and to and mayMe then Led().who[to.key] = e[3] or "A"; any = true end
+        end
+        if not any then return end
+        Say(f, m)
+    elseif msg.kind == "aura" then
+        local to = ByName(msg.name)
+        if not (to and to.me and mayMe) then return end
+        Led().aura = msg.aura or nil
+        Say(f, m)
+        Refresh()
+        return
+    elseif msg.kind == "clear" then
+        if mayMe then Data().led = nil; Refresh() end
+        for _, h in pairs(heard) do
+            if h.pp and (leads or h.free) then for class in pairs(WISH) do h.row[class] = "N" end end
+        end
+    end
+    Soon(f)
+end
+
 local CODE = { A = true, N = true, M = true, W = true, K = true }
 
 local function Heard(f, text, sender, channel)
@@ -766,6 +947,7 @@ local function Heard(f, text, sender, channel)
     if class then
         if WISH[class] and CODE[code] and Key(to) == MyKey() and f:Opt("accept") and Leads(m) then
             Data().mine[class] = code ~= "A" and code or nil
+            if Data().led then Data().led.row[class] = nil end
             CF.Print(("%s set your blessing for %s: %s."):format(m.name, ClassName(class):lower() .. "s",
                 BLESS[code] and BLESS[code].label or code == "N" and "none" or "automatic"))
             Tell(f)
@@ -789,33 +971,50 @@ end
 -- The window: rows of paladins by class, and people who get something else
 ---------------------------------------------------------------------------
 local win
-local CELL, ROWH, NAMEW = 30, 26, 142
+local CELL, ROWH, NAMEW = 30, 26, 200
 
-local function Turn(code, back)
-    for i, c in ipairs(ORDER) do
-        if c == (code or "A") then return ORDER[(i - 1 + (back and -1 or 1)) % #ORDER + 1] end
+local THEIRS = { "N", "M", "W", "K" }        -- PallyPower works nothing out
+local function Turn(code, order, back)
+    order = order or ORDER
+    for i, c in ipairs(order) do
+        if c == (code or "A") then return order[(i - 1 + (back and -1 or 1)) % #order + 1] end
     end
-    return "A"
+    return order[1]
 end
 
 local function SetRow(key, class, code)
     local d = Data()
     if key == MyKey() then
+        if d.led then d.led.row[class] = nil end
         d.mine[class] = code ~= "A" and code or nil
         Tell(feature)
     elseif heard[key] then
         local m, me = ByName(key), ByName(MyKey())
-        if not (m and me and Leads(me) and Channel()) then
+        local theirs = heard[key].pp
+        if not (m and me and (Leads(me) or theirs and heard[key].free) and Channel()) then
             CF.Print("only the leader or an assistant can change another paladin's blessings.")
             return
         end
         heard[key].row[class] = code       -- until their own row comes back
-        CF.Comms.Send(TOPIC, ("S:%s%s:%s"):format(class, code, m.name), Channel())
+        if theirs then
+            CF.Comms.Raw(Sync.PREFIX, "set" .. key .. class, Sync.Set(m.name, class, code), Channel())
+        else
+            CF.Comms.Send(TOPIC, ("S:%s%s:%s"):format(class, code, m.name), Channel())
+        end
     else
         d.noted[key] = d.noted[key] or {}
         d.noted[key][class] = code ~= "A" and code or nil
     end
     Refresh()
+end
+
+-- Shift and the wheel over a class: the next blessing you know, or automatic.
+function Scroll(b, delta)
+    if InCombatLockdown() or not IsShiftKeyDown() then return end
+    local order = { "A" }
+    for _, code in ipairs(CODES) do if MyCan():find(code, 1, true) then order[#order + 1] = code end end
+    SetRow(MyKey(), b.class, Turn(RowOf(MyKey(), b.class), order, delta > 0))
+    if GameTooltip and GameTooltip:IsOwned(b) then Tip(b) end
 end
 
 local function Cell(parent)
@@ -864,8 +1063,8 @@ local function MakeWindow()
     W.Button(win, "x", 20, 20, function() win:Hide() end):SetPoint("TOPRIGHT", -8, -7)
     local hint = W.Text(win, 11, 0.6, 0.6, 0.6)
     W.Span(hint, win, 12, 30, nil, 12)
-    hint:SetText("Click a square to change it, right-click to reset. Faded blessings are automatic, x is none. Enter other "
-        .. "paladins' picks manually.")
+    hint:SetText("Click a square to change it, right-click to reset. Faded blessings are automatic, x is none. Paladins "
+        .. "marked (notes) don't share theirs: enter them yourself.")
     win.scroll = W.Scroll(win)
     win.scroll:SetPoint("TOPLEFT", 12, -74)
     win.scroll:SetPoint("BOTTOMRIGHT", -8, 44)
@@ -883,11 +1082,15 @@ local function MakeWindow()
         W.Confirm("Clear every manual assignment, for classes and players?", "Clear", function()
             local d = Data()
             wipe(d.mine); wipe(d.who); wipe(d.noted)
+            d.led = nil
             Tell(feature)
             Refresh()
         end)
     end)
     reset:SetPoint("BOTTOMLEFT", 12, 12)
+    win.locked = W.Text(win, 11, W.GOLD[1], W.GOLD[2], W.GOLD[3])
+    win.locked:SetPoint("LEFT", reset, "RIGHT", 12, 0)
+    win.locked:SetText("Sync is blocked in here. Set blessings before you zone in.")
     win:SetScript("OnShow", function() DrawWindow() end)
     win:Hide()
     W.ApplySkin()
@@ -921,21 +1124,24 @@ local WORD = { M = "Might", W = "Wisdom", K = "Kings", N = "none" }
 
 function DrawWindow()
     if not (win and win:IsShown()) then return end
+    win.locked:SetShown(feature:Opt("share") and Channel() ~= nil and CF.Comms.Locked())
+    local led = Data().led
     local y, n = 18, 0
     local wide = {}
     for _, class in ipairs(CLASSES) do wide[class] = Plan(class, WISH[class]) end
     for _, key in ipairs(paladins) do
         n = n + 1
         local m, r = ByName(key), WindowRow(n, y, #CLASSES)
-        local note = key == MyKey() and " (you)" or not heard[key] and C(W.GREY, " (notes)") or ""
+        local note = key == MyKey() and " (you)" or not heard[key] and C(W.GREY, " (notes)") or heard[key].pp and C(W.GREY, " (PallyPower)") or ""
         r.name:SetText((m and m.name or key) .. note)
         r.name:SetTextColor(unpack(ClassColor("PALADIN")))
         for i, class in ipairs(CLASSES) do
             local b, set, code = r.cells[i], RowOf(key, class), wide[class][key]
             b:Put(set, code)
-            b.tip = ("%s for %ss: %s%s"):format(m and m.name or key, ClassName(class):lower(), WORD[code] or "none", set and "" or " "
-                .. "(automatic)")
-            b.click = function(back) SetRow(key, class, Turn(set, back)) end
+            b.tip = ("%s for %ss: %s%s"):format(m and m.name or key, ClassName(class):lower(), WORD[code] or "none",
+                key == MyKey() and led and led.row[class] and " (set by the raid leader)" or set and "" or " (automatic)")
+            local theirs = heard[key] and heard[key].pp
+            b.click = function(reset) SetRow(key, class, reset and (theirs and "N" or "A") or Turn(set, theirs and THEIRS)) end
         end
         y = y + ROWH
     end
@@ -945,14 +1151,16 @@ function DrawWindow()
     y = y + 20
     for _, m in ipairs(roster) do
         n = n + 1
-        local r, set = WindowRow(n, y, 1), Data().who[m.key]
+        local r, set = WindowRow(n, y, 1), led and led.who[m.key] or Data().who[m.key]
+        if set == "A" then set = nil end
         r.name:SetText(m.name)
         r.name:SetTextColor(unpack(ClassColor(m.class)))
         local b, code = r.cells[1], For(m)
         b:Put(set, code or "N")
         b.tip = ("Your blessing for %s: %s%s"):format(m.name, WORD[code] or "none", set and "" or " (class or role default)")
-        b.click = function(back)
-            local new = Turn(set, back)
+        b.click = function(reset)
+            local new = reset and "A" or Turn(set)
+            if led then led.who[m.key] = nil end
             Data().who[m.key] = new ~= "A" and new or nil
             Refresh()
         end
@@ -983,11 +1191,19 @@ local function Roster(f)
     f.reading = true
     f:After(0.5, function()
         f.reading = nil
-        local before = table.concat(paladins, ",")
+        local before, was = table.concat(paladins, ","), f.grouped
+        f.grouped = Channel() ~= nil
         ReadRoster()
         Update()
-        if table.concat(paladins, ",") ~= before then Tell(f, true) end
+        if table.concat(paladins, ",") ~= before or f.grouped and not was then Tell(f, true) end
     end)
+end
+
+-- What a leader set is for that group only.
+local function Alone(f)
+    if Channel() then return end
+    heard, f.theirs, f.told, f.sign, f.unsent = {}, nil, nil, nil, nil
+    if Data().led then Data().led = nil; Refresh() end
 end
 
 local function Wide(f) return f:Opt("greater") end
@@ -1017,12 +1233,15 @@ feature = CF:NewFeature("class", {
             .. "except for classes you've set manually." },
         { key = "groups", label = "Raid groups to buff", kind = "stepper", min = 1, max = 8, step = 1, default = 8, tip = "Players "
             .. "in later groups are ignored." },
-        { key = "share", label = "Sync with other ConvrgeForever paladins", default = true },
+        { key = "share", label = "Sync with other paladins", default = true },
+        { key = "pallypower", label = "Sync with PallyPower", default = true, tip = "Shares assignments with paladins and "
+            .. "raid leaders who use PallyPower.", when = function(f) return f:Opt("share") end },
         { key = "accept", label = "Let the raid leader change my assignments", default = true, when = function(f) return f:Opt("share") end },
         { key = "party", label = "Show in a party", chip = "In a party", default = true },
         { key = "solo", label = "Show while solo", chip = "Alone", default = false },
         { key = "combat", label = "Visibility", kind = "choice", choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" } }, default = "ALWAYS" },
         { key = "hideDone", label = "Hide fully buffed classes", default = false },
+        { key = "crest", label = "Show class icons", default = true },
         { key = "time", label = "Show time left", default = true },
         { key = "labels", label = "Show names under buttons", default = false },
         { key = "tips", label = "Tooltips", default = true },
@@ -1033,7 +1252,9 @@ feature = CF:NewFeature("class", {
         { kind = "note", label = "Move the bar with /cf move." },
     },
     events = {
-        GROUP_ROSTER_UPDATE = Roster, PLAYER_ENTERING_WORLD = Roster, PLAYER_ROLES_ASSIGNED = Roster,
+        GROUP_ROSTER_UPDATE = Roster, PLAYER_ROLES_ASSIGNED = Roster,
+        PLAYER_ENTERING_WORLD = function(f) Roster(f); f:After(15, function() Alone(f) end) end,
+        GROUP_LEFT = function(f) f:After(1, function() Alone(f); Roster(f) end) end,
         UNIT_AURA = function(f, unit)
             unit = Plain(unit)
             if unit and (byUnit[unit] or unit == "player") then Soon(f) end
@@ -1047,9 +1268,11 @@ feature = CF:NewFeature("class", {
     },
     Enable = function(f)
         f.dirty, f.reading, f.telling, f.shape, f.ask = nil, nil, nil, nil, nil
+        f.sending, f.saying, f.askThem, f.theirs, f.told, f.sign, f.unsent = nil, nil, nil, nil, nil, nil, nil
         if not f.listening then
             f.listening = true
             CF.Comms.On(TOPIC, function(...) Heard(f, ...) end)
+            CF.Comms.Hear(Sync.PREFIX, function(...) HeardThem(f, ...) end)
             W.OnSkinChanged(function() if f.active then Refresh() end end)
         end
         CF.AfterCombat("class.blessings", function()
@@ -1071,7 +1294,7 @@ feature = CF:NewFeature("class", {
         f:Every(1, function() if bar and bar:IsShown() and not f.dirty then Update() end end)
     end,
     Changed = function(f, option)
-        if option == "share" then heard = {}; Tell(f, true) end
+        if option == "share" or option == "pallypower" then heard = {}; Tell(f, true) end
         Refresh()
     end,
     Disable = function()
