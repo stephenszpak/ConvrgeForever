@@ -404,6 +404,7 @@ function J.WarmLoot(fn)
         for slot = 1, 18 do
             if slot ~= 4 and slot ~= 12 and slot ~= 14 then X.EachID(slot, Item) end
         end
+        X.EachRecipe(Item)
         for _, at in pairs(got) do for _, rows in pairs(at) do X.Breathe(); table.sort(rows, Better) end end
         return got
     end, function(got)

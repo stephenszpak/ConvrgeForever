@@ -13,6 +13,7 @@
 --                        then less with every point until it's grey
 --   K.Unit(itemID)       what one costs you: copper and "vendor" or the price's source; nil when unknown
 --   K.Reachable(r)       has it a source this character could use: a list of its sources
+--   K.OfRecipe(itemID)   the recipe an item like "Pattern: ..." teaches, or nil
 --   K.OnChange(fn)       fn(bags): bags is true when nothing but the bags changed
 --   K.Ranks(line)        what raises the cap: { cap, skill, level, cost, who, source }, lowest first (also
 --                        for herbalism, skinning and fishing); Classic's
@@ -136,6 +137,19 @@ local function Sources(text)
     return list
 end
 
+-- A recipe item nobody could place may be known to drop in a dungeon (Best's RecipeDrops.lua).
+local function Dropped(list)
+    for _, s in ipairs(list) do
+        local r = s.kind == "item" and s.item and CF.Best and CF.Best.Recipe and CF.Best.Recipe(s.item)
+        if r and r.drops[1] then
+            local from = {}
+            for n, d in ipairs(r.drops) do from[n] = d.name .. ", " .. d.where end
+            s.kind, s.from, s.old = "drop", table.concat(from, " or "), r.drops[1].classic
+        end
+    end
+    return list
+end
+
 local function Reagents(text)
     local list = {}
     for id, n in (text or ""):gmatch("(%d+):?(%d*)") do list[#list + 1] = { tonumber(id), tonumber(n) or 1 } end
@@ -195,7 +209,7 @@ local function Load(line)
         local id, item, makes, learn, yellow, grey, ups, cool, reagents, sources = strsplit("~", text)
         local r = {
             id = tonumber(id), line = line, item = tonumber(item), makes = tonumber(makes) or 1, learn = tonumber(learn),
-            yellow = tonumber(yellow), grey = tonumber(grey), ups = tonumber(ups), cooldown = tonumber(cool), reagents = Reagents(reagents), sources = Sources(sources),
+            yellow = tonumber(yellow), grey = tonumber(grey), ups = tonumber(ups), cooldown = tonumber(cool), reagents = Reagents(reagents), sources = Dropped(Sources(sources)),
             name = "Recipe " .. id,
         }
         Override(r, saved[r.id] or {})
@@ -294,6 +308,8 @@ local function KnownIn(line, make)
 end
 
 function K.Seen(line) return KnownIn(K.Base(line)) ~= nil end
+
+function K.OfRecipe(item) return ByRecipeItem(item) end
 
 function K.Known(id)
     local r = K.Get(id)

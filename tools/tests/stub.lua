@@ -55,6 +55,7 @@ end, bxor = function(a, b)
     end
     return r
 end }
+function CopyTable(t, shallow) local c = {}; for k, v in pairs(t) do c[k] = type(v) == "table" and not shallow and CopyTable(v) or v end return c end
 function hooksecurefunc(t, name, fn)
     if type(t) == "string" then t, name, fn = _G, t, name end
     local old = assert(t[name], "hooksecurefunc: no function " .. tostring(name))

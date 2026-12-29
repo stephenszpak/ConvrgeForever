@@ -13,6 +13,10 @@
 --                           {} when nobody knows. Don't change what you get: others use it too.
 --   X.Drops(itemID)         only what our list says bosses and other enemies drop, without the bosses you saw drop it
 --                           yourself. Nothing is kept: for going through every item
+--   X.Recipe(itemID)        a recipe that drops in a dungeon or raid: { id, name, quality, line (skill line), skill, drops =
+--                           its sources }, their `reported` = true when only players say so; nil for anything else. For one
+--                           learned while playing, what isn't known is missing
+--   X.EachRecipe(fn)        fn(itemID) for every one in our list (RecipeDrops.lua)
 --   X.SourceText(source, short)   in words
 --   X.SourceLine(itemID)    the first source in words, and how many more there are; nil when unknown
 --   X.Places()              { name, map (the game's map ID), raid, size, min, max, order (raids: by the item level of what
@@ -20,8 +24,8 @@
 --   X.GoTo(source)          points the way: to whoever has it, or to the entrance. false when nobody knows where
 --   X.GoToPlace(place)      to an entrance
 --
--- Learned while playing, with the module on: blue and better gear a boss drops, when we didn't know.
--- Saved: db.drops[itemID] = { name, place = map ID, n }
+-- Learned while playing, with the module on: blue and better gear, and recipes, a boss drops, when we didn't know.
+-- Saved: db.drops[itemID] = { name, place = map ID, n, recipe = true for one }
 
 local _, CF = ...
 local X, Plain = CF.Best, CF.Plain
@@ -165,6 +169,41 @@ local function Row(itemID)
 end
 
 ---------------------------------------------------------------------------
+-- Recipes
+---------------------------------------------------------------------------
+local recipes
+
+local function LoadRecipes()
+    if recipes then return end
+    recipes = {}
+    for _, p in ipairs(X.Places()) do
+        for text in (CF.RECIPE_DROPS[p.name] or ""):gmatch("[^;]+") do
+            local id, who, chance, line, skill, quality, mark, name = strsplit("~", text)
+            id = tonumber(id)
+            local r = recipes[id] or { id = id, name = name, quality = tonumber(quality), line = tonumber(line), skill = tonumber(skill), drops = {} }
+            recipes[id] = r
+            r.drops[#r.drops + 1] = { kind = "boss", name = who, place = p, where = p.name, chance = tonumber(chance),
+                classic = mark == "c" or nil, reported = mark == "r" or nil }
+        end
+    end
+end
+
+function X.EachRecipe(fn)
+    LoadRecipes()
+    for id in pairs(recipes) do fn(id) end
+end
+
+function X.Recipe(itemID)
+    LoadRecipes()
+    if recipes[itemID] then return recipes[itemID] end
+    local d = M.db and M.db.drops and M.db.drops[itemID]
+    if type(d) ~= "table" or not d.recipe then return nil end
+    local K = CF.Crafts
+    local r = K and K.OfRecipe and K.OfRecipe(itemID)
+    return { id = itemID, name = Text(C_Item.GetItemNameByID(itemID)), line = r and r.line, skill = r and not r.guess and r.learn or nil, drops = {} }
+end
+
+---------------------------------------------------------------------------
 -- Everything about one item
 ---------------------------------------------------------------------------
 local function Crafts(itemID, out)
@@ -195,6 +234,9 @@ function X.Sources(itemID)
     if out then return out end
     out = {}
     for part in (Row(itemID) or ""):gmatch("[^/]+") do out[#out + 1] = Read(part) end
+    LoadRecipes()
+    -- Copies: how often you saw it drop is written into them
+    for _, s in ipairs(recipes[itemID] and recipes[itemID].drops or {}) do out[#out + 1] = CopyTable(s, true) end
     Crafts(itemID, out)
     Learned(itemID, out)
     cache[itemID] = out
@@ -211,6 +253,8 @@ function X.Drops(itemID)
             if s.kind ~= "boss" or s.name ~= seen then out[#out + 1] = s end
         end
     end
+    LoadRecipes()
+    for _, s in ipairs(recipes[itemID] and recipes[itemID].drops or {}) do if s.name ~= seen then out[#out + 1] = s end end
     return out
 end
 
@@ -238,6 +282,7 @@ function X.SourceText(s, short)
     if s.side then text = text .. (s.side == "A" and ", Alliance" or ", Horde") end
     if s.lord then text = text .. ", world boss" end
     if s.seen then text = text .. (", seen %d time%s"):format(s.seen, s.seen == 1 and "" or "s") end
+    if s.reported then text = text .. ", reported by players" end
     if s.classic then text = text .. " *" end
     return text
 end
@@ -307,15 +352,16 @@ local function Drop(itemID, name, map)
     itemID = Num(itemID)
     if not (M.running and M.db and itemID and name) then return end
     local it = X.Item and X.Item(itemID)
-    local _, _, _, loc, _, class = C_Item.GetItemInfoInstant(itemID)
-    if not it and not ((class == 2 or class == 4) and Text(loc)) then return end
+    local _, _, _, loc, _, class, sub = C_Item.GetItemInfoInstant(itemID)
+    local recipe = class == 9 and sub ~= 0      -- 0: a book of spells
+    if not it and not recipe and not ((class == 2 or class == 4) and Text(loc)) then return end
     local quality = it and it.quality or Num((select(3, C_Item.GetItemInfo(itemID))))
-    if not quality or quality < 3 then return end
+    if not recipe and (not quality or quality < 3) then return end
     M.db.drops = M.db.drops or {}
     local d = M.db.drops[itemID]
     -- What our list says already isn't kept again
     for _, s in ipairs(X.Sources(itemID)) do if s.kind == "boss" and s.name == name and not s.seen then return end end
-    if type(d) ~= "table" or d.name ~= name then d = { name = name, place = map, n = 0 }; M.db.drops[itemID] = d end
+    if type(d) ~= "table" or d.name ~= name then d = { name = name, place = map, n = 0, recipe = recipe or nil }; M.db.drops[itemID] = d end
     d.n = (Num(d.n) or 0) + 1
     cache[itemID] = nil
     if X.SourcesChanged then X.SourcesChanged() end
