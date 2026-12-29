@@ -23,8 +23,8 @@ local C, GREY, GREEN, YELLOW = W.C, W.GREY, W.GREEN, W.YELLOW
 
 local M = CF:NewModule("played", {
     title = "Time Played",
-    short = "/played added up across all your characters",
-    description = "Adds up /played across all your characters on every ruleset. Each character is read once at login.",
+    short = "Combined /played across all your characters",
+    description = "Adds up /played across all your characters on every ruleset.",
     defaults = {
         chars = {},          -- see the header
         hidden = {},         -- [charKey] = true: removed, don't list as not read
@@ -383,8 +383,8 @@ function M:slash(msg)
     local cmd = strtrim(msg or ""):lower()
     if cmd == "help" then
         CF.Print("commands:", "Time Played")
-        print("   /cf played  - total time played on all your characters")
-        print("   /cf played now  - ask the server for this character's /played again")
+        print("   /cf played  - total time played across your characters")
+        print("   /cf played now  - refresh this character's /played")
         print("   /cf played list  - open the Time Played page")
         print("   /cf played debug  - show how this character is saved")
         return
@@ -417,7 +417,7 @@ function M:slash(msg)
     Print(("%s %s."):format(M.Format(sum), M.Summary(n, nRealms)))
     local pending = #M.Pending()
     if pending > 0 then
-        print(("   %d more character%s not read yet: log into %s once to add %s."):format(pending,
+        print(("   %d more character%s not recorded: log into %s once to add %s."):format(pending,
             pending == 1 and "" or "s", pending == 1 and "it" or "each", pending == 1 and "it" or "them"))
     end
 end
@@ -457,12 +457,12 @@ local function BuildPage(p)
     p.totalSub:SetPoint("TOPLEFT", 0, -28)
 
     p.checks = {
-        W.Check(p, "Ask for /played at each login", function() return db.askOnLogin end,
+        W.Check(p, "Request /played at login", function() return db.askOnLogin end,
             function(v) db.askOnLogin = v end,
-            "Each character's time is read once, a few seconds after you log in."),
-        W.Check(p, "Hide the /played chat message when ConvrgeForever asks", function() return db.quiet end,
+            "Updates each character a few seconds after login."),
+        W.Check(p, "Hide the automatic /played message", function() return db.quiet end,
             function(v) db.quiet = v end,
-            "Only the answer to our own request is hidden. Typing /played still prints as usual."),
+            "Typing /played yourself still prints it."),
     }
     p.checks[1]:SetPoint("TOPLEFT", 0, -52)
     p.checks[2]:SetPoint("TOPLEFT", 0, -74)
@@ -479,14 +479,14 @@ local function BuildPage(p)
     p.selLabel:SetPoint("BOTTOMLEFT", 0, 42)
     p.selLabel:SetPoint("BOTTOMRIGHT", 0, 42)
 
-    p.count = W.Button(p, "Leave out of total", 140, 24, function()
+    p.count = W.Button(p, "Exclude from total", 140, 24, function()
         local c = p.selected and db.chars[p.selected]
         if not c then return end   -- not read yet: nothing counted to leave out
         c.excluded = not c.excluded or nil
         CF.RefreshCurrent()
     end)
     p.count:SetPoint("BOTTOMLEFT", 0, 8)
-    W.Tooltip(p.count, "A character left out stays in the list, greyed, but isn't added to the total.")
+    W.Tooltip(p.count, "Excluded characters stay in the list but don't count toward the total.")
 
     p.remove = W.Button(p, "Remove", 80, 24, function()
         if not p.selected then return end
@@ -497,8 +497,7 @@ local function BuildPage(p)
         CF.RefreshCurrent()
     end)
     p.remove:SetPoint("LEFT", p.count, "RIGHT", 6, 0)
-    W.Tooltip(p.remove, "Forget this character, e.g. one you've deleted or transferred. "
-        .. "A character you log into again is added back.")
+    W.Tooltip(p.remove, "Deletes this character's record. It's added again if you log into it.")
 
     p.edit = W.EditBox(p, 110, "e.g. 12d 4h")
     p.edit:SetPoint("LEFT", p.remove, "RIGHT", 16, 0)
@@ -506,7 +505,7 @@ local function BuildPage(p)
         if not p.selected then return end
         local sec = M.Parse(p.edit:GetText())
         if not sec then
-            Print("type a time like 12d 4h 30m, 6h or 90m.")
+            Print("enter a time like 12d 4h 30m, 6h or 90m.")
             return
         end
         M.SetTime(p.selected, sec)
@@ -517,12 +516,11 @@ local function BuildPage(p)
     p.edit:SetScript("OnEnterPressed", Apply)
     p.set = W.Button(p, "Set time", 80, 24, Apply)
     p.set:SetPoint("LEFT", p.edit, "RIGHT", 6, 0)
-    W.Tooltip(p.set, "Type a time (12d 4h 30m, 6h, 90m) to correct a character's /played. "
-        .. "The next /played that character gets at login replaces it.")
+    W.Tooltip(p.set, "Enter a time (12d 4h 30m, 6h, 90m) to correct it. The next /played on that character replaces it.")
 
-    p.ask = W.Button(p, "Ask now", 80, 24, function() M.Ask() end)
+    p.ask = W.Button(p, "Refresh", 80, 24, function() M.Ask() end)
     p.ask:SetPoint("BOTTOMRIGHT", 0, 8)
-    W.Tooltip(p.ask, "Read this character's /played again.")
+    W.Tooltip(p.ask, "Requests this character's /played again.")
 end
 
 local function RefreshPage(p)
@@ -533,7 +531,7 @@ local function RefreshPage(p)
     local pending = M.Pending()
     local sub = M.Summary(n, nRealms)
     if #pending > 0 then
-        sub = sub .. C(YELLOW, ("  ·  %d not read yet (log into each once)"):format(#pending))
+        sub = sub .. C(YELLOW, ("  ·  %d not recorded (log into each once)"):format(#pending))
     end
     p.totalSub:SetText(sub)
 
@@ -563,15 +561,15 @@ local function RefreshPage(p)
                 if c.levelTime then
                     tt:AddDoubleLine("This level", M.Format(c.levelTime), 0.8, 0.8, 0.8, 1, 1, 1)
                 end
-                if c.excluded then tt:AddLine("Left out of the total.", 1, 0.8, 0.2) end
-                if c.manual then tt:AddLine("Time typed in by hand.", 1, 0.8, 0.2) end
+                if c.excluded then tt:AddLine("Excluded from the total.", 1, 0.8, 0.2) end
+                if c.manual then tt:AddLine("Entered manually.", 1, 0.8, 0.2) end
             end,
         }
     end
     for _, c in ipairs(pending) do
         local key = c.key
         rows[#rows + 1] = {
-            cols = { ClassColored(c) .. C(GREY, "  not read"), M.Ruleset(c) or "-", "-", C(GREY, "-"), C(GREY, "log in once") },
+            cols = { ClassColored(c) .. C(GREY, "  not recorded"), M.Ruleset(c) or "-", "-", C(GREY, "-"), C(GREY, "log in once") },
             r = 0.55, g = 0.55, b = 0.55,
             mark = key == p.selected,
             onClick = function()
@@ -581,22 +579,21 @@ local function RefreshPage(p)
             tip = function(tt)
                 tt:SetText(c.name, 1, 1, 1)
                 tt:AddDoubleLine("Ruleset", M.Ruleset(c) or "unknown", 0.8, 0.8, 0.8, 1, 1, 1)
-                tt:AddLine("No /played yet. The game only tells an addon the time of the character "
-                    .. "you're logged into, so log into this one once (or type its time below).", 1, 0.8, 0.2, true)
+                tt:AddLine("No /played yet. Log into this character once, or enter its time below.", 1, 0.8, 0.2, true)
             end,
         }
     end
-    p.list:SetData(rows, "No characters yet. Each character is added the next time you log into it.")
+    p.list:SetData(rows, "No characters yet. Each one is added when you log into it.")
 
     local sel = p.selected and (db.chars[p.selected] or pendingByKey[p.selected])
     local isPending = sel and not db.chars[p.selected]
     if sel then
         p.selLabel:SetText("Selected: " .. ClassColored(sel) .. (M.Ruleset(sel) and C(GREY, " (" .. M.Ruleset(sel) .. ")") or "")
-            .. (isPending and C(GREY, ": not read yet") or ""))
+            .. (isPending and C(GREY, ": not recorded yet") or ""))
     else
-        p.selLabel:SetText(C(GREY, "Click a character to leave it out, remove it or set its time."))
+        p.selLabel:SetText(C(GREY, "Click a character to exclude it, delete it or edit its time."))
     end
-    p.count.text:SetText(sel and sel.excluded and "Count in total" or "Leave out of total")
+    p.count.text:SetText(sel and sel.excluded and "Include in total" or "Exclude from total")
     p.count:SetAlpha(sel and not isPending and 1 or 0.4)
     for _, b in ipairs({ p.remove, p.set }) do b:SetAlpha(sel and 1 or 0.4) end
 end

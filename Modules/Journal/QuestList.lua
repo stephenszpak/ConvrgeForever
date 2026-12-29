@@ -92,11 +92,11 @@ end
 ---------------------------------------------------------------------------
 -- The list of a zone, or what a search finds
 ---------------------------------------------------------------------------
-local FILTERS = { { "all", "Everything" }, { "open", "Can take now" }, { "later", "Later" }, { "log", "In my log" }, { "done", "Done" },
-    { "repeatable", "Repeatable" }, { "dungeon", "Dungeons and raids" }, { "group", "For a group" } }
+local FILTERS = { { "all", "Everything" }, { "open", "Available" }, { "later", "Later" }, { "log", "In My Log" }, { "done", "Done" },
+    { "repeatable", "Repeatable" }, { "dungeon", "Dungeons & Raids" }, { "group", "Group quests" } }
 
 local STATES = {
-    open = { "can take", GREEN }, active = { "in your log", GOLD }, ready = { "hand it in", GOLD },
+    open = { "available", GREEN }, active = { "in your log", GOLD }, ready = { "ready to turn in", GOLD },
     done = { "done", GREY }, never = { "not for you", RED },
 }
 local function StateText(state, why)
@@ -173,9 +173,9 @@ end
 -- The way to somebody
 ---------------------------------------------------------------------------
 local function Go(place, name)
-    if not place or not place.map then return Say(("Nobody has told us where %s is yet."):format(name or "that")) end
+    if not place or not place.map then return Say(("The location of %s isn't known yet."):format(name or "that")) end
     if not place.x then return Say(("%s is in %s."):format(name or "That", J.ZoneName(place.map))) end
-    if T.Go(place.map, place.x, place.y, name) == false then Say("The game takes no waypoint on that map.") end
+    if T.Go(place.map, place.x, place.y, name) == false then Say("Can't set a waypoint on that map.") end
 end
 J.GoToPlace = Go
 
@@ -215,11 +215,11 @@ local function DetailRows(id)
     end
     local function Head(text) Add(" "); Add(W.C(GOLD, text)) end
     Add(W.C(GOLD, q.name))
-    Add(("%s%s"):format(q.level and "Level " .. q.level or "", q.need and q.need > 1 and ", from level " .. q.need or "")
-        .. (q.raid and ", raid" or q.dungeon and ", dungeon" or q.group and ", for a group" or "") .. (q.repeatable and ", repeatable" or ""))
+    Add(("%s%s"):format(q.level and "Level " .. q.level or "", q.need and q.need > 1 and ", requires level " .. q.need or "")
+        .. (q.raid and ", raid" or q.dungeon and ", dungeon" or q.group and ", group" or "") .. (q.repeatable and ", repeatable" or ""))
     Add(StateText(state, why) .. (state == "never" and W.C(GREY, " (" .. why .. ")") or ""))
     local at = M.char.questDates and M.char.questDates[id]
-    if type(at) == "number" then Add(W.C(GREY, "Handed in on " .. Date(at))) end
+    if type(at) == "number" then Add(W.C(GREY, "Turned in on " .. Date(at))) end
     for _, side in ipairs({ { "From", q.givers, q.giver }, { "To", q.enders, q.ender } }) do
         local list = #side[2] > 0 and side[2] or { side[3] }
         for i, p in ipairs(list) do
@@ -227,16 +227,16 @@ local function DetailRows(id)
             Add((i == 1 and side[1] .. ": " or "      ") .. name .. At(p), { itemID = p.item, onClick = function()
                 if p.item then
                     local place, who = Nearest(J.Carriers(p.item))
-                    if place then Go(place, who) else Say("It starts from an item: " .. name .. ".") end
+                    if place then Go(place, who) else Say("Started by an item: " .. name .. ".") end
                 else Go(p, name) end
             end })
         end
     end
     if #q.needs > 0 then
-        Head("What it asks for")
+        Head("Objectives")
         for i, need in ipairs(q.needs) do
             local have, count, done = J.Progress(id, i)
-            local name = need.name or need.kind == "item" and "Item " .. need.id or "Something to do (see the quest log)"
+            local name = need.name or need.kind == "item" and "Item " .. need.id or "See the quest log for objectives"
             local text = name .. (have and W.C(done and GREEN or GREY, ("  %d/%d"):format(have, count)) or need.count > 1 and "  x" .. need.count or "")
             Add(text, { itemID = need.kind == "item" and need.id or nil, onClick = function()
                 local place, who = Nearest(need.from)
@@ -268,7 +268,8 @@ local function DetailRows(id)
         for _, item in ipairs(q.rewards) do Add(W.ItemName(item), { itemID = item }) end
     end
     Add(" ")
-    Add(W.C(GREY, q.learned and "Seen while playing" or q.changed and "Changed in WoW Forever; the rest is Classic's" or "People, places and steps are Classic's"))
+    Add(W.C(GREY, q.learned and "Recorded while playing" or q.changed and "Updated in WoW Forever; other details are from Classic" or "NPCs, "
+        .. "locations and steps are from Classic"))
     return rows
 end
 
@@ -301,7 +302,7 @@ end
 ---------------------------------------------------------------------------
 local ZONES, QUESTS, DETAIL = { { 130, "LEFT", flex = true }, { 52, "RIGHT" } }, { { 30, "RIGHT" }, { 170, "LEFT", flex = true }, { 120, "LEFT" } }, { { 200, "LEFT", flex = true } }
 local HISTORY = { { 90, "LEFT" }, { 260, "LEFT", flex = true }, { 200, "LEFT" } }
-local TABS = { { "quests", "Quests" }, { "history", "What I've done" } }
+local TABS = { { "quests", "Quests" }, { "history", "Completed" } }
 
 local function MyZone()
     local map = T.Where()
@@ -333,8 +334,9 @@ local function DrawQuests()
             r = e.state == "done" and 0.55 or nil, g = e.state == "done" and 0.55 or nil, b = e.state == "done" and 0.55 or nil,
             onClick = function() chosen = e.id; Draw() end }
     end
-    win.quests:SetData(rows, search and "No quest with that in its name" .. (found > 0 and ", with these filters." or ".") or "Nothing here with these filters.")
-    win.note:SetText(("%d shown%s. The list is WoW Classic's, as far as WoW Forever still has the quest; new ones are added as you meet them."):format(#rows, search and " of " .. found or ""))
+    win.quests:SetData(rows, search and "No matching quests" .. (found > 0 and "with these filters." or ".") or "No "
+        .. "quests match these filters.")
+    win.note:SetText(("%d shown%s. Classic quests that are still in WoW Forever; new ones are added as you find them."):format(#rows, search and " of " .. found or ""))
 end
 
 function Draw()
@@ -348,12 +350,12 @@ function Draw()
         zone = zone or MyZone() or J.QuestZones()[1]
         DrawZones()
         DrawQuests()
-        win.detail:SetData(chosen and DetailRows(chosen) or {}, "Click a quest.")
+        win.detail:SetData(chosen and DetailRows(chosen) or {}, "Select a quest.")
     else
         local rows, unnamed = HistoryRows(win.search:GetText())
-        win.history:SetData(rows, "Nothing handed in yet.")
-        win.note:SetText(("%d quests. Dates are kept from when this module was switched on."):format(#rows)
-            .. (unnamed > 0 and (" %d more have no name the game would tell us."):format(unnamed) or ""))
+        win.history:SetData(rows, "No quests completed yet.")
+        win.note:SetText(("%d quests. Dates are recorded from when you enabled this module."):format(#rows)
+            .. (unnamed > 0 and (" %d more have no name available."):format(unnamed) or ""))
     end
 end
 
@@ -390,7 +392,8 @@ local function Make()
     end
     local filter = W.Pick(win, "Show", FILTERS, function() return f:Opt("filter") end, function(v) f:SetOpt("filter", v) end)
     filter:SetPoint("TOPLEFT", 14, -64)
-    win.controls = { filter, Check("hideDone", "Hide done", 240), Check("hideOthers", "Hide what isn't for me", 350), Check("hideGrey", "Hide low level", 540) }
+    win.controls = { filter, Check("hideDone", "Hide completed", 240), Check("hideOthers", "Hide unavailable to me", 350), Check("hideGrey", "Hide "
+        .. "low level", 540) }
 
     win.zones = W.List(win, ZONES, 20, 20)
     win.zones:SetPoint("TOPLEFT", 14, -94)
@@ -405,7 +408,7 @@ local function Make()
     win.detail:SetWidth(290)
     win.questParts = { win.zones, win.quests, win.detail, unpack(win.controls) }
 
-    win.historyHead = W.ListHeader(win, HISTORY, { "Handed in", "Quest", "Zone" })
+    win.historyHead = W.ListHeader(win, HISTORY, { "Turned in", "Quest", "Zone" })
     win.historyHead:SetPoint("TOPLEFT", 14, -66)
     win.historyHead:SetPoint("TOPRIGHT", -14, -66)
     win.history = W.List(win, HISTORY, 20, 20)
@@ -454,15 +457,13 @@ _G["BINDING_NAME_CLICK ConvrgeForeverQuests:LeftButton"] = "Open the quest list"
 
 feature = CF:NewFeature("journal", {
     key = "questList", label = "Quest list", page = "quests", group = "Quests",
-    tip = "A window (/cf quests, and a key binding) with every quest by zone: what you can take now, what comes later and why, the steps of a chain, "
-        .. "who gives and takes it with a waypoint, and what you've done with the date. The list is WoW Classic's, as far as WoW Forever still has the quests, "
-        .. "with WoW Forever's own names and needs; quests that are new are added as you meet them.",
+    tip = "Browse every quest by zone with requirements, chains, NPCs and waypoints. Opens with /cf quests.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() J.OpenQuests() end, when = function(f) return f.active end },
         { key = "filter", label = "Show", kind = "choice", choices = FILTERS, default = "all" },
-        { key = "hideDone", label = "Hide what's done", default = true },
-        { key = "hideOthers", label = "Hide what isn't for my side, class or race", default = true },
-        { key = "hideGrey", label = "Hide low-level quests", default = false, tip = "The ones that give no experience any more." },
+        { key = "hideDone", label = "Hide completed quests", default = true },
+        { key = "hideOthers", label = "Hide quests for other factions, classes and races", default = true },
+        { key = "hideGrey", label = "Hide low-level quests", default = false, tip = "Quests that no longer give XP." },
     },
     Enable = function(f)
         if not f.listening then

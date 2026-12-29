@@ -102,7 +102,7 @@ ChatFrameUtil = { GetActiveWindow = function() end }
 b:Click()
 ChatFrameUtil.GetActiveWindow = function() return { Insert = function(_, t) typed = t end } end
 b:Click()
-Is(typed, "Level 21: 200 of 10,000 experience (2.0%), 9,800 to go")
+Is(typed, "Level 21: 200 of 10,000 XP (2.0%), 9,800 to go")
 xp:SetOpt("text", "ALWAYS")
 
 -- Upright, with marks

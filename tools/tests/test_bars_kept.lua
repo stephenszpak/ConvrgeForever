@@ -77,7 +77,7 @@ K.MakeAgain(h, "CF Health"); assert(Body("CF Health"):find("13446"))
 
 -- Lines of their own
 assert(K.SetLines(h, "CF Health", "before", "hello"):find("Line 1"))
-assert(K.SetLines(h, "CF Health", "after", "/say " .. ("x"):rep(250)):find("letters too many"))
+assert(K.SetLines(h, "CF Health", "after", "/say " .. ("x"):rep(250)):find("characters too long"))
 assert(not K.SetLines(h, "CF Health", "before", "/cancelform\r\n\n  /stand ") and not K.SetLines(h, "CF Health", "after", "/say hi"))
 T.run(1.5); Is("CF Health", "#showtooltip item:13446\n/cancelform\n/stand\n/use item:13446\n/say hi")
 -- Outgrown later: Shift goes first, then their lines from the bottom, always whole
@@ -85,7 +85,7 @@ assert(not K.SetLines(h, "CF Health", "after", "/say " .. ("a"):rep(150) .. "\n/
 Opt(h, "press", "ONE"); Bags({ { 13446, 1 }, { 19013, 1 } })
 local b = Body("CF Health")
 assert(#b <= 255 and b:find("castsequence") and not b:find("mod:shift] item:19013", 1, true) and b:find("/stand"), b)
-assert(select(2, K.Status("CF Health")):find("the Shift line", 1, true))
+assert(select(2, K.Status("CF Health")):find("the Shift modifier", 1, true))
 K.SetLines(h, "CF Health", "before", ""); K.SetLines(h, "CF Health", "after", ""); T.run(1.5)
 
 -- Off: stays, isn't updated, and goes only when asked to

@@ -111,7 +111,7 @@ T.run(21 * 60, 5); T.combat = true; T.fire("PLAYER_UPDATE_RESTING"); T.run(4); a
 
 -- The button shows the price and buys just that: the food for this level, not the cheap bread.
 Visit()
-assert(f.button:IsShown() and f.button.text:GetText() == "Buy what's missing: 26000c", f.button.text:GetText())
+assert(f.button:IsShown() and f.button.text:GetText() == "Restock: 26000c", f.button.text:GetText())
 assert(#bought == 0, "nothing by itself")
 Clear(); f.button:Click(); T.run(5)
 assert(money == 74000 and C_Item.GetItemCount(17030) == 5 and C_Item.GetItemCount(8952) == 20, Buys())
@@ -140,7 +140,7 @@ shop[1].special = nil
 -- The price moved since the button was drawn: nothing is bought, the button is redrawn.
 Visit(); shop[1].price = 9000
 Clear(); f.button:Click(); T.run(1)
-assert(#bought == 0 and Said("has changed") and f.button.text:GetText():find("61000c"), Dump())
+assert(#bought == 0 and Said("changed. Check") and f.button.text:GetText():find("61000c"), Dump())
 -- It changes halfway.
 f.button:Click(); assert(#bought == 1); shop[2].price = 9999
 Clear(); T.run(3)
@@ -150,12 +150,12 @@ Leave()
 -- The window closes halfway.
 bags = {}; money = 100000
 Visit(); f.button:Click(); Clear(); Leave(); T.run(3)
-assert(#bought == 1 and Said("the vendor closed") and not f.button:IsShown())
+assert(#bought == 1 and Said("you left the vendor") and not f.button:IsShown())
 f.button:Click(); T.run(1); assert(#bought == 1, "an old button does nothing")
 -- Nothing arrives.
 bags = {}; delivers = false
 Visit(); f.button:Click(); Clear(); T.run(8)
-assert(#bought == 1 and Said("didn't arrive") and Said("Nothing was bought"), Dump())
+assert(#bought == 1 and Said("didn't arrive") and Said("Nothing was purchased"), Dump())
 delivers = true; Leave()
 -- Switched off while buying.
 bags = {}; Visit(); f.button:Click(); f:Set(false); T.run(3); assert(#bought == 1 and not f.button:IsShown()); Leave()
@@ -222,20 +222,20 @@ end
 q:Set(true)
 bags = { { 600, 3 }, { 601, 1 }, { 602, 1 }, { 603, 1 }, { 604, 1 }, { 605, 5 } }
 T.fire("QUEST_LOG_UPDATE"); T.run(4)
-assert(Tip(600) == "Wanted for Wolves (3 of 8)", Tip(600))
-assert(Tip(601):find("May be left over"), "not the same item: " .. Tip(601))
-assert(Tip(602) == "Belongs to The Letter" and Tip(605) == "" and Tip(SECRET) == "")
+assert(Tip(600) == "Needed for Wolves (3 of 8)", Tip(600))
+assert(Tip(601):find("Possible leftover"), "not the same item: " .. Tip(601))
+assert(Tip(602) == "Quest: The Letter" and Tip(605) == "" and Tip(SECRET) == "")
 -- The window: what's kept, starts a quest or is in use isn't listed.
 questInfo[603] = { questID = 77 }
 CF.Protect.Keep(604, true)
 q.options[1].click(q)
 local lw = ConvrgeForeverLeftovers
 local function Left() local t = {}; for i, r in ipairs(lw.list.data) do t[i] = r.itemID .. "=" .. r.cols[3] end return table.concat(t, ",") end
-assert(Left() == "601=quest not known", Left())
+assert(Left() == "601=unknown quest", Left())
 -- Quests handed in: remembered from when you had them.
 quests, done[10], done[77] = {}, true, true
 T.fire("QUEST_LOG_UPDATE"); T.fire("BAG_UPDATE_DELAYED"); T.run(3)
-assert(Left() == "600=Wolves, done,601=quest not known,602=The Letter,603=quest not known", Left())
+assert(Left() == "600=Wolves, done,601=unknown quest,602=The Letter,603=unknown quest", Left())
 -- A click picks up that item, unless it has moved since or it's a fight. Nothing is destroyed.
 DeleteCursorItem = function() error("destroyed something") end
 local row = lw.list.data[1]
@@ -251,7 +251,7 @@ assert(lw.hint:GetText():find("couldn't be read"))
 quests = {}; bags = {}; T.fire("QUEST_LOG_UPDATE"); T.fire("BAG_UPDATE_DELAYED"); T.run(4)
 quests = { { title = "Locket", questID = 12, objectives = {} } }
 T.fire("QUEST_ACCEPTED", 12); bags = { { 603, 1 } }; questInfo = {}; T.run(3)
-assert(Tip(603) == "Belongs to Locket", Tip(603))
+assert(Tip(603) == "Quest: Locket", Tip(603))
 q:Set(false); assert(Tip(603) == "" and not lw:IsShown())
 
 ---------------------------------------------------------------------------
@@ -271,7 +271,7 @@ Enter(329, "party"); assert(#alerts == 0, "said already")
 T.run(11 * 60, 5); Enter(); assert(not Alerted("fishing pole"), "fishing outside is fine")
 T.combat = true; Enter(329, "party"); assert(#alerts == 0, "never in combat"); T.combat = false
 T.fire("PLAYER_REGEN_ENABLED"); T.run(3); assert(Alerted("fishing pole"))
-worn = {}; Clear(); T.fire("PLAYER_EQUIPMENT_CHANGED"); T.run(7); assert(Alerted("main hand is empty"))
+worn = {}; Clear(); T.fire("PLAYER_EQUIPMENT_CHANGED"); T.run(7); assert(Alerted("no main hand weapon"))
 -- Broken gear, unless Everyday already says it.
 worn, durability = { [16] = 501 }, { [5] = 0 }
 local dur = CF:Feature("qol", "durability"); dur:Set(true)
@@ -281,7 +281,7 @@ durability = {}
 -- Argent Dawn: only if you have one with you.
 Enter(329, "party"); assert(#alerts == 0)
 bags = { { 12846, 1 } }
-Enter(329, "party"); assert(Alerted("Put on your Argent Dawn Commission"), Dump())
+Enter(329, "party"); assert(Alerted("Equip your Argent Dawn Commission"), Dump())
 bags, worn[13] = {}, 12846
 T.run(11 * 60, 5)
 Enter(533, "raid"); assert(#alerts == 0, "right where it belongs")
@@ -290,10 +290,10 @@ worn[13], bags = nil, { { 12846, 1 } }
 T.run(11 * 60, 5)
 C_Map.GetBestMapForUnit = function() return 2000 end
 C_Map.GetMapInfo = function(m) return { parentMapID = m == 2000 and 1423 or nil } end
-Enter(); assert(Alerted("Put on your"), "a town in the Plaguelands")
+Enter(); assert(Alerted("Equip your"), "a town in the Plaguelands")
 -- Ammo
 T.class, worn[18], bags = "HUNTER", 500, { { 2512, 150 }, { 11284, 200 } }
-Enter(); assert(Alerted("Only 150 shots left"), Dump())
+Enter(); assert(Alerted("Only 150 ammo left"), Dump())
 g:SetOpt("ammo", false); T.run(11 * 60, 5); Enter(); assert(not Alerted("shots"))
 function GetInventoryItemID() return SECRET end
 Enter(); assert(#CF.log == 0)
@@ -307,6 +307,6 @@ C_CurrencyInfo.GetCurrencyInfo = function(id) assert(id == 3469); return { name 
 Clear(); r:Set(true); T.run(4); assert(#alerts == 0)
 have = 155; T.fire("CURRENCY_DISPLAY_UPDATE", 3469, 155); T.run(4); assert(Alerted("155 of 165"))
 Clear(); T.fire("CURRENCY_DISPLAY_UPDATE", 3469); T.run(4); assert(#alerts == 0)
-have = 165; T.fire("CURRENCY_DISPLAY_UPDATE", 3469); T.run(4); assert(Alerted("is full"))
+have = 165; T.fire("CURRENCY_DISPLAY_UPDATE", 3469); T.run(4); assert(Alerted("is capped"))
 Clear(); have = SECRET; T.fire("CURRENCY_DISPLAY_UPDATE", 3469); T.run(4); assert(#alerts == 0)
 r:Set(false)

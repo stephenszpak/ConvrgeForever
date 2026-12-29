@@ -10,13 +10,13 @@ local f = F({ { label = "Try", kind = "button" }, { key = "title" }, { label = "
     { key = "mineOn" }, { key = "mineColor", kind = "color" }, { key = "raids", chip = "Raids" }, { key = "brandnew" }, { label = "The end", kind = "note" } })
 local b = G.Of(f)
 assert(#b == 6 and b[1].title == nil and b[1].items[1].o.label == "Try")
-assert(b[2].title == "Show It In" and #b[2].chips == 1 and #b[2].items == 0)
+assert(b[2].title == "Show In" and #b[2].chips == 1 and #b[2].items == 0)
 assert(b[3].title == "Rows" and b[3].items[1].o.key == "title" and b[3].items[2].o.label == "About pets" and b[3].items[3].o.key == "pets" and b[3].items[4].o.label == "Pick")
 assert(b[4].title == "Color" and #b[4].items == 1 and b[4].items[1].with.key == "mineColor")
 assert(b[5].title == "More" and b[5].items[1].o.key == "brandnew" and b[6].items[1].o.label == "The end")
 assert(G.Check(f):find("brandnew"))
 local few = G.Of({ key = "x", module = { key = "y" }, options = { { key = "a" }, { key = "world", chip = "World" } } })
-assert(#few == 2 and few[1].title == "Show It In" and few[2].title == nil and few[2].items[1].o.key == "a")
+assert(#few == 2 and few[1].title == "Show In" and few[2].title == nil and few[2].items[1].o.key == "a")
 
 -- A card
 local function Card(key) for _, c in ipairs(T.frames) do if c.feature and c.feature.key == key and c.head and c:IsVisible() then return c end end end
@@ -79,5 +79,5 @@ p.box:SetText("0.333"); p.box:GetScript("OnEditFocusLost")(p.box); assert(v == 0
 
 -- The search finds a heading
 CF.Open("home")
-local found = CF.Search.Find({ { title = "Combat", order = 1, phrases = G.Titles(CF:Feature("hud", "crosshair")) } }, "out of reach")
+local found = CF.Search.Find({ { title = "Combat", order = 1, phrases = G.Titles(CF:Feature("hud", "crosshair")) } }, "out of range")
 assert(#found == 1)

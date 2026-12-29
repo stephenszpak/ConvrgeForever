@@ -26,8 +26,8 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
 local M = CF:NewModule("controller", {
     title = "Controller",
-    short = "Cast from A, B, X and Y without a trigger",
-    description = "Cast from A, B, X and Y without holding a trigger, for WoW Forever's Gamepad UI.",
+    short = "Cast with A, B, X and Y, no trigger needed",
+    description = "Cast with A, B, X and Y without holding a trigger in WoW Forever's Gamepad UI.",
     group = "character",
     offByDefault = true,
     defaults = {
@@ -508,7 +508,7 @@ local function Set(code, entry)
     end
     char.buttons[code] = entry
     Changed()
-    if InCombatLockdown() then CF.Print("saved, it takes effect when you leave combat.", "Controller") end
+    if InCombatLockdown() then CF.Print("saved. It applies when you leave combat.", "Controller") end
 end
 
 local function SpellEntry(id)
@@ -626,12 +626,11 @@ local function BuildPage(p)
     p.checks = {
         W.Check(p, "Show my abilities on the gamepad bar", function() return db.showIcons end,
             function(v) db.showIcons = v end,
-            "Puts the ability's icon, cooldown and range over the A, B, X and Y circles while pressing them would cast it.",
+            "Shows the ability's icon, cooldown and range over the A, B, X and Y buttons.",
             Changed),
-        W.Check(p, "A highlighted enemy counts too", function() return db.softTarget end,
+        W.Check(p, "Count soft-targeted enemies", function() return db.softTarget end,
             function(v) db.softTarget = v end,
-            "The Gamepad UI highlights the enemy in front of you before you target it. With this on, that's enough to cast, "
-                .. "but Jump and Interact also stop working whenever an enemy is in front of you.",
+            "Casts on the enemy the Gamepad UI highlights, but Jump and Interact won't work while one is in front of you.",
             Changed),
     }
     p.checks[1]:SetPoint("TOPLEFT", 0, -58)
@@ -648,10 +647,11 @@ local function BuildPage(p)
         end, Changed)
     p.when:SetPoint("TOPLEFT", 0, -86)
     p.when:SetWidth(240)
-    W.Tooltip(p.when, "Target: only with a living enemy targeted. Combat: also whenever you're in combat (for heals and buffs). Always: the button no longer does its game action.")
+    W.Tooltip(p.when, "Target: living enemy targeted. Combat: also any time in combat. Always: replaces the button's game "
+        .. "action.")
     p.clear = W.Button(p, "Clear", 60, 20, function() Set(selected, nil) end)
     p.clear:SetPoint("LEFT", p.when, "LEFT", 250, 0)
-    W.Tooltip(p.clear, "Gives the button back to the game.")
+    W.Tooltip(p.clear, "Restores the button's default action.")
 
     p.source = {}
     local prev
@@ -673,7 +673,7 @@ local function BuildPage(p)
     p.search:SetPoint("TOPLEFT", p, "TOP", 8, -140)
     p.search:SetPoint("TOPRIGHT", 0, -140)
 
-    p.head = W.ListHeader(p, LEFT_COLS, { "Button", "Does", "When" })
+    p.head = W.ListHeader(p, LEFT_COLS, { "Button", "Action", "When" })
     p.head:SetPoint("TOPLEFT", 0, -118)
     p.head:SetPoint("TOPRIGHT", p, "TOP", -8, -118)
     p.list = W.List(p, LEFT_COLS, 22, #BUTTONS)
@@ -686,8 +686,8 @@ local function BuildPage(p)
     p.help:SetPoint("TOPLEFT", p.list, "BOTTOMLEFT", 0, -8)
     p.help:SetPoint("TOPRIGHT", p.list, "BOTTOMRIGHT", 0, -8)
     p.help:SetWordWrap(true)
-    p.help:SetText("Click a button, then what it should do on the right, or drop a spell, item or macro on it. "
-        .. "With a trigger or shoulder held, every button works as the game has it.")
+    p.help:SetText("Pick a button, then an action on the right, or drop a spell, item or macro on it. Triggers still use "
+        .. "the default actions.")
 
     p.pick = W.List(p, RIGHT_COLS, 20, 12)
     p.pick:SetPoint("TOPLEFT", p, "TOP", 8, -170)
@@ -711,20 +711,20 @@ local function LostActions()
 end
 
 local function StateText()
-    if pending then return C(YELLOW, "Your changes take effect when you leave combat.") end
+    if pending then return C(YELLOW, "Changes apply when you leave combat.") end
     if status == "other" then
-        return C(YELLOW, OtherAddon() .. " is running and sets up the same buttons, so this is paused. Turn it off to use this.")
+        return C(YELLOW, OtherAddon() .. " is running and binds the same buttons, so this is paused. Disable it to use this.")
     elseif status == "gamepad" or not GamepadUI() then
-        return C(YELLOW, "The Gamepad UI is off. Turn it on in Options > Gamepad > Enable Gamepad UI.")
+        return C(YELLOW, "The Gamepad UI is off. Enable it in Options > Gamepad > Enable Gamepad UI.")
     elseif status == "frames" then
-        return C(YELLOW, "The game's gamepad bars weren't found, so nothing is changed. Try /reload.")
+        return C(YELLOW, "Couldn't find the gamepad action bars. Try /reload.")
     elseif status == "off" then
-        return C(GREY, "Nothing set yet: every button does what the game gives it.")
+        return C(GREY, "Nothing set yet: every button uses its default action.")
     end
     local lost = LostActions()
     if #lost > 0 then
         return C(YELLOW, table.concat(lost, " and ") .. (#lost == 1 and " isn't" or " aren't")
-            .. " on any button now. Put it on a stick press or paddle from Game, or cast on Target instead of Always.")
+            .. " on any button now. Set it on a stick press or paddle from Game, or use Target instead of Always.")
     end
     return C(GREEN, "On.") .. " No trigger needed for the buttons below."
 end
@@ -741,10 +741,10 @@ local function ButtonTip(b, e)
         if not b.slot then
             local action = Call(GetBindingAction, KeyOf(b))
             if action and action ~= "" then
-                tt:AddLine("The game's key binding: " .. (Call(GetBindingName, action) or action)
+                tt:AddLine("Default keybinding: " .. (Call(GetBindingName, action) or action)
                     .. (e and " (replaced)" or ""), 0.8, 0.8, 0.8, true)
             end
-            tt:AddLine("No game action to fall back on, so it always does what you set.", 0.55, 0.55, 0.55, true)
+            tt:AddLine("No default action here, so it always does what you set.", 0.55, 0.55, 0.55, true)
         end
     end
 end
@@ -797,7 +797,7 @@ local function RefreshPage(p)
             }
         end
     end
-    p.pick:SetData(picks, filter ~= "" and "Nothing matches." or "Nothing here to pick.")
+    p.pick:SetData(picks, filter ~= "" and "No matches." or "Nothing to pick here.")
 end
 
 M.pages = {
@@ -850,7 +850,7 @@ function M:slash(msg)
             if e then print("  " .. b.label .. " [" .. KeyOf(b) .. "]: " .. Label(e) .. ", " .. WHEN_TEXT[WhenOf(b, e)]) end
         end
     elseif msg == "help" then
-        CF.Print("/cf controller - open the page · /cf controller status - what each button does", "Controller")
+        CF.Print("/cf controller - open settings · /cf controller status - list what each button does", "Controller")
     else
         CF.Open("controller")
     end

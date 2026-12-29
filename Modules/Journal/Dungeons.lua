@@ -498,18 +498,17 @@ local function Won(f, id, name)
     J.AddKill(id, Text(name))
     if f:Opt("say") then
         local mine, all = J.Kills(id)
-        CF.Print(("%s: killed %d time%s by this character, %d by all of yours."):format(Text(name) or "Boss", mine, mine == 1 and "" or "s", all), M.title)
+        CF.Print(("%s: killed %d time%s by this character, %d by all your characters."):format(Text(name) or "Boss", mine, mine == 1 and "" or "s", all), M.title)
     end
 end
 
 CF:NewFeature("journal", {
     key = "bossKills", label = "Count boss kills", page = "dungeons", group = "Bosses",
-    tip = "Counts the dungeon and raid bosses each of your characters kills, from the day you switch this on: the game doesn't say how many there were before. "
-        .. "The numbers show in the dungeon window.",
+    tip = "Counts dungeon and raid boss kills on each character, starting when you turn this on. Shown in the dungeon window.",
     options = {
-        { key = "say", label = "Say the count in chat after a kill", default = false },
-        { label = "Forget all counts", kind = "button", width = 130, click = function()
-            CF.W.Confirm("Forget how often every character killed each boss?", "Forget", function()
+        { key = "say", label = "Announce the count in chat after a kill", default = false },
+        { label = "Reset all counts", kind = "button", width = 130, click = function()
+            CF.W.Confirm("Reset every boss kill count on all characters?", "Reset", function()
                 M.db.kills, M.db.fights = nil, nil
                 for _, fn in ipairs(changed) do CF.Try("journal", fn) end
             end)

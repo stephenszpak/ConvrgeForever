@@ -37,7 +37,7 @@ local function Row(i) return m.rows[i].label:GetText(), m.rows[i].value:GetText(
 local a, b = Row(1); assert(a == "Bram" and b == "100%", b)
 a, b = Row(2); assert(a == "Tester" and b == "50%" and m.rows[2].mark:IsShown())
 assert(Row(3) == "Rex" and m.title:GetText() == "Ragnaros")
-assert(m.status:GetText() == "Room left: 50% (5.5k)", m.status:GetText())
+assert(m.status:GetText() == "Threat to spare: 50% (5.5k)", m.status:GetText())
 assert(m.line:IsShown() and math.abs(m.rows[1].sb:GetValue() - 100 / 110) < 0.001, "the scale reaches the pull line")
 f:SetOpt("percent", "tank"); f:SetOpt("amount", true)
 a, b = Row(2); assert(b == "5.5k  55%", b)
@@ -51,7 +51,7 @@ f:SetOpt("max", 8)
 
 -- You have it, and someone is close
 threat.player = { true, 3, 100, 100, 1000000 }; threat.party1 = { false, 1, 95, 104, 1040000 }
-T.run(0.5); assert(m.status:GetText() == "It's on you, next at 95%", m.status:GetText())
+T.run(0.5); assert(m.status:GetText() == "You have aggro, next at 95%", m.status:GetText())
 
 -- Hidden: group order, bars still filled, no numbers read
 threat.player = { SECRET, SECRET, SECRET, SECRET, SECRET }; threat.party1 = { SECRET, SECRET, SECRET, SECRET, SECRET }

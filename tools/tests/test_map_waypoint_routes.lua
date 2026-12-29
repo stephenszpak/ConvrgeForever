@@ -45,7 +45,7 @@ SlashCmdList.CONVRGEFOREVER("way route")
 local w = ConvrgeForeverRoute
 assert(w:IsShown() and #w.list.data == 100 and #w.saved.data == 3)
 w.list.data[2].onClick(); w.Go:Click(); assert(r.at == 2); w.Down:Click(); assert(w.picked == 3 and r.at == 3)
-w.Remove:Click(); assert(#r.stops == 99); w["Add where I am"]:Click(); assert(#r.stops == 100)
+w.Remove:Click(); assert(#r.stops == 99); w["Add my location"]:Click(); assert(#r.stops == 100)
 w.name:SetText("Long"); w.Save:Click(); w.Share:Click(); w.Import:Click(); w.saved.data[1].onClick(); w.Load:Click(); assert(#r.stops == 3)
 T.run(3)
 f:Set(false); assert(not w:IsShown())

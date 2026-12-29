@@ -22,7 +22,7 @@ local function ButtonName(button, modifiers)
     local text = MOUSE[button] or n and ({ "Left click", "Right click", "Middle click" })[tonumber(n)] or n and "Mouse button " .. n or button
     local mods = ""
     if type(modifiers) == "number" and modifiers ~= 0 then
-        mods = type(GetStringFromModifiers) == "function" and GetStringFromModifiers(modifiers) or "With a key held"
+        mods = type(GetStringFromModifiers) == "function" and GetStringFromModifiers(modifiers) or "With modifier"
     end
     return mods ~= "" and mods .. " + " .. text or text
 end
@@ -41,7 +41,7 @@ function B.ClickBindings()
         elseif kind == T.Macro then
             what, label = GetMacroInfo(id), "Macro"
         elseif kind == T.Interaction then
-            what, label = id == Enum.ClickBindingInteraction.Target and "Target" or "Open the menu", "Game"
+            what, label = id == Enum.ClickBindingInteraction.Target and "Target" or "Open menu", "Game"
         end
         if button and label then
             out[#out + 1] = { button = ButtonName(button, Plain(b.modifiers)), what = Plain(what) or "?", kind = label }
@@ -57,16 +57,17 @@ end
 
 local function OpenList()
     CF.modules.gear.RowWindow("ClickCast", {
-        title = "Click casting",
+        title = "Click Casting",
         columns = { { 150 }, { 150 }, { 50 } },
         rows = function()
             local rows = {}
             for _, b in ipairs(B.ClickBindings() or {}) do rows[#rows + 1] = { cols = { b.button, b.what, b.kind } } end
             return rows
         end,
-        empty = B.ClickBindings() and "Nothing is bound yet, so the game's usual clicks apply." or "This client has no click casting.",
-        hint = "What the game casts when you click a unit frame. Change it in the game's own window: "
-            .. (Command() and "type " .. Command() .. " or use the button." or "use the button, or Options, Keybindings."),
+        empty = B.ClickBindings() and "No click casts are bound, so default clicks apply." or "This client doesn't "
+            .. "support click casting.",
+        hint = "What the game casts when you click a unit frame. Change it in the default window: "
+            .. (Command() and "type " .. Command() .. " or use the button." or "use the button, or Options > Keybindings."),
     }):Open()
 end
 
@@ -156,7 +157,7 @@ local function Make(f)
             if not down and not InCombatLockdown() and ToggleClickBindingFrame then ToggleClickBindingFrame() end
         end)
     end
-    W.Tooltip(button, "Opens the game's own click casting: spells and macros on mouse buttons over unit frames.")
+    W.Tooltip(button, "Opens the default click casting window, where you bind spells and macros to clicks on unit frames.")
     CF.Layout.Register(KEY, {
         frame = button, label = "Click casting button", default = DEFAULT,
         active = function() return f.active and f:Opt("where") == "own" end,
@@ -166,13 +167,13 @@ local function Make(f)
 end
 
 CF:NewFeature("bars", {
-    key = "clickCast", page = "library", group = "Click casting",
+    key = "clickCast", page = "library", group = "Click Casting",
     label = "Click casting button",
-    tip = "The game can cast spells and macros when you click a unit frame. This button opens its window for that. It's hidden in combat.",
+    tip = "Adds a shortcut to the default click casting window. Hidden in combat.",
     options = {
-        { key = "where", kind = "choice", label = "Where", default = "windows",
-            choices = { { "windows", "By the spellbook and macros" }, { "own", "Its own place (/cf move)" } } },
-        { kind = "button", label = "Show what's bound", width = 150, click = OpenList },
+        { key = "where", kind = "choice", label = "Position", default = "windows",
+            choices = { { "windows", "By the spellbook and macro window" }, { "own", "Free (/cf move)" } } },
+        { kind = "button", label = "Show bindings", width = 150, click = OpenList },
     },
     events = {
         ADDON_LOADED = function(f) HookWindows(f) end,      -- both windows load when first opened

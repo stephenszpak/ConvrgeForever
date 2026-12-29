@@ -69,7 +69,7 @@ assert(Text("xp") == "XP 25.0% +10%", Text("xp"))
 assert(Text("gold"):find("12"), Text("gold"))
 
 -- Tooltips; memory is read then and only then.
-for key, want in pairs({ friends = "Palla %(Pal%)", guild = "Zed", clock = "Daily reset in>1 h 1 m", speed = "world", gold = "Earned today",
+for key, want in pairs({ friends = "Palla %(Pal%)", guild = "Zed", clock = "Daily reset in>1 h 1 m", speed = "World", gold = "Earned today",
     bags = "10 of 32", durability = "Durability", xp = "750", professions = "Fishing", addons = "Addon 2>" }) do
     P(key):GetScript("OnEnter")(P(key))
     assert(Tip():find(want), key .. ": " .. Tip())

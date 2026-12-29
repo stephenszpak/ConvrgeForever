@@ -68,7 +68,7 @@ end
 D.BAR_STYLES = {
     { "fade", "Fade", "along", { 0, 0, 0, 0.62 }, { 0, 0, 0, 0 } },
     { "twotone", "Two-tone", "along", { 0.10, 0.05, 0.45, 0.70 }, { 0.10, 0.05, 0.45, 0 } },
-    { "shade", "Soft shade", "across", { 0, 0, 0, 0.42 }, { 0, 0, 0, 0 } },
+    { "shade", "Soft gradient", "across", { 0, 0, 0, 0.42 }, { 0, 0, 0, 0 } },
     { "solid", "Solid" },
     { "eui", "Match EllesmereUI" },
 }

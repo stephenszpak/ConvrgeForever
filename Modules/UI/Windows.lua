@@ -219,7 +219,7 @@ local function MakeDrawer(f)
     opener:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("Minimap buttons")
-        GameTooltip:AddLine(("Click: %d in here"):format(#Wanted()), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("Click: show %d buttons"):format(#Wanted()), 0.8, 0.8, 0.8)
         GameTooltip:AddLine("Drag: move", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
@@ -229,23 +229,22 @@ local function MakeDrawer(f)
 end
 
 CF:NewFeature("ui", {
-    key = "minimapButtons", label = "Tidy minimap buttons", page = "windows", group = "Minimap",
-    tip = "Puts other addons' minimap buttons in a small drawer, opened with one button. The game's own buttons stay put. "
-        .. "Does nothing with EllesmereUI's minimap, which groups them itself.",
+    key = "minimapButtons", label = "Minimap button bag", page = "windows", group = "Minimap",
+    tip = "Collects other addons' minimap buttons behind one button. Not used with EllesmereUI's minimap, which has its own.",
     options = {
-        { key = "side", label = "Opens to the", kind = "choice", default = "LEFT",
+        { key = "side", label = "Open direction", kind = "choice", default = "LEFT",
           choices = { { "LEFT", "Left" }, { "RIGHT", "Right" }, { "DOWN", "Bottom" }, { "UP", "Top" } } },
-        { key = "seconds", label = "Close after, seconds", kind = "stepper", min = 0, max = 30, step = 1, big = 5, default = 3 },
-        { kind = "note", label = "Counted from when the mouse leaves it. 0 keeps it open until you click again." },
-        { key = "own", label = "Our own button too", default = false },
-        { key = "angle", label = "Place around the minimap", kind = "stepper", min = 0, max = 359, step = 5, big = 45, default = 225 },
+        { key = "seconds", label = "Auto-close after (sec)", kind = "stepper", min = 0, max = 30, step = 1, big = 5, default = 3 },
+        { kind = "note", label = "Starts when your cursor leaves. 0 keeps it open until you click again." },
+        { key = "own", label = "Include our button", default = false },
+        { key = "angle", label = "Position around the minimap", kind = "stepper", min = 0, max = 359, step = 5, big = 45, default = 225 },
     },
     events = { PLAYER_ENTERING_WORLD = CollectSoon, ADDON_LOADED = CollectSoon },
     Enable = function(f)
         f.soon = nil
         if not Minimap then return end
         if EllesmereMinimap() then
-            if inWorld then Say("EllesmereUI's minimap already groups these buttons, so this has nothing to do.") end
+            if inWorld then Say("EllesmereUI's minimap already groups these buttons, so this does nothing.") end
             return
         end
         if not drawer then MakeDrawer(f) end
@@ -494,15 +493,15 @@ local function AdoptAll(f)
 end
 
 CF:NewFeature("ui", {
-    key = "moveWindows", label = "Move the game's windows", page = "windows", group = "Game windows",
-    tip = "Drag the character, spellbook, map, friends, vendor, mail, auction, bag and other windows by their title. "
-        .. "They open where you left them. Not in combat. Stands aside for EllesmereUI's Shifter and for the Gamepad UI.",
+    key = "moveWindows", label = "Movable game windows", page = "windows", group = "Game Windows",
+    tip = "Drag default windows by their title bar; they reopen where you left them. Paused for EllesmereUI's Shifter and "
+        .. "the Gamepad UI.",
     options = {
-        { kind = "note", label = "Ctrl and mouse wheel on the title: bigger or smaller (not the maps)." },
-        { kind = "note", label = "Ctrl and right-click on the title: put that window back." },
-        { kind = "button", label = "Put all windows back", width = 170, click = function(f)
-            if not M.db.windows or not next(M.db.windows) then return Say("No window has been moved.") end
-            W.Confirm("Put every game window back to its own place and size?", "Put back", function()
+        { kind = "note", label = "Ctrl-scroll the title bar to resize (except maps)." },
+        { kind = "note", label = "Ctrl-right-click the title bar to reset a window." },
+        { kind = "button", label = "Reset all windows", width = 170, click = function(f)
+            if not M.db.windows or not next(M.db.windows) then return Say("No windows have been moved.") end
+            W.Confirm("Reset every game window to its default position and size?", "Reset", function()
                 M.db.windows = nil
                 for frame in pairs(windows) do SendHome(frame) end
             end)
@@ -516,8 +515,8 @@ CF:NewFeature("ui", {
     Enable = function(f)
         local by = WindowsTaken()
         if by and inWorld then
-            Say(by == "shifter" and "EllesmereUI's Shifter already moves these windows, so this stands aside."
-                or "The Gamepad UI places windows itself, so this stands aside.")
+            Say(by == "shifter" and "EllesmereUI's Shifter already moves these windows, so this is paused."
+                or "The Gamepad UI positions windows itself, so this is paused.")
         end
         -- Where the game has put them since this was last on.
         for frame, w in pairs(windows) do
@@ -556,8 +555,8 @@ end
 
 -- Why it can't be changed right now, or nil.
 local function Blocked(info)
-    if info.locked then return "The game doesn't let this one be changed." end
-    if info.secure and InCombatLockdown() then return "This one can't be changed in combat." end
+    if info.locked then return "This setting can't be changed." end
+    if info.secure and InCombatLockdown() then return "This setting can't be changed in combat." end
 end
 
 function C.All()
@@ -609,7 +608,7 @@ function C.Set(name, value)
     pcall(C_CVar and C_CVar.SetCVar or SetCVar, name, value)
     local now = CVarInfo(name)
     if not now or now.value == info.value then
-        Say(("The game didn't take %s for %s."):format(value, name))
+        Say(("The game rejected %s for %s."):format(value, name))
         return false
     end
     local before = Before()
@@ -636,7 +635,7 @@ function C.Refresh()
         if changed then item.r, item.g, item.b = 1, 0.82, 0.3 end
         data[#data + 1] = item
     end
-    f.list:SetData(data, #C.All() == 0 and "The game gave no list of its settings." or "Nothing found")
+    f.list:SetData(data, #C.All() == 0 and "Couldn't load the settings list." or "No results")
     C.Detail()
 end
 
@@ -658,7 +657,8 @@ function C.Detail()
     end
     local help = ""
     for _, c in ipairs(C.All()) do if c.name == info.name then help = c.help end end
-    local kept = info.account and "Kept with your account." or info.character and "Kept with your character." or "Kept on this computer."
+    local kept = info.account and "Saved per account." or info.character and "Saved per character." or "Saved on "
+        .. "this computer."
     f.name:SetText(info.name)
     f.help:SetText((help ~= "" and help .. " " or "") .. kept .. " " .. W.C(W.YELLOW, Blocked(info) or ""))
     local free = not Blocked(info)
@@ -691,7 +691,7 @@ function C.Build()
 
     f.search = W.EditBox(f, 230, "Search names and descriptions", function() C.Refresh() end)
     f.search:SetPoint("TOPLEFT", 14, -40)
-    f.filter = W.Choice(f, "Show", { { "all", "All" }, { "changed", "Not at default" }, { "mine", "Changed here" } },
+    f.filter = W.Choice(f, "Show", { { "all", "All" }, { "changed", "Modified" }, { "mine", "Changed here" } },
         function() return f.show end, function(v) f.show = v; f.list.offset = 0; C.Refresh() end)
     f.filter:SetPoint("LEFT", f.search, "RIGHT", 16, 0)
 
@@ -719,7 +719,7 @@ function C.Build()
         Set(info and info.default)
     end)
     f.default:SetPoint("LEFT", f.set, "RIGHT", 8, 0)
-    f.undo = W.Button(f, "As before", 80, 24, function() Set(Before()[f.picked]) end)
+    f.undo = W.Button(f, "Original", 80, 24, function() Set(Before()[f.picked]) end)
     f.undo:SetPoint("LEFT", f.default, "RIGHT", 8, 0)
     W.Tooltip(f.undo, "The value it had before you first changed it here.")
     f.pin = W.Button(f, "Pin", 70, 24, function()
@@ -727,7 +727,7 @@ function C.Build()
         C.Refresh()
     end)
     f.pin:SetPoint("LEFT", f.undo, "RIGHT", 8, 0)
-    W.Tooltip(f.pin, "Pinned settings are always at the top.")
+    W.Tooltip(f.pin, "Pinned settings always stay at the top.")
     f:SetScript("OnShow", C.Refresh)
     cvarFrame = f
     W.ApplySkin(f)
@@ -747,9 +747,8 @@ local function CVarsChanged(f)
 end
 
 CF:NewFeature("ui", {
-    key = "cvars", label = "Console settings window", page = "windows", group = "Game settings",
-    tip = "Every hidden setting the game has (its CVars), with a search, the default, and pins for the ones you use. "
-        .. "What you change stays changed.",
+    key = "cvars", label = "Console variables (CVars)", page = "windows", group = "Game Settings",
+    tip = "Search, edit and pin the game's hidden settings. Changes stay until you reset them.",
     options = {
         { kind = "button", label = "Open", width = 100, click = function(f) if f.active then C.Open() end end,
           when = function(f) return f.active end },
@@ -799,24 +798,25 @@ local function ApplyHDR(f)
 end
 
 CF:NewFeature("ui", {
-    key = "hdr", label = "HDR", page = "windows", group = "Game settings",
-    tip = "Brighter highlights and deeper colors, for a screen that can do HDR with HDR switched on in your computer's display settings. "
-        .. "Switched off, your own settings come back.",
+    key = "hdr", label = "HDR", page = "windows", group = "Game Settings",
+    tip = "Brighter highlights and richer colors. Requires an HDR display with HDR enabled in your system settings.",
     options = {
-        { key = "factor", label = "Highlights, % of normal white", kind = "stepper", min = 100, max = 1000, step = 10, big = 50, default = 200,
-          tip = "Never more than your screen can show." },
-        { key = "ownBrightness", label = "Set the brightness myself", default = false, tip = "Otherwise it's taken from your screen." },
-        { key = "brightness", label = "Brightness, nits", kind = "stepper", min = 80, max = 500, step = 1, big = 10, default = 203,
+        { key = "factor", label = "Highlight brightness (% of white)", kind = "stepper", min = 100, max = 1000, step = 10, big = 50, default = 200,
+          tip = "Limited by what your display supports." },
+        { key = "ownBrightness", label = "Set brightness manually", default = false, tip = "When off, uses your "
+            .. "display's value." },
+        { key = "brightness", label = "Brightness (nits)", kind = "stepper", min = 80, max = 500, step = 1, big = 10, default = 203,
           when = function(f) return f:Opt("ownBrightness") end },
-        { key = "ownPeak", label = "Set my screen's peak brightness myself", default = false, tip = "For a screen that reports it wrong." },
-        { key = "peak", label = "Peak, nits", kind = "stepper", min = 200, max = 4000, step = 50, big = 200, default = 400,
+        { key = "ownPeak", label = "Set peak brightness manually", default = false, tip = "For displays that "
+            .. "report the wrong value." },
+        { key = "peak", label = "Peak (nits)", kind = "stepper", min = 200, max = 4000, step = 50, big = 200, default = 400,
           when = function(f) return f:Opt("ownPeak") end },
-        { kind = "note", label = "No difference? The graphics may need a restart." },
+        { kind = "note", label = "No difference? Try restarting graphics." },
         { kind = "button", label = "Restart graphics", width = 130, tip = "The screen goes black for a moment.",
           click = function() if RestartGx and not InCombatLockdown() then RestartGx() end end },
-        { kind = "button", label = "What's in use now?", width = 150, click = function()
-            if GetCVar("HDROutput") == nil then return Say("This client has no HDR settings.") end
-            local function Own(use, name) return GetCVar(use) == "1" and GetCVar(name) .. " nits" or "from your screen" end
+        { kind = "button", label = "Show current values", width = 150, click = function()
+            if GetCVar("HDROutput") == nil then return Say("This client doesn't support HDR.") end
+            local function Own(use, name) return GetCVar(use) == "1" and GetCVar(name) .. " nits" or "from your display" end
             Say(("HDR is %s. Highlights %d%%, brightness %s, peak %s."):format(GetCVar("HDROutput") == "1" and "on" or "off",
                 (tonumber(GetCVar("HDRFactor")) or 0) * 100, Own("useHDRBrightness", "HDRBrightness"),
                 Own("useHDRPeakBrightness", "HDRPeakBrightness")))

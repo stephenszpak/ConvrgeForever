@@ -143,18 +143,20 @@ local function ItemLine(f, x)
     local alts = f:Opt("alts") and math.min(left, s.alts) or 0
     local function Say(short, long) parts[#parts + 1] = short; tip[#tip + 1] = long end
     if x.off then
-        Say(x.kind == "weapon" and "Not on your weapon" or "Buff missing", x.kind == "weapon" and "It isn't on your weapon." or "You don't have its buff.")
+        Say(x.kind == "weapon" and "Not applied" or "Buff missing", x.kind == "weapon" and "It isn't applied to "
+            .. "your weapon." or "You're "
+            .. "missing this buff.")
     elseif x.unknown and not x.on then
-        Say("Buff unknown", "Whether its buff is on you can't be seen now: the game hides it.")
+        Say("Buff unknown", "The game is hiding this buff right now.")
     end
     if bank > 0 then Say(bank .. " in bank", ("%d in your bank"):format(s.bank)) end
-    if mail > 0 then Say(mail .. " in mail, last seen", ("%d in your mail, as last seen %s"):format(held, date("%d %b, %H:%M", seen))) end
-    if alts > 0 then Say(alts .. " on alts", ("%d on your other characters or in the Warband bank"):format(s.alts)) end
+    if mail > 0 then Say(mail .. " in mail (last seen)", ("%d in your mail as of %s"):format(held, date("%d %b, %H:%M", seen))) end
+    if alts > 0 then Say(alts .. " on alts", ("%d on your alts or in the Warband bank"):format(s.alts)) end
     left = left - alts
     if left > 0 then
         local info = CF.CONSUMES.ITEMS[id]
         if info and info.noBuy then
-            Say(left .. " to get", ("%d still to get: it can't be bought"):format(left))
+            Say(left .. " to get", ("%d still needed: can't be bought"):format(left))
         else
             local price, from = nil, nil
             if f:Opt("prices") then price, from = CF.Items.Price(id) end
@@ -166,7 +168,7 @@ local function ItemLine(f, x)
     if x.off or need > bank + mail then state = "bad"
     elseif need > 0 then state = "there"
     elseif x.unknown and not x.on then state = "unknown" end
-    if #s.entry.ids > 1 then tip[#tip + 1] = ("Any of %d kinds counts."):format(#s.entry.ids) end
+    if #s.entry.ids > 1 then tip[#tip + 1] = ("Any of %d types counts."):format(#s.entry.ids) end
     return { state = state, item = id, icon = Plain(C_Item.GetItemIconByID(id)), name = M.ItemLabel(id),
         value = x.want > 0 and ("%d/%d"):format(s.bags, x.want) or "", sub = #parts > 0 and table.concat(parts, ", ") or nil, tip = tip }
 end
@@ -243,7 +245,7 @@ local function MakeView(f, stage)
         D.SetFont(self.sum, look, small)
         D.SetFont(self.more, look, small)
         self.title:SetText("Raid Ready")
-        self.sum:SetText(missing > 0 and missing .. " missing" or unknown > 0 and unknown .. " unknown" or "All there")
+        self.sum:SetText(missing > 0 and missing .. " missing" or unknown > 0 and unknown .. " unknown" or "All set")
         local c = missing > 0 and COLOR.bad or unknown > 0 and COLOR.unknown or COLOR.ok
         self.sum:SetTextColor(c[1], c[2], c[3])
         local y, most = HEAD + PAD, f:Opt("most")
@@ -288,7 +290,7 @@ local function MakeView(f, stage)
         self.more:SetShown(over > 0 or #lines == 0)
         self.more:ClearAllPoints()
         self.more:SetPoint("TOPLEFT", PAD + 2, -y - 2)
-        self.more:SetText(over > 0 and ("and %d more"):format(over) or #lines == 0 and "Nothing is missing from your raid kit." or "")
+        self.more:SetText(over > 0 and ("and %d more"):format(over) or #lines == 0 and "Your raid kit is complete." or "")
         if over > 0 or #lines == 0 then y = y + small + 6 end
         frame:SetSize(width, y + PAD)
     end
@@ -298,7 +300,7 @@ end
 local SAMPLE = {
     { state = "bad", name = "Gear", value = "0%", sub = "1 broken, 2 under 40%", icon = "Interface\\Icons\\Trade_BlackSmithing" },
     { state = "bad", name = "Greater Fire Protection Potion", value = "1/4", sub = "1 in bank, 2 to buy", icon = "Interface\\Icons\\INV_Potion_24" },
-    { state = "there", name = "Flask of Supreme Power", value = "0/2", sub = "2 in mail, last seen", icon = "Interface\\Icons\\INV_Potion_41" },
+    { state = "there", name = "Flask of Supreme Power", value = "0/2", sub = "2 in mail (last seen)", icon = "Interface\\Icons\\INV_Potion_41" },
     { state = "unknown", name = "Elixir of the Mongoose", value = "5/5", sub = "Buff unknown", icon = "Interface\\Icons\\INV_Potion_32" },
     { state = "ok", name = "Major Mana Potion", value = "10/10", icon = "Interface\\Icons\\INV_Potion_76" },
 }
@@ -349,7 +351,7 @@ end
 
 function R.Open(by)
     if not ready.active then
-        return CF.Print("switch Raid Ready on first, in /cf > Consumables > Raid Ready.", M.title)
+        return CF.Print("turn on Raid Ready first, in /cf > Consumables > Raid Ready.", M.title)
     end
     if InCombatLockdown() then
         if by == "hand" then CF.Print("not in combat.", M.title) end
@@ -381,28 +383,28 @@ end
 
 ready = CF:NewFeature("consumes", {
     key = "raidReady", label = "Raid Ready", page = "ready",
-    tip = "A checklist of what your raid kit and this raid's extras still lack, with where it is: your bank, your mail, your other characters "
-        .. "or still to buy. Also worn gear and missing buffs. Open it with /cf ready. It's never up in combat, and a buff the game hides is "
-        .. "shown as unknown. Your mail is read while you're at a mailbox.",
+    tip = "Lists what your raid kit is missing and where to find it, plus low durability and missing buffs. Opens with /cf "
+        .. "ready.",
     options = {
-        { label = "Show it now", kind = "button", width = 110, click = function() R.Open("hand") end, when = function(f) return f.active end },
-        { key = "show", label = "List", kind = "choice", default = "MISSING", choices = { { "MISSING", "Only what's missing" }, { "ALL", "Everything in the kit" } } },
+        { label = "Show now", kind = "button", width = 110, click = function() R.Open("hand") end, when = function(f) return f.active end },
+        { key = "show", label = "Show", kind = "choice", default = "MISSING", choices = { { "MISSING", "Missing items only" }, { "ALL", "Entire "
+            .. "kit" } } },
         { key = "buffs", label = "Buffs and weapon enchants", default = true },
-        { key = "prices", label = "What it costs to buy", default = true, tip = "From the prices already known. Nothing is searched for." },
-        { key = "alts", label = "What your other characters have", default = true, tip = "Needs Stash, which remembers their bags and banks." },
-        { key = "gear", label = "Worn gear", default = true },
-        { key = "durability", label = "Below this durability (percent)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 40,
+        { key = "prices", label = "Cost to buy", default = true, tip = "Uses known prices only." },
+        { key = "alts", label = "What your alts have", default = true, tip = "Requires Stash." },
+        { key = "gear", label = "Low durability", default = true },
+        { key = "durability", label = "Durability threshold (%)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 40,
             when = function(f) return f:Opt("gear") end },
         { key = "raids", label = "On entering a raid", chip = "Raids", default = true },
         { key = "dungeons", label = "On entering a dungeon", chip = "Dungeons", default = false },
-        { key = "check", label = "At a ready check", chip = "Ready checks", default = true },
-        { key = "seconds", label = "Then close after (seconds, 0 = stays)", kind = "stepper", min = 0, max = 300, step = 5, big = 30, default = 60 },
-        { key = "closeDone", label = "Close it once everything is there", default = true },
+        { key = "check", label = "On ready checks", chip = "Ready checks", default = true },
+        { key = "seconds", label = "Auto-close after (sec, 0 = never)", kind = "stepper", min = 0, max = 300, step = 5, big = 30, default = 60 },
+        { key = "closeDone", label = "Close when you have everything", default = true },
         { key = "width", label = "Width", kind = "stepper", min = 200, max = 500, step = 10, big = 50, default = 290 },
         { key = "size", label = "Text size", kind = "stepper", min = 9, max = 18, step = 1, big = 3, default = 12 },
-        { key = "most", label = "Lines at most", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 10 },
+        { key = "most", label = "Max lines", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 10 },
         { key = "thereColor", label = "In your bank or mail", kind = "color", default = { 1, 0.82, 0.3 } },
-        { key = "lock", label = "Lock it in place", default = false },
+        { key = "lock", label = "Lock position", default = false },
     },
     events = {
         PLAYER_ENTERING_WORLD = Entered,
@@ -447,7 +449,7 @@ ready = CF:NewFeature("consumes", {
 })
 W.OnSkinChanged(function() if ready.active and (openBy or previewing) then Draw(ready) end end)
 
-M.commands.ready = { "what your raid kit still lacks, and where it is (also /cf ready)", function()
+M.commands.ready = { "what your raid kit is missing and where to find it (also /cf ready)", function()
     if R.Shown() then R.Close() else R.Open("hand") end
 end }
 CF.words.ready = CF.words.ready or "consumes"

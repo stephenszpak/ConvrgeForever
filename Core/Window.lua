@@ -21,9 +21,9 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 -- title is what the Modules page calls it, short what the rail does.
 local GROUPS = {
     { key = "character", title = "Character", icon = "profiles", modules = { "class", "best", "gear", "training", "bars", "progress", "played", "sixty" } },
-    { key = "combat",    title = "Combat & groups", short = "Combat", icon = "hud", modules = { "hud", "raid", "consumes", "lfg", "bg" } },
+    { key = "combat",    title = "Combat & Groups", short = "Combat", icon = "hud", modules = { "hud", "raid", "consumes", "lfg", "bg" } },
     { key = "world",     title = "World", icon = "map", modules = { "journal", "map", "crafts", "fishing", "turnin", "carrot" } },
-    { key = "account",   title = "Bags & gold", icon = "bags", modules = { "bags", "loot", "stash", "market", "gold" } },
+    { key = "account",   title = "Bags & Gold", icon = "bags", modules = { "bags", "loot", "stash", "market", "gold" } },
     { key = "interface", title = "Interface", icon = "ui", modules = { "qol", "ui", "controller", "eui" } },
     { key = "other",     title = "Other", icon = "puzzle", modules = {} },
 }
@@ -255,10 +255,11 @@ function CF.ShowSection(key, pageKey)
         if not running then
             local text
             if m.blockedByLegacy then
-                text = "The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " in your AddOns list and reload."
+                text = "The " .. m.title .. " module is paused while " .. m.legacyAddon .. " is enabled. Disable " .. m.legacyAddon .. " "
+                    .. "in your AddOns list and reload."
             else
-                text = CF.db.modules[key] ~= false and "Reload the interface and it's here."
-                    or "It's switched off. Turn it on with the switch above, then reload with the button at the top right."
+                text = CF.db.modules[key] ~= false and "Reload your UI to load this module."
+                    or "This module is off. Enable it with the switch above, then reload."
             end
             sec.off:SetText(text)
         end
@@ -382,8 +383,7 @@ function BuildSearch(p)
     p.list:SetPoint("BOTTOMRIGHT", 0, 36)
     p.hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.hint, p, 0, 4, "BOTTOM")
-    p.hint:SetText("Click a result to open it. Enter opens the first one, Escape clears the search. "
-        .. "Settings on pages you've opened this session are found by name too.")
+    p.hint:SetText("Click a result, or press Enter for the first. Escape clears the search.")
 end
 
 function RefreshSearch(p)
@@ -403,7 +403,7 @@ function RefreshSearch(p)
             onClick = function() CF.Open(e.section, e.page) end,
         }
     end
-    p.list:SetData(rows, "Nothing matches. Try a shorter word, e.g. \"tooltip\" or \"bar\".")
+    p.list:SetData(rows, "No results. Try a shorter word, e.g. \"tooltip\" or \"bar\".")
 end
 
 function OnSearch(text)
@@ -461,7 +461,7 @@ function UpdateHead()
     local reload = CF.NeedsReload()
     head.title:SetText(sec.key == "general" and def and def.label or sec.title)
     local sub = m and (m.short or m.description) or sec.key == "general" and def and def.about or sec.about or ""
-    head.sub:SetText(reload and "Reload to use what you switched: the button at the top right." or sub)
+    head.sub:SetText(reload and "Reload to apply your changes (top-right button)." or sub)
     head.sub:SetTextColor(unpack(reload and W.GOLD or W.TEXT2))
     head.title:ClearAllPoints()
     head.title:SetPoint("LEFT", head, "TOPLEFT", INSET, (reload or sub ~= "") and -28 or -36)
@@ -494,7 +494,7 @@ local function BuildHead(f)
         CF.db.modules[currentSection] = v
     end, nil, function() CF.ShowSection(currentSection) end)
     head.switch:SetPoint("LEFT", head.title, "RIGHT", 14, -1)
-    W.Tooltip(head.switch, "The whole module, on or off. Takes a reload.")
+    W.Tooltip(head.switch, "Enables or disables the whole module. Requires a reload.")
     head.sub = W.Text(head, 13, unpack(W.TEXT2))
     head.sub:SetPoint("TOPLEFT", INSET, -49)
     head.sub:SetPoint("TOPRIGHT", -20, -49)
@@ -514,15 +514,15 @@ local function BuildHead(f)
     head.close.icon:SetSize(16, 16)
     head.close:SetPoint("TOPRIGHT", -14, -12)
     head.reload = HeadButton(head, "", "reload", function() ReloadUI() end,
-        "Reload UI. It's gold with a dot when something you switched needs it.")
+        "Reload UI. Turns gold when a change needs a reload.")
     head.reload:SetPoint("RIGHT", head.close, "LEFT", -6, 0)
     head.reload.dot = head.reload:CreateTexture(nil, "OVERLAY")
     head.reload.dot:SetTexture("Interface\\AddOns\\ConvrgeForever\\Media\\Dot")
     head.reload.dot:SetVertexColor(unpack(W.GOLD))
     head.reload.dot:SetSize(10, 10)
     head.reload.dot:SetPoint("CENTER", head.reload, "TOPRIGHT", -3, -3)
-    head.move = HeadButton(head, "Move things", "layout", function() f:Hide(); CF.Layout.Open() end,
-        "Move things: shows everything on your screen that's ours, to drag and resize. Also /cf move.")
+    head.move = HeadButton(head, "Unlock", "layout", function() f:Hide(); CF.Layout.Open() end,
+        "Unlock on-screen elements to move and resize them (/cf move).")
     head.move.text:SetPoint("CENTER", 11, 0)
     head.move:SetPoint("RIGHT", head.reload, "LEFT", -8, 0)
 
@@ -542,7 +542,7 @@ local function BuildHead(f)
         local first = searchResults and searchResults[1]
         if first then CF.Open(first.section, first.page) end
     end)
-    W.Tooltip(searchBox, "Type a word to find a page or setting: e.g. totem, tooltip, minimap, played.")
+    W.Tooltip(searchBox, "Search pages and settings, e.g. totem, tooltip, minimap, played.")
 end
 
 -- The rail: the logo, Home and the groups from the top, Setup and the version at the bottom.
@@ -687,7 +687,7 @@ local function AddResizeGrip(f)
     grip:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Drag to resize", 1, 1, 1)
-        GameTooltip:AddLine("Double-click: default size", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Double-click: reset size", 0.8, 0.8, 0.8)
         GameTooltip:Show()
     end)
     grip:SetScript("OnLeave", GameTooltip_Hide)
@@ -826,7 +826,7 @@ local function CreateMinimapButton()
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:AddLine("ConvrgeForever")
-        GameTooltip:AddLine("Left-click: open window", 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("Left-click: open settings", 0.8, 0.8, 0.8)
         for _, key in ipairs(CF.moduleOrder) do
             local m = CF.modules[key]
             if m.running and m.minimapRightClickText then
@@ -898,7 +898,7 @@ function CF.UpdateMenuButton()
         b:SetText("ConvrgeForever")
         b:SetScript("OnClick", function()
             -- Closing the menu is the game's to do in combat.
-            if InCombatLockdown() then return CF.Print("not in combat. /cf works, though.") end
+            if InCombatLockdown() then return CF.Print("can't do that in combat. /cf still works.") end
             PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION or 852)
             HideUIPanel(GameMenuFrame)
             CF.Open("home", "home")

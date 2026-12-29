@@ -30,12 +30,12 @@ end
 -- "1g 20s", and how many prices are missing from it
 local function SumText(list)
     local sum, blank = S.Sum(list)
-    if blank == #list and blank > 0 then return "cost not known" end
-    return Money(sum) .. (blank > 0 and (" + %d not known"):format(blank) or "")
+    if blank == #list and blank > 0 then return "unknown cost" end
+    return Money(sum) .. (blank > 0 and (" + %d unknown"):format(blank) or "")
 end
 
 local function CostText(row)
-    if not row.cost then return W.C(W.GREY, "not known") end
+    if not row.cost then return W.C(W.GREY, "unknown") end
     return Money(row.cost) .. (row.seen and "" or W.C(W.GREY, " *"))
 end
 
@@ -47,11 +47,11 @@ local function GoToTrainer(kind)
     if not (P and P.Nearest and P.Point) then return end
     local row, yards = P.Nearest(kind or "class")
     if not row then
-        Say("no trainer of yours is known on this continent, or the game doesn't say where you are here.")
+        Say("no known trainer for you on this continent, or your location is unavailable here.")
         return
     end
     if P.Point(row) then
-        Say(("the waypoint is on %s, about %d yards away%s."):format(row.name or "your trainer", yards,
+        Say(("waypoint set in %s, about %d yards away%s."):format(row.name or "your trainer", yards,
             CF.Map.MapName and CF.Map.MapName(row.map) and " in " .. CF.Map.MapName(row.map) or ""))
     end
 end
@@ -66,17 +66,17 @@ local function Tip(row, ignored)
     return function(tt)
         if tt.SetSpellByID then tt:SetSpellByID(row.id) else tt:SetText(Named(row), 1, 1, 1) end
         tt:AddLine(" ")
-        if row.locked then tt:AddLine("Only once you have its first rank, from a talent or a quest.", 1, 0.8, 0.2, true) end
+        if row.locked then tt:AddLine("Requires its first rank, from a talent or a quest.", 1, 0.8, 0.2, true) end
         if row.needs and not S.Known(row.needs.id) then
-            tt:AddLine("After " .. (row.needs.rank or row.needs.name or "the rank before it") .. ".", 0.8, 0.8, 0.8, true)
+            tt:AddLine("After " .. (row.needs.rank or row.needs.name or "the previous rank") .. ".", 0.8, 0.8, 0.8, true)
         end
-        if row.portal then tt:AddLine("From a portal trainer.", 0.8, 0.8, 0.8, true) end
+        if row.portal then tt:AddLine("Taught by portal trainers.", 0.8, 0.8, 0.8, true) end
         if row.unsure and not row.seen then
-            tt:AddLine("Listed in the game's data, but not seen at a trainer yet. It may come from somewhere else.", 0.8, 0.8, 0.8, true)
+            tt:AddLine("In the game's data, but not seen at a trainer yet. It may come from another source.", 0.8, 0.8, 0.8, true)
         elseif row.cost and not row.seen then
-            tt:AddLine("* The price in Classic. The real one is kept once you've opened a trainer that teaches it.", 0.8, 0.8, 0.8, true)
+            tt:AddLine("* Classic price. Updates when you visit a trainer who teaches it.", 0.8, 0.8, 0.8, true)
         end
-        tt:AddLine(ignored and "Right-click: stop ignoring it" or "Right-click: ignore every rank of it", 0.5, 0.8, 1, true)
+        tt:AddLine(ignored and "Right-click: stop ignoring" or "Right-click: ignore all ranks", 0.5, 0.8, 1, true)
     end
 end
 
@@ -145,15 +145,16 @@ local function Refresh()
     local items, now, upTo, to, starts = Items()
     local money, sum = Copper(), S.Sum(now)
     win.starts = starts
-    win.list:SetData(items, search ~= "" and "Nothing you don't know has that name." or "You know everything a trainer has for your class.")
+    win.list:SetData(items, search ~= "" and "No matching spells to learn." or "You've learned everything your "
+        .. "trainer teaches.")
     if #now == 0 then
         win.now:SetText("Nothing to train right now.")
     else
-        win.now:SetText(("%d to train now: %s. You have %s."):format(#now, SumText(now), W.C(sum > money and W.RED or W.GREEN, Money(money))))
+        win.now:SetText(("%d available now: %s. You have %s."):format(#now, SumText(now), W.C(sum > money and W.RED or W.GREEN, Money(money))))
     end
     local all, blank = S.Sum(upTo)
     win.sum:SetText(("Everything up to level %d: %s%s"):format(to, Money(all),
-        blank > 0 and W.C(W.GREY, (" (%d prices not known)"):format(blank)) or ""))
+        blank > 0 and W.C(W.GREY, (" (%d prices unknown)"):format(blank)) or ""))
     win.level.Refresh()
 end
 
@@ -179,7 +180,7 @@ local function MakeWindow()
 
     w.now = W.Text(w, 12)
     W.Span(w.now, w, 14, 36, nil, 14)
-    w.search = W.EditBox(w, 200, "Search a spell", function(text)
+    w.search = W.EditBox(w, 200, "Search spells", function(text)
         search = strtrim(text):lower()
         w.list.offset = 0
         Refresh()
@@ -187,7 +188,7 @@ local function MakeWindow()
     w.search:SetPoint("TOPLEFT", 14, -58)
     w.go = W.Button(w, "Nearest trainer", 120, 22, function() GoToTrainer() end)
     w.go:SetPoint("TOPRIGHT", -14, -59)
-    W.Tooltip(w.go, "Puts the waypoint on the nearest class trainer of your side that we know of. Trainers in starting areas teach only the first few levels.")
+    W.Tooltip(w.go, "Sets a waypoint to your nearest known class trainer. Starting zone trainers only teach low-level spells.")
     w.go:SetShown(CF.Map and CF.Map.Places and CF.Map.Places.Nearest and true or false)
     if Plain((select(2, UnitClass("player")))) == "MAGE" then
         w.portal = W.Button(w, "Portal trainer", 110, 22, function() GoToTrainer("portal") end)
@@ -213,12 +214,12 @@ local function MakeWindow()
     w.sum = W.Text(w, 12)
     w.sum:SetPoint("BOTTOMLEFT", 14, 36)
     w.sum:SetPoint("BOTTOMRIGHT", -14, 36)
-    w.level = W.Stepper(w, "Up to level", 1, MAX, 1, 10,
+    w.level = W.Stepper(w, "Show up to level", 1, MAX, 1, 10,
         function() return math.max(S.Level(), M.char.trainTo or S.Level() + 10) end,
         function(v) M.char.trainTo = math.max(S.Level(), v) end, function() Refresh() end, 80)
     w.level:SetPoint("BOTTOMLEFT", 14, 8)
-    w.locked = W.Check(w, "Ranks of talents I don't have", function() return M.char.trainLocked end, function(v) M.char.trainLocked = v or nil end,
-        "Also lists the later ranks of talents and quest spells you don't have. They're never part of a sum.", Refresh)
+    w.locked = W.Check(w, "Include ranks of talents I don't have", function() return M.char.trainLocked end, function(v) M.char.trainLocked = v or nil end,
+        "Also lists later ranks of talent and quest spells you haven't learned. Not counted in totals.", Refresh)
     w.locked:SetPoint("BOTTOMRIGHT", -14, 10)
     w:SetScript("OnShow", Refresh)
     win = w
@@ -280,11 +281,11 @@ end
 ---------------------------------------------------------------------------
 CF:NewFeature("training", {
     key = "planWindow", page = "planner", label = "Training planner",
-    tip = "A window with what you can train now and what each level to come brings, what it costs, and the way to the nearest trainer. Open it here, with /cf train, or with a key (Options, Keybindings, AddOns).",
+    tip = "Shows every spell you can train now or later, its cost and the nearest trainer. Also opens with /cf train.",
     events = Reads({}),
     options = {
-        { kind = "button", label = "Open the planner", click = function() R.OpenPlanner() end },
-        { kind = "note", label = "Prices with a * are Classic's. Your own are kept each time you open a trainer." },
+        { kind = "button", label = "Open planner", click = function() R.OpenPlanner() end },
+        { kind = "note", label = "Prices marked * are from Classic and update when you visit a trainer." },
     },
     Disable = function() if win then win:Hide() end end,
 })
@@ -292,10 +293,10 @@ local planWindow = CF:Feature("training", "planWindow")
 
 local function Command()
     if planWindow.active then return Toggle() end
-    Say("switch the training planner on first: it's on this page.")
+    Say("turn on the training planner first, on this page.")
     CF.Open("training", "planner")
 end
-R.Command("train", Command, "/cf train (what you can train and what's coming)")
+R.Command("train", Command, "/cf train (what you can train now and next)")
 
 local key = CreateFrame("Button", "ConvrgeForeverTrainKey", UIParent)
 key:SetSize(1, 1)
@@ -355,7 +356,7 @@ local function BuyNext()
                 if run == r and r.turn == turn and r.want then
                     run = nil
                     if r.n > 0 and not r.single then oneByOne = true end
-                    Say("the trainer didn't answer. Click again to go on.")
+                    Say("the trainer didn't respond. Click again to continue.")
                     if panel then panel:Fill() end
                 end
             end)
@@ -402,7 +403,7 @@ local function MakePanel()
     p:SetFrameStrata("MEDIUM")
     p:EnableMouse(true)
     W.Flat(p, 0.067, 0.067, 0.067, 0.96, 0.25, 0.25, 0.25, 1)
-    local title = W.Header(p, "Worth learning now")
+    local title = W.Header(p, "Recommended Now")
     title:SetPoint("TOPLEFT", 12, -10)
     p.total = W.Text(p, 12)
     W.Span(p.total, p, 12, 30, nil, 12)
@@ -435,22 +436,22 @@ local function MakePanel()
                     entry = e, r = dear and 0.6 or 0.9, g = dear and 0.6 or 0.9, b = dear and 0.6 or 0.9,
                     tip = function(tt)
                         if e.id and tt.SetSpellByID then tt:SetSpellByID(e.id) else tt:SetText(e.name, 1, 1, 1) end
-                        if e.row then tt:AddLine("Right-click: ignore every rank of it", 0.5, 0.8, 1, true) end
+                        if e.row then tt:AddLine("Right-click: ignore all ranks", 0.5, 0.8, 1, true) end
                     end,
                 }
             end
         end
         Put(list)
         if #later > 0 then
-            items[#items + 1] = Heading("Not enough money yet", "", 1, 0.5, 0.5)
+            items[#items + 1] = Heading("Can't Afford Yet", "", 1, 0.5, 0.5)
             items[#items].cols[2] = Money(all - sum)
             Put(later, true)
         end
-        self.list:SetData(items, "Nothing here you'd want now.")
+        self.list:SetData(items, "Nothing you need right now.")
         if #items == 0 then self.total:SetText("")
-        else self.total:SetText(("All of it: %s. You have %s."):format(Money(all), W.C(all > Copper() and W.RED or W.GREEN, Money(Copper())))) end
+        else self.total:SetText(("Total: %s. You have %s."):format(Money(all), W.C(all > Copper() and W.RED or W.GREEN, Money(Copper())))) end
         self.learn:SetShown(#list > 0 and BuyTrainerService ~= nil)
-        self.learn.text:SetText(run and "Learning..." or oneByOne and "Learn the next one" or ("Learn all %d (%s)"):format(#list, Money(sum)))
+        self.learn.text:SetText(run and "Learning..." or oneByOne and "Learn next" or ("Learn all %d (%s)"):format(#list, Money(sum)))
         self:Show()
     end
     panel = p
@@ -472,13 +473,14 @@ local function Refused(_, addon, what)
 end
 
 trainerPanel = CF:NewFeature("training", {
-    key = "trainerPanel", page = "planner", label = "Panel beside the trainer window",
-    tip = "At your class trainer, a list of what's worth learning now, the total, and what you can't afford yet. One button learns everything you can pay for, after asking. Right-click a spell to ignore it.",
+    key = "trainerPanel", page = "planner", label = "Trainer window panel",
+    tip = "Lists what you can learn, what you can't afford yet and the total. One button learns it all. Right-click to "
+        .. "ignore a spell.",
     events = Reads({
         PLAYER_MONEY = function() if trainer then ReadSoon() end end,
         ADDON_ACTION_BLOCKED = Refused, ADDON_ACTION_FORBIDDEN = Refused,
     }),
-    options = { { kind = "note", label = "Lines the trainer window's own filter hides aren't in the list." } },
+    options = { { kind = "note", label = "Spells hidden by the trainer window's own filter aren't listed." } },
     Disable = function()
         run = nil
         if panel then panel:Hide() end
@@ -505,17 +507,17 @@ local function Brought(f, level)
         key = "training", icon = id, text = LevelText(level, list), seconds = f:Opt("seconds"), color = { 1, 0.82, 0.2 },
         sound = f:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING or nil,
     })
-    CF.Alerts.Show({ key = "training.cost", text = ("At the trainer: %s"):format(SumText(list)), seconds = f:Opt("seconds") })
+    CF.Alerts.Show({ key = "training.cost", text = ("New at your trainer: %s"):format(SumText(list)), seconds = f:Opt("seconds") })
     if f:Opt("chat") then
         local names = {}
         for i, row in ipairs(list) do names[i] = Named(row) end
-        Say(("level %d brings %s. Cost: %s."):format(level, table.concat(names, ", "), SumText(list)))
+        Say(("level %d unlocks %s. Cost: %s."):format(level, table.concat(names, ", "), SumText(list)))
     end
 end
 
 CF:NewFeature("training", {
-    key = "levelUpToast", page = "planner", label = "What a new level brings",
-    tip = "When you level up, shows the spells your trainer now has for you and what they cost.",
+    key = "levelUpToast", page = "planner", label = "New spells on level-up",
+    tip = "Shows which spells your trainer has for you at each new level, and the cost.",
     events = Reads({
         PLAYER_LEVEL_UP = function(f, level)
             level = tonumber(Plain(level))
@@ -523,12 +525,13 @@ CF:NewFeature("training", {
         end,
     }),
     options = {
-        { key = "seconds", label = "Stays for (seconds)", kind = "stepper", min = 3, max = 30, default = 10 },
-        { key = "chat", label = "Whole list in chat", kind = "check", default = true },
+        { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 3, max = 30, default = 10 },
+        { key = "chat", label = "List them all in chat", kind = "check", default = true },
         { key = "sound", label = "Play a sound", kind = "check", default = false },
-        { kind = "button", label = "Show a sample", click = function(f)
+        { kind = "button", label = "Test", click = function(f)
             local level = S.Next()
-            if f.active and level then Brought(f, level) else Say(level and "switch it on first." or "no level to come brings anything new.") end
+            if f.active and level then Brought(f, level) else Say(level and "turn this on first." or "there are no more "
+                .. "levels with new spells.") end
         end },
     },
 })
@@ -579,13 +582,13 @@ local function MakeStrip(f)
     strip:SetScript("OnClick", function(_, button) if button == "RightButton" then GoToTrainer() else Toggle() end end)
     strip:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText("To train now", 1, 1, 1)
+        GameTooltip:SetText("Available Now", 1, 1, 1)
         local list = S.Wanted(S.Now())
         for i, row in ipairs(list) do
             if i > 15 then GameTooltip:AddLine((#list - 15) .. " more") break end
             GameTooltip:AddDoubleLine(Named(row), CostText(row), 0.9, 0.9, 0.9, 1, 1, 1)
         end
-        GameTooltip:AddLine("Click: the planner. Right-click: waypoint to the nearest trainer.", 0.5, 0.8, 1, true)
+        GameTooltip:AddLine("Click: open the planner. Right-click: waypoint to the nearest trainer.", 0.5, 0.8, 1, true)
         GameTooltip:Show()
     end)
     strip:SetScript("OnLeave", GameTooltip_Hide)
@@ -602,12 +605,12 @@ end
 
 miniBar = CF:NewFeature("training", {
     key = "miniBar", page = "planner", label = "Training reminder",
-    tip = "A small strip with how much you can train and what it costs. Click it for the planner. It changes only outside combat. Move it with /cf move.",
+    tip = "Shows how many spells you can train and the cost. Click for the planner. Move it with /cf move.",
     events = Reads({
         SPELLS_CHANGED = DrawSoon, PLAYER_MONEY = DrawSoon, PLAYER_LEVEL_CHANGED = DrawSoon,
         PLAYER_REGEN_ENABLED = DrawSoon, PLAYER_ENTERING_WORLD = DrawSoon,
     }),
-    options = { { key = "hideEmpty", label = "Hide it when there's nothing to train", kind = "check", default = true } },
+    options = { { key = "hideEmpty", label = "Hide when there's nothing to train", kind = "check", default = true } },
     Enable = function(f)
         f.soon = nil
         if not strip then MakeStrip(f) end
@@ -636,8 +639,8 @@ local function Attach(f)
 end
 
 CF:NewFeature("training", {
-    key = "spellbookTab", page = "planner", label = "Button on the spellbook",
-    tip = "A button under the spellbook window that opens the training planner.",
+    key = "spellbookTab", page = "planner", label = "Spellbook button",
+    tip = "Adds a button under the spellbook that opens the training planner.",
     events = Reads({ ADDON_LOADED = function(f, name) if Plain(name) == "Blizzard_PlayerSpells" then f:After(0, Attach) end end }),
     Enable = Attach,
     Disable = function() if bookButton then bookButton:Hide() end end,

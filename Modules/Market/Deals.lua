@@ -82,7 +82,7 @@ local function Tell()
     first = new[1]
     if first then
         local text = ("%s for %s"):format(first.name, Coins(first.price))
-        if #new > 1 then text = text .. (" and %d more you watch"):format(#new - 1) end
+        if #new > 1 then text = text .. (" and %d more on your watch list"):format(#new - 1) end
         CF.Alerts.Show({ key = "market.watch", text = text, icon = Icon(first.key), color = { 0.4, 0.87, 0.4 }, seconds = 6,
             sound = watch:Opt("sound") and SOUNDKIT.AUCTION_WINDOW_OPEN or nil })
     end
@@ -125,19 +125,20 @@ function WatchDraw()
             if x.key == watchPick then pick = x end
             local hit = Hit(x)
             rows[#rows + 1] = {
-                cols = { Name(x.key), x.gone and "none on sale" or x.price and Coins(x.price) or "no price", x.max and Coins(x.max) or "-", x.quantity and tostring(x.quantity) or "" },
-                icon = Icon(x.key), dim = x.gone, value = x.gone and "none on sale" or x.price and Coins(x.price) .. " each" or W.C(W.GREY, "no price"), below = x.quantity and x.quantity .. " on sale" or x.t and "seen " .. A.Age(x.t) .. " ago" or "",
+                cols = { Name(x.key), x.gone and "none listed" or x.price and Coins(x.price) or "no price", x.max and Coins(x.max) or "-", x.quantity and tostring(x.quantity) or "" },
+                icon = Icon(x.key), dim = x.gone, value = x.gone and "none listed" or x.price and Coins(x.price) .. " each" or W.C(W.GREY, "no price"), below = x.quantity and x.quantity .. " "
+                    .. "listed" or x.t and "seen " .. A.Age(x.t) .. " ago" or "",
                 sub = x.max and "Your price: " .. Coins(x.max) .. " or less" or "Click to set your price", tag = hit and { "At your price", 0.45, 0.85, 0.45 } or nil, mark = x.key == watchPick,
                 tip = function(tt)
                     tt:SetItemByID(A.ItemID(x.key))
                     if x.t then tt:AddLine(("Price seen %s ago"):format(A.Age(x.t)), 0.7, 0.7, 0.7) end
                     local usual = A.Average(x.key)
-                    if usual then tt:AddLine(("Usual price %s each"):format(Coins(usual)), 0.7, 0.7, 0.7) end
+                    if usual then tt:AddLine(("Market price %s each"):format(Coins(usual)), 0.7, 0.7, 0.7) end
                 end,
                 onClick = function() watchPick = x.key; WatchDraw() end,
             }
         end
-        p.list:SetData(rows, "Nothing watched yet. Add an item above, or hold Ctrl+Alt and click one anywhere.")
+        p.list:SetData(rows, "Your watch list is empty. Add an item above, or Ctrl-Alt-click one anywhere.")
         p.check.text:SetText(checking and "..." or "Check now")
         p.check:SetAlpha(A.Open() and 1 or 0.5)
         p.edit:SetShown(pick ~= nil)
@@ -202,7 +203,7 @@ A.Tab({ key = "watch", label = "Watch list", order = 11, group = "buy", when = f
         p.name:SetPoint("TOPLEFT")
         p.name:SetPoint("TOPRIGHT")
         local l = W.Text(e, 12)
-        l:SetText("Tell me at")
+        l:SetText("Alert me at")
         l:SetPoint("BOTTOMLEFT", 0, 6)
         p.most = W.MoneyBox(e, function(text)
             local w = watchPick and List()[watchPick]
@@ -211,7 +212,8 @@ A.Tab({ key = "watch", label = "Watch list", order = 11, group = "buy", when = f
             WatchDraw()
         end)
         p.most:SetPoint("LEFT", l, "RIGHT", 6, 0)
-        for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "This price or less, for one. Leave it empty to only see its price here.") end
+        for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "Alerts at or below this unit price. Leave empty to just track "
+            .. "the price.") end
         p.buy = W.Button(e, "Buy", 54, 24, function()
             local w = watchPick and List()[watchPick]
             if w then Shop(watchPick, 1, w.max) end
@@ -225,10 +227,10 @@ A.Tab({ key = "watch", label = "Watch list", order = 11, group = "buy", when = f
 
 watch = CF:NewFeature("market", {
     key = "watchList", page = "buying", label = "Watch list",
-    tip = "Items you watch, with the most you'd pay for one, for all your characters. Add one with /cf watch <item>, in its tab of the panel, or hold Ctrl+Alt and click it anywhere (that click does nothing else in the game, except that gear may open the dressing room). You're told when something is at or under your price.",
+    tip = "Alerts you when watched items hit your price. Add them with /cf watch <item> or Ctrl-Alt-click.",
     options = {
         { key = "onOpen", label = "Check when the auction house opens", kind = "check", default = false,
-            tip = "One question for up to 100 items. Off: only when you click Check now." },
+            tip = "Up to 100 items at once. When off, click Check now instead." },
         { key = "sound", label = "Sound", kind = "check", default = true },
     },
     events = { AUCTION_HOUSE_CLOSED = function() WatchDraw() end },
@@ -242,7 +244,8 @@ watch = CF:NewFeature("market", {
             if not key then return end
             local had = Watch.Has(key)
             Watch.Add(key)
-            CF.Print(had and ("%s is on your watch list already."):format(link) or ("%s is on your watch list. Set your price in /cf watch."):format(link), M.title)
+            CF.Print(had and ("%s is already on your watch list."):format(link) or ("%s added to your watch list. Set your "
+                .. "price in /cf watch."):format(link), M.title)
         end)
         A.PanelChanged()
     end,
@@ -260,13 +263,13 @@ end)
 A.OnPrices(function() WatchDraw() end)
 
 A.Command("watch", function(text)
-    if not watch.active then return CF.Print("the watch list is off: switch it on in /cf > Market > Buying.", M.title) end
+    if not watch.active then return CF.Print("the watch list is off: turn it on in /cf > Market > Buying.", M.title) end
     if text == "" then A.OpenTab("watch") return end
     B.Find(text, function(key, name)
         if not key then return CF.Print(name, M.title) end
         Watch.Add(key)
         watchPick = key
-        CF.Print(("%s is on your watch list. Set your price in /cf watch."):format(Name(key)), M.title)
+        CF.Print(("%s added to your watch list. Set your price in /cf watch."):format(Name(key)), M.title)
     end)
 end, "/cf watch <item>")
 
@@ -276,7 +279,7 @@ end, "/cf watch <item>")
 local CHECKS = 30           -- items asked about by themselves per round
 local hunt                  -- the one running: { ends, round, looked, asked, items = questions about single items, waiting, checks }
 local finds = {}            -- [key] = { key, price, quantity at a good price, gain, why = "usual"|"vendor"|"watch", worth, most, round, small = too little to show }
-local dealsPage, dealsNote = nil, "Press Start. It goes on until you stop it, close this tab or leave the auction house."
+local dealsPage, dealsNote = nil, "Click Start to scan. It runs until you stop it, close this tab or leave the auction house."
 local DealsDraw, Round
 
 local function Stop(why)
@@ -310,7 +313,8 @@ end
 local function Found(f)
     if f.told and f.told <= f.price then return end
     f.told = f.price
-    CF.Alerts.Show({ key = "market.deal", text = ("%s for %s"):format(Plain(C_Item.GetItemNameByID(A.ItemID(f.key))) or "An item", Coins(f.price)),
+    CF.Alerts.Show({ key = "market.deal", text = ("%s for %s"):format(Plain(C_Item.GetItemNameByID(A.ItemID(f.key))) or "Sample "
+        .. "Item", Coins(f.price)),
         icon = Icon(f.key), color = { 0.4, 0.87, 0.4 }, seconds = 5, sound = sniper:Opt("sound") and SOUNDKIT.RAID_WARNING or nil })
 end
 
@@ -360,7 +364,8 @@ end
 
 local function NoLuck(why)
     if why == "stopped" then return end
-    Stop(why == "closed" and "The auction house was closed." or "Stopped: the auction house didn't answer, or something else searched meanwhile.")
+    Stop(why == "closed" and "The auction house closed." or "Stopped: the auction house didn't respond, or another "
+        .. "search interrupted it.")
 end
 
 function Round()
@@ -388,14 +393,14 @@ end
 
 local function Start()
     if hunt then return Stop() end
-    if not A.Open() then dealsNote = "Go to the auction house first." return DealsDraw() end
+    if not A.Open() then dealsNote = "Visit the auction house first." return DealsDraw() end
     wipe(finds)
     hunt = { ends = GetTime() + sniper:Opt("minutes") * 60, round = 0, looked = 0, items = {} }
     Round()
     DealsDraw()
 end
 
-local WHY = { vendor = "A vendor pays", usual = "Usual price", watch = "Your price" }
+local WHY = { vendor = "Vendor price", usual = "Market price", watch = "Your price" }
 
 function DealsDraw()
     local p = dealsPage
@@ -413,23 +418,24 @@ function DealsDraw()
         local under = floor((1 - f.price / f.worth) * 100 + 0.5)
         rows[#rows + 1] = {
             cols = { Name(f.key), Coins(f.price), tostring(f.quantity), Coins(f.worth), "-" .. under .. "%" },
-            icon = Icon(f.key), sub = ("%s %s each"):format(WHY[f.why], Coins(f.worth)), value = Coins(f.price) .. " each", below = f.quantity .. " on sale",
-            tag = f.why == "vendor" and { "Below vendor price", 0.45, 0.85, 0.45 } or { under .. "% less", 1, 0.76, 0.3 },
+            icon = Icon(f.key), sub = ("%s %s each"):format(WHY[f.why], Coins(f.worth)), value = Coins(f.price) .. " each", below = f.quantity .. " "
+                .. "listed",
+            tag = f.why == "vendor" and { "Below vendor price", 0.45, 0.85, 0.45 } or { under .. "% below", 1, 0.76, 0.3 },
             tip = function(tt)
                 tt:SetItemByID(A.ItemID(f.key))
-                tt:AddLine(("%s %s each, on sale for %s"):format(WHY[f.why], Coins(f.worth), Coins(f.price)), 0.4, 0.87, 0.4)
-                tt:AddLine(("%d on sale at a price like that: %s less in all"):format(f.quantity, Coins(f.gain)), 0.9, 0.9, 0.9)
-                if f.why == "usual" then tt:AddLine(("Sold again for that you'd get %s each, after the auction house's cut."):format(Coins(floor(f.worth * (1 - A.Cut())))), 0.7, 0.7, 0.7, true) end
-                tt:AddLine("Click: look at it and buy", 0.4, 0.8, 1)
+                tt:AddLine(("%s %s each, listed for %s"):format(WHY[f.why], Coins(f.worth), Coins(f.price)), 0.4, 0.87, 0.4)
+                tt:AddLine(("%d listed at a similar price: %s less in total"):format(f.quantity, Coins(f.gain)), 0.9, 0.9, 0.9)
+                if f.why == "usual" then tt:AddLine(("Resells for %s each after the auction cut."):format(Coins(floor(f.worth * (1 - A.Cut())))), 0.7, 0.7, 0.7, true) end
+                tt:AddLine("Click: view and buy", 0.4, 0.8, 1)
             end,
             onClick = function() Small(f.key, B.Stacks(f.key) == false and 1 or f.quantity, f.most) end,      -- never above what makes it a deal
         }
     end
-    p.list:SetData(rows, hunt and "No deals found yet." or "Shows what's for sale far below its usual price, or for less than a vendor pays you.")
+    p.list:SetData(rows, hunt and "No deals found yet." or "Finds items listed far below market price, or below vendor price.")
     p.start.text:SetText(hunt and "Stop" or "Start")
     if hunt then
         local left = max(0, hunt.ends - GetTime())
-        p.note:SetText(("Search %d, %d prices looked at, stops in %d:%02d"):format(hunt.round, hunt.looked, left / 60, left % 60))
+        p.note:SetText(("Search %d, %d prices checked, stops in %d:%02d"):format(hunt.round, hunt.looked, left / 60, left % 60))
     else p.note:SetText(dealsNote) end
 end
 
@@ -455,24 +461,25 @@ A.Tab({ key = "deals", label = "Deals", order = 12, group = "buy", when = functi
         end)
     end,
     show = function() DealsDraw() end,
-    hide = function() Stop("Stopped when this tab was closed.") end,
+    hide = function() Stop("Stopped because this tab was closed.") end,
 })
 
 sniper = CF:NewFeature("market", {
     key = "sniper", page = "buying", label = "Deals",
-    tip = "A tab that goes through what's on sale again and again after you press Start, and shows what's far under its usual price (from your own scans of at least 3 days) or cheaper than a vendor pays. It only looks: you do the buying. It takes turns with everything else that asks the auction house, and the game's own Browse list changes while it runs.",
+    tip = "Repeatedly scans for items far below market price or under vendor price once you click Start. Never buys for you.",
     options = {
         { key = "mode", label = "Look for", kind = "choice", default = "ALL",
-            choices = { { "ALL", "Under the usual price, and vendor finds" }, { "VENDOR", "Only what a vendor pays more for" }, { "WATCH", "Only my watch list" } } },
-        { key = "percent", label = "Under the usual price (%)", kind = "stepper", min = 10, max = 90, step = 5, big = 20, default = 40, when = function(f) return f:Opt("mode") == "ALL" end },
-        { key = "least", label = "Gain at least (silver)", kind = "stepper", min = 0, max = 10000, step = 5, big = 100, default = 20, when = function(f) return f:Opt("mode") ~= "WATCH" end },
-        { key = "minutes", label = "Stop after (minutes)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 10 },
-        { key = "sound", label = "Sound on a find", kind = "check", default = true },
+            choices = { { "ALL", "Below market or vendor price" }, { "VENDOR", "Below vendor price only" }, { "WATCH", "My "
+                .. "watch list only" } } },
+        { key = "percent", label = "Below market price by (%)", kind = "stepper", min = 10, max = 90, step = 5, big = 20, default = 40, when = function(f) return f:Opt("mode") == "ALL" end },
+        { key = "least", label = "Minimum profit (silver)", kind = "stepper", min = 0, max = 10000, step = 5, big = 100, default = 20, when = function(f) return f:Opt("mode") ~= "WATCH" end },
+        { key = "minutes", label = "Stop after (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 10 },
+        { key = "sound", label = "Play a sound when one is found", kind = "check", default = true },
     },
-    events = { AUCTION_HOUSE_CLOSED = function() Stop("The auction house was closed.") end },
+    events = { AUCTION_HOUSE_CLOSED = function() Stop("The auction house closed.") end },
     Enable = function() A.PanelChanged() end,
     Disable = function() Stop(); wipe(finds); CF.Alerts.Hide("market.deal"); A.PanelChanged() end,
-    Changed = function(_, o) if o == "mode" then Stop("Stopped: you changed what to look for.") end end,
+    Changed = function(_, o) if o == "mode" then Stop("Stopped: your search settings changed.") end end,
 })
 
 ---------------------------------------------------------------------------
@@ -494,7 +501,7 @@ local STATS = { { "ITEM_MOD_STRENGTH_SHORT", "Strength" }, { "ITEM_MOD_AGILITY_S
 local USUAL_STATS = { WARRIOR = "1,2,3,10", PALADIN = "1,3,4", HUNTER = "2,3,4,10", ROGUE = "1,2,3,10", PRIEST = "3,4,5,6,7", SHAMAN = "1,3,4", MAGE = "3,4,6", WARLOCK = "3,4,6", DRUID = "1,2,3,4" }
 
 local better = {}           -- { key, price, gain, was, slot, link }
-local upPage, upNote, search = nil, "Finds gear on sale that beats what you wear.", nil
+local upPage, upNote, search = nil, "Finds upgrades listed on the auction house.", nil
 local UpDraw
 
 -- How it's compared right now. Without a spec there are no weights: then it's the ticked stats.
@@ -608,14 +615,14 @@ local function Ended(s)
         for i = #s.later, 1, -1 do if Try(s.later[i]) then table.remove(s.later, i) end end
         UpDraw()
         if #s.later > 0 and tries < 4 then return C_Timer.After(1.5, Again) end
-        Halt(("%d looked at, %d better than yours."):format(s.looked, #better) .. (#s.later > 0 and (" %d couldn't be read."):format(#s.later) or ""))
+        Halt(("%d checked, %d upgrades found."):format(s.looked, #better) .. (#s.later > 0 and (" %d couldn't be read."):format(#s.later) or ""))
     end
     Again()
 end
 
 local function Search()
     if search then return Halt("Stopped.") end
-    if not A.Open() then upNote = "Go to the auction house first." return UpDraw() end
+    if not A.Open() then upNote = "Visit the auction house first." return UpDraw() end
     wipe(better)
     local s, limit = { looked = 0, later = {} }, upgrades:Opt("limit") * 10000
     search = s
@@ -638,7 +645,8 @@ local function Search()
         failed = function(why)
             if search ~= s then return end
             if s.enough then return Ended(s) end
-            Halt(why == "closed" and "The auction house was closed." or why == "stopped" and "Stopped." or "The auction house didn't answer: try again.")
+            Halt(why == "closed" and "The auction house closed." or why == "stopped" and "Stopped." or "The auction "
+                .. "house didn't respond: try again.")
         end })
     UpDraw()
 end
@@ -662,25 +670,25 @@ function UpDraw()
             tag = { x.percent and ("+%.1f%%"):format(x.percent) or ("+%d%s"):format(floor(x.gain + 0.5), unit), 0.45, 0.85, 0.45 },
             tip = function(tt)
                 if tt.SetHyperlink then tt:SetHyperlink(x.link) end
-                if x.value then tt:AddLine(("Counts for %d, what you wear there counts for %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
+                if x.value then tt:AddLine(("Scores %d, your equipped item scores %d"):format(floor(x.value + 0.5), floor(x.was + 0.5)), 0.4, 0.87, 0.4)
                 else
                     local over = x.over and Plain((C_Item.GetItemInfo(x.over)))
-                    tt:AddLine(over and "Better than " .. over or "Better than what you wear there", 0.4, 0.87, 0.4)
-                    if x.unknown then tt:AddLine("It has an effect the weights can't count", 0.7, 0.7, 0.7) end
+                    tt:AddLine(over and "Upgrade over " .. over or "Better than your equipped item", 0.4, 0.87, 0.4)
+                    if x.unknown then tt:AddLine("Has an effect the weights can't score", 0.7, 0.7, 0.7) end
                 end
-                tt:AddLine("Click: look at it and buy", 0.4, 0.8, 1)
+                tt:AddLine("Click: view and buy", 0.4, 0.8, 1)
             end,
             onClick = function() Small(x.key, 1, x.price) end,
         }
     end
-    p.list:SetData(rows, search and "Nothing better yet." or "")
+    p.list:SetData(rows, search and "No upgrades found yet." or "")
     p.go.text:SetText(search and "Stop" or "Find upgrades")
-    p.note:SetText(search and ("Looking... %d so far"):format(search.looked) or upNote)
+    p.note:SetText(search and ("Searching... %d so far"):format(search.looked) or upNote)
     local by = how == "STATS"
     for _, c in ipairs(p.checks) do c:SetShown(by); c.Refresh() end
-    p.how:SetText(how == "WEIGHTS" and "By the stat weights of your spec, as a share of all you wear. They're estimates: see Upgrades & Best In Slot."
-        or by and "Adds up the stats ticked here, one point each: no stat counts more than another, so use your own judgement."
-        or "Compares item level only. It says nothing about which stats suit you: look before you buy.")
+    p.how:SetText(how == "WEIGHTS" and "Uses your spec's stat weights to estimate total gear improvement. See Upgrades & BiS."
+        or by and "Adds up the stats you check at one point each, so use your own judgment."
+        or "Compares item level only, not whether the stats suit you.")
     p.Place(by)
 end
 
@@ -704,7 +712,7 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = 
                 M.char.upgradeStats = t
                 wipe(better)
                 if search then Halt("Stopped.") end
-                upNote = "Search again to count with these."
+                upNote = "Search again to use these settings."
                 UpDraw()
             end)
             c:SetPoint("TOPLEFT", (i - 1) % 3 * 122, -62 - floor((i - 1) / 3) * 20)
@@ -722,18 +730,22 @@ A.Tab({ key = "upgrades", label = "Upgrades", order = 13, group = "buy", when = 
         p.Place(false)
     end,
     show = function() UpDraw() end,
-    hide = function() if search then Halt("Stopped when this tab was closed.") end end,
+    hide = function() if search then Halt("Stopped because this tab was closed.") end end,
 })
 
 upgrades = CF:NewFeature("market", {
     key = "upgrades", page = "buying", label = "Gear upgrades",
-    tip = "A tab that looks for gear on sale you can wear that beats what you have on, up to a price. It goes by the stat weights of your spec (Upgrades & Best In Slot), item level, or the stats you tick; it can't judge effects like procs.",
+    tip = "Finds wearable upgrades on the auction house within your budget. Can't judge effects like procs.",
     options = {
-        { key = "by", label = "Compare", kind = "choice", default = "WEIGHTS", choices = { { "WEIGHTS", "My spec's weights" }, { "STATS", "The stats I tick" }, { "LEVEL", "Item level" } } },
-        { key = "limit", label = "Up to (gold)", kind = "stepper", min = 1, max = 10000, step = 1, big = 25, default = 10 },
-        { key = "own", label = "Only my heaviest armor type", kind = "check", default = true, tip = "Mail and plate from level 40, as in Classic. Cloaks and jewelry always count." },
+        { key = "by", label = "Compare by", kind = "choice", default = "WEIGHTS", choices = { { "WEIGHTS", "My spec's stat "
+            .. "weights" }, { "STATS", "Selected "
+            .. "stats" }, { "LEVEL", "Item "
+            .. "level" } } },
+        { key = "limit", label = "Max price (gold)", kind = "stepper", min = 1, max = 10000, step = 1, big = 25, default = 10 },
+        { key = "own", label = "Highest armor type only", kind = "check", default = true, tip = "Mail and plate from "
+            .. "level 40. Cloaks and jewelry are always included." },
     },
-    events = { AUCTION_HOUSE_CLOSED = function() if search then Halt("The auction house was closed.") end end },
+    events = { AUCTION_HOUSE_CLOSED = function() if search then Halt("The auction house closed.") end end },
     Enable = function() A.PanelChanged() end,
     Disable = function() if search then Halt("Stopped.") end; wipe(better); A.PanelChanged() end,
     Changed = function() wipe(better); if search then Halt("Stopped.") end; upNote = "Search again to see them."; UpDraw() end,

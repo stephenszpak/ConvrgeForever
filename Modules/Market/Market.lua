@@ -37,7 +37,7 @@ local _, CF = ...
 local M = CF:NewModule("market", {
     title = "Market",
     short = "Auction prices, selling, buying and a ledger",
-    description = "Auction prices from your own scans, selling, undercut auctions, a watch list, deals, and a ledger of what you bought and sold.",
+    description = "Scan auction prices, sell faster, track undercuts, find deals and keep a ledger of what you buy and sell.",
     group = "account",
     offByDefault = true,
     defaults = {},
@@ -49,7 +49,7 @@ CF.Market = A
 M.pages = {}
 for _, t in ipairs({
     { "prices", "Prices" },
-    { "tooltips", "Bags & tooltips" },
+    { "tooltips", "Bags & Tooltips" },
     { "selling", "Selling" },
     { "buying", "Buying" },
     { "ledger", "Ledger" },

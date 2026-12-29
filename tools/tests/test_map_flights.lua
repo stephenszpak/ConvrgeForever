@@ -96,7 +96,7 @@ T.map, T.pos = 1413, { 0.5, 0.5 }
 point:Set(true)
 local function Told() for _, a in ipairs(CF.Alerts.Up()) do if a.key == "flightPoint" then return a.text end end end
 Over(25); T.run(3); assert(not Told(), "known")
-Over(80); T.run(3); assert(Told() == "New flight master: Ratchet", tostring(Told()))
+Over(80); T.run(3); assert(Told() == "New flight path: Ratchet", tostring(Told()))
 T.run(20); assert(not Told(), "said once")
 Over(64); T.run(3); assert(not Told(), "the other side's")
 point:SetOpt("mapColor", true); T.OpenMap(1413); T.ShutMap()

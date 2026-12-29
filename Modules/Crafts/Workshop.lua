@@ -148,7 +148,7 @@ local function Took(seconds) return seconds < 60 and max(1, floor(seconds + 0.5)
 local function Why(r)
     if K.Known(r.id) == false then return "You haven't learned this recipe." end
     local wait = Cooldown(r.id)
-    if wait then return "You can make it again in " .. Spell(wait) .. "." end
+    if wait then return "Off cooldown in " .. Spell(wait) .. "." end
     local missing = Missing(r.id)
     if #missing > 0 then return "You need: " .. table.concat(missing, ", ") .. "." end
     if Can(r) > 0 then return nil end
@@ -160,7 +160,8 @@ local function Why(r)
             if first then more = more + 1 else first = ("%d %s"):format(g[2] - bags, K.ItemName(g[1])) end
         end
     end
-    return ("Missing: %s%s%s."):format(first or "materials", more > 0 and (" and %d more"):format(more) or "", banked and first and ", waiting in your bank" or "")
+    return ("Missing: %s%s%s."):format(first or "materials", more > 0 and (" and %d more"):format(more) or "", banked and first and ", "
+        .. "in your bank" or "")
 end
 
 ---------------------------------------------------------------------------
@@ -189,7 +190,7 @@ local function PickTarget(button)
     if not r then return end
     if not (C_TradeSkillUI.GetEnchantItems and MenuUtil and MenuUtil.CreateContextMenu) then return X.Game(true) end
     local all = Targets(r.id)
-    if #all == 0 then return Say("nothing you wear or carry takes this enchant.") end
+    if #all == 0 then return Say("you have nothing that can take this enchant.") end
     MenuUtil.CreateContextMenu(button, function(_, root)
         for _, t in ipairs(all) do
             root:CreateButton(("|T%s:16|t %s%s"):format(ItemIcon(t.item), W.ItemName(t.item), t.worn and C(GREY, "  worn") or ""), function()
@@ -209,7 +210,7 @@ local function Make(n)
     local r = X.Selected()
     if not r then return end
     if InCombatLockdown() then return Say("not in combat.") end
-    if Crafting() then return Say("still making the last one.") end
+    if Crafting() then return Say("still crafting the last one.") end
     wipe(held); wipe(cans)
     local kind = Kind(r)
     if kind == "game" then return X.Game(true) end
@@ -301,9 +302,11 @@ end
 -- The list of recipes
 ---------------------------------------------------------------------------
 local ROW = 22
-local SORTS = { { "CATEGORY", "Kind" }, { "POINTS", "Skill points" }, { "PROFIT", "Profit" }, { "NAME", "Name" } }
+local SORTS = { { "CATEGORY", "Category" }, { "POINTS", "Skill-Ups" }, { "PROFIT", "Profit" }, { "NAME", "Name" } }
 local LEVEL = { orange = 1, yellow = 2, green = 3, ["?"] = 4, grey = 5, red = 6 }
-local LEVELS = { "Always a skill point", "Often a skill point", "Seldom a skill point", "Skill points not known", "No skill points", "Your skill is too low" }
+local LEVELS = { "Guaranteed skill-up", "Likely skill-up", "Unlikely skill-up", "Skill-up chance unknown", "No "
+    .. "skill-ups", "Your "
+    .. "skill is too low" }
 local search = ""
 
 local function Matches(r)
@@ -368,13 +371,14 @@ local function RowTip(self)
     tt:AddLine(" ")
     local rank = K.Rank(line)
     local chance = rank and K.Chance(r, rank)
-    if not e.known then tt:AddLine(r.guess and "You haven't learned it." or ("You haven't learned it. It takes skill %d."):format(r.learn), 1, 0.45, 0.45) end
-    if chance then tt:AddDoubleLine("Chance of a skill point", Percent(chance), 0.75, 0.78, 0.82, 1, 1, 1) end
+    if not e.known then tt:AddLine(r.guess and "You haven't learned it." or ("You haven't learned it. Requires skill %d."):format(r.learn), 1, 0.45, 0.45) end
+    if chance then tt:AddDoubleLine("Skill-up chance", Percent(chance), 0.75, 0.78, 0.82, 1, 1, 1) end
     local n, all = Can(r)
-    tt:AddDoubleLine("You have materials for", all > n and ("%d (%d with your bank)"):format(n, all) or tostring(n), 0.75, 0.78, 0.82, 1, 1, 1)
+    tt:AddDoubleLine("Can make", all > n and ("%d (%d with bank)"):format(n, all) or tostring(n), 0.75, 0.78, 0.82, 1, 1, 1)
     local p = Worth(r)
-    if r.item then tt:AddDoubleLine((p.profit or 0) < 0 and "Loss on each" or "Profit on each", p.profit and K.Tint(p, K.Short(math.abs(p.profit))) or "no price yet", 0.75, 0.78, 0.82, 0.6, 0.6, 0.6) end
-    Hint(tt, "Alt-click: add one to the craft queue\nRight-click: " .. (K.IsFavorite(r.id) and "not a favorite any more" or "favorite") .. "\nShift-click: link")
+    if r.item then tt:AddDoubleLine((p.profit or 0) < 0 and "Loss per craft" or "Profit per craft", p.profit and K.Tint(p, K.Short(math.abs(p.profit))) or "no price yet", 0.75, 0.78, 0.82, 0.6, 0.6, 0.6) end
+    Hint(tt, "Alt-click: add one to the craft queue\nRight-click: " .. (K.IsFavorite(r.id) and "remove favorite" or "favorite") .. "\nShift-click: "
+        .. "link")
     tt:Show()
 end
 
@@ -535,18 +539,19 @@ function DrawList()
     list.rows.data = rows
     local set = Set()
     local filtered = search ~= "" or set.make or set.points or set.fav
-    list.rows.empty:SetText(not K.Seen(line or 0) and "Reading your recipes..." or filtered and "No recipe matches the search and the switches above."
-        or "You haven't learned a recipe yet. Switch on Not learned to see them all.")
+    list.rows.empty:SetText(not K.Seen(line or 0) and "Loading your recipes..." or filtered and "No recipes match your "
+        .. "search and filters."
+        or "You haven't learned any recipes yet. Turn on Not learned to see them all.")
     list.rows:Refresh()
     for _, b in ipairs(list.chips) do b:Paint() end
     list.count:SetText(("%d %s"):format(n, n == 1 and "recipe" or "recipes"))
 end
 
 local CHIPS = {
-    { "make", "Can make", "Only what you have the materials for in your bags." },
-    { "points", "Skill-ups", "Only recipes that can still give a skill point." },
-    { "fav", "Favorites", "Only your favorites. Right-click a recipe to make it one." },
-    { "all", "Not learned", "Also show recipes you haven't learned." },
+    { "make", "Can make", "Only recipes you have the materials for in your bags." },
+    { "points", "Skill-ups", "Only recipes that can still give skill-ups." },
+    { "fav", "Favorites", "Only your favorites. Right-click a recipe to add it." },
+    { "all", "Not learned", "Include recipes you haven't learned." },
 }
 local function MakeList()
     list = CreateFrame("Frame", nil, win, "BackdropTemplate")
@@ -601,10 +606,11 @@ local function MakeList()
     under:SetPoint("BOTTOMRIGHT")
     head:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("What the columns say", 1, 1, 1)
-        GameTooltip:AddLine("Recipe: its color says how likely a skill point is. Orange always, yellow often, green seldom, grey never.", 0.85, 0.87, 0.9, true)
-        GameTooltip:AddLine("Can make: how many you have the materials for in your bags. \"bank\" means they're in your bank.", 0.85, 0.87, 0.9, true)
-        GameTooltip:AddLine("Profit: what one sells for at auction, less the auction house's cut and what its materials cost. \"?\" means a price isn't known yet.", 0.85, 0.87, 0.9, true)
+        GameTooltip:SetText("Column Guide", 1, 1, 1)
+        GameTooltip:AddLine("Recipe color shows your skill-up chance: orange guaranteed, yellow likely, green unlikely, "
+            .. "gray none.", 0.85, 0.87, 0.9, true)
+        GameTooltip:AddLine("Can make: how many your bags have materials for. \"bank\" means the materials are in your bank.", 0.85, 0.87, 0.9, true)
+        GameTooltip:AddLine("Profit: auction price minus the cut and materials. \"?\" means a price is unknown.", 0.85, 0.87, 0.9, true)
         GameTooltip:Show()
     end)
     head:SetScript("OnLeave", GameTooltip_Hide)
@@ -632,7 +638,8 @@ local function MakeSkill(parent)
     s.at:SetColorTexture(1, 1, 1, 1)
     s.at:SetSize(3, 11)
     s:EnableMouse(true)
-    s:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); K.ColorTip(GameTooltip); GameTooltip:AddLine("The white mark is your skill now.", 0.8, 0.8, 0.8); GameTooltip:Show() end)
+    s:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); K.ColorTip(GameTooltip); GameTooltip:AddLine("The "
+        .. "white mark is your current skill.", 0.8, 0.8, 0.8); GameTooltip:Show() end)
     s:SetScript("OnLeave", GameTooltip_Hide)
     function s:Fill(r, rank, width)
         -- Some are learned so late that a color never comes: those are left out.
@@ -712,9 +719,9 @@ local function MakeTable(parent)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             CF.Try("crafts tooltip", K.ItemTip(self.id), GameTooltip)
             GameTooltip:AddLine(" ")
-            GameTooltip:AddDoubleLine("In your bags, bank, on alts", ("%d, %d, %d"):format(K.Have(self.id)), 0.75, 0.78, 0.82, 1, 1, 1)
+            GameTooltip:AddDoubleLine("Bags, bank, alts", ("%d, %d, %d"):format(K.Have(self.id)), 0.75, 0.78, 0.82, 1, 1, 1)
             local unit, from = K.Unit(self.id)
-            GameTooltip:AddDoubleLine("Price of one", unit and ("%s (%s)"):format(K.Short(unit), from) or "not known yet", 0.75, 0.78, 0.82, 1, 1, 1)
+            GameTooltip:AddDoubleLine("Price each", unit and ("%s (%s)"):format(K.Short(unit), from) or "unknown", 0.75, 0.78, 0.82, 1, 1, 1)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", GameTooltip_Hide)
@@ -763,8 +770,9 @@ local function MakeTable(parent)
         self.sum:ClearAllPoints()
         self.sum:SetPoint("TOPLEFT", 0, -24 - #r.reagents * 24)
         self.sum:SetPoint("TOPRIGHT", 0, -24 - #r.reagents * 24)
-        self.sum.text:SetText(#unknown == 0 and "Materials cost" .. (n > 1 and " for " .. n or "") or ("Materials cost, without %d that %s no price yet"):format(#unknown, #unknown == 1 and "has" or "have"))
-        self.sum.value:SetText(#unknown == #r.reagents and C(GREY, "not known yet") or (#unknown > 0 and "over " or "") .. K.Short(cost))
+        self.sum.text:SetText(#unknown == 0 and "Materials cost" .. (n > 1 and " for " .. n or "") or ("Materials cost, "
+            .. "excluding %d that %s no price yet"):format(#unknown, #unknown == 1 and "has" or "have"))
+        self.sum.value:SetText(#unknown == #r.reagents and C(GREY, "unknown") or (#unknown > 0 and "over " or "") .. K.Short(cost))
         self:SetHeight(48 + #r.reagents * 24)
         return self:GetHeight()
     end
@@ -814,11 +822,11 @@ local function MakeMiddle()
     mid.star = W.IconButton(mid, "star", 26, function()
         local r = X.Selected()
         if r then K.SetFavorite(r.id, not K.IsFavorite(r.id)); Draw() end
-    end, "Favorite, on all your characters")
+    end, "Favorite on all your characters")
     mid.star:SetPoint("TOPRIGHT", -8, -8)
     mid.track = W.Check(mid, "Track", function() return pick and Ask("IsRecipeTracked", pick, false) or false end,
         function(v) if pick and C_TradeSkillUI.SetRecipeTracked then C_TradeSkillUI.SetRecipeTracked(pick, v, false) end end,
-        "Shows its materials with your quests on the screen, in the game's tracker.")
+        "Tracks its materials in the default quest tracker.")
     mid.track:SetPoint("TOPRIGHT", -12, -38)
 
     mid.scroll = W.Scroll(mid)
@@ -827,7 +835,7 @@ local function MakeMiddle()
     local body = mid.scroll.body
     mid.desc = W.Text(body, 12, 0.35, 0.85, 0.45)
     mid.desc:SetWordWrap(true)
-    mid.skill = W.Section(body, "Skill points")
+    mid.skill = W.Section(body, "Skill-ups")
     mid.chance = W.Text(body, 12)
     mid.colors = MakeSkill(body)
     mid.needs = W.Text(body, 12)
@@ -869,20 +877,20 @@ local function MakeMiddle()
     mid.plus:SetPoint("LEFT", mid.box, "RIGHT", 4, 0)
     mid.max = W.Button(mid, "Max", 46, 22, function() local r = X.Selected(); if r then SetAmount(max(1, (Can(r)))) end end)
     mid.max:SetPoint("LEFT", mid.plus, "RIGHT", 4, 0)
-    W.Tooltip(mid.max, "As many as you have the materials for in your bags.")
+    W.Tooltip(mid.max, "As many as your bags have materials for.")
     mid.add = W.Button(mid, "Add to queue", 112, 22, function()
         local r = X.Selected()
         if r then K.Queue.Add(r.id, amount); tab = "queue"; DrawSide() end
     end)
     mid.add:SetPoint("BOTTOMRIGHT", -12, 42)
-    W.Tooltip(mid.add, "Puts this many on the craft queue, which works out what's still missing.")
+    W.Tooltip(mid.add, "Adds this many to the craft queue, which tracks what's missing.")
     mid.create = W.Primary(W.Button(mid, "Create", 100, 26, function(self) if self.game then X.Game(true) else Make(amount) end end))
     mid.create:SetPoint("BOTTOMRIGHT", -12, 10)
     mid.all = W.Button(mid, "Create all", 100, 26, function() local r = X.Selected(); if r then Make((Can(r))) end end)
     mid.all:SetPoint("BOTTOMLEFT", 12, 10)
     mid.none = W.Text(mid, 13, 0.6, 0.63, 0.67)
     mid.none:SetPoint("CENTER")
-    mid.none:SetText("Pick a recipe on the left.")
+    mid.none:SetText("Select a recipe on the left.")
 end
 
 -- The buttons and the line over them; also a few times a second, for tables and fires you walk up to.
@@ -900,20 +908,20 @@ function DrawMake()
     local text
     if Crafting() then
         local left = Num(Ask("GetRemainingRecasts")) or 0
-        text = C(YELLOW, left > 0 and ("Making it... %d more after this one"):format(left) or "Making it...")
+        text = C(YELLOW, left > 0 and ("Crafting... %d left after this"):format(left) or "Crafting...")
     elseif why then text = C(RED, why)
-    elseif kind == "game" then text = "What goes into this one is picked in the game's window."
-    elseif kind == "enchant" then text = Target(r.id) and C(GREEN, "Ready.") or "Pick what to put it on first."
+    elseif kind == "game" then text = "Choose the materials for this one in the default window."
+    elseif kind == "enchant" then text = Target(r.id) and C(GREEN, "Ready.") or "Choose a target item first."
     else
         local spell = C_Spell.GetSpellInfo(r.id)
         local each = spell and Num(spell.castTime) or 0
         local short = many and amount > n
         text = short and C(YELLOW, ("You only have materials for %d."):format(n))
-            or C(GREEN, "Ready.") .. (each > 0 and C(GREY, "  It takes about " .. Took(each * amount / 1000) .. ".") or "")
+            or C(GREEN, "Ready.") .. (each > 0 and C(GREY, "  Takes about " .. Took(each * amount / 1000) .. ".") or "")
     end
     mid.state.text:SetText(text)
     mid.create.game = kind == "game"
-    mid.create.text:SetText(kind == "game" and "Open the game's window" or kind == "enchant" and "Enchant" or many and "Create " .. max(1, min(amount, max(1, n))) or "Create")
+    mid.create.text:SetText(kind == "game" and "Open default window" or kind == "enchant" and "Enchant" or many and "Create " .. max(1, min(amount, max(1, n))) or "Create")
     mid.create:SetAlpha(why and kind ~= "game" and 0.4 or 1)
     mid.all:SetShown(many)
     mid.all.text:SetText(("Create all (%d)"):format(why and 0 or n))
@@ -929,11 +937,11 @@ local function SubLine(r)
     if r.item then
         local _, _, _, _, level, _, sub = C_Item.GetItemInfo(r.item)
         if Text(sub) then out[#out + 1] = Text(sub) end
-        if (Num(level) or 0) > 1 then out[#out + 1] = "needs level " .. Num(level) end
+        if (Num(level) or 0) > 1 then out[#out + 1] = "requires level " .. Num(level) end
         local owned = K.Have(r.item)
         if owned > 0 then out[#out + 1] = ("you have %d"):format(owned) end
     else out[#out + 1] = "Enchant" end
-    if r.cooldown then out[#out + 1] = ("once every %d hours"):format(r.cooldown / 3600 + 0.5) end
+    if r.cooldown then out[#out + 1] = ("%d hour cooldown"):format(r.cooldown / 3600 + 0.5) end
     return table.concat(out, "  ·  ")
 end
 
@@ -972,8 +980,8 @@ local function DrawRecipe()
     local _, extra = Kind(r)
     local words = {}
     if #needs > 0 then words[1] = C(GREY, "Needs: ") .. table.concat(needs, C(GREY, ", ")) end
-    if wait then words[#words + 1] = C(GREY, "Ready again in: ") .. C(RED, Spell(wait)) end
-    if extra then words[#words + 1] = C(GREY, "It can take extra materials, picked in the game's window.") end
+    if wait then words[#words + 1] = C(GREY, "Off cooldown in: ") .. C(RED, Spell(wait)) end
+    if extra then words[#words + 1] = C(GREY, "Accepts optional materials, chosen in the default window.") end
     mid.needs:SetText(table.concat(words, "\n"))
     mid.needs:SetShown(#words > 0)
     if #words > 0 then mid.needs:SetWidth(width); Down(mid.needs, max(#words * 15, ceil(mid.needs:GetStringHeight())), 8) end
@@ -983,9 +991,12 @@ local function DrawRecipe()
     local chance = rank and K.Chance(r, rank)
     local color = K.COLORS[rank and K.Color(r, rank) or "?"]
     mid.chance:SetText(not rank and "You don't have this profession."
-        or K.Known(r.id) ~= true and not r.guess and r.learn and rank < r.learn and C(Hex(color), ("You can learn it at skill %d. You're at %d."):format(r.learn, rank))
-        or not chance and "It isn't known yet when this stops giving skill points."
-        or ("%s  %s"):format(C(Hex(color), chance >= 1 and "Always gives a skill point." or chance <= 0 and "Gives no more skill points." or ("About %s chance of a skill point."):format(Percent(chance))),
+        or K.Known(r.id) ~= true and not r.guess and r.learn and rank < r.learn and C(Hex(color), ("Learnable at skill %d. "
+            .. "You're at %d."):format(r.learn, rank))
+        or not chance and "Its gray skill level is unknown."
+        or ("%s  %s"):format(C(Hex(color), chance >= 1 and "Guaranteed skill-up." or chance <= 0 and "No more "
+            .. "skill-ups." or ("About "
+            .. "%s skill-up chance."):format(Percent(chance))),
             C(GREY, "Your skill is " .. rank .. ".")))
     Down(mid.chance, 15, 7)
     mid.colors:SetShown(r.yellow ~= nil and r.grey ~= nil and r.learn ~= nil)
@@ -994,7 +1005,8 @@ local function DrawRecipe()
     mid.pickOn:SetShown(Kind(r) == "enchant")
     if Kind(r) == "enchant" then
         local t = Target(r.id)
-        mid.pickOn.text:SetText(t and ("Put it on: |T%s:16|t %s"):format(ItemIcon(t.item), W.ItemName(t.item)) or "Pick what to put it on...")
+        mid.pickOn.text:SetText(t and ("Target: |T%s:16|t %s"):format(ItemIcon(t.item), W.ItemName(t.item)) or "Choose "
+            .. "a target...")
         Down(mid.pickOn, 22, 10)
     end
     mid.mats.text:SetText(amount > 1 and ("MATERIALS FOR %d"):format(amount) or "MATERIALS FOR ONE")
@@ -1002,7 +1014,8 @@ local function DrawRecipe()
     mid.table:SetWidth(width)
     Down(mid.table, mid.table:Fill(r, amount, width), 4)
     local n, all = Can(r)
-    mid.have:SetText(all > n and ("Your bags have enough for %d, or %d with what's in your bank."):format(n, all) or n > 0 and ("Your bags have enough for %d."):format(n) or "Your bags don't have enough for one yet.")
+    mid.have:SetText(all > n and ("Your bags have enough for %d, or %d including your bank."):format(n, all) or n > 0 and ("Your bags have enough for %d."):format(n) or "Your "
+        .. "bags don't have enough materials for one.")
     mid.have:SetWidth(width)
     mid.have:SetShown(#r.reagents > 0)
     Down(mid.have, ceil(mid.have:GetStringHeight()), 4)
@@ -1026,18 +1039,19 @@ local function DrawWorth(page)
     page.scroll:SetShown(r ~= nil)
     if not r then return end
     local p, y = Worth(r), 0
-    local cost = #p.unknown == #r.reagents and #r.reagents > 0 and C(GREY, "not known yet") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost)
+    local cost = #p.unknown == #r.reagents and #r.reagents > 0 and C(GREY, "unknown") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost)
     local bound = r.item and Num((select(14, C_Item.GetItemInfo(r.item)))) == 1
     local big, small, color
-    if not r.item then big, small = "No profit to show", "An enchant isn't sold at the auction house. This is what the materials cost you."
-    elseif bound then big, small = "Can't be sold", "It binds to you when you make it."
+    if not r.item then big, small = "No profit to show", "Enchants can't be sold on the auction house. This is your "
+        .. "materials cost."
+    elseif bound then big, small = "Can't be sold", "Binds when crafted."
     elseif not p.profit then
-        big = "Profit not known yet"
+        big = "Profit unknown"
         small = not p.sale and NEVER or ("%d of the materials %s no price yet: scan the auction house to see profit."):format(#p.unknown, #p.unknown == 1 and "has" or "have")
     else
         local loss = p.profit < 0
         big, color = (loss and "Loss: " or "Profit: ") .. K.Short(math.abs(p.profit)), loss and { 0.92, 0.42, 0.42 } or { 0.42, 0.88, 0.45 }
-        small = "for each one you make and sell"
+        small = "per craft sold"
             .. (p.percent and (loss and (", %d%% less than its materials cost"):format(-p.percent + 0.5) or (", %d%% more than its materials cost"):format(p.percent + 0.5)) or "")
     end
     color = color or { 0.8, 0.83, 0.87 }
@@ -1057,14 +1071,14 @@ local function DrawWorth(page)
     local cut = CF:Feature("crafts", "recipeInfo"):Opt("cut") or 5
     local made = r.makes ~= 1 and (" (%s)"):format(r.makes) or ""
     if r.item and not bound then
-        y = pool:Put(y, { text = "Sells at auction for" .. made, value = auction and K.Short(auction) or C(GREY, "no price yet") })
-        if auction then y = pool:Put(y, { text = ("Auction house keeps %d%%"):format(cut), value = C(RED, "-" .. K.Short(auction - p.sale)) }) end
+        y = pool:Put(y, { text = "Auction price" .. made, value = auction and K.Short(auction) or C(GREY, "no price yet") })
+        if auction then y = pool:Put(y, { text = ("Auction cut %d%%"):format(cut), value = C(RED, "-" .. K.Short(auction - p.sale)) }) end
     end
     y = pool:Put(y, { text = "Materials cost", value = #r.reagents > 0 and C(RED, #p.unknown == 0 and "-" or "") .. (#p.unknown == 0 and C(RED, cost) or cost) or "nothing" })
     if p.profit and not bound then y = pool:Put(y, { text = p.profit < 0 and "Loss" or "Profit", value = K.Tint(p, K.Short(p.profit)) }) end
     if (p.vendor or 0) > 0 then
-        y = pool:Put(y, { text = "A vendor pays you" .. made, value = K.Short(p.vendor), tip = p.sale and p.vendor > p.sale and function(tt)
-            tt:SetText("That's more than at auction, so the profit counts with it.", 1, 1, 1, 1, true)
+        y = pool:Put(y, { text = "Vendor price" .. made, value = K.Short(p.vendor), tip = p.sale and p.vendor > p.sale and function(tt)
+            tt:SetText("Higher than the auction price, so profit is based on this.", 1, 1, 1, 1, true)
         end or nil })
     end
     local age = r.item and not bound and Seen(r.item)
@@ -1072,10 +1086,10 @@ local function DrawWorth(page)
 
     local days = r.item and not bound and K.History(r.item) or {}
     page.plot:SetShown(#days > 1)
-    y = pool:Put(y + 6, { header = "Where the recipe comes from" })
+    y = pool:Put(y + 6, { header = "Recipe source" })
     local from = K.Reachable(r)
     for i = 1, min(5, #from) do y = pool:Put(y, K.SourceRow(from[i])) end
-    if #from == 0 then y = pool:Put(y, { note = "Not known yet. A trainer or vendor that has it is remembered once you've talked to them." }) end
+    if #from == 0 then y = pool:Put(y, { note = "Unknown. It's saved when you talk to a trainer or vendor who has it." }) end
     if #days > 1 then
         y = pool:Put(y + 6, { header = "Auction price, last 30 days" })
         local points = {}
@@ -1124,18 +1138,19 @@ local function DrawQueue(page)
     local steps, missing = Q.Plan()
     pool:Start()
     if #steps == 0 then
-        y = pool:Put(y, { note = "Nothing on the queue yet. Pick a recipe and press Add to queue, or Alt-click it in the list.\n\nThe queue works out what you still need, and makes bars, bolts and the like first." })
+        y = pool:Put(y, { note = "Your queue is empty. Alt-click a recipe or click Add to queue. Craftable materials are "
+            .. "queued first." })
     else
         local seconds = 0
         for _, s in ipairs(steps) do
             local spell = C_Spell.GetSpellInfo(s.r.id)
             seconds = seconds + s.n * (spell and Num(spell.castTime) or 0) / 1000
         end
-        y = pool:Put(y, { header = "To make", value = C(GREY, "ready now / wanted") })
+        y = pool:Put(y, { header = "To craft", value = C(GREY, "ready / wanted") })
         for _, s in ipairs(steps) do y = pool:Put(y, AsLine(Q.Row(s))) end
-        if seconds > 0 then y = pool:Put(y, { note = "All of it takes about " .. Took(seconds) .. "." }) end
+        if seconds > 0 then y = pool:Put(y, { note = "Total time: about " .. Took(seconds) .. "." }) end
         if #missing > 0 then
-            y = pool:Put(y + 8, { header = "Still missing", value = C(GREY, "how many") })
+            y = pool:Put(y + 8, { header = "Missing materials", value = C(GREY, "amount") })
             local sum, unknown = 0, 0
             for _, x in ipairs(missing) do
                 y = pool:Put(y, { text = W.ItemName(x.item), icon = ItemIcon(x.item), tip = K.ItemTip(x.item), click = function() K.ItemClick(x.item) end,
@@ -1143,7 +1158,7 @@ local function DrawQueue(page)
                 local unit = x.n > 0 and K.Unit(x.item)
                 if unit then sum = sum + unit * x.n elseif x.n > 0 then unknown = unknown + 1 end
             end
-            if sum > 0 then y = pool:Put(y, { text = "Buying what's missing costs", value = (unknown > 0 and "over " or "") .. K.Short(sum) }) end
+            if sum > 0 then y = pool:Put(y, { text = "Cost of missing materials", value = (unknown > 0 and "over " or "") .. K.Short(sum) }) end
         else y = pool:Put(y + 8, { note = C(GREEN, "You have all the materials.") }) end
     end
     pool:Stop()
@@ -1169,10 +1184,10 @@ local function MakeQueue(page)
     page.go:HookScript("OnLeave", GameTooltip_Hide)
     page.shop = W.Button(page, "To shopping list", 100, 22, function() K.Queue.ToShopping() end)
     page.shop:SetPoint("BOTTOMLEFT")
-    W.Tooltip(page.shop, "Puts what's missing on the shopping list of Loot & Bags.")
+    W.Tooltip(page.shop, "Adds missing materials to the shopping list in Loot & Bags.")
     page.clear = W.Button(page, "Clear", 100, 22, function() K.Queue.Clear(); DrawSide() end)
     page.clear:SetPoint("BOTTOMRIGHT", -6, 0)
-    W.Tooltip(page.clear, "Takes everything off the queue.")
+    W.Tooltip(page.clear, "Clears the queue.")
 end
 
 ---------------------------------------------------------------------------
@@ -1192,18 +1207,19 @@ local function DrawPlan(page)
         local o = CF:Feature("crafts", "skillPlan")
         local from = table.concat({ line, rank, S.Target(line), tostring(o:Opt("trainer")), tostring(o:Opt("vendor")), tostring(o:Opt("sell")) }, " ")
         if from ~= planned or not plan then plan, planned = S.Work(line), from end
-        if rank >= S.TOP then y = pool:Put(y, { note = "You're at the top." })
+        if rank >= S.TOP then y = pool:Put(y, { note = "You're at max skill." })
         else
-            y = pool:Put(y, { note = ("The cheapest way from %d to %d, about %s for materials%s. The numbers are estimates."):format(rank, S.Target(line), K.Short(plan.cost),
+            y = pool:Put(y, { note = ("Cheapest path from %d to %d: about %s in materials%s. Estimated."):format(rank, S.Target(line), K.Short(plan.cost),
                 plan.learnCost > 0 and " and " .. K.Short(plan.learnCost) .. " to learn recipes" or "") })
-            if #plan.unknown > 0 then y = pool:Put(y, { note = C(YELLOW, ("%d of the materials %s no price yet, so they aren't in that sum."):format(#plan.unknown, #plan.unknown == 1 and "has" or "have")) }) end
-            y = pool:Put(y + 4, { header = "Skill and what to make", value = C(GREY, "how many") })
+            if #plan.unknown > 0 then y = pool:Put(y, { note = C(YELLOW, ("%d of the materials %s no price yet and aren't "
+                .. "included."):format(#plan.unknown, #plan.unknown == 1 and "has" or "have")) }) end
+            y = pool:Put(y + 4, { header = "Skill and recipe", value = C(GREY, "amount") })
             for _, row in ipairs(S.Steps(plan, line)) do
                 local r = row.recipe
                 y = pool:Put(y, { text = (row.cols[1] ~= "" and row.cols[1] .. "  " or "") .. row.cols[2], value = row.cols[3], tip = row.tip, click = r and function() X.Select(r.id) end or nil })
             end
             if #plan.need > 0 then
-                y = pool:Put(y + 8, { header = "Materials for all of it", value = C(GREY, "have / need") })
+                y = pool:Put(y + 8, { header = "Total materials", value = C(GREY, "owned / needed") })
                 for _, row in ipairs(S.Needs(plan)) do
                     y = pool:Put(y, { text = row.cols[1], value = row.cols[2], icon = ItemIcon(row.itemID), tip = K.ItemTip(row.itemID), click = function() K.ItemClick(row.itemID) end })
                 end
@@ -1220,10 +1236,10 @@ end
 
 local function MakePlan(page)
     local S = K.Skillup
-    page.aim = W.Stepper(page, "Plan up to", 1, S.TOP, 5, 25, function() return S.Target(line) end, function(v) S.Aim(line, v) end, function() DrawPlan(page) end, 74)
+    page.aim = W.Stepper(page, "Target skill", 1, S.TOP, 5, 25, function() return S.Target(line) end, function(v) S.Aim(line, v) end, function() DrawPlan(page) end, 74)
     page.aim:SetPoint("TOPLEFT", 2, 0)
-    page.learn = W.Check(page, "Learn from trainers too", function() return CF:Feature("crafts", "skillPlan"):Opt("trainer") end,
-        function(v) CF:Feature("crafts", "skillPlan"):SetOpt("trainer", v) end, "Off: only recipes you know already.", function() DrawPlan(page) end)
+    page.learn = W.Check(page, "Include trainer recipes", function() return CF:Feature("crafts", "skillPlan"):Opt("trainer") end,
+        function(v) CF:Feature("crafts", "skillPlan"):SetOpt("trainer", v) end, "When off, only uses recipes you know.", function() DrawPlan(page) end)
     page.learn:SetPoint("TOPLEFT", 2, -28)
     page.scroll = W.Scroll(page)
     page.scroll:SetPoint("TOPLEFT", 0, -56)
@@ -1231,10 +1247,10 @@ local function MakePlan(page)
     page.pool = Lines(page.scroll.body)
     page.queue = W.Button(page, "Add to queue", 100, 22, function() if plan then S.ToQueue(plan); tab = "queue"; DrawSide() end end)
     page.queue:SetPoint("BOTTOMLEFT")
-    W.Tooltip(page.queue, "Puts the steps you know the recipe for on the craft queue.")
+    W.Tooltip(page.queue, "Adds the steps you know the recipe for to the craft queue.")
     page.shop = W.Button(page, "To shopping list", 100, 22, function() if plan then S.ToList(plan) end end)
     page.shop:SetPoint("BOTTOMRIGHT", -6, 0)
-    W.Tooltip(page.shop, "Puts what's missing on the shopping list of Loot & Bags.")
+    W.Tooltip(page.shop, "Adds missing materials to the shopping list in Loot & Bags.")
 end
 
 local PAGES = { worth = { MakeWorth, DrawWorth }, queue = { MakeQueue, DrawQueue }, plan = { MakePlan, DrawPlan } }
@@ -1250,7 +1266,7 @@ end
 function DrawSide()
     if not win then return end
     local n = #K.Queue.List()
-    side.tabs:SetDefs({ { "worth", "Worth it?" }, { "queue", n > 0 and ("Queue (%d)"):format(n) or "Queue" }, { "plan", "Skill-up plan" } })
+    side.tabs:SetDefs({ { "worth", "Profit" }, { "queue", n > 0 and ("Queue (%d)"):format(n) or "Queue" }, { "plan", "Skill-up plan" } })
     side.tabs:Select(tab)
     local high = side.tabs:Place(side.wide - 16)
     if not side.pages[tab] then
@@ -1416,9 +1432,9 @@ local function MakeWindow()
     win.close:SetPoint("RIGHT", -10, 0)
     local gear = W.IconButton(top, "general", 26, function() CF.Open("crafts", "window") end, "Settings")
     gear:SetPoint("RIGHT", win.close, "LEFT", -2, 0)
-    win.other = W.Button(top, "Game's window", 112, 22, function() X.Game(true) end)
+    win.other = W.Button(top, "Default window", 112, 22, function() X.Game(true) end)
     win.other:SetPoint("RIGHT", gear, "LEFT", -8, 0)
-    W.Tooltip(win.other, "Shows the game's own window until you close it. There's a button on it to come back here.")
+    W.Tooltip(win.other, "Shows the default window until you close it. A button there brings you back.")
     local under = W.Divider(win)
     under:SetPoint("TOPLEFT", 1, -HEAD)
     under:SetPoint("TOPRIGHT", -1, -HEAD)
@@ -1475,7 +1491,8 @@ local OTHERS = { "Skillet", "Skillet-Classic" }     -- they have a window of the
 local function Aside() return CF.Bags.Aside("ProfessionsFrame") end
 
 function X.Blocked()
-    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return "the Gamepad interface needs the game's own window" end
+    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return "the Gamepad UI requires "
+        .. "the default window" end
     for _, name in ipairs(OTHERS) do if CF.AddOnLoaded(name) then return name .. " shows your professions" end end
 end
 
@@ -1560,7 +1577,8 @@ local function Look(f)
         Draw()
         if M.db.workshopNews == true then
             M.db.workshopNews = "told"
-            Say("your professions now open in one wide window with costs, profit, queue and plan. For the game's own, switch off Crafting window in /cf > Professions > Profession Window.")
+            Say("professions now open in our crafting window. To go back, turn off Crafting window in /cf > Professions > "
+                .. "Profession Window.")
         end
     else
         if win then win:Hide() end
@@ -1611,12 +1629,10 @@ local function Ended(f, unit) if Plain(unit) == "player" and X.Shown() then Soon
 
 feature = CF:NewFeature("crafts", {
     key = "workshop", label = "Crafting window", page = "window",
-    tip = "One wide window in place of the game's profession window: your recipes with how many you can make and the profit, the recipe with its materials "
-        .. "and what they cost, where it comes from, the craft queue and the skill-up plan. Drag it by its edges, pull its corner to resize it. "
-        .. "A button in it shows the game's window, for what only that one can do.",
+    tip = "Replaces the default profession window with recipes, costs, profit, sources, a craft queue and a skill-up plan.",
     options = {
-        { kind = "button", label = "Open it", width = 110, click = function() X.Open() end, when = function(f) return f.active end },
-        { kind = "button", label = "Size and place as they were", width = 190, click = function()
+        { kind = "button", label = "Open", width = 110, click = function() X.Open() end, when = function(f) return f.active end },
+        { kind = "button", label = "Reset size and position", width = 190, click = function()
             local s = Set()
             s.w, s.h, s.at = nil, nil, nil
             if win then
@@ -1625,7 +1641,8 @@ feature = CF:NewFeature("crafts", {
                 win:SetSize(min(WIDTH, UIParent:GetWidth() - 20), min(HEIGHT, UIParent:GetHeight() - 20))
             end
         end, when = function(f) return f.active end },
-        { kind = "note", label = "It works from the next time you open a profession. The auction house's cut and which profit counts as good are set under Facts about the recipe." },
+        { kind = "note", label = "Takes effect the next time you open a profession. Auction cut and profit colors are "
+            .. "under Recipe details." },
     },
     events = {
         ADDON_LOADED = function(f) if ProfessionsFrame and not f.watching then Ready(f) end end,
@@ -1682,7 +1699,7 @@ end
 
 K.Command("craft", function()
     if not feature.active then
-        Say("switch Crafting window on first: it's on this page.")
+        Say("turn on Crafting window first, on this page.")
         return CF.Open("crafts", "window")
     end
     X.Open()

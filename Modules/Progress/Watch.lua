@@ -355,22 +355,22 @@ local function Tip(f, x, r, tt)
     elseif e.kind == "cur" and tt.SetCurrencyByID then tt:SetCurrencyByID(e.id)
     else tt:SetText(r.name, 1, 1, 1) end
     local function Line(a, b) tt:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
-    if not r.now then tt:AddLine("Not known right now", 0.7, 0.7, 0.7) end
+    if not r.now then tt:AddLine("Unavailable", 0.7, 0.7, 0.7) end
     if r.standing then
         Line("Standing", StandingName(r.standing))
         if r.to then Line("In this standing", ("%s / %s"):format(Big(r.now - r.from), Big(r.to - r.from))) end
-        if r.need and not r.reached then Line("Still to go to " .. StandingName(e.goal), Big(r.need - r.now)) end
+        if r.need and not r.reached then Line("Remaining to " .. StandingName(e.goal), Big(r.need - r.now)) end
     elseif r.now then
-        Line("You have", Big(r.now))
-        if r.most then Line("Most you can hold", Big(r.most)) end
+        Line("Owned", Big(r.now))
+        if r.most then Line("Cap", Big(r.most)) end
         if r.need then Line("Goal", Big(r.need)) end
     end
     if e.kind == "item" and f:Opt("count") == "ALL" and not CF.Items.Owned(e.id) then
-        tt:AddLine("Your other characters count once our Stash module is on.", 0.7, 0.7, 0.7, true)
+        tt:AddLine("Enable the Stash module to include your alts.", 0.7, 0.7, 0.7, true)
     end
     tt:AddLine(" ")
     if e.kind ~= "item" then tt:AddLine(e.kind == "rep" and "Click: reputations" or "Click: currencies", 0.4, 0.8, 1) end
-    tt:AddLine("Shift-click: put it in the chat line\nRight-click: change the list", 0.4, 0.8, 1)
+    tt:AddLine("Shift-click: link in chat\nRight-click: edit the list", 0.4, 0.8, 1)
 end
 
 local function Click(x, r, button)
@@ -379,7 +379,7 @@ local function Click(x, r, button)
         P.WatchManage(x.key)
     elseif IsShiftKeyDown() then
         local chat = ActiveChat()
-        if not chat then Say("Open the chat line first, then Shift-click.") return end
+        if not chat then Say("Open a chat box first, then Shift-click.") return end
         local link
         if e.kind == "item" then link = select(2, C_Item.GetItemInfo(e.id))
         elseif e.kind == "cur" and C_CurrencyInfo.GetCurrencyLink then link = C_CurrencyInfo.GetCurrencyLink(e.id) end
@@ -436,7 +436,7 @@ function Redraw(f)
     end
     -- Everything finished and hidden needs no window; an empty list says how to start.
     if #rows == 0 and #Mine().order == 0 then
-        rows[1] = { label = W.C(W.GREY, "Click to pick what to watch"), click = function() P.WatchManage() end }
+        rows[1] = { label = W.C(W.GREY, "Click to pick what to track"), click = function() P.WatchManage() end }
     end
     win:Fill(rows)
     win:Show(#rows > 0 and not (f:Opt("hideCombat") and InCombatLockdown()))
@@ -483,7 +483,7 @@ local function MakeManage()
 
     -- What's on it
     local cols = { { 200, "LEFT", flex = true }, { 170, "RIGHT" }, { 90, "RIGHT" } }
-    f.head = W.ListHeader(f, cols, { "On your list", "Now", "Seen by" })
+    f.head = W.ListHeader(f, cols, { "Tracked", "Now", "Seen by" })
     f.head:SetPoint("TOPLEFT", 14, -38)
     f.head:SetPoint("TOPRIGHT", -14, -38)
     f.list = W.List(f, cols, 20, 8)
@@ -557,7 +557,7 @@ local function MakeManage()
             rows[i] = { cols = { r.name, Value(feature, r), x.shared and "everyone" or "this one" }, mark = x.key == self.picked,
                 onClick = function() self.picked = x.key; self:Refresh() end }
         end
-        self.list:SetData(rows, "Nothing yet. Pick something below.")
+        self.list:SetData(rows, "Nothing tracked yet. Pick something below.")
     end
 
     function f:RefreshFound()
@@ -575,16 +575,17 @@ local function MakeManage()
         local rows = {}
         for i, v in ipairs(list) do
             local on = Entry(kind .. ":" .. v.id)
-            rows[i] = { cols = { v.name or "Item " .. v.id, on and W.C(W.GREY, "on the list") or "add" },
+            rows[i] = { cols = { v.name or "Item " .. v.id, on and W.C(W.GREY, "tracked") or "add" },
                 itemID = kind == "item" and v.id or nil,
                 onClick = function()
                     if on then self.picked = kind .. ":" .. v.id; self:Refresh() else Add(kind, v.id, v.name) end
                 end }
         end
-        self.found:SetData(rows, "Nothing found.")
-        self.hint:SetText(kind == "item" and "Type an item's ID or the name of something in your bags. Dropping or Shift-clicking an item works too."
-            or not self.whole and "Close the game's own list to see what's under its closed headings too."
-            or kind == "rep" and "Everyone you have a standing with." or "Everything you have earned so far.")
+        self.found:SetData(rows, "No results.")
+        self.hint:SetText(kind == "item" and "Enter an item ID or the name of an item in your bags. You can also drop or "
+            .. "Shift-click an item."
+            or not self.whole and "Close the default window to include collapsed headers."
+            or kind == "rep" and "Every faction you have a standing with." or "Every currency you've earned.")
     end
 
     function f:Refresh()
@@ -636,22 +637,21 @@ end
 
 feature = CF:NewFeature("progress", {
     key = "watchList", label = "Watch list", page = "watch",
-    tip = "A small window with the reputations, currencies and items you're working on, each with a goal if you like. "
-        .. "Right-click it to change what's on it, or drop an item on it.",
+    tip = "Tracks reputations, currencies and items, with optional goals. Right-click to edit, or drop an item on it.",
     options = {
-        { label = "Change the list", kind = "button", width = 130, click = function() P.WatchManage() end,
+        { label = "Edit list", kind = "button", width = 130, click = function() P.WatchManage() end,
           when = function(f) return f.active end },
-        { key = "lock", label = "Lock the window", default = false, tip = "Unlocked, drag it where you want it. /cf move works too." },
+        { key = "lock", label = "Lock window", default = false, tip = "While unlocked, drag to move or use /cf move." },
         { key = "bars", label = "Progress bars", default = true },
-        { key = "solid", label = "Faint background until you hover over it", default = false },
+        { key = "solid", label = "Fade the background until hovered", default = false },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { key = "hideDone", label = "Hide finished ones", default = false },
-        { key = "numbers", label = "Show", kind = "choice", choices = { { "GOAL", "Now and goal" }, { "LEFT", "What's left" } }, default = "GOAL" },
+        { key = "hideDone", label = "Hide completed goals", default = false },
+        { key = "numbers", label = "Show", kind = "choice", choices = { { "GOAL", "Current / goal" }, { "LEFT", "Remaining" } }, default = "GOAL" },
         { key = "count", label = "Count items in", kind = "choice", default = "BANK",
-          choices = { { "BAGS", "Bags" }, { "BANK", "Bags and bank" }, { "ALL", "Every character" } },
-          tip = "Every character needs our Stash module, and counts their banks too." },
-        { key = "tell", label = "When a goal is reached", kind = "choice", default = "SCREEN",
-          choices = { { "NONE", "Nothing" }, { "SCREEN", "On screen" }, { "CHAT", "In chat" }, { "BOTH", "Both" } } },
+          choices = { { "BAGS", "Bags" }, { "BANK", "Bags and bank" }, { "ALL", "All characters" } },
+          tip = "All characters requires the Stash module and includes their banks." },
+        { key = "tell", label = "When you reach a goal", kind = "choice", default = "SCREEN",
+          choices = { { "NONE", "Nothing" }, { "SCREEN", "Alert on screen" }, { "CHAT", "Announce in chat" }, { "BOTH", "Both" } } },
         { key = "width", label = "Width", kind = "stepper", min = 140, max = 500, step = 10, big = 50, default = 260 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },
@@ -675,8 +675,8 @@ feature = CF:NewFeature("progress", {
                 label = "Watch list", default = { "TOPRIGHT", "TOPRIGHT", -20, -300 }, drop = Drop,
                 sample = function()
                     return {
-                        { label = "A reputation", value = StandingName(6) .. "  12,400 / 21,000", fraction = 0.59, color = COLORS[6] },
-                        { label = "An item", value = "14 / 20", fraction = 0.7, icon = 134400 },
+                        { label = "Reputation", value = StandingName(6) .. "  12,400 / 21,000", fraction = 0.59, color = COLORS[6] },
+                        { label = "Item", value = "14 / 20", fraction = 0.7, icon = 134400 },
                     }
                 end,
             })

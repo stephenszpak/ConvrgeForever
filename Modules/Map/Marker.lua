@@ -142,22 +142,20 @@ local function Tick(self, elapsed)
 end
 
 local feature = CF:NewFeature("map", {
-    key = "worldMarker", label = "Marker in the world", page = "waypoint", group = "Waypoint",
-    tip = "A diamond over your quest or waypoint, right in the world, with its name and how far it is. At the edge of the screen "
-        .. "with an arrow when it's behind you. For quests it needs no other switch. It marks what the game is tracking: click a quest in "
-        .. "your tracker to change it.",
+    key = "worldMarker", label = "In-world marker", page = "waypoint", group = "Waypoint",
+    tip = "Shows a diamond over your tracked quest or waypoint in the world, with its name and distance.",
     options = {
         { key = "size", label = "Size", kind = "stepper", min = 16, max = 64, step = 2, big = 10, default = 36 },
         { key = "color", label = "Color", kind = "color", default = Way.BLUE },
-        { key = "name", label = "Show the name", default = true },
-        { key = "distance", label = "Show how far it is", default = true },
-        { key = "edge", label = "At the screen's edge when it's out of sight", default = true },
-        { key = "near", label = "Gone within (yards)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
-        { key = "mouse", label = "Fade under the mouse", default = true },
-        { key = "middle", label = "Fade in the middle of the screen", default = false },
+        { key = "name", label = "Show name", default = true },
+        { key = "distance", label = "Show distance", default = true },
+        { key = "edge", label = "Pin to the screen edge when off-screen", default = true },
+        { key = "near", label = "Hide within (yards)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
+        { key = "mouse", label = "Fade on mouseover", default = true },
+        { key = "middle", label = "Fade at the center of the screen", default = false },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { key = "nearest", label = "The nearest quest when none is picked", tip = "Has the game track the nearest quest on your tracker while you "
-            .. "track nothing yourself: it only places what it tracks. Stop tracking that quest and it's left alone until your tracker changes.", default = true },
+        { key = "nearest", label = "Track the nearest quest if none is selected", tip = "Selects the nearest quest in your "
+            .. "tracker when you aren't tracking one.", default = true },
     },
     events = Way.QUEST_EVENTS,
     Enable = function(f)

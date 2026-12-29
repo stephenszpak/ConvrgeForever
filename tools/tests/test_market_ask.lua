@@ -37,7 +37,7 @@ ah.lenient = true; Ask(8396); T.run(1); assert(got and #got == 2 and Asked("Send
 Ask(8397); T.run(6); assert(got and #got == 2 and got[1].id and Asked("SendBrowseQuery") == 1, why)
 ah.silent[8398] = true
 Ask(8398, { summary = true }); T.run(12); assert(got and #got == 1 and got[1].summary and got[1].price == 1799 and got[1].quantity == 2, why)
-Ask(8398); T.run(25); assert(why == "no answer" and not got, "one that buys needs the real auctions")
+Ask(8398); T.run(25); assert(why == "no response" and not got, "one that buys needs the real auctions")
 ah.gear[8399] = {}; Ask(8399); T.run(8); assert(got and #got == 0, "nobody sells it")
 for id = 8395, 8399 do ah.leveled[id], ah.gear[id], ah.silent[id] = nil, nil, nil end
 
@@ -74,7 +74,7 @@ ah.silent[8] = true; ah.goods[8] = { { 1, 1 } }
 local before = Asked("SendSearchQuery")
 Ask(8); other = nil
 A.Ask({ key = 100, done = function(r) other = r end }); T.run(20)
-assert(why == "no answer" and other and Asked("SendSearchQuery") == before + 3)
+assert(why == "no response" and other and Asked("SendSearchQuery") == before + 3)
 
 -- The game takes no questions for a while
 ah.busy = true; before = #ah.asked

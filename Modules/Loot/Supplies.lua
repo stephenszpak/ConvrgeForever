@@ -45,7 +45,7 @@ end
 ---------------------------------------------------------------------------
 -- Kinds count anything good enough for your level, so they needn't be changed as you go up.
 local KINDS = {
-    { "food", "Food" }, { "water", "Drinks" }, { "ammo", "Arrows or bullets" }, { "health", "Healing potions" },
+    { "food", "Food" }, { "water", "Water" }, { "ammo", "Ammo" }, { "health", "Healing potions" },
     { "mana", "Mana potions" }, { "bandage", "Bandages" },
 }
 local KIND_NAME, KIND_WANT = {}, { ammo = 1000, health = 5, mana = 5 }
@@ -168,7 +168,7 @@ local function Remind(f)
     if #short > 2 then names[#names + 1] = #short - 2 .. " more" end
     CF.Alerts.Show({ key = "loot.restock", text = "Restock: " .. List(names), color = { 1, 0.8, 0.3 }, seconds = 8,
         icon = "Interface\\Icons\\INV_Misc_Bag_10" })
-    if f:Opt("chat") then Say("You're short of " .. List(full) .. ".") end
+    if f:Opt("chat") then Say("You're low on " .. List(full) .. ".") end
 end
 
 ---------------------------------------------------------------------------
@@ -295,7 +295,7 @@ local function BuyDone(f, note)
         local n = job.got[b.o.id] or 0
         if n > 0 then words[#words + 1] = n .. " " .. (Link(b.o.id) or Name(b.o.id)) end
     end
-    local said = #words > 0 and ("Bought %s for %s"):format(List(words), L.Money(job.paid)) or "Nothing was bought"
+    local said = #words > 0 and ("Bought %s for %s"):format(List(words), L.Money(job.paid)) or "Nothing was purchased"
     CF.Print(said .. (note and ": " .. note or "") .. ".", f.says or "Restock")
     if f.Bought then f.Bought(f) elseif f.open then DrawBuy(f) end
 end
@@ -325,8 +325,8 @@ local function BuyStep(f)
     local now = Offer(o.index)
     if not now or now.id ~= o.id or now.price ~= o.price or now.per ~= o.per then return BuyDone(f, "the vendor's offer changed") end
     local n = math.min(job.left, math.max(1, math.floor(o.most / o.per)) * o.per, math.max(1, math.floor(o.stack / o.per)) * o.per)
-    if now.stock and now.stock * o.per < n then return BuyDone(f, "the vendor ran out") end
-    if GetMoney() < n / o.per * o.price then return BuyDone(f, "not enough money") end
+    if now.stock and now.stock * o.per < n then return BuyDone(f, "the vendor sold out") end
+    if GetMoney() < n / o.per * o.price then return BuyDone(f, "not enough gold") end
     local partial, free = Room(o)
     if partial + free * o.stack < n then return BuyDone(f, "your bags are full") end
     job.before, job.asked, job.waited = C_Item.GetItemCount(o.id), n, 0
@@ -356,11 +356,11 @@ end
 
 local function BuyClick(f)
     if not (f.active and f.open) or f.job or InCombatLockdown() then return end
-    if V.Busy() then return Say("Something else is still being bought, one moment.") end
+    if V.Busy() then return Say("Another purchase is still in progress.") end
     local plan = Plan(Short(f))
     if not f.plan or not SamePlan(plan, f.plan) then      -- never pay anything but the price on the button
         DrawBuy(f)
-        return Say("What you need or what it costs has changed. Look at the button again.")
+        return Say("The price or amount changed. Check the button again.")
     end
     if #plan.buy == 0 then return end
     f.button:Hide()
@@ -381,7 +381,7 @@ local function BuyButton(f)
             GameTooltip:AddDoubleLine(x.n .. " " .. Name(x.o.id), L.Money(x.cost), 0.9, 0.9, 0.9, 1, 1, 1)
         end
         if f.plan.poor then
-            GameTooltip:AddLine("That's not all of it: money, bag space or the vendor's stock stops you there.", 1, 0.7, 0.3, true)
+            GameTooltip:AddLine("That's not everything: limited by your gold, bag space or the vendor's stock.", 1, 0.7, 0.3, true)
         end
         GameTooltip:Show()
     end)
@@ -399,7 +399,7 @@ function DrawBuy(f)
         return
     end
     local b = BuyButton(f)
-    b.text:SetText("Buy what's missing: " .. L.Money(f.plan.cost))
+    b.text:SetText("Restock: " .. L.Money(f.plan.cost))
     b:SetWidth(math.max(180, b.text:GetStringWidth() + 24))
     b:ClearAllPoints()
     if MerchantFrame then b:SetPoint("BOTTOMRIGHT", MerchantFrame, "TOPRIGHT", 0, 4) else b:SetPoint("TOP", 0, -80) end
@@ -454,14 +454,14 @@ local function Window(name, title, width, height)
 end
 
 local function MakeEditor()
-    local w = Window("ConvrgeForeverSupplies", "What to keep in stock", 440, 470)
+    local w = Window("ConvrgeForeverSupplies", "Restock List", 440, 470)
     local cols = { { 220, "LEFT", flex = true }, { 70, "RIGHT" }, { 70, "RIGHT" } }
     local function Full(frame, y)
         frame:SetPoint("TOPLEFT", 14, y)
         frame:SetPoint("TOPRIGHT", -14, y)
         return frame
     end
-    Full(W.ListHeader(w, cols, { "This character", "You have", "You want" }), -38)
+    Full(W.ListHeader(w, cols, { "This character", "Owned", "Target" }), -38)
     w.list = Full(W.List(w, cols, 20, 8), -58)
 
     local edit = Full(CreateFrame("Frame", nil, w), -226)
@@ -469,7 +469,7 @@ local function MakeEditor()
     w.edit = edit
     local label = W.Text(edit, 12)
     label:SetPoint("LEFT")
-    label:SetText("How many you want")
+    label:SetText("How many to keep")
     w.want = W.EditBox(edit, 70, "", function(text)
         local e, n = Supplies()[w.picked or 0], tonumber(text)
         if w.filling or not e or not n or n < 1 or n > 9999 then return end
@@ -485,8 +485,7 @@ local function MakeEditor()
 
     Full(W.ListHeader(w, cols, { "Add", "", "" }), -262)
     w.more = Full(W.List(w, cols, 20, 7), -282)
-    w.hint:SetText("Drop an item on this window, or Shift-click one, to add it. Food, drinks, potions and ammo count anything "
-        .. "good enough for your level.")
+    w.hint:SetText("Drop or Shift-click an item here to add it. Food, water, potions and ammo count any that suit your level.")
 
     function w:RefreshList()
         local rows = {}
@@ -495,7 +494,7 @@ local function MakeEditor()
             rows[i] = { cols = { e.id and W.ItemName(e.id) or KIND_NAME[e.kind], have or "?", e.want }, mark = i == self.picked,
                 itemID = e.id, onClick = function() self.picked = i; self:Refresh() end }
         end
-        self.list:SetData(rows, "Nothing yet. Add something below.")
+        self.list:SetData(rows, "Nothing here yet. Add something below.")
     end
     function w:Refresh()
         local list = Supplies()
@@ -518,7 +517,7 @@ local function MakeEditor()
         end
         for _, x in ipairs(Suggestions()) do Row(x, "suggested") end
         for _, k in ipairs(KINDS) do Row({ kind = k[1] }, "add") end
-        self.more:SetData(rows, "Everything we'd suggest is on your list.")
+        self.more:SetData(rows, "Everything we'd suggest is already on your list.")
     end
 
     local function Drop()
@@ -547,17 +546,17 @@ end
 
 restock = CF:NewFeature("loot", {
     key = "restock", label = "Restock reminder", page = "reminders",
-    tip = "Keep a list of what this character should carry: reagents, ammo, food, drinks, potions. You're told when you run short, "
-        .. "and a vendor who sells it gets a button with the price on it.",
+    tip = "Tracks the reagents, ammo, food and potions you want to carry, and offers to buy what's missing at vendors.",
     options = {
-        { key = "edit", label = "Change the list", kind = "button", click = OpenEditor },
+        { key = "edit", label = "Edit list", kind = "button", click = OpenEditor },
         { key = "city", label = "Remind me in cities and inns", default = true },
         { key = "vendor", label = "Remind me at a vendor", default = true },
-        { key = "chat", label = "Say in chat what's missing", default = true },
-        { key = "buy", label = "Show \"Buy what's missing\" at vendors", default = true,
-          tip = "One click buys what's on your list and only what the button's price covers. Nothing is bought by itself." },
-        { key = "kit", label = "Count my raid kit too", default = false, tip = "Adds what your kit under Consumables is missing." },
-        { key = "minutes", label = "Minutes between reminders", kind = "stepper", min = 1, max = 120, step = 1, big = 10, default = 20 },
+        { key = "chat", label = "List what's missing in chat", default = true },
+        { key = "buy", label = "Show the restock button at vendors", default = true,
+          tip = "One click buys what's missing at the price shown. Never buys automatically." },
+        { key = "kit", label = "Include my raid kit", default = false, tip = "Adds anything missing from your kit under "
+            .. "Consumables." },
+        { key = "minutes", label = "Time between reminders (min)", kind = "stepper", min = 1, max = 120, step = 1, big = 10, default = 20 },
     },
     events = {
         PLAYER_UPDATE_RESTING = Arrive,
@@ -576,7 +575,7 @@ restock = CF:NewFeature("loot", {
         end,
         MERCHANT_CLOSED = function(f)
             f.open = nil
-            BuyDone(f, "the vendor closed")
+            BuyDone(f, "you left the vendor")
             DrawBuy(f)
         end,
     },
@@ -702,7 +701,7 @@ local function Leftovers()
         local known = Learned()[id]
         local quest = starts or known and known[1]
         local title = quest and Title(quest) or known and known[2]
-        local note = "quest not known"
+        local note = "unknown quest"
         if title then note = title .. (Done(quest) and ", done" or "") end
         local e = { id = id, bag = bag, slot = slot, count = info.stackCount or 1, note = note }
         byID[id] = e
@@ -718,7 +717,7 @@ local function RowClick(e)
         local link = Link(e.id)
         if not link then return end
         if HandleModifiedItemClick and HandleModifiedItemClick(link) then return end
-        CF.Print("Open the chat line first, then Shift-click.", "Quest items")
+        CF.Print("Open a chat box first, then Shift-click.", "Quest items")
     elseif not InCombatLockdown() and not CursorHasItem() and L.Still(e.bag, e.slot, e.id) then
         C_Container.PickupContainerItem(e.bag, e.slot)
     end
@@ -729,17 +728,17 @@ local function DrawLeftovers()
     for i, e in ipairs(Leftovers()) do
         rows[i] = { cols = { W.ItemName(e.id), e.count, e.note }, itemID = e.id, onClick = function() RowClick(e) end }
     end
-    leftWindow.list:SetData(rows, "Nothing looks left over.")
-    leftWindow.hint:SetText((ReadLog().whole and "" or W.C(W.YELLOW, "Some of your quests couldn't be read, so this may list too much. "))
-        .. "These may be left over: no quest in your log mentions them. A few start a quest, open something or are needed later, so look "
-        .. "before you throw one away. Click picks one up, Shift-click links it.")
+    leftWindow.list:SetData(rows, "No leftovers found.")
+    leftWindow.hint:SetText((ReadLog().whole and "" or W.C(W.YELLOW, "Some quests couldn't be read, so this may list too "
+        .. "much. "))
+        .. "No quest in your log needs these, but some start quests or are used later. Click to pick up, Shift-click to link.")
 end
 
 local questItems
 local function OpenLeftovers()
     if not questItems.active then return end
     if not leftWindow then
-        leftWindow = Window("ConvrgeForeverLeftovers", "Quest items that may be left over", 460, 380)
+        leftWindow = Window("ConvrgeForeverLeftovers", "Possible Leftover Quest Items", 460, 380)
         local cols = { { 190, "LEFT", flex = true }, { 40, "RIGHT" }, { 170, "LEFT" } }
         local head = W.ListHeader(leftWindow, cols, { "Item", "", "Quest" })
         head:SetPoint("TOPLEFT", 14, -38)
@@ -782,18 +781,18 @@ local function QuestTooltip(f, tip, data)
         for _, a in ipairs(asked) do
             local count = a.need and a.need > 0 and a.have and (" (%d of %d)"):format(a.have, a.need) or ""
             local done = a.need and a.have and a.have >= a.need
-            tip:AddLine("Wanted for " .. a.title .. count, done and 0.4 or 1, done and 0.9 or 0.82, done and 0.4 or 0)
+            tip:AddLine("Needed for " .. a.title .. count, done and 0.4 or 1, done and 0.9 or 0.82, done and 0.4 or 0)
         end
         return
     end
     if Class(id) ~= QUEST_ITEM then return end
     local title = UsedBy(id, name)
-    if title then return tip:AddLine("Belongs to " .. title, 1, 0.82, 0) end
+    if title then return tip:AddLine("Quest: " .. title, 1, 0.82, 0) end
     if not f:Opt("left") then return end
     for _, e in ipairs(Leftovers()) do
         if e.id == id then
-            tip:AddLine("May be left over: no quest in your log mentions it.", 0.7, 0.7, 0.7)
-            if e.note ~= "quest not known" then tip:AddLine("From " .. e.note, 0.7, 0.7, 0.7) end
+            tip:AddLine("Possible leftover: no quest in your log needs it.", 0.7, 0.7, 0.7)
+            if e.note ~= "unknown quest" then tip:AddLine("From " .. e.note, 0.7, 0.7, 0.7) end
         end
     end
 end
@@ -801,11 +800,10 @@ end
 local tipHooked
 questItems = CF:NewFeature("loot", {
     key = "questItems", label = "Quest item info", page = "reminders",
-    tip = "Item tooltips say which quest wants the item and how far along you are. A small window lists quest items that may be left over. "
-        .. "Nothing is ever thrown away here.",
+    tip = "Shows which quest needs an item and your progress, and lists possible leftovers. Never destroys anything.",
     options = {
-        { key = "show", label = "Show what may be left over", kind = "button", width = 210, click = OpenLeftovers },
-        { key = "left", label = "Say on tooltips when an item may be left over", default = true },
+        { key = "show", label = "View leftovers", kind = "button", width = 210, click = OpenLeftovers },
+        { key = "left", label = "Flag possible leftovers in tooltips", default = true },
     },
     events = {
         QUEST_LOG_UPDATE = function(f)
@@ -868,25 +866,26 @@ end
 
 -- Each returns a text and maybe an icon's item when something's wrong.
 local CHECKS = {
-    { key = "pole", label = "Fishing pole still in hand", tip = "As you enter a dungeon, raid or battleground, or after a fight.",
+    { key = "pole", label = "Fishing pole still equipped", tip = "Checked when you enter an instance or leave combat.",
         when = { arrive = true, fight = true }, fn = function(why)
             local id = Worn(16)
             if not id or select(7, C_Item.GetItemInfoInstant(id)) ~= FISHING_POLE or Class(id) ~= WEAPON then return end
             if why == "arrive" and not Plain((IsInInstance())) then return end
-            return "You're still holding your fishing pole", id
+            return "Your fishing pole is still equipped", id
         end },
-    { key = "weapon", label = "Nothing in your main hand", when = { arrive = true, fight = true, gear = true }, fn = function()
-        if not Worn(16) and Level() >= 5 then return "Your main hand is empty" end
+    { key = "weapon", label = "Empty main hand", when = { arrive = true, fight = true, gear = true }, fn = function()
+        if not Worn(16) and Level() >= 5 then return "You have no main hand weapon" end
     end },
-    { key = "ammo", label = "Hunter: low on ammo", when = { arrive = true, fight = true, gear = true }, fn = function(_, f)
+    { key = "ammo", label = "Low ammo (hunters)", when = { arrive = true, fight = true, gear = true }, fn = function(_, f)
         local _, class = UnitClass("player")
         if class ~= "HUNTER" then return end
         if C_PaperDollInfo and C_PaperDollInfo.AmmoNeeded and Plain(C_PaperDollInfo.AmmoNeeded()) == false then return end
         local n = Have({ kind = "ammo" })
         if not n or n >= f:Opt("ammoBelow") then return end
-        return n == 0 and "You're out of ammo" or ("Only %d shots left"):format(n), Worn(18)
+        return n == 0 and "You're out of ammo" or ("Only %d ammo left"):format(n), Worn(18)
     end },
-    { key = "broken", label = "A broken piece of gear", tip = "Leaves this to Everyday's low durability warning while that's on.",
+    { key = "broken", label = "Broken gear", tip = "Handled by the low durability warning in QoL Tweaks while "
+        .. "that's on.",
         when = { arrive = true, fight = true }, fn = function()
             local durability = CF:Feature("qol", "durability")
             if durability and durability.active then return end
@@ -895,13 +894,14 @@ local CHECKS = {
                 if Plain(now) == 0 and Plain(full) then return ("Broken: %s"):format(name), Worn(slot) end
             end
         end },
-    { key = "dawnMissing", label = "Argent Dawn trinket not on", tip = "In the Plaguelands, Scholomance, Stratholme and Naxxramas, when you have one in your bags.",
+    { key = "dawnMissing", label = "Argent Dawn trinket not equipped", tip = "In the Plaguelands, Scholomance, Stratholme and "
+        .. "Naxxramas, if you have one in your bags.",
         when = { arrive = true, gear = true }, fn = function(_, _, place)
             if not place.dawn or WornDawn() then return end
             local id = OwnedDawn()
-            if id then return "Put on your " .. Name(id), id end
+            if id then return "Equip your " .. Name(id), id end
         end },
-    { key = "dawnWorn", label = "Argent Dawn trinket still on in another raid", when = { arrive = true, gear = true }, fn = function(_, _, place)
+    { key = "dawnWorn", label = "Argent Dawn trinket still equipped elsewhere", when = { arrive = true, gear = true }, fn = function(_, _, place)
         local id = not place.dawn and place.raid and WornDawn()
         if id then return "Still wearing your " .. Name(id), id end
     end },
@@ -941,18 +941,18 @@ local gearOptions = {}
 for _, c in ipairs(CHECKS) do
     gearOptions[#gearOptions + 1] = { key = c.key, label = c.label, tip = c.tip, default = true }
     if c.key == "ammo" then
-        gearOptions[#gearOptions + 1] = { key = "ammoBelow", label = "Ammo: warn below", kind = "stepper", min = 1, max = 2000, step = 50,
+        gearOptions[#gearOptions + 1] = { key = "ammoBelow", label = "Low ammo warning at", kind = "stepper", min = 1, max = 2000, step = 50,
             big = 200, default = 200, when = function(f) return f:Opt("ammo") end }
     end
 end
-gearOptions[#gearOptions + 1] = { key = "minutes", label = "Minutes before saying it again", kind = "stepper", min = 1, max = 60, step = 1,
+gearOptions[#gearOptions + 1] = { key = "minutes", label = "Repeat after (min)", kind = "stepper", min = 1, max = 60, step = 1,
     big = 10, default = 10 }
 
 local function Arrived(f) Soon(f, "arrive", 4, function() CheckGear(f, "arrive") end) end
 
 CF:NewFeature("loot", {
     key = "gearCheck", label = "Gear reminders", page = "reminders",
-    tip = "Tells you when something is wrong with what you're wearing. Never during a fight.",
+    tip = "Warns you about common gear mistakes. Never in combat.",
     options = gearOptions,
     events = {
         PLAYER_ENTERING_WORLD = Arrived,
@@ -980,16 +980,16 @@ local function CheckReal(f)
     if not Due("real." .. have, f:Opt("minutes")) then return end
     local name = Plain(info.name) or "Tarnished Undermine Real"
     CF.Alerts.Show({ key = "loot.real", icon = Plain(info.iconFileID), color = { 1, 0.8, 0.3 }, seconds = 7,
-        text = have >= most and name .. " is full" or ("%s: %d of %d"):format(name, have, most) })
+        text = have >= most and name .. " is capped" or ("%s: %d of %d"):format(name, have, most) })
 end
 local function RealSoon(f) Soon(f, "real", 3, CheckReal) end
 
 CF:NewFeature("loot", {
-    key = "realLimit", label = "Tarnished Undermine Real close to its limit", page = "reminders",
-    tip = "This currency has a limit per character. You're told when you get close, so you can spend some first.",
+    key = "realLimit", label = "Tarnished Undermine Real cap warning", page = "reminders",
+    tip = "Warns you before you hit this currency's cap, so you can spend some first.",
     options = {
-        { key = "left", label = "Tell me with this many to go", kind = "stepper", min = 0, max = 100, step = 1, big = 10, default = 15 },
-        { key = "minutes", label = "Minutes before saying it again", kind = "stepper", min = 5, max = 240, step = 5, big = 30, default = 60 },
+        { key = "left", label = "Warn when this close to the cap", kind = "stepper", min = 0, max = 100, step = 1, big = 10, default = 15 },
+        { key = "minutes", label = "Repeat after (min)", kind = "stepper", min = 5, max = 240, step = 5, big = 30, default = 60 },
     },
     events = {
         PLAYER_ENTERING_WORLD = RealSoon,

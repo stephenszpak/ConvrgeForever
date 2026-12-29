@@ -503,11 +503,12 @@ D.RAIDS = {
         E(1, 16309),                              -- Drakefire Amulet: every raider carries it to enter
         E(4, 13457),                              -- Greater Fire Protection
       },
-      note = "Build fire resistance (Flask of Chromatic Resistance and Juju Ember help). Protection potions last only 2 minutes in Forever: drink one as Phase 2 starts." },
+      note = "Bring fire resistance (Flask of Chromatic Resistance, Juju Ember). Protection potions only last 2 minutes: "
+          .. "drink one as Phase 2 starts." },
     { key = "hyjal", name = "Hyjal Summit", short = "Hyjal", names = { "Hyjal Summit" },
       items = {},
-      note = "Natural flasks give their 2% bonus here. No boss details published yet." },
+      note = "Natural flasks give a 2% bonus here. No boss details available yet." },
     { key = "barrow", name = "Barrow Deeps", short = "Barrow", names = { "Barrow Deeps", "The Barrow Deeps" },
       items = {},
-      note = "Natural flasks give their 2% bonus here. No boss details published yet." },
+      note = "Natural flasks give a 2% bonus here. No boss details available yet." },
 }

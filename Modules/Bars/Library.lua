@@ -107,7 +107,7 @@ function L.Make(entry)
         if not id then
             id = list[1]
             level = math.max(level, LevelFor(id))
-            out.missing = level > 0 and "level " .. level or kind == "pet" and "needs the pet" or out.missing or "not learned"
+            out.missing = level > 0 and "level " .. level or kind == "pet" and "requires a pet" or out.missing or "not learned"
         end
         local name = SpellName(id) or "?"
         if kind == "form" then return tostring(forms[name:lower()] or 1) end
@@ -155,12 +155,13 @@ end
 -- The builder
 ---------------------------------------------------------------------------
 local WHO = {
-    { "", "nobody else" }, { "target", "your target" }, { "mouseover", "whoever is under your mouse" }, { "focus", "your focus" },
-    { "me", "yourself" }, { "pet", "your pet" }, { "targettarget", "your target's target" }, { "cursor", "the ground at your mouse" },
+    { "", "no one else" }, { "target", "your target" }, { "mouseover", "your mouseover target" }, { "focus", "your focus" },
+    { "me", "yourself" }, { "pet", "your pet" }, { "targettarget", "your target's target" }, { "cursor", "the ground at "
+        .. "your cursor" },
 }
-local SIDE = { { "", "Anyone" }, { "enemy", "Enemies" }, { "friend", "Friends" }, { "dead", "Dead friends" } }
-local COMBAT = { { "", "Always" }, { "combat", "In combat" }, { "nocombat", "Out of it" } }
-local KEYS = { { "", "Doesn't matter" }, { "nomod", "None" }, { "mod:shift", "Shift" }, { "mod:ctrl", "Ctrl" }, { "mod:alt", "Alt" } }
+local SIDE = { { "", "Anyone" }, { "enemy", "Enemies" }, { "friend", "Friends" }, { "dead", "Dead allies" } }
+local COMBAT = { { "", "Always" }, { "combat", "In combat" }, { "nocombat", "Out of combat" } }
+local KEYS = { { "", "Any time" }, { "nomod", "None" }, { "mod:shift", "Shift" }, { "mod:ctrl", "Ctrl" }, { "mod:alt", "Alt" } }
 local TESTS = { enemy = "harm,nodead", friend = "help,nodead", dead = "help,dead" }
 
 local function Word(list, v) for _, o in ipairs(list) do if o[1] == v then return o[2] end end end
@@ -229,31 +230,32 @@ end
 
 function L.Problems(spec)
     local out, whos, seen = {}, Who(spec), {}
-    if not spec.what then return { "Pick a spell or an item first." } end
+    if not spec.what then return { "Pick a spell or item first." } end
     for i, who in ipairs(whos) do
-        if seen[who] then out[#out + 1] = ("%s is there twice."):format((Word(WHO, who):gsub("^%l", string.upper))) end
+        if seen[who] then out[#out + 1] = ("%s is listed twice."):format((Word(WHO, who):gsub("^%l", string.upper))) end
         seen[who] = true
         if (who == "me" or who == "cursor") and i < #whos then
-            out[#out + 1] = ("%s always works, so whoever comes after that is never reached."):format((Word(WHO, who):gsub("^%l", string.upper)))
+            out[#out + 1] = ("%s always works, so any target after that is never reached."):format((Word(WHO, who):gsub("^%l", string.upper)))
         end
     end
-    if seen.me and spec.side == "enemy" then out[#out + 1] = "You aren't your own enemy: with \"yourself\" in the list it would still be used on you." end
-    if seen.me and spec.side == "dead" then out[#out + 1] = "\"Yourself\" doesn't go with dead friends." end
-    if seen.cursor and spec.side ~= "" then out[#out + 1] = "The ground is nobody's friend or enemy, so that choice does nothing there." end
+    if seen.me and spec.side == "enemy" then out[#out + 1] = "You aren't hostile to yourself: with \"yourself\" in the "
+        .. "list it would still be used on you." end
+    if seen.me and spec.side == "dead" then out[#out + 1] = "\"Yourself\" doesn't work with dead allies." end
+    if seen.cursor and spec.side ~= "" then out[#out + 1] = "Ground targeting ignores the friend or enemy setting." end
     if spec.leave and spec.form:find("^form:") then
-        out[#out + 1] = "It leaves your form and also needs one. The first press takes you out, and after that it does nothing."
+        out[#out + 1] = "It cancels your form but also requires one, so it only works on the first press."
     end
     return out
 end
 
 function L.Describe(spec)
-    if not spec.what then return "Pick a spell or an item, and the text is written as you go." end
+    if not spec.what then return "Pick a spell or item and the macro is written for you." end
     local t, whos = {}, Who(spec)
     for i, who in ipairs(whos) do t[i] = Word(WHO, who) end
     local s = (spec.item and "Uses %s on %s" or "Casts %s on %s"):format(spec.what, table.concat(t, ", else "))
     if spec.side ~= "" then s = s .. (" (%s only)"):format(Word(SIDE, spec.side):lower()) end
     if spec.combat ~= "" then s = s .. (spec.combat == "combat" and ", in combat" or ", out of combat") end
-    if spec.key ~= "" then s = s .. (spec.key == "nomod" and ", with no key held" or ", with " .. Word(KEYS, spec.key) .. " held") end
+    if spec.key ~= "" then s = s .. (spec.key == "nomod" and ", with no modifier" or ", with " .. Word(KEYS, spec.key) .. " held") end
     if spec.formName and spec.form ~= "" then s = s .. ", " .. spec.formName end
     return s .. "."
 end
@@ -297,10 +299,10 @@ local NO_CONDITIONS = { FOLLOW = true, RANDOMPET = true }
 local CONDITIONS = Set("exists help harm dead party raid group combat mod modifier stance form stealth mounted swimming indoors outdoors "
     .. "flyable flying advflyable channeling channelling equipped worn pet btn button bar actionbar spec talent known pvpcombat vehicleui "
     .. "unithasvehicleui canexitvehicle petbattle possessbar overridebar extrabar shapeshift bonusbar resting pvptalent")
-local CODE_WARNING = "runs code. It can do anything an addon can, so only keep it if you know what it does and who wrote it."
+local CODE_WARNING = "runs code and can do anything an addon can. Only keep it if you trust the author."
 local RISKY = {
     SCRIPT = { "/script /run", CODE_WARNING }, DUMP = { "/dump", CODE_WARNING },
-    CONSOLE = { "/console", "changes one of the game's own settings, and it stays changed." },
+    CONSOLE = { "/console", "changes a game setting permanently." },
 }
 local SOCIAL = {
     GUILD_LEAVE = "/gquit /guildquit", GUILD_DISBAND = "/gdisband /guilddisband", GUILD_UNINVITE = "/gremove /guildremove", GUILD_LEADER = "/gleader /guildleader",
@@ -340,7 +342,7 @@ local function CheckConditions(line, Say)
             c = strtrim(c):lower()
             local word = c:match("^[^:/]+") or ""
             if c ~= "" and not c:find("^@") and not c:find("^target%s*=") and not CONDITIONS[word] and not CONDITIONS[word:match("^no(.+)$") or ""] then
-                Say("bad", ("\"%s\" isn't a condition the game knows, so that part never works."):format(c))
+                Say("bad", ("\"%s\" isn't a valid macro condition, so that part never works."):format(c))
             end
         end
     end
@@ -355,7 +357,7 @@ local function CheckSpells(key, line, Say)
             local base = strtrim((name:gsub("%b()%s*$", "")))
             if name ~= "" and not name:find("^%d+%s*%d*$") and not name:find("^item:%d+") and not book[name:lower()] and not book[base:lower()]
                 and not HasItem(name) and name ~= Mount() then
-                Say("note", ("this character has no spell or item called %s right now."):format(name))
+                Say("note", ("this character has no spell or item called %s."):format(name))
             end
         end
     end
@@ -366,7 +368,7 @@ function L.Check(body)
     body = Body(body)
     if body == "" then return out end
     if #body > MAX_BODY then
-        out[1] = { kind = "bad", text = ("It's %d letters too long. The game takes %d."):format(#body - MAX_BODY, MAX_BODY) }
+        out[1] = { kind = "bad", text = ("%d characters too long. The limit is %d."):format(#body - MAX_BODY, MAX_BODY) }
     end
     for line in (body .. "\n"):gmatch("([^\n]*)\n") do
         n = n + 1
@@ -382,18 +384,18 @@ function L.Check(body)
             local c = Commands()[cmd:lower()]
             if not c then
                 local bare = cmd:match("^(/%a+)%[")
-                if cmd:find("^/%d+$") then Say("warn", "writes in a chat channel.")
-                elseif bare and Commands()[bare:lower()] then Say("bad", ("put a space after %s."):format(bare))
-                else Say("warn", ("%s isn't one of the game's macro commands. It belongs to an addon, or does nothing."):format(cmd)) end
+                if cmd:find("^/%d+$") then Say("warn", "posts in a chat channel.")
+                elseif bare and Commands()[bare:lower()] then Say("bad", ("add a space after %s."):format(bare))
+                else Say("warn", ("%s isn't a default macro command. It belongs to an addon, or does nothing."):format(cmd)) end
             elseif c.risk then Say("warn", cmd .. " " .. c.risk)
-            elseif c.chat then Say("warn", cmd .. " writes in chat for others to read.")
-            elseif c.social then Say("warn", cmd .. " does more than fight: it changes something about your group, guild, friends or session.")
+            elseif c.chat then Say("warn", cmd .. " posts in chat for others to read.")
+            elseif c.social then Say("warn", cmd .. " does more than combat: it affects your group, guild, friends or session.")
             elseif c.click then
                 for part in (rest:gsub("%[.-%]", "") .. ";"):gmatch("([^;]*);") do
                     local frame = strtrim(part):match("^%S+")
                     local fine = not frame
                     for _, p in ipairs(BUTTONS) do fine = fine or frame:find(p) ~= nil end
-                    if not fine then Say("warn", ("/click presses a button called %s. Make sure you know what that one does."):format(frame)) end
+                    if not fine then Say("warn", ("/click presses a button called %s. Make sure you know what it does."):format(frame)) end
                 end
                 CheckConditions(rest, Say)
             else
@@ -457,12 +459,12 @@ end
 function L.Save(m, char, sure)
     local name, body = Clean(m.name), Body(m.body)
     char = char and true or false
-    if name == "" then return nil, "Give it a name first." end
-    if #name > B.NAME_MAX then return nil, ("That name is too long: %d letters at most."):format(B.NAME_MAX) end
-    if body == "" then return nil, "There's no text to save." end
-    if #body > MAX_BODY then return nil, ("It's %d letters too long for the game."):format(#body - MAX_BODY) end
+    if name == "" then return nil, "Enter a name first." end
+    if #name > B.NAME_MAX then return nil, ("That name is too long: %d characters max."):format(B.NAME_MAX) end
+    if body == "" then return nil, "The macro is empty." end
+    if #body > MAX_BODY then return nil, ("%d characters too long for a macro."):format(#body - MAX_BODY) end
     local kept = KeptBy(name)
-    if kept then return nil, ("%s is kept up to date by \"%s\". Give this one another name."):format(name, kept) end
+    if kept then return nil, ("%s is updated automatically by \"%s\". Choose a different name."):format(name, kept) end
     local ready, why = B.Ready()
     if not ready then return nil, ("Can't save it now: %s."):format(why) end
 
@@ -476,13 +478,13 @@ function L.Save(m, char, sure)
     if not ok then
         if problem == "full" then
             local account, own = B.MacroLimits()
-            return nil, ("There's no room: the game keeps %d macros %s. Delete one, or keep this one in My macros."):format(
-                char and own or account, char and "per character" or "for all characters")
+            return nil, ("No free slots: the limit is %d macros %s. Delete one, or save this to Saved Macros."):format(
+                char and own or account, char and "per character" or "account-wide")
         end
         return nil, "Couldn't save it. Try again in a moment."
     end
     (char and M.char or M.db).macros[name] = nil        -- the player's own from here on
-    return true, ("Saved %s %s."):format(name, char and "for this character" or "for all characters")
+    return true, ("Saved %s %s."):format(name, char and "for this character" or "account-wide")
 end
 
 -- On the cursor, to drop on a bar. Only a macro that's saved with this very text.
@@ -495,12 +497,12 @@ function L.PickUp(m)
         if index and Body(text) == body then
             PickupMacro(index)
             local kind, id = GetCursorInfo()
-            if kind == "macro" and (id == nil or id == index) then return true, "Drop it on a bar." end
+            if kind == "macro" and (id == nil or id == index) then return true, "Drop it on an action bar." end
             ClearCursor()
-            return nil, "The game wouldn't let go of it. Try again."
+            return nil, "The game wouldn't pick it up. Try again."
         end
     end
-    return nil, "Save it first, then drag it to a bar."
+    return nil, "Save it first, then drag it to your bars."
 end
 
 ---------------------------------------------------------------------------
@@ -545,7 +547,7 @@ function L.Import(text)
             if m then out[#out + 1] = m else bad = bad + 1 end
         end
     end
-    if #out == 0 then return nil, "There's no usable macro in it." end
+    if #out == 0 then return nil, "No usable macro found." end
     return out, bad
 end
 
@@ -581,10 +583,10 @@ end
 function L.Offer(m, to)
     if not (share.active and to) then return nil, "Macro sharing is off." end
     local now = GetTime()
-    if now - lastOffer < WAIT then return nil, ("Wait %d seconds before the next one."):format(math.ceil(WAIT - (now - lastOffer))) end
+    if now - lastOffer < WAIT then return nil, ("Wait %d seconds before sending another."):format(math.ceil(WAIT - (now - lastOffer))) end
     local one, me = Read({ name = m.name, icon = m.icon, body = m.body }), Plain(UnitGUID("player"))
-    if not one then return nil, "This one can't be sent: it's empty, too long or has special codes in it." end
-    if not me then return nil, "The game doesn't let addons do that right now. Try again later." end
+    if not one then return nil, "This macro can't be sent: it's empty, too long or has special codes in it." end
+    if not me then return nil, "Addon messages are blocked right now. Try again later." end
     one.to, one.from = to.guid, me
     if not CF.Comms.Send(TOPIC, CF.Profiles.Pack(TAG, one), to.channel) then return nil, "Couldn't send it." end
     lastOffer, asked = now, { guid = to.guid, name = to.name }
@@ -592,9 +594,9 @@ function L.Offer(m, to)
     share:After(12, function()
         if asked ~= this then return end
         asked = nil
-        L.Status(("%s hasn't answered. They may not have ConvrgeForever, or macro sharing turned on."):format(to.name))
+        L.Status(("No reply from %s. They may not have ConvrgeForever or macro sharing enabled."):format(to.name))
     end)
-    return true, ("Offered %s to %s."):format(one.name, to.name)
+    return true, ("Sent %s to %s."):format(one.name, to.name)
 end
 
 local OK_FROM = { PARTY = true, RAID = true, INSTANCE_CHAT = true, GUILD = true }
@@ -605,7 +607,7 @@ local function Heard(text, sender, channel)
     if not t or not me or t.to ~= me or type(t.from) ~= "string" or t.from == me then return end
     if t.got == true then
         if asked and asked.guid == t.from then
-            L.Status(("%s got it and can look at it now."):format(asked.name))
+            L.Status(("%s received it."):format(asked.name))
             asked = nil
         end
         return
@@ -625,10 +627,10 @@ local function Heard(text, sender, channel)
     m.from, m.offer = Clean(sender:match("^[^%-]+") or sender):sub(1, 40), true
     table.insert(L.inbox, m)
     CF.Comms.Send(TOPIC, CF.Profiles.Pack(TAG, { to = t.from, from = me, got = true }), channel)
-    CF.Print(("%s offers you a macro: %s. Look at it with /cf bars shared."):format(m.from, m.name))
+    CF.Print(("%s sent you a macro: %s. View it with /cf bars shared."):format(m.from, m.name))
     CF.AfterCombat("bars.offer", function()
         if not (share.active and share:Opt("ask")) or L.inbox[#L.inbox] ~= m then return end
-        W.Confirm(("%s offers you the macro \"%s\". Nothing is saved unless you do it."):format(m.from, m.name), "Look at it", function()
+        W.Confirm(("%s sent you the macro \"%s\". It's only saved if you choose to."):format(m.from, m.name), "View", function()
             L.Open("share")
             L.Show(m)
         end)
@@ -640,13 +642,13 @@ end
 -- The window
 ---------------------------------------------------------------------------
 local TABS = {
-    { "library", "Ready-made", function() return library.active end },
-    { "builder", "Build one", function() return builder.active end },
-    { "mine", "My macros", function() return builder.active or share.active end },
+    { "library", "Premade", function() return library.active end },
+    { "builder", "Builder", function() return builder.active end },
+    { "mine", "Saved Macros", function() return builder.active or share.active end },
     { "share", "Share", function() return share.active end },
 }
 local LEFT, HEIGHT = 372, 540
-local ACCOUNT_WORD, CHAR_WORD = "all characters", "this character"
+local ACCOUNT_WORD, CHAR_WORD = "account-wide", "this character"
 local ticks = {}            -- "name\nbody" -> true, on the Share tab
 local spec = L.NewSpec()
 local GREY = { 0.5, 0.5, 0.5 }
@@ -658,7 +660,7 @@ function L.Status(text) if win then win.status:SetText(text or "") elseif text t
 -- Puts a macro on the right.
 function L.Show(m, keepText)
     cur = m and { name = m.name, icon = m.icon, body = m.body, tip = m.tip, extra = m.extra, kept = m.kept, inbox = m.offer ~= nil and m or m.inbox } or nil
-    if m and m.short then cur.extra = { "Left out to make it fit: " .. table.concat(m.short, ", ") } end
+    if m and m.short then cur.extra = { "Trimmed to fit: " .. table.concat(m.short, ", ") } end
     if not win then return end
     win.filling = true
     win.name:SetText(cur and cur.name or "")
@@ -675,21 +677,21 @@ function L.RefreshDetail()
     w.hint:SetShown(not on)
     if not on then return end
     w.pick.icon:SetTexture(cur.icon or QUESTION)
-    w.tip:SetText(cur.tip or (cur.inbox and cur.inbox.from and "From " .. cur.inbox.from .. ". Read it before you keep it.")
-        or (cur.inbox and "Shared with you. Read it before you keep it.") or "")
+    w.tip:SetText(cur.tip or (cur.inbox and cur.inbox.from and "From " .. cur.inbox.from .. ". Read it before saving.")
+        or (cur.inbox and "Shared with you. Read it before saving.") or "")
     local left = MAX_BODY - #Body(cur.body)
-    w.left:SetText(left >= 0 and ("%d letters left"):format(left) or W.C(W.RED, ("%d letters too many"):format(-left)))
+    w.left:SetText(left >= 0 and ("%d characters left"):format(left) or W.C(W.RED, ("%d characters too long"):format(-left)))
     local t = {}
     for _, text in ipairs(cur.extra or {}) do t[#t + 1] = W.C(W.YELLOW, text) end
     for _, c in ipairs(L.Check(cur.body)) do t[#t + 1] = W.C(COLOR[c.kind], c.text) end
-    w.check:SetText(#t > 0 and table.concat(t, "\n") or cur.body ~= "" and W.C(W.GREEN, "Nothing wrong with it.") or "")
+    w.check:SetText(#t > 0 and table.concat(t, "\n") or cur.body ~= "" and W.C(W.GREEN, "No problems found.") or "")
     w.notes:SetContentHeight((w.check:GetStringHeight() or 0) + 4)
-    w.keep.text:SetText(cur.kept and "Save changes" or "Keep in My macros")
+    w.keep.text:SetText(cur.kept and "Save changes" or "Add to Saved")
     w.keep:SetShown(builder.active or share.active)
     w.copy:SetShown(share.active and not cur.inbox)
     w.offer:SetShown(share.active and not cur.inbox)
     w.remove:SetShown(cur.kept ~= nil or cur.inbox ~= nil)
-    w.remove.text:SetText(cur.inbox and "Throw away" or "Remove")
+    w.remove.text:SetText(cur.inbox and "Discard" or "Remove")
 end
 
 local function SaveTo(char)
@@ -697,10 +699,10 @@ local function SaveTo(char)
     local ok, words = L.Save(cur, char)
     if ok ~= "ask" then L.Status(words); L.Refresh() return end
     local m = { name = cur.name, icon = cur.icon, body = cur.body }
-    W.Confirm(("You already have a macro called %s for %s. Replace its text? The old one goes to My macros."):format(
+    W.Confirm(("You already have a macro called %s for %s. Replace it? The old one moves to Saved Macros."):format(
         Clean(m.name), char and CHAR_WORD or ACCOUNT_WORD), "Replace", function()
         local done, text = L.Save(m, char, words)
-        L.Status(done == "ask" and "That macro changed meanwhile, so it was left alone. Try again." or text)
+        L.Status(done == "ask" and "That macro changed in the meantime, so it was skipped. Try again." or text)
         L.Refresh()
     end)
 end
@@ -717,8 +719,8 @@ end
 local function Keep()
     if not cur then return end
     local name, body = Clean(cur.name), Body(cur.body)
-    if name == "" or body == "" then return L.Status("It needs a name and a text.") end
-    if #name > B.NAME_MAX then return L.Status(("That name is too long: %d letters at most."):format(B.NAME_MAX)) end
+    if name == "" or body == "" then return L.Status("A macro needs a name and text.") end
+    if #name > B.NAME_MAX then return L.Status(("That name is too long: %d characters max."):format(B.NAME_MAX)) end
     if cur.kept then
         cur.kept.name, cur.kept.icon, cur.kept.body = name, IconOf(body, cur.icon), body
         L.Status("Saved.")
@@ -731,7 +733,7 @@ local function Keep()
         else
             cur.kept = win.tab == "mine" and entry or nil
         end
-        L.Status(("%s is in My macros, for every character."):format(name))
+        L.Status(("%s added to Saved Macros, available on every character."):format(name))
     end
     L.Refresh()
 end
@@ -744,7 +746,7 @@ local function Remove()
     end
     local entry = cur.kept
     if not entry then return end
-    W.Confirm(("Remove %s from My macros? Macros saved in the game stay."):format(entry.name), "Remove", function()
+    W.Confirm(("Remove %s from Saved Macros? Your in-game macros stay."):format(entry.name), "Remove", function()
         L.Forget(entry)
         if cur and cur.kept == entry then L.Show(nil) end
         L.Refresh()
@@ -753,31 +755,31 @@ end
 
 local function OfferMenu(button)
     local list = L.Receivers()
-    if #list == 0 then return L.Status("Nobody to offer it to. Join a group, or target someone from your guild.") end
+    if #list == 0 then return L.Status("No one to send it to. Join a group, or target a guildmate.") end
     local function Send(to) L.Status(select(2, L.Offer(cur, to))) end
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return Send(list[1]) end
     MenuUtil.CreateContextMenu(button, function(_, root)
-        root:CreateTitle("Offer it to")
+        root:CreateTitle("Send to")
         for _, to in ipairs(list) do root:CreateButton(to.name, function() Send(to) end) end
     end)
 end
 
 local function CopyOut(list)
     local text, n = L.Export(list)
-    if not text then return L.Status("Nothing to share yet: tick a macro first.") end
-    W.TextBox("Share", ("%s. Press Ctrl+C to copy it.%s"):format(n == 1 and "1 macro" or n .. " macros",
-        n < #list and (" %d left out: empty, or with codes that would hide text."):format(#list - n) or ""), text)
+    if not text then return L.Status("Nothing to share yet: select a macro first.") end
+    W.TextBox("Share", ("%s. Press Ctrl-C to copy.%s"):format(n == 1 and "1 macro" or n .. " macros",
+        n < #list and (" %d skipped: empty, or has codes that would hide text."):format(#list - n) or ""), text)
 end
 
 function L.AskImport()
-    W.TextBox("Macros From Someone Else", "Paste the text here. You'll see every macro in full before anything is kept.", "", function(text)
+    W.TextBox("Shared Macros", "Paste macros here. You can review each one before saving.", "", function(text)
         local list, why = L.Import(text)
         if not list then return why end
         for i = #L.inbox, 1, -1 do if not L.inbox[i].offer then table.remove(L.inbox, i) end end
         for i, m in ipairs(list) do m.offer = false; table.insert(L.inbox, i, m) end
         L.Open("share")
         L.Show(list[1])
-        if why > 0 then L.Status(("%d left out: broken, too long, or with codes that would hide text."):format(why)) end
+        if why > 0 then L.Status(("%d skipped: broken, too long, or has codes that would hide text."):format(why)) end
     end)
 end
 
@@ -816,7 +818,7 @@ function L.LibraryRows(everyClass, search)
                     local c = m.missing and GREY or { 0.9, 0.9, 0.9 }
                     rows[#rows + 1] = { cols = { m.name, m.missing or "" }, r = c[1], g = c[2], b = c[3], macro = m, tip = RowTip(m),
                         mark = cur ~= nil and cur.key == m.key, onClick = function()
-                            if m.missing then m.extra = { ("You can't use this one yet: %s."):format(m.missing) } end
+                            if m.missing then m.extra = { ("You can't use this yet: %s."):format(m.missing) } end
                             L.Show(m)
                             cur.key = m.key
                             L.Refresh()
@@ -847,8 +849,8 @@ function L.OwnRows(ticking)
         end
     end
     Section("Shared with you", L.inbox, function(m) return m, m.from or "new" end)
-    Section("My macros", Mine(), function(m) return { name = m.name, icon = m.icon, body = m.body, kept = m }, "" end)
-    Section("In the game", L.InGame(), function(m) return m, m.char and CHAR_WORD or ACCOUNT_WORD end)
+    Section("Saved Macros", Mine(), function(m) return { name = m.name, icon = m.icon, body = m.body, kept = m }, "" end)
+    Section("In-Game Macros", L.InGame(), function(m) return m, m.char and CHAR_WORD or ACCOUNT_WORD end)
     return rows
 end
 
@@ -858,7 +860,7 @@ end
 local function Rebuild()
     local body, dropped = L.Build(spec)
     local extra = spec.what and L.Problems(spec) or {}
-    if #dropped > 0 then extra[#extra + 1] = "Left out to make it fit: " .. table.concat(dropped, ", ") .. "." end
+    if #dropped > 0 then extra[#extra + 1] = "Trimmed to fit: " .. table.concat(dropped, ", ") .. "." end
     local named = cur and cur.named
     local name = named or spec.what and Clean(spec.what):sub(1, B.NAME_MAX):gsub("[\194-\244][\128-\191]*$", function(s)
         return #s >= (s:byte() >= 240 and 4 or s:byte() >= 224 and 3 or 2) and s or ""      -- not half a letter
@@ -890,7 +892,7 @@ function L.TakeCursor()
         ClearCursor()
         L.PickItem(id)
     elseif kind then
-        L.Status("Drop a spell or an item here.")
+        L.Status("Drop a spell or item here.")
     end
 end
 
@@ -915,13 +917,13 @@ local function Matches(text)
 end
 
 local function FormChoices()
-    local out = { { "", "Doesn't matter" } }
+    local out = { { "", "Any" } }
     local forms, class = Forms(), select(2, UnitClass("player"))
-    if #forms > 0 and class ~= "WARRIOR" then out[2] = { "noform", "in no form" } end
+    if #forms > 0 and class ~= "WARRIOR" then out[2] = { "noform", "no form" } end
     for _, f in ipairs(forms) do out[#out + 1] = { "form:" .. f.index, "in " .. f.name } end
     if class == "ROGUE" or class == "DRUID" then
-        out[#out + 1] = { "stealth", "while hidden" }
-        out[#out + 1] = { "nostealth", "while not hidden" }
+        out[#out + 1] = { "stealth", "while stealthed" }
+        out[#out + 1] = { "nostealth", "while not stealthed" }
     end
     return out
 end
@@ -933,7 +935,7 @@ local function MakeBuilder(parent)
     p.search = W.EditBox(p, 200, "Spell or item...", function() if p.list then p:RefreshMatches() end end)
     p.search:SetPoint("TOPLEFT")
     p.search:SetPoint("TOPRIGHT")
-    W.Tooltip(p.search, "Type part of a name and click it below, or drop a spell or an item anywhere on this window.")
+    W.Tooltip(p.search, "Search by name, or drop a spell or item anywhere on this window.")
     p.list = W.List(p, { { 230 }, { 50, "RIGHT" } }, 18, 6)
     p.list:SetPoint("TOPLEFT", 0, -30)
     p.list:SetPoint("TOPRIGHT", 0, -30)
@@ -943,7 +945,7 @@ local function MakeBuilder(parent)
             rows[i] = { cols = { m.name, W.C(W.GREY, m.note) }, mark = m.name == spec.what,
                 onClick = function() if m.item then L.PickItem(m.item) else L.PickSpell(m.name, m.icon) end end }
         end
-        self.list:SetData(rows, "Nothing by that name.")
+        self.list:SetData(rows, "No matches.")
     end
 
     local y = -148
@@ -953,15 +955,15 @@ local function MakeBuilder(parent)
         if not stay then y = y - 25 end
         return w
     end
-    for i, label in ipairs({ "On", "Else on", "Else on" }) do
+    for i, label in ipairs({ "On", "Fallback target", "Fallback target" }) do
         local options = WHO
         if i == 1 then options = { unpack(WHO, 2) } end
         Row(W.Pick(p, label, options, function() return spec.who[i] or "" end, function(v) spec.who[i] = v end, Rebuild))
     end
     Row(W.Pick(p, "Only", SIDE, function() return spec.side end, function(v) spec.side = v end, Rebuild))
     Row(W.Choice(p, "Combat", COMBAT, function() return spec.combat end, function(v) spec.combat = v end, Rebuild))
-    Row(W.Pick(p, "Key held", KEYS, function() return spec.key end, function(v) spec.key = v end, Rebuild))
-    p.forms = { { "", "Doesn't matter" } }
+    Row(W.Pick(p, "Modifier", KEYS, function() return spec.key end, function(v) spec.key = v end, Rebuild))
+    p.forms = { { "", "Any" } }
     p.form = Row(W.Pick(p, "Form", p.forms, function() return spec.form end, function(v)
         spec.form, spec.formName = v, Word(p.forms, v)
     end, Rebuild))
@@ -969,13 +971,13 @@ local function MakeBuilder(parent)
     local function Check(label, key, tip, x, stay)
         Row(W.Check(p, label, function() return spec[key] end, function(v) spec[key] = v or nil end, tip, Rebuild), x, stay)
     end
-    Check("Start your attack", "attack", "Also starts hitting your target.", 0, true)
-    Check("Stop casting first", "stop", "Cuts off what you're casting, so this goes off right away.", 180)
-    Check("Top trinket", "top", "Uses your top trinket along with it.", 0, true)
-    Check("Leave your form first", "leave", "Takes you out of a form. It can take a second press.", 180)
-    Check("Bottom trinket", "bottom", "Uses your bottom trinket along with it.", 0, true)
-    Check("Show the spell's tooltip", "tooltip", "The button shows the spell's icon, tooltip and cooldown.", 180)
-    local again = W.Button(p, "Start over", 100, 22, function()
+    Check("Start Auto Attack", "attack", "Also starts attacking your target.", 0, true)
+    Check("Stop casting first", "stop", "Cancels your current cast so this goes off right away.", 180)
+    Check("Top trinket", "top", "Also uses your top trinket.", 0, true)
+    Check("Cancel form first", "leave", "Leaves your form. May take a second press.", 180)
+    Check("Bottom trinket", "bottom", "Also uses your bottom trinket.", 0, true)
+    Check("Show the spell's tooltip", "tooltip", "Shows the spell's icon, tooltip and cooldown on the button.", 180)
+    local again = W.Button(p, "Reset", 100, 22, function()
         spec, cur = L.NewSpec(), nil
         p.search:SetText("")
         Rebuild()
@@ -1013,7 +1015,7 @@ local function MakeDetail(w)
     local function Drag() if cur then L.Status(select(2, L.PickUp(cur))) end end
     w.pick:SetScript("OnDragStart", Drag)
     w.pick:SetScript("OnClick", Drag)
-    W.Tooltip(w.pick, "Once it's saved, drag this to a bar.")
+    W.Tooltip(w.pick, "Once saved, drag this to your bars.")
 
     w.name = W.EditBox(r, 200, "Name", function(text)
         if w.filling or not cur then return end
@@ -1068,11 +1070,15 @@ local function MakeDetail(w)
         if tip then W.Tooltip(b, tip) end
         return b
     end
-    w.account = Button("Save for all", 100, 0, 28, function() SaveTo(false) end, "Saves it with the game's macros that all your characters see.")
-    w.own = Button("Save for this one", 116, 106, 28, function() SaveTo(true) end, "Saves it with the game's macros of this character.")
-    w.keep = Button("Keep in My macros", 130, 228, 28, Keep, "Keeps it in a list of your own: every character can see it, and it takes none of the game's macro slots.")
-    w.copy = Button("Copy as text", 100, 0, 0, function() CopyOut({ cur }) end, "Text you can send to anyone with ConvrgeForever.")
-    w.offer = Button("Offer to...", 116, 106, 0, OfferMenu, "Shows it to someone in your group, or to your target if they're in your guild. They decide whether to keep it.")
+    w.account = Button("Save: Account", 100, 0, 28, function() SaveTo(false) end, "Saves it as a general macro for all "
+        .. "characters.")
+    w.own = Button("Save: Character", 116, 106, 28, function() SaveTo(true) end, "Saves it as a character-specific macro.")
+    w.keep = Button("Add to Saved", 130, 228, 28, Keep, "Available on every character without using an in-game macro "
+        .. "slot.")
+    w.copy = Button("Export", 100, 0, 0, function() CopyOut({ cur }) end, "Copies it as text to share with other "
+        .. "ConvrgeForever users.")
+    w.offer = Button("Send to...", 116, 106, 0, OfferMenu, "Sends it to a group member or targeted guildmate, who chooses "
+        .. "whether to save it.")
     w.remove = Button("Remove", 130, 228, 0, Remove)
 end
 
@@ -1121,29 +1127,29 @@ local function MakeWindow()
     local lib = MakeList(area, { { 210 }, { 130, "RIGHT" } })
     lib.search = W.EditBox(lib, 170, "Search", function() if lib:IsShown() and not w.filling then L.Refresh() end end)
     lib.search:SetPoint("TOPLEFT")
-    lib.every = W.Check(lib, "Other classes too", function() return w.everyClass end, function(v) w.everyClass = v end, nil, function() L.Refresh() end)
+    lib.every = W.Check(lib, "Show other classes", function() return w.everyClass end, function(v) w.everyClass = v end, nil, function() L.Refresh() end)
     lib.every:SetPoint("LEFT", lib.search, "RIGHT", 12, 0)
     lib.list:SetPoint("BOTTOMRIGHT")
-    function lib:Refresh() self.list:SetData(L.LibraryRows(w.everyClass, self.search:GetText()), "No macro like that.") end
+    function lib:Refresh() self.list:SetData(L.LibraryRows(w.everyClass, self.search:GetText()), "No macros found.") end
 
     local mine = MakeList(area, { { 230 }, { 110, "RIGHT" } })
     mine.list:SetPoint("TOPLEFT")
-    mine.copy = W.Button(mine, "Copy the game's macros here", 200, 22, function()
+    mine.copy = W.Button(mine, "Import in-game macros", 200, 22, function()
         local n = L.CopyGame()
-        L.Status(n == 0 and "They're all here already." or n == 1 and "Copied 1 macro." or ("Copied %d macros."):format(n))
+        L.Status(n == 0 and "They're already here." or n == 1 and "Copied 1 macro." or ("Copied %d macros."):format(n))
         L.Refresh()
     end)
     mine.copy:SetPoint("BOTTOMLEFT")
-    W.Tooltip(mine.copy, "A copy of all your macros in the list, as a backup and for your other characters. The game's own stay as they are.")
-    mine.new = W.Button(mine, "Empty macro", 110, 22, function() L.Show({ name = "New macro", icon = QUESTION, body = "#showtooltip\n/cast " }) end)
+    W.Tooltip(mine.copy, "Copies your in-game macros here as a backup and for your alts. The originals stay.")
+    mine.new = W.Button(mine, "New macro", 110, 22, function() L.Show({ name = "New macro", icon = QUESTION, body = "#showtooltip\n/cast " }) end)
     mine.new:SetPoint("LEFT", mine.copy, "RIGHT", 6, 0)
-    function mine:Refresh() self.list:SetData(L.OwnRows(false), "Nothing yet. Keep a macro here, or copy the ones you have in the game.") end
+    function mine:Refresh() self.list:SetData(L.OwnRows(false), "Nothing here yet. Save a macro, or import your in-game ones.") end
 
     local sh = MakeList(area, { { 230 }, { 110, "RIGHT" } })
     sh.note = W.Text(sh, 11, 0.6, 0.6, 0.6)
     W.Span(sh.note, sh, 0, 0)
-    sh.note:SetText("Click macros to tick them (+), then make a text out of them. What you paste shows up on top.")
-    sh.make = W.Button(sh, "Text from ticked", 130, 22, function()
+    sh.note:SetText("Click macros to select them (+), then export. Pasted macros appear at the top.")
+    sh.make = W.Button(sh, "Export selected", 130, 22, function()
         local list, seen = {}, {}
         for _, row in ipairs(L.OwnRows(true)) do
             local m = row.macro
@@ -1153,7 +1159,7 @@ local function MakeWindow()
         CopyOut(list)
     end)
     sh.make:SetPoint("BOTTOMLEFT")
-    sh.paste = W.Button(sh, "Paste a text", 110, 22, L.AskImport)
+    sh.paste = W.Button(sh, "Import", 110, 22, L.AskImport)
     sh.paste:SetPoint("LEFT", sh.make, "RIGHT", 6, 0)
     function sh:Refresh() self.list:SetData(L.OwnRows(true), "You have no macros yet.") end
 
@@ -1161,7 +1167,7 @@ local function MakeWindow()
     w.builder = w.pages.builder
     w.hint = W.Text(w, 12, 0.5, 0.5, 0.5)
     w.hint:SetPoint("TOPLEFT", LEFT + 28, -80)
-    w.hint:SetText("Pick a macro on the left.")
+    w.hint:SetText("Select a macro on the left.")
     MakeDetail(w)
     w.status = W.Text(w, 11, 0.8, 0.8, 0.8)
     W.Span(w.status, w, 14, 12, "BOTTOM", 14)
@@ -1236,31 +1242,32 @@ local function Off()
 end
 
 library = CF:NewFeature("bars", {
-    key = "macroLibrary", label = "Ready-made macros", page = "library",
-    tip = "Useful macros for your class and for everyone, in your game's language: heals under your mouse, interrupts on your focus, the right stance first and more. Read one, save it, drag it to a bar.",
-    options = { { kind = "button", label = "Open the macros", click = function() L.Open("library") end } },
+    key = "macroLibrary", label = "Macro library", page = "library",
+    tip = "Premade macros for your class: mouseover heals, focus interrupts, stance swaps and more. Drag one to your bars.",
+    options = { { kind = "button", label = "Open library", click = function() L.Open("library") end } },
     Enable = L.Refresh, Disable = Off,
 })
 
 builder = CF:NewFeature("bars", {
     key = "macroBuilder", label = "Macro builder", page = "library",
-    tip = "Pick a spell, who it goes on and when, and the macro is written for you. It says in words what's wrong with one. Your own list of macros works on every character and takes none of the game's slots.",
+    tip = "Pick a spell, target and condition, and the macro is written and checked for you.",
     options = {
-        { kind = "button", label = "Build a macro", click = function() L.Open("builder") end },
-        { kind = "button", label = "My macros", click = function() L.Open("mine") end },
+        { kind = "button", label = "Open builder", click = function() L.Open("builder") end },
+        { kind = "button", label = "Saved macros", click = function() L.Open("mine") end },
     },
     Enable = L.Refresh, Disable = Off,
 })
 
 share = CF:NewFeature("bars", {
     key = "macroShare", label = "Share macros", page = "library",
-    tip = "Turn macros into text to send to someone, and look through what you get before you keep any of it. You can also offer one straight to someone in your group or guild who uses this too.",
+    tip = "Export macros as text or send them to group and guild members. Review everything before you save it.",
     options = {
-        { key = "accept", label = "Let your group and guild offer you macros", kind = "check", default = true, tip = "Nothing is saved unless you do it." },
-        { key = "ask", label = "Ask when an offer comes in", kind = "check", default = true, when = function(f) return f:Opt("accept") end,
-            tip = "A small question on screen, never in combat. Without it there's only a line in chat." },
+        { key = "accept", label = "Allow macros from group and guild", kind = "check", default = true, tip = "Nothing "
+            .. "is saved unless you choose to." },
+        { key = "ask", label = "Show a prompt for incoming macros", kind = "check", default = true, when = function(f) return f:Opt("accept") end,
+            tip = "Never in combat. When off, you only get a chat message." },
         { kind = "button", label = "Open sharing", click = function() L.Open("share") end },
-        { kind = "button", label = "Paste a text", click = function() L.AskImport() end },
+        { kind = "button", label = "Import", click = function() L.AskImport() end },
     },
     Enable = function()
         if not L.listening then L.listening = true; CF.Comms.On(TOPIC, Heard) end
@@ -1280,4 +1287,4 @@ L.Heard = Heard
 for word, tab in pairs({ library = "library", build = "builder", mine = "mine", shared = "share" }) do
     B.commands[word] = function() L.Open(tab) end
 end
-tinsert(B.usage, "/cf bars library, /cf bars build, /cf bars mine (your list), /cf bars shared")
+tinsert(B.usage, "/cf bars library, /cf bars build, /cf bars mine (saved macros), /cf bars shared")

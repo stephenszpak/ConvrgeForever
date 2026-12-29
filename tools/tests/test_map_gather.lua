@@ -47,7 +47,7 @@ local pin
 for _, p in ipairs(Pins()) do if p.icon:GetTexture():find("flower_02") then pin = p end end
 local lines = {}
 pin.OnTip(pin, { AddLine = function(_, t) lines[#lines + 1] = t end })
-assert(lines[1] == "Peacebloom" and lines[2]:find("3 times") and lines[3] == "Quickest it was back: 15:00", table.concat(lines, "|"))
+assert(lines[1] == "Peacebloom" and lines[2]:find("3 times") and lines[3] == "Fastest respawn seen: 15:00", table.concat(lines, "|"))
 pin:GetScript("OnClick")(pin, "LeftButton"); assert(T.userWaypoint and T.userWaypoint.uiMapID == 1411)
 pin:GetScript("OnClick")(pin, "RightButton")
 assert(#A.Own() == 1 and #Pins() == 1 and not db.gathered[1].Peacebloom, "forgotten")

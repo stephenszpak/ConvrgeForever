@@ -43,7 +43,7 @@ A.Saw(10, 12345, 9)
 assert(Tip(10) == "")
 local f = F("priceTips"); f:Set(true); f:SetOpt("style", "TEXT")
 local s = Tip(10)
-assert(s == "Auction house (just now) = 1g 23s\nVendor pays you = 25c", s)
+assert(s == "Auction house (just now) = 1g 23s\nVendor price = 25c", s)
 f:SetOpt("age", false)
 f:SetOpt("round", false); Has(Tip(10), "1g 23s 45c"); f:SetOpt("round", true)
 
@@ -51,14 +51,14 @@ f:SetOpt("round", false); Has(Tip(10), "1g 23s 45c"); f:SetOpt("round", true)
 bag[1] = { itemID = 10, stackCount = 5, isBound = false, hyperlink = "|Hitem:10|h[x]|h" }
 local inBag = { getterName = "GetBagItem", getterArgs = { 0, 1 } }
 Has(Tip(10, nil, inBag), "Auction house, each = 1g 23s"); Not(Tip(10, nil, inBag), "stack of")
-T.shift = true; Has(Tip(10, nil, inBag), "Auction house, stack of 5 = 6g 17s"); Has(Tip(10, nil, inBag), "Vendor pays you, stack of 5 = 1s 25c"); Not(Tip(11), "stack of"); T.shift = nil
+T.shift = true; Has(Tip(10, nil, inBag), "Auction house, stack of 5 = 6g 17s"); Has(Tip(10, nil, inBag), "Vendor price, stack of 5 = 1s 25c"); Not(Tip(11), "stack of"); T.shift = nil
 f:SetOpt("stack", "STACK"); Has(Tip(10, nil, inBag), "Auction house, stack of 5 = 6g 17s"); T.shift = true; Not(Tip(10, nil, inBag), "stack of"); T.shift = nil
 f:SetOpt("stack", "BOTH"); Has(Tip(10, nil, inBag), "Auction house = 1g 23s each, 6g 17s for 5"); f:SetOpt("stack", "EACH"); f:SetOpt("age", true)
 
 -- Bound and unsellable things only have a vendor; the game's own vendor line isn't said twice
-bag[1].isBound = true; Not(Tip(10, nil, inBag), "Auction"); Has(Tip(10, nil, inBag), "Vendor pays you"); bag[1].isBound = false
+bag[1].isBound = true; Not(Tip(10, nil, inBag), "Auction"); Has(Tip(10, nil, inBag), "Vendor price"); bag[1].isBound = false
 bind[10] = 1; Not(Tip(10), "Auction"); bind[10] = nil
-Not(Tip(10, { lines = { { type = 11 } } }), "Vendor pays you")
+Not(Tip(10, { lines = { { type = 11 } } }), "Vendor price")
 -- Unknown stays unknown, never 0
 Not(Tip(12), "Auction"); f:SetOpt("unknown", true); Has(Tip(12), "Auction house = no price yet"); f:SetOpt("unknown", false)
 -- Hidden values
@@ -67,7 +67,7 @@ lines = {}; for _, fn in ipairs(hooks) do T.try("hidden", fn, tt, { id = SECRET 
 -- Old, from the guild, and the usual price
 for i = 5, 1, -1 do clock = os.time() - i * 86400; A.Saw(20, 200, 5, 200, "scan") end
 clock = os.time(); Has(Tip(20), "(1 day ago)"); A.Saw(20, 100, 5, 100, "guild")
-Has(Tip(20), "Auction house (from your guild, just now) = 1s (50% below usual)\nUsual price = 2s")
+Has(Tip(20), "Auction house (from your guild, just now) = 1s (50% below market)\nMarket price = 2s")
 A.Ledger.Bought = function() return 77, 3 end; Not(Tip(20), "ou paid")
 -- A suffix has its own price
 A.Saw("30:523", 5000, 1); Has(Tip(30, { hyperlink = "|Hitem:30::::::523::60|h[x]|h" }), "50s"); Not(Tip(30), "50s")
@@ -93,7 +93,7 @@ assert(Tip(10) == "Materials cost = more than 4s (1 without a price)", Tip(10))
 F("craftCost"):SetOpt("who", "MINE"); assert(Tip(10) == ""); F("craftCost"):Set(false)
 
 -- Who takes it
-F("handInTips"):Set(true); Has(Tip(12843), "Can be handed in = Argent Dawn"); assert(Tip(5) == ""); F("handInTips"):Set(false)
+F("handInTips"):Set(true); Has(Tip(12843), "Turns in for = Argent Dawn"); assert(Tip(5) == ""); F("handInTips"):Set(false)
 
 -- Crates: every bundle by what all of it goes for, the cheapest first; with the Orders tab off
 assert(not F("crates").active)
@@ -104,12 +104,12 @@ s = Tip(248693); Has(s, "Fill it with one of these\n40 Item 4338 = no price\n20 
 A.Saw(4234, 940, 5); s = Tip(248693); Has(s, "20 Item 4234 = 1g 88s\n40 Item 4338 = no price"); Not(s, "cheapest")
 clock = os.time() - 3 * 3600; A.Saw(4338, 119, 5); clock = os.time()
 own[4338] = 10; s = Tip(248693)
-Has(s, "Fill it with one of these (prices from 3 h ago)\n40 Item 4338 (have 10) = 47s 60c cheapest\n20 Item 4234 = 1g 88s\nStill to buy: 30 Item 4338 = 35s 70c")
+Has(s, "Fill it with one of these (prices from 3 h ago)\n40 Item 4338 (have 10) = 47s 60c cheapest\n20 Item 4234 = 1g 88s\nStill needed: 30 Item 4338 = 35s 70c")
 own[4338], own[4234] = nil, 20; s = Tip(248693)        -- what you have is worth its price too
-Has(s, "40 Item 4338 = 47s 60c cheapest\n20 Item 4234 (have 20) = 1g 88s"); Not(s, "Still to buy")
+Has(s, "40 Item 4338 = 47s 60c cheapest\n20 Item 4234 (have 20) = 1g 88s"); Not(s, "Still needed")
 local o = A.Orders.Of(248693); assert(o.options[1].cheapest and o.options[1].whole == 4760 and o.options[2].cost == 0 and o.priced == 2)
 -- A writ says what its item goes for; a filled crate and other things nothing
-Has(Tip(264011), "It asks for\n1 Item 3391 = no price"); assert(Tip(248765) == "" and Tip(5) == "" and A.Orders.Of(5) == nil)
+Has(Tip(264011), "Requires\n1 Item 3391 = no price"); assert(Tip(248765) == "" and Tip(5) == "" and A.Orders.Of(5) == nil)
 -- One that's not in our list, from its own words
 local known = { ["Mageweave Cloth"] = 4338, ["Heavy Leather"] = 4234 }
 A.FindKey = function(name) return known[name] end
@@ -132,7 +132,7 @@ b:SetOpt("where", "FREE"); assert(Box():IsShown())
 lines = {}
 GameTooltip.AddDoubleLine, GameTooltip.AddLine, GameTooltip.GetOwner = tt.AddDoubleLine, tt.AddLine, function() return MainMenuBarBackpackButton end
 MainMenuBarBackpackButton:OnEnterInternal()
-s = table.concat(lines, "\n"); Has(s, "Your bags are worth"); Has(s, "Without 1 stack that has no price yet"); GameTooltip:Hide()
+s = table.concat(lines, "\n"); Has(s, "Bag value"); Has(s, "1 stack that has no price yet"); GameTooltip:Hide()
 b:Set(false); assert(not Box():IsShown())
 
 -- Mail
@@ -141,6 +141,6 @@ GetInboxHeaderInfo = function(i) return nil, nil, "A", "B", i == 1 and 5000 or 0
 GetInboxItem = function(i, a) if i > 1 and a == 1 then return "x", 10, 1, 3 end end
 F("mailWorth"):Set(true); MailFrame:Show(); T.fire("MAIL_SHOW"); T.fire("MAIL_INBOX_UPDATE"); T.run(1)
 local note; for _, x in ipairs(T.frames) do if x._parent == MailFrame and x.label then note = x end end
-assert(note and note:IsShown() and note.label:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == "Items worth 3g 70s   Money 50s   1 to pay for, not counted", note and note.label:GetText())
+assert(note and note:IsShown() and note.label:GetText():gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") == "Items worth 3g 70s   Gold 50s   1 COD, not counted", note and note.label:GetText())
 F("mailWorth"):Set(false); assert(not note:IsShown())
 CF.Open("market", "tooltips"); T.run(1)

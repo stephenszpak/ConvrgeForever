@@ -114,7 +114,7 @@ function LINES.abilities(_, name)
         local n = C_Spell and C_Spell.GetSpellName and Plain(C_Spell.GetSpellName(id))
         if n and n ~= "" and not had[n] then had[n] = true; words[#words + 1] = n end
     end
-    if #words > 0 then return "Seen using", List(words, 8) end
+    if #words > 0 then return "Seen casting", List(words, 8) end
 end
 
 function LINES.armor(unit)
@@ -124,7 +124,7 @@ function LINES.armor(unit)
     if type(armor) ~= "number" or armor <= 0 then return end
     local C, level = C_PaperDollInfo, Plain(UnitLevel("player"))
     local less = C and C.GetArmorEffectiveness and level and Plain(C.GetArmorEffectiveness(armor, level))
-    return "Armor", less and ("%d (your hits do %.0f%% less)"):format(armor, less * 100) or tostring(armor)
+    return "Armor", less and ("%d (reduces your hits by %.0f%%)"):format(armor, less * 100) or tostring(armor)
 end
 
 function LINES.resist(unit)
@@ -144,7 +144,7 @@ function LINES.immune(_, name)
     for mask, i in pairs(s and s.immune or {}) do
         if i.times >= ENOUGH then words[#words + 1] = School(mask) end
     end
-    if #words > 0 then return "Seen immune to", List(words, 6) end
+    if #words > 0 then return "Immune to", List(words, 6) end
 end
 
 function LINES.family(unit)
@@ -180,27 +180,28 @@ local function OnUnit(f, tt, data)
         end
     end
     if #lines == 0 then return end      -- no key hint either, when there's nothing behind it
-    Tips.Details(f, tt, "creature info", function(t)
+    Tips.Details(f, tt, "mob info", function(t)
         for _, l in ipairs(lines) do t:AddLine(l[1] .. ": " .. W.C("ffffff", l[2]), GREY[1], GREY[2], GREY[3], true) end
     end)
 end
 
 CF:NewFeature("ui", {
-    key = "creatureInfo", label = "Creature info on tooltips", page = PAGE, group = "Tooltips",
-    tip = "What's known about a creature. The game tells addons very little, so abilities and immunities are learned as you play "
-        .. "while this is on, and a line only shows when there's something to say.",
+    key = "creatureInfo", label = "Mob info in tooltips", page = PAGE, group = "Tooltips",
+    tip = "Shows a mob's known abilities and immunities, learned as you fight.",
     options = {
-        { key = "abilities", label = "Abilities you've seen it use", default = true,
-          tip = "From its casts where the game shows them, and from what hit you, read after each fight." },
-        { key = "armor", label = "Armor, and how much less your hits do", default = true, tip = "Only when the game gives a number, which it seldom does." },
-        { key = "resist", label = "Resistances", default = true, tip = "Only when the game gives a number, which it seldom does." },
-        { key = "immune", label = "Immunities you've seen", default = true,
-          tip = "After hits of that kind did nothing at three different times, so a short shield isn't mistaken for one." },
-        { key = "family", label = "Pet family, for hunters", default = true, tip = "And which abilities that family can learn." },
+        { key = "abilities", label = "Known abilities", default = true,
+          tip = "Learned from its casts and what hits you." },
+        { key = "armor", label = "Armor and damage reduction", default = true, tip = "Only when the game "
+            .. "provides it, which is rare." },
+        { key = "resist", label = "Resistances", default = true, tip = "Only when the game provides it, which is rare." },
+        { key = "immune", label = "Known immunities", default = true,
+          tip = "Added after that damage type fails at three different times." },
+        { key = "family", label = "Pet family (hunters)", default = true, tip = "Also lists the abilities that family "
+            .. "can learn." },
         { key = "show", label = "Show", kind = "choice", choices = Tips.SHOW, default = "ALWAYS" },
-        { key = "hint", label = "Mention the key on tooltips", default = true, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
-        { label = "Forget what I've seen", kind = "button", width = 170, click = function()
-            W.Confirm("Forget every ability and immunity you've seen?", "Forget", function() M.db.creatures = nil end)
+        { key = "hint", label = "Show the key in tooltips", default = true, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
+        { label = "Clear learned data", kind = "button", width = 170, click = function()
+            W.Confirm("Clear every learned ability and immunity?", "Clear", function() M.db.creatures = nil end)
         end },
     },
     events = {
@@ -221,7 +222,7 @@ CF:NewFeature("ui", {
 -- Dangerous creatures
 ---------------------------------------------------------------------------
 local RANKS = {
-    elite = { "elite", "Elite" }, rare = { "rare", "Rare" }, rareelite = { "rare", "Rare elite" }, worldboss = { "boss", "Boss" },
+    elite = { "elite", "Elite" }, rare = { "rare", "Rare" }, rareelite = { "rare", "Rare Elite" }, worldboss = { "boss", "Boss" },
 }
 local AGAIN = 60      -- seconds before the same creature is called out again
 local told = {}
@@ -255,17 +256,17 @@ local function Look(f, unit)
 end
 
 CF:NewFeature("ui", {
-    key = "rankAlert", label = "Dangerous creature alert", page = PAGE, group = "Alerts",
-    tip = "Tells you when what you target or point at is a rare, an elite or a boss well above your level. Move it with /cf move.",
+    key = "rankAlert", label = "Dangerous mob alert", page = PAGE, group = "Alerts",
+    tip = "Warns you when you target or mouse over a rare, elite or boss well above your level.",
     options = {
-        { key = "above", label = "Levels above mine", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 3 },
+        { key = "above", label = "Minimum levels above you", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 3 },
         { key = "elite", label = "Elites", default = true },
         { key = "rare", label = "Rares", default = true },
         { key = "boss", label = "Bosses", default = true },
-        { key = "mouse", label = "When I point at one too", default = true },
-        { key = "instances", label = "In dungeons and raids too", default = false },
+        { key = "mouse", label = "Alert on mouseover too", default = true },
+        { key = "instances", label = "Enable in dungeons and raids", default = false },
         { key = "sound", label = "Play a sound", default = false },
-        { label = "Try it", kind = "button", width = 80, click = function() Warn("Rare elite", -1, "Sample creature") end },
+        { label = "Test", kind = "button", width = 80, click = function() Warn("Rare Elite", -1, "Sample Mob") end },
     },
     events = {
         PLAYER_TARGET_CHANGED = function(f) Look(f, "target") end,

@@ -264,7 +264,7 @@ local LINES = {
       text = function() local r = P.Rate(); return r and Count(r) end, sample = "12,400" },
     { key = "toLevel", label = "Next level in", default = true,
       text = function() local _, s = P.Rate(); return s and Time(s) end, sample = "1h 20m" },
-    { key = "clock", label = "Level up around", default = true, tip = "The time of day you'd reach the next level at this pace.",
+    { key = "clock", label = "Level-up time", default = true, tip = "The time of day you'll level at this pace.",
       text = function()
           local _, s = P.Rate()
           if s and s < 6 * 86400 then return Clock(time() + s, s > 86400 / 2) end
@@ -272,14 +272,14 @@ local LINES = {
     { key = "xp", label = "XP this session", default = true, top = true, text = function() return Count(S.xp) end, sample = "18,600" },
     { key = "length", label = "Session", optLabel = "Session length", default = true, top = true,
       text = function() return Time(S.secs) end, sample = "1h 30m" },
-    { key = "sources", label = "From", optLabel = "Where the XP came from", default = false, top = true,
-      tip = "How much was kills, quests and exploring.",
+    { key = "sources", label = "XP sources", optLabel = "XP sources", default = false, top = true,
+      tip = "How much came from kills, quests and exploration.",
       text = function() return S.xp > 0 and SourceLine() or nil end, sample = "kills 70%, quests 30%" },
-    { key = "levelTime", label = "Time on this level", default = false, top = true,
+    { key = "levelTime", label = "Time at this level", default = false, top = true,
       text = function() local _, s = Played(); return s and Time(s) end, sample = "2h 5m" },
     { key = "played", label = "Time played", default = false, top = true,
       text = function() local s = Played(); return s and Time(s) end, sample = "3d 4h 10m" },
-    { key = "now", label = "Time now", default = false, top = true, text = function() return Clock(time()) end, sample = "20:20" },
+    { key = "now", label = "Current time", default = false, top = true, text = function() return Clock(time()) end, sample = "20:20" },
 }
 
 local win, preview, fighting
@@ -345,18 +345,18 @@ local OpenHistory
 
 local function Menu(f, owner)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then
-        W.Confirm("Start the XP session over?", "Start over", function() Reset(f) end)
+        W.Confirm("Reset the XP session?", "Reset", function() Reset(f) end)
         return
     end
     MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle("XP per hour")
-        root:CreateButton("Start the session over", function() Reset(f) end)
+        root:CreateButton("Reset session", function() Reset(f) end)
         root:CreateButton("Level history", function() OpenHistory() end)
         root:CreateButton("Settings", function() CF.Open("progress", "rate") end)
         root:CreateButton("Hide this window", function()
             f:SetOpt("window", false)
             CF.RefreshCurrent()
-            Say("still counting. Tick \"Show the window\" in /cf > Progress to bring it back.")
+            Say("still tracking. Turn on \"Show window\" in /cf > Progress to bring it back.")
         end)
     end)
 end
@@ -368,9 +368,9 @@ local function Tip(self)
         GameTooltip:AddDoubleLine(s[1]:sub(1, 1):upper() .. s[1]:sub(2), Count(s[2]) .. " XP", 0.8, 0.8, 0.8, 1, 1, 1)
     end
     if not P.Rate() and not AtTop() then
-        GameTooltip:AddLine("The pace shows after a few minutes and a few gains.", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Your pace shows after a few minutes of XP gains.", 0.8, 0.8, 0.8, true)
     end
-    GameTooltip:AddLine("Right-click to start over and more. Move it with /cf move.", 0.55, 0.55, 0.55, true)
+    GameTooltip:AddLine("Right-click for options. Move it with /cf move.", 0.55, 0.55, 0.55, true)
     GameTooltip:Show()
 end
 
@@ -402,30 +402,30 @@ local function MakeWindow(f)
 end
 
 local options = {
-    { key = "window", label = "Show the window", default = true,
-      tip = "Without it, XP is still counted and the XP bar can show the pace." },
+    { key = "window", label = "Show window", default = true,
+      tip = "When off, XP is still tracked and the XP bar can show your pace." },
 }
 for _, l in ipairs(LINES) do
     options[#options + 1] = { key = l.key, label = l.optLabel or l.label, default = l.default, tip = l.tip }
 end
 for _, o in ipairs({
-    { key = "over", label = "Pace over", kind = "choice", choices = { { "SESSION", "The whole session" }, { "RECENT", "The last 30 minutes" } },
+    { key = "over", label = "Average over", kind = "choice", choices = { { "SESSION", "Whole session" }, { "RECENT", "Last "
+        .. "30 minutes" } },
       default = "SESSION" },
-    { key = "skipAway", label = "Leave out time you're away", default = true, tip = "Time while you're marked as away doesn't count." },
+    { key = "skipAway", label = "Exclude AFK time", default = true, tip = "Time marked AFK doesn't count." },
     { key = "hideRest", label = "Hide while resting", default = false, tip = "In inns and cities." },
     { key = "hideCombat", label = "Hide in combat", default = false },
-    { key = "hideTop", label = "Hide at the highest level", default = true },
+    { key = "hideTop", label = "Hide at max level", default = true },
     { key = "size", label = "Text size", kind = "stepper", min = 8, max = 30, step = 1, big = 4, default = 12 },
-    { key = "opacity", label = "Background, %", kind = "stepper", min = 0, max = 100, step = 5, big = 25, default = 70 },
-    { kind = "note", label = "A session goes on after a reload or a break of up to 10 minutes." },
-    { label = "Start over", kind = "button", width = 100, click = Reset, when = function(f) return f.active end,
-      tip = "Starts a new session. Right-clicking the window does it too." },
+    { key = "opacity", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 25, default = 70 },
+    { kind = "note", label = "Sessions continue after a reload or a break of up to 10 minutes." },
+    { label = "Reset session", kind = "button", width = 100, click = Reset, when = function(f) return f.active end,
+      tip = "Starts a new session. You can also right-click the window." },
 }) do options[#options + 1] = o end
 
 rate = CF:NewFeature("progress", {
     key = "xpRate", label = "XP per hour", page = "rate",
-    tip = "A small window with your pace this session and the time to your next level. It waits for a few minutes of play before it "
-        .. "says anything, and one big quest hand-in won't throw it off.",
+    tip = "Shows your XP per hour and time to level. Needs a few minutes of play to get started.",
     options = options,
     events = {
         PLAYER_XP_UPDATE = ReadSoon,
@@ -607,10 +607,10 @@ local function LevelTip(level, rec)
     return function(tt)
         tt:SetText(("%s, level %d"):format(rec.name or "?", level), 1, 1, 1)
         tt:AddDoubleLine("Reached", date("%b %d %Y, ", e.t) .. Clock(e.t), 0.8, 0.8, 0.8, 1, 1, 1)
-        tt:AddDoubleLine(("Level %d took"):format(level - 1), e.took and About(e.took, e.tookEst) or "not known", 0.8, 0.8, 0.8, 1, 1, 1)
-        tt:AddDoubleLine("Time played then", e.played and About(e.played, e.est) or "not known", 0.8, 0.8, 0.8, 1, 1, 1)
+        tt:AddDoubleLine(("Level %d took"):format(level - 1), e.took and About(e.took, e.tookEst) or "unknown", 0.8, 0.8, 0.8, 1, 1, 1)
+        tt:AddDoubleLine("/played at the time", e.played and About(e.played, e.est) or "unknown", 0.8, 0.8, 0.8, 1, 1, 1)
         if e.zone then tt:AddDoubleLine("In", e.zone, 0.8, 0.8, 0.8, 1, 1, 1) end
-        if e.est or e.tookEst then tt:AddLine("~ is worked out: the game hadn't told us /played then.", 0.6, 0.6, 0.6, true) end
+        if e.est or e.tookEst then tt:AddLine("~ estimated: /played wasn't available then.", 0.6, 0.6, 0.6, true) end
     end
 end
 
@@ -635,7 +635,7 @@ local function MakeLog()
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(w.hint, w, 14, 34, nil, 14)
 
-    w.view = W.Choice(w, "Show", { { "ONE", "One character" }, { "SIDE", "Side by side" } }, function() return w.mode or "ONE" end,
+    w.view = W.Choice(w, "Show", { { "ONE", "One character" }, { "SIDE", "Compare" } }, function() return w.mode or "ONE" end,
         function(v) w.mode = v end, function() w.Update() end)
     w.view:SetPoint("TOPLEFT", 14, -66)
     w.shown = W.Choice(w, "Levels", SHOWN, function() return history:Opt("shown") end, function(v) history:SetOpt("shown", v) end,
@@ -651,7 +651,7 @@ local function MakeLog()
         frame:SetPoint("TOPLEFT", 226, y)
         frame:SetPoint(bottom and "BOTTOMRIGHT" or "TOPRIGHT", -14, bottom or y)
     end
-    w.oneHead = W.ListHeader(w, ONE, { "Level", "Reached", "Level before took", "Played then", "Zone" })
+    w.oneHead = W.ListHeader(w, ONE, { "Level", "Reached", "Previous level took", "/played", "Zone" })
     Right(w.oneHead, -96)
     w.one = W.List(w, ONE, 20, 14)
     Right(w.one, -118, 44)
@@ -660,10 +660,10 @@ local function MakeLog()
     w.sideList = W.List(w, SIDE, 20, 14)
     Right(w.sideList, -118, 44)
 
-    w.forget = W.Button(w, "Forget this character", 160, 22, function()
+    w.forget = W.Button(w, "Delete this character", 160, 22, function()
         local key, rec = w.pick, w.pick and Levels()[w.pick]
         if not rec then return end
-        W.Confirm(("Forget every level recorded for %s?"):format(rec.name or "?"), "Forget", function()
+        W.Confirm(("Delete every recorded level for %s?"):format(rec.name or "?"), "Delete", function()
             Levels()[key] = nil
             w.pick, w.side[key] = nil, nil
             if history.active then Mine() end   -- the one you're on starts again from now
@@ -683,7 +683,7 @@ local function MakeLog()
                 tip = LevelTip(level, rec),
             }
         end
-        w.one:SetData(rows, rec and next(rec.at) and "None of the levels you chose to show." or "No level-ups recorded yet.")
+        w.one:SetData(rows, rec and next(rec.at) and "None of the selected levels are recorded." or "No level-ups recorded yet.")
     end
 
     local function UpdateSide(chars)
@@ -734,21 +734,20 @@ local function MakeLog()
                     tt:SetText(rec.name or "?", 1, 1, 1)
                     if rec.ruleset then tt:AddLine(CF.RulesetLabel(rec.ruleset), 0.8, 0.8, 0.8) end
                     tt:AddLine(("Recorded since %s, from level %s on."):format(date("%b %d %Y", rec.since), rec.from or "?"), 0.8, 0.8, 0.8, true)
-                    if side then tt:AddLine(("Click to add or remove. Up to %d fit."):format(MAX_SIDE), 0.55, 0.55, 0.55) end
+                    if side then tt:AddLine(("Click to add or remove (up to %d)."):format(MAX_SIDE), 0.55, 0.55, 0.55) end
                 end,
             }
             if side then rows[i].mark = w.side[key] else rows[i].mark = key == w.pick end
         end
-        w.chars:SetData(rows, "Nobody yet.")
+        w.chars:SetData(rows, "No characters yet.")
 
         local rec = w.pick and Levels()[w.pick]
         if side then
-            w.hint:SetText("Time played when each level was reached. Only levels gained while this was on are listed. ~ is worked out.")
+            w.hint:SetText("/played at each level. Only levels gained while this was on are recorded. ~ is estimated.")
             UpdateSide(chars)
         else
-            w.hint:SetText(not rec and "Switch Level history on to start recording. Levels you already have can't be looked up."
-                or ("Recorded since %s, from level %s on. Levels from before that, or gained while this was off, can't be looked up. "
-                    .. "~ is worked out."):format(date("%b %d %Y", rec.since), rec.from or "?"))
+            w.hint:SetText(not rec and "Turn on Level history to start recording. Past levels can't be recovered."
+                or ("Recorded since %s, from level %s. Earlier levels can't be recovered. ~ is estimated."):format(date("%b %d %Y", rec.since), rec.from or "?"))
             UpdateOne(rec)
         end
         w.oneHead:SetShown(not side)
@@ -777,10 +776,10 @@ end
 
 history = CF:NewFeature("progress", {
     key = "levelHistory", label = "Level history", page = "rate",
-    tip = "Remembers when and where each of your characters reached a level, and how long it took. It starts from when you switch it on: "
-        .. "earlier levels can't be looked up.",
+    tip = "Records when, where and how fast each character levels. Past levels can't be recovered.",
     options = {
-        { key = "say", label = "Say how long a level took", default = true, tip = "In chat when you level up. Only you see it." },
+        { key = "say", label = "Announce how long each level took", default = true, tip = "In chat when you level up. Only visible "
+            .. "to you." },
         { key = "shown", label = "Levels shown", kind = "choice", choices = SHOWN, default = "ALL" },
         { label = "Open level history", kind = "button", width = 160, click = OpenHistory },
     },

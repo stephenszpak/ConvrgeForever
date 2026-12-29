@@ -53,7 +53,7 @@ end
 local function Step(by)
     local r = Route()
     local n = #r.stops
-    if n == 0 then return Say("there are no stops yet.") end
+    if n == 0 then return Say("this route has no stops yet.") end
     local i = r.at and r.at + by or r.last or 1
     if i > n then
         if not feature:Opt("loop") then return Say("that was the last stop.") end
@@ -71,7 +71,7 @@ function R.Nearest()
         if yards and (not least or yards < least) then best, least = i, yards end
     end
     if best then return R.Go(best) end
-    Say("none of the stops is on this continent.")
+    Say("none of the stops are on this continent.")
 end
 
 local function Reached(t)
@@ -128,7 +128,7 @@ function R.Add(list)
             added = added + 1
         end
     end)
-    if added < #list then Say(("a route has %d stops at most, so %d were left out."):format(MAX_STOPS, #list - added)) end
+    if added < #list then Say(("routes are limited to %d stops, so %d were skipped."):format(MAX_STOPS, #list - added)) end
     return added
 end
 
@@ -217,7 +217,7 @@ end
 function R.Save(name)
     name = CleanName(name)
     local stops = Check(Route().stops)
-    if not name then return nil, "Type a name first." end
+    if not name then return nil, "Enter a name first." end
     if #stops == 0 then return nil, "There are no stops to save." end
     Saved()[name] = stops
     return name
@@ -248,17 +248,17 @@ function R.Take(text)
     local t, why = CF.Profiles.Unpack(TAG, text)
     if t then
         local stops, bad = Check(t.stops)
-        if #stops == 0 then return nil, "There are no stops in it that this game knows." end
+        if #stops == 0 then return nil, "None of its stops could be found in this game version." end
         local base, n = CleanName(t.name) or "Shared route", 2
         local name = base
         while Saved()[name] do name = base:sub(1, MAX_NAME - 4) .. " " .. n; n = n + 1 end
         Saved()[name] = stops
         Redraw()
-        return ('"%s" saved, %d stops%s.'):format(name, #stops, bad > 0 and (", %d left out"):format(bad) or "")
+        return ('"%s" saved, %d stops%s.'):format(name, #stops, bad > 0 and (", %d skipped"):format(bad) or "")
     end
     if why == "broken" then return nil, "The text is damaged or cut off. Copy all of it and try again." end
     local list, wrong = Way.Read(text or "")
-    if #list == 0 then return nil, "Nothing to take in" .. (wrong and ": " .. wrong or "") .. "." end
+    if #list == 0 then return nil, "Nothing to import" .. (wrong and ": " .. wrong or "") .. "." end
     return ("%d stops added%s."):format(R.Add(list), wrong and ", but " .. wrong or "")
 end
 
@@ -301,12 +301,12 @@ local function MakeWindow()
     end
 
     Row(38, 14, {
-        { "Go", 60, function() if w.picked then R.Go(w.picked) else R.Next() end end, "To the stop you picked in the list." },
+        { "Go", 60, function() if w.picked then R.Go(w.picked) else R.Next() end end, "Go to the selected stop." },
         { "Next", 60, R.Next },
         { "Back", 60, R.Back },
-        { "Nearest", 70, R.Nearest, "Go on from the stop closest to you." },
-        { "Shortest order", 110, function() R.Order(); w.picked = nil; w:Refresh() end,
-            "Puts the stops in an order that's short to run from where you are. As the crow flies: it doesn't know hills or walls." },
+        { "Nearest", 70, R.Nearest, "Resume from the nearest stop." },
+        { "Optimize order", 110, function() R.Order(); w.picked = nil; w:Refresh() end,
+            "Sorts the stops into a short route from your position, in straight lines." },
     })
 
     local COLUMNS = { { 26, "RIGHT" }, { 220, flex = true }, { 150 }, { 70, "RIGHT" } }
@@ -323,35 +323,35 @@ local function MakeWindow()
             if not Route().stops[w.picked] then w.picked = #Route().stops > 0 and #Route().stops or nil end
             w:Refresh()
         end },
-        { "Add where I am", 110, function()
+        { "Add my location", 110, function()
             local map, x, y = T.Where()
-            if x then R.Add({ { map = map, x = x, y = y } }) else Tell("The game doesn't say where you are here.", true) end
+            if x then R.Add({ { map = map, x = x, y = y } }) else Tell("Your location isn't available here.", true) end
         end },
-        { "Add the waypoint", 116, function()
+        { "Add my waypoint", 116, function()
             local t = Way.Get()
             if t and not t.route then R.Add({ t }) else Tell("There's no waypoint set.", true) end
         end },
         { "Clear", 60, function()
-            if #Route().stops > 0 then W.Confirm("Take every stop off the route?", "Clear", function() w.picked = nil; R.Clear() end) end
+            if #Route().stops > 0 then W.Confirm("Remove every stop from the route?", "Clear", function() w.picked = nil; R.Clear() end) end
         end },
     })
 
-    w.name = W.EditBox(w, 180, "Name of the route")
+    w.name = W.EditBox(w, 180, "Route name")
     w.name:SetPoint("TOPLEFT", 14, -330)
     Row(330, 204, {
         { "Save", 60, function()
             local name, why = R.Save(w.name:GetText())
             if name then w.kept = name; w:Refresh(); Tell('"' .. name .. '" saved.') else Tell(why, true) end
-        end, "One with the same name is replaced." },
+        end, "Overwrites any route with the same name." },
         { "Load", 60, function() if w.kept and R.Load(w.kept) then w.picked = nil; w.name:SetText(w.kept); w:Refresh() end end,
-            "Takes the place of the stops above." },
+            "Replaces the stops above." },
         { "Share", 60, function()
             local stops = w.kept and Saved()[w.kept]
-            if stops then W.TextBox("Share " .. w.kept, "Press Ctrl-C to copy it.", R.Share(w.kept, stops))
-            else Tell("Save the route, then pick it below.", true) end
+            if stops then W.TextBox("Share " .. w.kept, "Press Ctrl-C to copy.", R.Share(w.kept, stops))
+            else Tell("Save the route, then select it below.", true) end
         end },
-        { "Take in", 70, function()
-            W.TextBox("Take In A Route", "Paste a shared route, or coordinates with one place per line: Durotar 52.3 41.8 Name", "", function(text)
+        { "Import", 70, function()
+            W.TextBox("Import Route", "Paste a shared route, or one place per line: Durotar 52.3 41.8 Name", "", function(text)
                 local done, why = R.Take(text)
                 if not done then return why end
                 Tell(done)
@@ -378,7 +378,7 @@ local function MakeWindow()
                 onClick = function() self.picked = i; self:Refresh() end,
             }
         end
-        self.list:SetData(rows, "No stops yet. Set a waypoint and add it, or take in a list of coordinates.")
+        self.list:SetData(rows, "No stops yet. Set a waypoint and add it, or import coordinates.")
         local names, kept = {}, {}
         for name in pairs(Saved()) do names[#names + 1] = name end
         table.sort(names)
@@ -397,7 +397,7 @@ local function MakeWindow()
 end
 
 function R.Open()
-    if not feature.active then return Say("switch Routes on first, in /cf > Map & Travel > Waypoint.") end
+    if not feature.active then return Say("turn on Routes first, in /cf > Map & Travel > Waypoint.") end
     window = window or MakeWindow()
     window:Show()
     W.ApplySkin()
@@ -411,13 +411,13 @@ local function Many(list)
     local first = #Route().stops + 1
     local n = R.Add(list)
     if n == 0 then return end
-    Say(("%d stops added. /way route shows them."):format(n))
+    Say(("%d stops added. Type /way route to see them."):format(n))
     if not Route().at then R.Go(first) end
 end
 
 for word, fn in pairs({ route = R.Open, next = R.Next, back = R.Back, nearest = R.Nearest }) do
     Way.words[word] = function()
-        if feature.active then fn() else Say("switch Routes on first, in /cf > Map & Travel > Waypoint.") end
+        if feature.active then fn() else Say("turn on Routes first, in /cf > Map & Travel > Waypoint.") end
     end
 end
 T.commands.route = Way.words.route
@@ -427,12 +427,12 @@ tinsert(Way.cleared, function(t) if feature.active then LetGo(t) end end)
 
 feature = CF:NewFeature("map", {
     key = "routes", label = "Routes", page = "waypoint", group = "Waypoint",
-    tip = "Several stops, one after another: put them in order, save them by name, share them as text. Pasting several /way lines "
-        .. "makes one. Needs Waypoint arrow. Click the arrow for the next stop.",
+    tip = "Chains waypoints into routes you can reorder, save and share. Requires Waypoint arrow. Click the arrow for the "
+        .. "next stop.",
     options = {
-        { key = "auto", label = "Go on by itself when you reach a stop", default = true },
-        { key = "loop", label = "Start over after the last stop", default = false },
-        { label = "Open the route", kind = "button", click = function() R.Open() end },
+        { key = "auto", label = "Advance automatically when you reach a stop", default = true },
+        { key = "loop", label = "Loop the route", default = false },
+        { label = "Open route", kind = "button", click = function() R.Open() end },
     },
     Enable = function() Way.Next, Way.Many = function() if Route().at then R.Next() end end, Many end,
     Disable = function()

@@ -158,23 +158,23 @@ local function MakePetTracker(kind)
     end
 
     local options = {
-        { key = "passive", label = "Warn while it's on passive", default = true },
+        { key = "passive", label = "Warn when it's on Passive", default = true },
         { key = "low", label = "Warn when its health is low", default = true,
-            tip = "The game hides health from addons, so this can only be a text: no sound." },
-        { key = "lowAt", label = "Low is under (%)", kind = "stepper", min = 5, max = 90, step = 5, default = 35,
+            tip = "Text only: the game hides pet health from addons, so no sound is possible." },
+        { key = "lowAt", label = "Low health threshold (%)", kind = "stepper", min = 5, max = 90, step = 5, default = 35,
             when = function(f) return f:Opt("low") end },
         { key = "combat", label = "Only in combat", default = false },
         { key = "instances", label = "Only in dungeons and raids", default = false },
         { key = "mounted", label = "Hide while mounted", default = true },
         { key = "icon", label = "Show an icon", default = true },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 48, step = 1, big = 4, default = 20 },
-        { key = "missingText", label = "No pet", kind = "text", default = "No pet" },
-        { key = "passiveText", label = "Passive", kind = "text", default = "Pet is passive" },
-        { key = "lowText", label = "Low health", kind = "text", default = "Pet's health is low" },
+        { key = "missingText", label = "No pet text", kind = "text", default = "No pet" },
+        { key = "passiveText", label = "Passive text", kind = "text", default = "Pet is passive" },
+        { key = "lowText", label = "Low health text", kind = "text", default = "Pet's health is low" },
     }
     if TOKEN == "HUNTER" then
-        table.insert(options, 1, { key = "unhappy", label = "Warn while it's unhappy", default = true })
-        options[#options + 1] = { key = "unhappyText", label = "Unhappy", kind = "text", default = "Pet is unhappy" }
+        table.insert(options, 1, { key = "unhappy", label = "Warn when it's unhappy", default = true })
+        options[#options + 1] = { key = "unhappyText", label = "Unhappy text", kind = "text", default = "Pet is unhappy" }
     end
 
     local function Soon(f, wait)
@@ -184,8 +184,8 @@ local function MakePetTracker(kind)
     end
 
     CF:NewFeature("class", {
-        key = "petTracker", label = "Pet tracker", page = "shared",
-        tip = "Says so when your pet is gone or dead, on passive, unhappy or low on health. Move it with /cf move.",
+        key = "petTracker", label = "Pet reminder", page = "shared",
+        tip = "Warns you when your pet is missing, dead, passive, unhappy or low on health. Move it with /cf move.",
         options = options,
         Refresh = function(f)
             local n = f.notice
@@ -227,7 +227,7 @@ local function MakePetTracker(kind)
         },
         Enable = function(f)
             if not f.notice then
-                f.notice = Notice(f, "class.pet", "Pet tracker", 130, function() return f:Opt("missingText") end)
+                f.notice = Notice(f, "class.pet", "Pet reminder", 130, function() return f:Opt("missingText") end)
                 f.notice.icon:SetIcon(kind.icon)
                 watcher = CreateFrame("Frame")
                 watcher:SetScript("OnEvent", function(_, event, _, _, spell)
@@ -279,20 +279,20 @@ do
 
     -- Settings are shared by your characters, but what there is to track isn't: a set per class.
     local options = {}
-    for _, p in ipairs({ { "world", "Out in the world", "ANY" }, { "dungeons", "Dungeons and raids", "OFF" },
+    for _, p in ipairs({ { "world", "In the open world", "ANY" }, { "dungeons", "In dungeons and raids", "OFF" },
         { "battlegrounds", "Battlegrounds", "OFF" } }) do
         options[#options + 1] = { key = p[1] .. TOKEN, label = p[2], kind = "choice", choices = choices, default = p[3] }
     end
     local _, race = UnitRace("player")
     if race == "Dwarf" then
-        options[#options + 1] = { key = "treasure", label = "Find Treasure as well", default = true,
-            tip = "It works beside any other tracking, so it gets a reminder of its own." }
+        options[#options + 1] = { key = "treasure", label = "Include Find Treasure", default = true,
+            tip = "Gets its own reminder, since it works alongside other tracking." }
     end
     options[#options + 1] = { key = "gather", label = "Any tracking: offer herbs or minerals first", default = false,
-        tip = "When nothing is on, the button offers what your gathering profession tracks before anything else. If you have both, the one you used last." }
-    options[#options + 1] = { key = "fish", label = "Any tracking: offer Find Fish too", default = false,
-        tip = "Find Fish always counts as tracking while it's on. This lets the button switch it on when you know nothing better." }
-    options[#options + 1] = { key = "resting", label = "Not in cities and inns", default = true }
+        tip = "Offers your gathering profession's tracking first. If you have both, uses the last one." }
+    options[#options + 1] = { key = "fish", label = "Any tracking: offer Find Fish", default = false,
+        tip = "Offers Find Fish when you have no better tracking." }
+    options[#options + 1] = { key = "resting", label = "Hide in cities and inns", default = true }
     options[#options + 1] = { key = "size", label = "Size", kind = "stepper", min = 20, max = 80, step = 2, big = 8, default = 40 }
 
     local button, previewing
@@ -369,7 +369,7 @@ do
         b:SetScript("OnEnter", function()
             GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
             GameTooltip:SetText(b.text:GetText() or "", 1, 1, 1)
-            GameTooltip:AddLine("Click: switch it on.\nRight-click: not now.", 0.7, 0.7, 0.7)
+            GameTooltip:AddLine("Click: activate.\nRight-click: dismiss.", 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
         b:SetScript("OnLeave", GameTooltip_Hide)
@@ -420,8 +420,8 @@ do
 
     CF:NewFeature("class", {
         key = "tracking", label = "Tracking reminder", page = "shared",
-        tip = "A button that shows up when your tracking is off, or isn't the one you picked for where you are. A click switches it on, "
-            .. "a right-click puts it away for now. Not in combat, and only for tracking this character knows.",
+        tip = "Shows a button when your tracking is off or doesn't suit where you are. Click to activate, right-click to "
+            .. "dismiss.",
         options = options,
         Refresh = function(f) CF.AfterCombat("class.tracking", function() Apply(f) end) end,
         events = {
@@ -446,11 +446,11 @@ if STEALTH[TOKEN] then
     local options = {
         { key = "group", label = "Only in a group", default = false },
         { key = "resting", label = "Hide while resting", default = true },
-        { key = "stealthed", label = "Show while stealthed too", default = false },
-        { key = "icon", label = "Show an icon with its cooldown", default = true },
+        { key = "stealthed", label = "Show while stealthed", default = false },
+        { key = "icon", label = "Show icon and cooldown", default = true },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 48, step = 1, big = 4, default = 20 },
-        { key = "outText", label = "Out of stealth", kind = "text", default = "Not stealthed" },
-        { key = "inText", label = "Stealthed", kind = "text", default = "Stealthed" },
+        { key = "outText", label = "Unstealthed text", kind = "text", default = "Not stealthed" },
+        { key = "inText", label = "Stealthed text", kind = "text", default = "Stealthed" },
     }
     if TOKEN == "DRUID" then table.insert(options, 1, { key = "cat", label = "Only in Cat Form", default = true }) end
 
@@ -466,7 +466,7 @@ if STEALTH[TOKEN] then
 
     CF:NewFeature("class", {
         key = "stealth", label = "Stealth reminder", page = "shared",
-        tip = "A line on screen while you're out of combat and not stealthed. Move it with /cf move.",
+        tip = "Reminds you when you're out of combat and not stealthed. Move it with /cf move.",
         options = options,
         Refresh = function(f)
             local n = f.notice
@@ -685,7 +685,7 @@ function Class.FiveSeconds(page)
         Restyle()
         W.OnSkinChanged(Restyle)
         CF.Layout.Register("class.fiveSeconds", {
-            frame = own, label = "Five second rule", default = { "CENTER", "CENTER", 0, -205 }, place = true,
+            frame = own, label = "Five-second rule", default = { "CENTER", "CENTER", 0, -205 }, place = true,
             active = function() return f.active and not host end,
             preview = function(on)
                 previewing = on
@@ -703,17 +703,17 @@ function Class.FiveSeconds(page)
     end
 
     f = CF:NewFeature("class", {
-        key = "fiveSeconds", label = "Five second rule", page = page,
-        tip = "Mana from Spirit stops for five seconds after a spell that cost mana. This shows how long is left, and then when the next "
-            .. "mana comes in, worked out from when it came before."
-            .. (page == "druid" and " It's drawn on the mana bar when that's on, else on a bar of its own." or " Move it with /cf move."),
+        key = "fiveSeconds", label = "Five-second rule", page = page,
+        tip = "Shows when Spirit regen resumes after you spend mana, then times your mana ticks."
+            .. (page == "druid" and " Drawn on the mana bar if it's on, otherwise on its own bar." or " Move it "
+                .. "with /cf move."),
         options = {
-            { key = "line", label = "A line that runs out", default = true },
-            { key = "count", label = "Countdown", default = true },
-            { key = "spark", label = "Spark for the next mana", default = true },
+            { key = "line", label = "Show progress line", default = true },
+            { key = "count", label = "Show countdown", default = true },
+            { key = "spark", label = "Show mana tick spark", default = true },
             { key = "color", label = "Line color", kind = "color", default = { 0.95, 0.75, 0.25 } },
             { key = "height", label = "Line height", kind = "stepper", min = 1, max = 20, step = 1, big = 4, default = 4 },
-            { key = "width", label = "Width of its own bar", kind = "stepper", min = 60, max = 500, step = 5, big = 20, default = 200 },
+            { key = "width", label = "Standalone bar width", kind = "stepper", min = 60, max = 500, step = 5, big = 20, default = 200 },
         },
         Sample = Sample,
         Enable = function()

@@ -40,13 +40,13 @@ X.OpenSlot = function(slot) OPENED = slot end
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(5)
 
 local f = CF:Feature("best", "characterPanel")
-local function Row(text) text = (text == "Caps" or text == "Most to gain" or text == "No enchant" or text == "All stats") and text:upper() or text; for _, r in ipairs(PANEL.rows) do if r:IsShown() and tostring(r.text:GetText()):find(text, 1, true) then return r, r.value:GetText() end end end
+local function Row(text) text = (text == "Caps" or text == "Biggest Upgrades" or text == "No Enchant" or text == "All Stats") and text:upper() or text; for _, r in ipairs(PANEL.rows) do if r:IsShown() and tostring(r.text:GetText()):find(text, 1, true) then return r, r.value:GetText() end end end
 local function Value(text) local _, v = Row(text); return v or "" end
 local Sheet = CF.Crafts.Sheet; CF.Crafts.Sheet = function(...) PANEL = Sheet(...) return PANEL end
 f:SetOpt("place", "auto"); f:Set(true); assert(not PANEL, "nothing before the window opens")
 PaperDollFrame:Show(); f.host:GetScript("OnShow")(); T.run(8)
 local OUT = ConvrgeForeverGearPanel
-assert(OUT:IsShown() and Row("BEST FOR ALPHA") and OUT.tabs.list[1].text:GetText() == "Alpha" and OUT.score:GetText() ~= "" and OUT.level:GetText():find("item level"))
+assert(OUT:IsShown() and Row("BIS FOR ALPHA") and OUT.tabs.list[1].text:GetText() == "Alpha" and OUT.score:GetText() ~= "" and OUT.level:GetText():find("[Ii]tem level"))
 assert(Row("Hit").item.bar and Row("Attack power").item.bar == 1, "the bar is what a stat does for you")
 OUT.tabs.list[2]:Click(); assert(Row("Agility") and Value("Defense") == "340" and not Row("Caps")); OUT.tabs.list[1]:Click()
 assert(Value("Attack power") == "220" and Value("Strength") == "101" and not Row("Agility") and not Row("swing"))
@@ -57,7 +57,7 @@ role = "tank"; f:SetOpt("caps", true); assert(Value("Defense"):find("340 of 440"
 role = "caster"; f:SetOpt("caps", true); assert(Value("Spell hit"):find("7% of 17%", 1, true) and not Row("Expertise"))
 role = "healer"; f:SetOpt("caps", true); assert(not Row("Caps")); role = "melee"
 CR_DEFAULT_HIT_CAP_TOOLTIP = "changed"; f:SetOpt("caps", true); assert(Value("Hit"):find("of 8%", 1, true), "our own numbers then")
-assert(Value("Old Set") == "2 of 3" and Value("No enchant") == "2")
+assert(Value("Old Set") == "2 of 3" and Value("No Enchant") == "2")
 -- Most to gain: what's worn already isn't offered, the biggest first
 assert(Value("Chest"):find("+9%", 1, true) and ranked == 15); Row("Chest"):Click(); assert(OPENED == 5)
 for _, r in ipairs(PANEL.rows) do if r:IsShown() and r:GetScript("OnEnter") then r:GetScript("OnEnter")(r) end end

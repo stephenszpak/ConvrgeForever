@@ -32,7 +32,7 @@ local _, CF = ...
 local M = CF:NewModule("journal", {
     title = "Journal & Discovery",
     short = "Quests, dungeons, raids, rares and collections",
-    description = "Every quest for your character, dungeons and raids with bosses and loot, a panel for your run, rares, attunements and collections.",
+    description = "Browse quests, dungeon and raid loot, rares, attunements and collections, and time your dungeon runs.",
     group = "world",
     offByDefault = true,
     defaults = {},
@@ -47,7 +47,7 @@ for _, t in ipairs({
     { "dungeons", "Dungeons & Raids" },
     { "runs", "Runs" },
     { "rares", "Rares" },
-    { "collections", "Attunements & collections" },
+    { "collections", "Attunements & Collections" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("journal", { key = t[1], label = t[2], note = t[3] })
 end

@@ -45,13 +45,13 @@ end
 
 function X.ImportWeights(text, spec)
     text = strtrim(text or "")
-    if #text > 20000 then return nil, "That's too long to be stat weights." end
+    if #text > 20000 then return nil, "That's too long to be a set of stat weights." end
     local take, n = {}, 0
     local list = text:match('^%(%s*[Pp]awn:%s*v1:%s*"[^"]*":%s*(.-)%s*%)$')
     if list then
         for name, v in list:gmatch("(%w+)%s*=%s*([^,%s]+)") do
             if name:lower() == "class" then
-                if v:upper() ~= X.SpecInfo(spec).class then return nil, "Those are for another class." end
+                if v:upper() ~= X.SpecInfo(spec).class then return nil, "Those weights are for another class." end
             else
                 local p = fromPawn[name:lower()] or fromPawn[(name:lower():gsub("rating$", ""))]
                 v = tonumber(v)
@@ -62,14 +62,15 @@ function X.ImportWeights(text, spec)
         end
     else
         local t, why = CF.Profiles.Unpack(TAG, text)
-        if not t then return nil, why == "broken" and "The text is damaged or cut off. Copy all of it and try again." or "Those aren't stat weights." end
+        if not t then return nil, why == "broken" and "The text is damaged or cut off. Copy all of it and try again." or "Those "
+            .. "aren't stat weights." end
         local s = type(t.spec) == "string" and X.SpecInfo(t.spec)
         if not s or type(t.w) ~= "table" then return nil, "Those aren't stat weights." end
-        if s.class ~= X.SpecInfo(spec).class then return nil, "Those are for another class." end
+        if s.class ~= X.SpecInfo(spec).class then return nil, "Those weights are for another class." end
         spec = t.spec
         for stat, v in pairs(t.w) do if X.STAT_NAMES[stat] and Fine(v) then take[stat] = v; n = n + 1 end end
     end
-    if n == 0 then return nil, "There's no stat in there we know." end
+    if n == 0 then return nil, "No recognized stats found." end
     -- What the text doesn't name counts for nothing, or it would be mixed with ours
     for stat in pairs(X.Defaults(spec)) do if take[stat] == nil then take[stat] = 0 end end
     M.db.own = M.db.own or {}
@@ -82,12 +83,12 @@ end
 -- The feature
 ---------------------------------------------------------------------------
 local weights = CF:NewFeature("best", {
-    key = "weights", label = "My own stat weights", page = "weights",
-    tip = "Lets the numbers you change below count, everywhere gear is compared. Off, it's ours for your talents. Ours are estimates worked out from the game's rules.",
+    key = "weights", label = "Custom stat weights", page = "weights",
+    tip = "Uses the weights you edit below everywhere gear is compared. When off, uses our estimates for your spec.",
     options = {
-        { key = "stage", label = "At level 60, weigh for", kind = "choice", default = "raids",
+        { key = "stage", label = "At level 60, optimize for", kind = "choice", default = "raids",
             choices = { { "raids", "Raids" }, { "dungeons", "Dungeons" }, { "pvp", "Battlegrounds" } },
-            tip = "How much hit you need, and how much staying alive counts." },
+            tip = "Affects how much hit you need and how much survivability is worth." },
     },
     Enable = function() X.Changed() end, Disable = function() X.Changed() end, Changed = function() X.Changed() end,
 })
@@ -119,7 +120,7 @@ local function Row(ed, i)
     r.box:SetPoint("LEFT", 170, 0)
     r.back = W.Button(r, "x", 20, 18, function() X.SetWeight(Shown(), r.stat, nil); page.Fill() end)
     r.back:SetPoint("LEFT", 230, 0)
-    W.Tooltip(r.back, "Back to ours")
+    W.Tooltip(r.back, "Restore default")
     function r.Mark() r.back:SetShown(weights.active and X.IsOwn(Shown(), r.stat) or false) end
     ed.rows[i] = r
     return r
@@ -128,11 +129,11 @@ end
 local function Editor(body)
     local ed = CreateFrame("Frame", nil, body)
     ed.rows = {}
-    ed.head = W.Header(ed, "Your weights")
+    ed.head = W.Header(ed, "Weights")
     ed.head:SetPoint("TOPLEFT")
-    local choices = { { "", "By my talents" } }
+    local choices = { { "", "Based on talents" } }
     for _, s in ipairs(X.Specs()) do choices[#choices + 1] = { s.key, s.name } end
-    ed.pick = W.Pick(ed, "I play", choices, function() return M.char and M.char.spec or "" end,
+    ed.pick = W.Pick(ed, "Spec", choices, function() return M.char and M.char.spec or "" end,
         function(v) showing = nil; X.SetSpec(v ~= "" and v or nil); page.Fill() end)
     ed.pick:SetPoint("TOPLEFT", 0, -24)
     local others = {}
@@ -152,20 +153,21 @@ local function Editor(body)
         return b
     end
     ed.buttons = {
-        Button("Back to ours", 96, "Forget your changes for this spec", function() X.ResetWeights(Shown()); page.Fill() end),
-        Button("Import", 70, "Paste weights somebody shared, or a \"( Pawn: v1: ... )\" line", function()
-            W.TextBox("Import Stat Weights", "Paste the text here. It replaces your weights for this spec.", "", function(text)
+        Button("Reset", 96, "Resets your changes for this spec", function() X.ResetWeights(Shown()); page.Fill() end),
+        Button("Import", 70, "Paste shared weights or a Pawn string: \"( Pawn: v1: ... )\"", function()
+            W.TextBox("Import Stat Weights", "Paste stat weights here. This replaces your weights for this spec.", "", function(text)
                 local n, spec = X.ImportWeights(text, Shown())
                 if not n then return spec end
                 TurnOn()
                 showing = spec
-                CF.Print(("%d weights taken for %s."):format(n, X.SpecInfo(spec).name), "Stat weights")
+                CF.Print(("%d weights imported for %s."):format(n, X.SpecInfo(spec).name), "Stat weights")
                 page.Fill()
             end)
         end),
-        Button("Export", 70, "Your weights as text to share", function() W.TextBox("Stat Weights", "Copy the text to share it.", X.ExportWeights(Shown())) end),
-        Button("Export for Pawn", 116, "The same as a \"( Pawn: v1: ... )\" line", function() W.TextBox("Stat Weights", "Copy the text to share it.", X.ExportWeights(Shown(), true)) end),
-        Button("All stats", 80, "Show the stats that count for nothing too", function() all = not all; page.Fill() end),
+        Button("Export", 70, "Copies your weights as text to share", function() W.TextBox("Stat Weights", "Press Ctrl-C to copy.", X.ExportWeights(Shown())) end),
+        Button("Export for Pawn", 116, "Copies them as a Pawn string: \"( Pawn: v1: ... )\"", function() W.TextBox("Stat Weights", "Press "
+            .. "Ctrl-C to copy.", X.ExportWeights(Shown(), true)) end),
+        Button("All stats", 80, "Include stats with no value", function() all = not all; page.Fill() end),
     }
 
     function ed.Layout(width)
@@ -196,9 +198,9 @@ local function Editor(body)
         local s, w = X.SpecInfo(spec), X.Weights(spec)
         local unit = s.role == "healer" and "healing" or s.role == "caster" and "spell damage" or s.role == "tank" and "stamina" or "attack power"
         local caps = X.Caps(spec)
-        ed.note:SetText(("What one more point is worth, measured in %s. %s"):format(unit,
-            caps.HIT and ("Hit counts in full up to %s%%, your talents included."):format(Text(caps.HIT[1])) or "") ..
-            (X.IsOwn(spec) and not weights.active and " Your own changes don't count while \"My own stat weights\" is off." or ""))
+        ed.note:SetText(("The value of one more point, measured in %s. %s"):format(unit,
+            caps.HIT and ("Hit is fully valued up to %s%%, including talents."):format(Text(caps.HIT[1])) or "") ..
+            (X.IsOwn(spec) and not weights.active and " Your changes don't apply while \"Custom stat weights\" is off." or ""))
         local heals = CF:Feature("best", "healer")
         ed.heal:SetShown(heals and heals.active or false)
         if ed.heal:IsShown() then ed.heal:SetText(X.HealWords()) end
@@ -258,4 +260,4 @@ X.OnChange(function()
     page.Fill()
 end)
 
-X.Command("weights", function() CF.Open("best", "weights") end, "/cf weights: what each stat is worth to you")
+X.Command("weights", function() CF.Open("best", "weights") end, "/cf weights: view your stat weights")

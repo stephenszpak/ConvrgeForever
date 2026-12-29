@@ -161,7 +161,7 @@ local function Tip(b)
     if b.item and GameTooltip.SetItemByID then GameTooltip:SetItemByID(b.item)
     else
         GameTooltip:SetText(b.label, 1, 1, 1)
-        GameTooltip:AddLine("You have none in your bags.", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("None in your bags.", 0.7, 0.7, 0.7)
     end
     GameTooltip:Show()
 end
@@ -218,29 +218,29 @@ local function Flash()
 end
 
 local options = {
-    { key = "below", label = "Low is below (%)", kind = "stepper", min = 5, max = 90, step = 5, big = 10, default = 35 },
+    { key = "below", label = "Low health threshold (%)", kind = "stepper", min = 5, max = 90, step = 5, big = 10, default = 35 },
     { key = "warning", label = "Show a warning", default = true },
-    { key = "text", label = "Its text", kind = "text", width = 160, default = "Low health", when = function(f) return f:Opt("warning") end },
-    { key = "percent", label = "Show how much is left", default = false, when = function(f) return f:Opt("warning") end },
+    { key = "text", label = "Warning text", kind = "text", width = 160, default = "Low health", when = function(f) return f:Opt("warning") end },
+    { key = "percent", label = "Show health percentage", default = false, when = function(f) return f:Opt("warning") end },
     { key = "textSize", label = "Text size", kind = "stepper", min = 12, max = 60, step = 1, big = 4, default = 26, when = function(f) return f:Opt("warning") end },
     { key = "color", label = "Text color", kind = "color", default = { 1, 0.25, 0.2 }, when = function(f) return f:Opt("warning") end },
-    { key = "edges", label = "Red edges on the screen", default = false },
+    { key = "edges", label = "Red screen edges", default = false },
     { key = "sound", label = "Sound", default = false,
-        tip = "Plays with the game's own red flash, so always at 35% and only if that flash is on. The addon can't see your health itself." },
+        tip = "Plays with the default low health flash, so always at 35% and only if that flash is on." },
     { key = "stone", label = "Healthstone button", default = true },
     { key = "health", label = "Healing potion button", default = true },
     { key = "bandage", label = "Bandage button", default = false },
-    { key = "out", label = "Show a button when you have none left", default = false },
+    { key = "out", label = "Show buttons you have no items for", default = false },
     { key = "size", label = "Button size", kind = "stepper", min = 20, max = 80, step = 2, big = 8, default = 40 },
-    { key = "idle", label = "Before you're low", kind = "choice", default = "FAINT",
-        choices = { { "FAINT", "Buttons are faint" }, { "KEY", "Hidden, for keys only" } },
-        tip = "Hidden buttons don't take clicks, even when they light up, since the game won't let that change in a fight. Use a key for them." },
-    { key = "combat", label = "Buttons only in combat", default = true },
-    { kind = "note", label = "What a button uses never changes during a fight. Keys: the game's key bindings, under AddOns." },
+    { key = "idle", label = "While above the threshold", kind = "choice", default = "FAINT",
+        choices = { { "FAINT", "Fade buttons" }, { "KEY", "Hide buttons (keybinds only)" } },
+        tip = "Hidden buttons can't be clicked, even when they light up. Use a keybind instead." },
+    { key = "combat", label = "Only show buttons in combat", default = true },
+    { kind = "note", label = "Buttons don't change in combat. Set keys in Options > Keybindings > AddOns." },
 }
 low = CF:NewFeature("hud", {
     key = "lowHealth", label = "Low health", page = "health", group = "Health",
-    tip = "A warning when your health is low, and buttons for your healthstone and healing potion that light up with it.",
+    tip = "Warns you at low health and lights up buttons for your healthstone and healing potion.",
     options = options,
     events = {
         BAG_UPDATE_DELAYED = Soon, PLAYER_LEVEL_UP = Soon, PLAYER_ENTERING_WORLD = Soon, BAG_UPDATE_COOLDOWN = Update,
@@ -384,12 +384,12 @@ local function MakeFire()
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         local left = Left(camp.ends)
         GameTooltip:SetText("Camp Benefits", 1, 1, 1)
-        GameTooltip:AddLine(left > 0 and Clock(left) .. " left" or "You don't have them.", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine(left > 0 and Clock(left) .. " left" or "You don't have this buff.", 0.7, 0.7, 0.7)
         for _, b in ipairs(camp.bonuses) do
             local name = Plain(C_Spell.GetSpellName(b[2]))
             if left > 0 and name then GameTooltip:AddLine(name, 0.4, 0.8, 1) end
         end
-        if camping:Opt("sit") then GameTooltip:AddLine("Click to sit. A minute by the fire renews them.", 0.4, 0.8, 1, true) end
+        if camping:Opt("sit") then GameTooltip:AddLine("Click to sit. One minute by the fire refreshes it.", 0.4, 0.8, 1, true) end
         GameTooltip:Show()
     end)
     fire:SetScript("OnLeave", GameTooltip_Hide)
@@ -504,22 +504,23 @@ local function StyleFire(f)
 end
 
 options = {
-    { key = "show", label = "Show it", kind = "choice", default = "LOW",
-        choices = { { "LOW", "When they run low" }, { "NEAR", "Only at a campfire" }, { "ALWAYS", "Always" } } },
-    { key = "under", label = "Low is under (minutes)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 15 },
-    { key = "sit", label = "Click it to sit down", default = true },
-    { key = "glow", label = "Glow when there's a fire near and they need renewing", default = true },
-    { key = "sound", label = "Sound when they need renewing", default = false },
-    { key = "bonuses", label = "Icons for the bonuses you have", default = true, tip = "Such as the mana well's or the camp chair's: the game keeps these buffs out of sight." },
-    { key = "fire", label = "How long your own fire still burns", default = true, tip = "Only for one you built yourself, while you're near it." },
-    { key = "bag", label = "Remind you of the Cozy Sleeping Bag", default = false,
-        tip = "A button for it when it's in your bags and ready, below the highest level, while Well-Rested isn't at three yet or is nearly over." },
+    { key = "show", label = "Visibility", kind = "choice", default = "LOW",
+        choices = { { "LOW", "When about to expire" }, { "NEAR", "Only at a campfire" }, { "ALWAYS", "Always" } } },
+    { key = "under", label = "Expiring means under (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 15 },
+    { key = "sit", label = "Click to sit", default = true },
+    { key = "glow", label = "Glow near a fire when it's time to refresh", default = true },
+    { key = "sound", label = "Play a sound when it's time to refresh", default = false },
+    { key = "bonuses", label = "Show icons for active bonuses", default = true, tip = "Such as the mana well or camp "
+        .. "chair, whose buffs the game hides." },
+    { key = "fire", label = "Show your campfire's duration", default = true, tip = "Only for a fire you built, while "
+        .. "you're near it." },
+    { key = "bag", label = "Cozy Sleeping Bag reminder", default = false,
+        tip = "Shows a button when it's off cooldown and Well-Rested isn't at three stacks or is about to expire." },
     { key = "size", label = "Size", kind = "stepper", min = 20, max = 80, step = 2, big = 8, default = 40 },
 }
 camping = CF:NewFeature("hud", {
     key = "campfire", label = "Campfire", page = "health", group = "Camping",
-    tip = "How long your Camp Benefits last, the minute you sit for them, and a nudge when they're nearly over and there's a fire to renew them at. "
-        .. "In a fight it only counts on from what it saw before.",
+    tip = "Tracks your Camp Benefits and reminds you to refresh them at a nearby fire.",
     options = H.WhereOptions(options),
     events = {
         UNIT_SPELLCAST_SUCCEEDED = function(f, unit, _, spell)
@@ -561,11 +562,11 @@ camping = CF:NewFeature("hud", {
 -- Camp nearby
 ---------------------------------------------------------------------------
 CF:NewFeature("hud", {
-    key = "campNearby", label = "Camp nearby", page = "health", group = "Camping",
-    tip = "Tells you when there's a campfire within 100 yards and your Camp Benefits are missing or low.",
+    key = "campNearby", label = "Nearby campfire alert", page = "health", group = "Camping",
+    tip = "Alerts you to a campfire within 100 yards when your Camp Benefits are missing or expiring.",
     options = {
-        { key = "under", label = "Only when they last less than (minutes)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 15 },
-        { key = "seconds", label = "Shown for (seconds)", kind = "stepper", min = 2, max = 20, step = 1, big = 5, default = 5 },
+        { key = "under", label = "Only if they expire within (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 15 },
+        { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 2, max = 20, step = 1, big = 5, default = 5 },
         { key = "sound", label = "Sound", default = false },
     },
     Enable = function(f)
@@ -580,7 +581,7 @@ CF:NewFeature("hud", {
             if not came or Left(camp.sitEnds) > 0 or Left(camp.ends) > f:Opt("under") * 60 or f.told and GetTime() - f.told < 60 then return end
             f.told = GetTime()
             CF.Alerts.Show({
-                key = "campNearby", text = "There's a campfire nearby", icon = SpellIcon(NEARBY), color = { 1, 0.85, 0.5 },
+                key = "campNearby", text = "Campfire nearby", icon = SpellIcon(NEARBY), color = { 1, 0.85, 0.5 },
                 seconds = f:Opt("seconds"), sound = f:Opt("sound") and SOUNDKIT.READY_CHECK or nil,
             })
         end)

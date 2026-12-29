@@ -59,8 +59,8 @@ function P.Pane(parent)
         if not f or not wide or wide <= 1 then return end
         for g, c in pairs(copies) do if c and g ~= f and c.hold:GetParent() == stage then c.hold:Hide() end end
         local copy = Copy(f, stage)
-        self.note:SetText(not copy and "The preview was stopped by an error, see /cf report."
-            or f.db.on and "Every change shows here at once." or "It's switched off. This is how it would look.")
+        self.note:SetText(not copy and "The preview hit an error, see /cf report."
+            or f.db.on and "Changes show here instantly." or "Currently off. This is a preview.")
         if not copy then self.scaled:SetText("") return end
         copy.hold:SetParent(stage)
         copy.hold:SetAllPoints(stage)

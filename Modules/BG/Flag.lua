@@ -95,18 +95,18 @@ local function Tip(self)
     local s = state
     t:SetText(s.on == nil and "PvP: unknown" or s.on and "PvP: On" or "PvP: Off", 1, 1, 1)
     local function Say(text, r, g, b) t:AddLine(text, r or 0.8, g or 0.8, b or 0.8, true) end
-    if s.ffa then Say("Anyone can attack you here, your own side too.", 1, 0.4, 0.3) end
+    if s.ffa then Say("You can be attacked here, even by your own faction.", 1, 0.4, 0.3) end
     if s.till then
-        Say("Drops in " .. Clock(s.till - GetTime()) .. ", as long as you stay out of PvP.", 1, 0.82, 0.3)
+        Say("Drops in " .. Clock(s.till - GetTime()) .. "if you stay out of PvP combat.", 1, 0.82, 0.3)
     elseif s.on and s.wanted then
-        Say("You switched it on, so it stays on. After switching it off it takes a few minutes to drop.")
+        Say("You turned this on. It takes 5 minutes to drop after you turn it off.")
     elseif s.on and s.wanted == false then
-        Say("You didn't switch it on yourself: this place, your ruleset or something you did keeps you flagged, and a click may not change that.")
+        Say("Your zone, ruleset or recent actions flagged you, so clicking may not turn it off.")
     end
-    if Ask(C_PvP and C_PvP.GetZonePVPInfo) == "sanctuary" then Say("This is a sanctuary: nobody can fight here.") end
-    if s.wanted then Say("Click to switch it off", 0.4, 0.9, 0.4)
-    elseif s.on then Say("Click to keep it on", 0.4, 0.9, 0.4)
-    else Say("Click to switch it on", 0.4, 0.9, 0.4) end
+    if Ask(C_PvP and C_PvP.GetZonePVPInfo) == "sanctuary" then Say("Sanctuary: no PvP here.") end
+    if s.wanted then Say("Click to turn PvP off", 0.4, 0.9, 0.4)
+    elseif s.on then Say("Click to keep PvP on", 0.4, 0.9, 0.4)
+    else Say("Click to turn PvP on", 0.4, 0.9, 0.4) end
     t:Show()
 end
 
@@ -191,12 +191,12 @@ end
 
 CF:NewFeature("bg", {
     key = "pvpFlag", label = "PvP Flag Button", page = "world",
-    tip = "A small button that shows if you're flagged for PvP and how long until that drops. A click switches it, like /pvp. "
-        .. "Red is on, gold is running out, grey is off. Where a place or your ruleset keeps you flagged, its tooltip says so.",
+    tip = "Shows whether you're PvP flagged and when it drops. Click to toggle, like /pvp.",
     options = {
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 72, step = 2, big = 10, default = 32 },
-        { key = "text", label = "Time, On or Off below it", default = true },
-        { key = "hideOff", label = "Hide while you aren't flagged", default = false, tip = "Then it can only be used to switch PvP off, not on." },
+        { key = "text", label = "Show timer or status text", default = true },
+        { key = "hideOff", label = "Hide while unflagged", default = false, tip = "The button can then only turn "
+            .. "PvP off." },
         { key = "hideCombat", label = "Hide in combat", default = false },
         { key = "hideInstances", label = "Hide in dungeons and raids", default = true },
         { key = "hideBattlegrounds", label = "Hide in battlegrounds", default = true },

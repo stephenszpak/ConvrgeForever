@@ -415,39 +415,38 @@ local early = true
 
 feature = CF:NewFeature("eui", {
     key = "colors", page = "colors",
-    label = "Color EllesmereUI from a theme",
-    tip = "Its accent, windows, tooltips, chat, quest tracker, damage meters, resource bars and unit frames take one theme. "
-        .. "Its own colors are saved first, for each of its profiles, and come back when you switch this off.",
+    label = "Apply a theme to EllesmereUI",
+    tip = "Colors EllesmereUI's accent, windows, chat and frames to match a theme. Its original colors return when you "
+        .. "turn this off.",
     options = {
         { key = "theme", label = "Theme", kind = "choice", choices = themes, default = "window" },
-        { key = "scope", label = "How much", kind = "choice", default = "windows", choices = {
+        { key = "scope", label = "Apply to", kind = "choice", default = "windows", choices = {
             { "all", "Everything" },
-            { "noTarget", "All but the target frame" },
-            { "noUnits", "All but unit frames" },
-            { "noUnitsBars", "All but unit frames and resource bars" },
+            { "noTarget", "Everything except the target frame" },
+            { "noUnits", "Everything except unit frames" },
+            { "noUnitsBars", "Everything except unit frames and resource bars" },
             { "windows", "Windows only" } },
-            tip = "The accent color is always included, and parts of EllesmereUI that follow its accent change with it." },
+            tip = "Always includes the accent color and anything in EllesmereUI that follows it." },
         { key = "deeper", label = "Darker backgrounds", kind = "check", default = false },
         { key = "gradient", label = "Gradient backgrounds", kind = "check", default = false,
-            tip = "For chat, the quest tracker, resource bars and unit frames. The others have no gradient of their own." },
-        { key = "again", label = "Apply again after its profile changes", kind = "check", default = true,
-            tip = "Off: a profile keeps its own colors until you press Apply with it in use." },
+            tip = "Applies to chat, the quest tracker, resource bars and unit frames." },
+        { key = "again", label = "Reapply when its profile changes", kind = "check", default = true,
+            tip = "When off, each profile keeps its own colors until you click Apply." },
         { key = "apply", label = "Apply", kind = "button",
-            tip = "Paints the EllesmereUI profile you're using now, including colors you've changed in EllesmereUI since.",
+            tip = "Colors the active EllesmereUI profile, replacing any changes you made there.",
             click = function(f)
                 wantTake = true
                 if f.active then Go() else f:Set(true) end
             end },
-        { key = "back", label = "Put EllesmereUI's colors back", kind = "button",
-            tip = "Every profile gets the colors it had. Ones you changed yourself since then are kept.",
+        { key = "back", label = "Restore colors", kind = "button",
+            tip = "Restores every profile's original colors, except ones you've changed since.",
             click = function(f)
                 local had = Store() ~= nil
                 if f.db.on then f:Set(false) else Go() end
-                if had then Say(InCombatLockdown() and "its colors come back after combat." or "its colors are back.") end
+                if had then Say(InCombatLockdown() and "its colors will be restored after combat." or "its colors are restored.") end
             end },
-        { kind = "note", label = "Left alone: class and power colors, health and power fills, Dark Mode, raid frames, action bars, "
-            .. "nameplates, the minimap and bags. A color you change in EllesmereUI yourself stays yours. "
-            .. "Put its colors back before you remove ConvrgeForever." },
+        { kind = "note", label = "Doesn't change class or power colors, raid frames, action bars, nameplates or bags. "
+            .. "Restore colors before uninstalling ConvrgeForever." },
     },
     Enable = function(f)
         f:Hook(EUI, "SwitchProfile", Later)

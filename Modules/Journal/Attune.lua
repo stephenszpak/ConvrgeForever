@@ -42,56 +42,70 @@ end
 local CHAINS = {
     { key = "onyxia", name = "Onyxia's Lair", side = "A", item = 16309, raid = 249,
       steps = {
-          Q(4182), Q(4183), Q(4184), Q(4185), Q(4186), Q(4223), Q(4224), Q(4241, "He's in the prison of Blackrock Depths.", { place = BRD }), Q(4242),
-          Q(4264, "The note drops from anything in Blackrock Depths. Bring it to Windsor.", { place = BRD }),
-          Q(4282, "General Angerforge and Golem Lord Argelmach have it.", { place = BRD }),
-          Q(4322, "An escort through Blackrock Depths: gather the whole group first.", { place = BRD }),
-          Q(6402), Q(6403), Q(6501), Q(6502, "General Drakkisath's blood, Upper Blackrock Spire.", { place = SPIRE }),
+          Q(4182), Q(4183), Q(4184), Q(4185), Q(4186), Q(4223), Q(4224), Q(4241, "He's in the Detention Block of Blackrock "
+              .. "Depths.", { place = BRD }), Q(4242),
+          Q(4264, "Drops from any mob in Blackrock Depths. Take it to Windsor.", { place = BRD }),
+          Q(4282, "Drops from General Angerforge and Golem Lord Argelmach.", { place = BRD }),
+          Q(4322, "Escort through Blackrock Depths: get your whole group ready first.", { place = BRD }),
+          Q(6402), Q(6403), Q(6501), Q(6502, "Drops from General Drakkisath in Upper Blackrock Spire.", { place = SPIRE }),
       } },
     { key = "onyxia", name = "Onyxia's Lair", side = "H", item = 16309, raid = 249,
       steps = {
-          Q(4903, "Omokk, Voone and Wyrmthalak in Lower Blackrock Spire, and the documents lying near one of them.", { place = SPIRE }), Q(4941),
-          Q(4974, "Warchief Rend Blackhand, Upper Blackrock Spire.", { place = SPIRE }), Q(6566), Q(6567, "He walks the roads from Desolace to Feralas."), Q(6568),
-          Q(6569, "20 eyes from the dragonkin of Upper Blackrock Spire.", { place = SPIRE }), Q(6570, "Wear the amulet before you talk to him."),
-          Q(6582, "Scryer, in the cave of Winterspring.", { free = true, at = { 1452, 0.532, 0.556 } }), Q(6583, "Somnus, Swamp of Sorrows.", { free = true, at = { 1435, 0.806, 0.604 } }),
+          Q(4903, "Omokk, Voone and Wyrmthalak in Lower Blackrock Spire, plus the documents near one of them.", { place = SPIRE }), Q(4941),
+          Q(4974, "Kill Warchief Rend Blackhand in Upper Blackrock Spire.", { place = SPIRE }), Q(6566), Q(6567, "He wanders the "
+              .. "roads between Desolace and Feralas."), Q(6568),
+          Q(6569, "Collect 20 eyes from dragonkin in Upper Blackrock Spire.", { place = SPIRE }), Q(6570, "Equip the amulet "
+              .. "before you talk to him."),
+          Q(6582, "Scryer, in Mazthoril, Winterspring.", { free = true, at = { 1452, 0.532, 0.556 } }), Q(6583, "Somnus, Swamp of Sorrows.", { free = true, at = { 1435, 0.806, 0.604 } }),
           Q(6584, "Chronalis, at the Caverns of Time.", { free = true, at = { 1446, 0.645, 0.504 } }), Q(6585, "Axtroz, at Grim Batol.", { at = { 1437, 0.83, 0.486 } }), Q(6601),
-          Q(6602, "General Drakkisath's blood, Upper Blackrock Spire.", { place = SPIRE }),
+          Q(6602, "Drops from General Drakkisath in Upper Blackrock Spire.", { place = SPIRE }),
       } },
-    { key = "deeps", name = "The Barrow Deeps: the last three bosses", item = 277136, raid = 3052, new = true,
-      note = "Anyone can go in. One brooch in the group opens the door to the last three bosses.",
+    { key = "deeps", name = "The Barrow Deeps: Last Three Bosses", item = 277136, raid = 3052, new = true,
+      note = "Anyone can enter. One brooch per group opens the door to the last three bosses.",
       steps = {
           I(277172, "Chillhowl", { free = true, place = 3052 }), I(277179, "Amethrax", { free = true, place = 3052 }), I(277175, "Elder Tangleclaw", { free = true, place = 3052 }),
           I(277174, "Khalith the Dreadspinner", { free = true, place = 3052 }), I(277178, "Well of Sorrow", { free = true, place = 3052 }),
-          I(277154, "Combine the five shards. Each boss gives one shard, so one player should take them all."),
-          Q(96265, "The gem starts it. Thera Duskwhisper, by the quartermaster.", { at = LAKE }),
-          { faction = 2819, name = "The Watchers", standing = 6, hint = "From everything in the raid; trash only counts up to Friendly.", free = true, place = 3052 },
+          I(277154, "Combine the five shards. Each boss drops one, so one player should loot them all."),
+          Q(96265, "Started by the gem. Thera Duskwhisper is next to the quartermaster.", { at = LAKE }),
+          { faction = 2819, name = "The Watchers", standing = 6, hint = "Earned from all kills in the raid; trash stops at "
+              .. "Friendly.", free = true, place = 3052 },
           I(277153, "Sold by the Watchers' quartermaster at Honored.", { free = true, at = LAKE }), I(12360, "Alchemy", { free = true, count = 2 }),
           I(16203, "Enchanting", { free = true }), Q(96266, "Thera Duskwhisper again.", { at = LAKE, gather = true }),
       } },
-    { key = "hyjal", name = "Hyjal Summit", raid = 2981, new = true, steps = {}, note = "No quest or key, as far as public guides know. The raid is at the top of Mount Hyjal." },
-    { key = "spire", name = "Upper Blackrock Spire", item = 12344, note = "One in the group is enough.",
+    { key = "hyjal", name = "Hyjal Summit", raid = 2981, new = true, steps = {}, note = "No known attunement or key. The "
+        .. "raid is at the top of Mount Hyjal." },
+    { key = "spire", name = "Upper Blackrock Spire", item = 12344, note = "Only one per group needed.",
       steps = {
-          I(12219, "Anything in Lower Blackrock Spire", { free = true, place = SPIRE }), I(12336, "Highlord Omokk", { free = true, place = SPIRE }),
+          I(12219, "Any mob in Lower Blackrock Spire", { free = true, place = SPIRE }), I(12336, "Highlord Omokk", { free = true, place = SPIRE }),
           I(12335, "War Master Voone", { free = true, place = SPIRE }), I(12337, "Overlord Wyrmthalak", { free = true, place = SPIRE }),
-          Q(4742, "The Scarshield Infiltrator, high up in the orcs' part of Lower Blackrock Spire.", { place = SPIRE, gather = true }),
-          Q(4743, "Put the seal down by Emberstrife, bring him to a tenth of his health, take him over with the orb and breathe on it.", { at = { 1445, 0.566, 0.876 } }),
+          Q(4742, "Talk to the Scarshield Infiltrator in the upper orc area of Lower Blackrock Spire.", { place = SPIRE, gather = true }),
+          Q(4743, "Place the seal by Emberstrife, bring him to 10% health, mind control him with the orb and breathe on it.", { at = { 1445, 0.566, 0.876 } }),
       } },
     { key = "scholomance", name = "Scholomance", side = "A", item = 13704,
-      steps = { Q(5092), Q(5097), Q(5533), Q(5537), Q(5538), Q(5801, "Fire Plume Ridge, Un'Goro Crater."), Q(5803, "In Andorhal, by Araj the Summoner."), Q(5505) } },
+      steps = { Q(5092), Q(5097), Q(5533), Q(5537), Q(5538), Q(5801, "Fire Plume Ridge, Un'Goro Crater."), Q(5803, "Araj "
+          .. "the Summoner, in Andorhal."), Q(5505) } },
     { key = "scholomance", name = "Scholomance", side = "H", item = 13704,
-      steps = { Q(5096), Q(5098), Q(838), Q(964), Q(5514), Q(5802, "Fire Plume Ridge, Un'Goro Crater."), Q(5804, "In Andorhal, by Araj the Summoner."), Q(5511) } },
-    { key = "depths", name = "Blackrock Depths: Shadowforge doors", item = 11000,
-      steps = { Q(3801, "Franclorn only talks to you while you're a ghost."), Q(3802, "The hammer is Fineous Darkvire's. Take it to the statue inside.", { place = BRD }) } },
-    { key = "diremaul", name = "Dire Maul: West and North", item = 18249, steps = { I(18249, "Pusillin, in Dire Maul East. Run after him.", { place = 429 }) } },
-    { key = "maraudon", name = "Maraudon: straight to the middle", item = 17191,
-      steps = { Q(7044, "One half from Noxxion, one from Lord Vyletongue.", { place = 349 }), Q(7046, "Help Celebras, then talk to him.", { place = 349 }) } },
-    { key = "monastery", name = "Scarlet Monastery: Armory and Cathedral", item = 7146, steps = { I(7146, "The strongbox by Arcanist Doan, in the Library.", { place = 189 }) } },
-    { key = "gnomeregan", name = "Gnomeregan: the workshop door", item = 6893, steps = { I(6893, "Electrocutioner 6000", { place = 90 }) } },
-    { key = "core", name = "Molten Core: from Lothos", raid = 409, steps = { Q(7848, "The fragment lies in Blackrock Depths, at the way into Molten Core.", { also = { 7487 }, place = BRD }) } },
-    { key = "wing", name = "Blackwing Lair: from the orb", raid = 469,
-      steps = { Q(7761, "The Scarshield Quartermaster outside Blackrock Spire has the letter. The orb is behind General Drakkisath.", { place = SPIRE }) } },
+      steps = { Q(5096), Q(5098), Q(838), Q(964), Q(5514), Q(5802, "Fire Plume Ridge, Un'Goro Crater."), Q(5804, "Araj the "
+          .. "Summoner, in Andorhal."), Q(5511) } },
+    { key = "depths", name = "Blackrock Depths: Shadowforge Doors", item = 11000,
+      steps = { Q(3801, "Franclorn only talks to you while you're dead."), Q(3802, "Drops from Fineous Darkvire. Bring "
+          .. "the hammer to the statue inside.", { place = BRD }) } },
+    { key = "diremaul", name = "Dire Maul: West and North", item = 18249, steps = { I(18249, "Chase down Pusillin in Dire "
+        .. "Maul East.", { place = 429 }) } },
+    { key = "maraudon", name = "Maraudon: Portal to the Center", item = 17191,
+      steps = { Q(7044, "Dropped by Noxxion and Lord Vyletongue, one half each.", { place = 349 }), Q(7046, "Help Celebras, then talk to him.", { place = 349 }) } },
+    { key = "monastery", name = "Scarlet Monastery: Armory and Cathedral", item = 7146, steps = { I(7146, "In the "
+        .. "strongbox next to Arcanist Doan, in the Library.", { place = 189 }) } },
+    { key = "gnomeregan", name = "Gnomeregan: Workshop Door", item = 6893, steps = { I(6893, "Electrocutioner 6000", { place = 90 }) } },
+    { key = "core", name = "Molten Core: Lothos' Shortcut", raid = 409, steps = { Q(7848, "The fragment is in Blackrock Depths, "
+        .. "next to the Molten Core entrance.", { also = { 7487 }, place = BRD }) } },
+    { key = "wing", name = "Blackwing Lair: Orb Shortcut", raid = 469,
+      steps = { Q(7761, "The letter drops from the Scarshield Quartermaster outside Blackrock Spire. The orb is behind "
+          .. "General Drakkisath.", { place = SPIRE }) } },
     { key = "naxxramas", name = "Naxxramas", raid = 533,
-      steps = { { faction = 529, name = "Argent Dawn", standing = 6, hint = "The higher, the less it costs. Exalted is free." }, Q(9121, "One of three, by your standing.", { also = { 9122, 9123 } }) } },
+      steps = { { faction = 529, name = "Argent Dawn", standing = 6, hint = "Higher reputation lowers the cost. It's free "
+          .. "at Exalted." }, Q(9121, "One "
+          .. "of three, based on your reputation.", { also = { 9122, 9123 } }) } },
 }
 
 local extra, active = {}, {}        -- chains of other files, and which feature shows them
@@ -124,7 +138,7 @@ local function Standing(id)
     return d and Number(d.reaction)
 end
 
-local WORDS = { active = "in your log", ready = "ready to hand in", open = "to take" }
+local WORDS = { active = "in progress", ready = "ready to turn in", open = "available" }
 local function StepState(s)
     if s.quest then
         for _, id in ipairs(s.also or {}) do if Finished(id) then return true, "done" end end
@@ -136,7 +150,7 @@ local function StepState(s)
         return state == "done", state, WORDS[state] or why
     elseif s.item then
         local n, need = Have(s.item), s.count or 1
-        return n >= need, n >= need and "done" or "open", need > 1 and n .. " of " .. need or n >= need and "you have it" or "to get"
+        return n >= need, n >= need and "done" or "open", need > 1 and n .. " of " .. need or n >= need and "obtained" or "needed"
     end
     local now = Standing(s.faction)
     return now ~= nil and now >= s.standing, "open", ("%s of %s"):format(now and STANDINGS[now] or "Not met", STANDINGS[s.standing])
@@ -197,13 +211,13 @@ end
 
 local function Say(text) CF.Print(text, "Attunements") end
 local function Go(where, name)
-    if not where then return Say("nobody has told us where that is.") end
+    if not where then return Say("that location isn't known yet.") end
     if where.place then
         local i = Instance(where.place)
         if i and J.GoToInstance then return J.GoToInstance(i) end
-        return Say("nobody has told us where that entrance is yet.")
+        return Say("that entrance isn't known yet.")
     end
-    if T.Go(where[1], where[2], where[3], name) == false then Say("the game takes no waypoint there.") end
+    if T.Go(where[1], where[2], where[3], name) == false then Say("can't set a waypoint there.") end
 end
 
 ---------------------------------------------------------------------------
@@ -266,14 +280,14 @@ local function MakePanel()
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(self[1]:GetText() or "", 1, 1, 1)
         for i = 2, 3 do if self[i]:GetText() then GameTooltip:AddLine(self[i]:GetText(), 0.8, 0.8, 0.8, true) end end
-        GameTooltip:AddLine("Click for a waypoint, right-click for every step.", 0.4, 0.8, 1)
+        GameTooltip:AddLine("Click for a waypoint, right-click for all steps.", 0.4, 0.8, 1)
         GameTooltip:Show()
     end)
     panel:SetScript("OnLeave", GameTooltip_Hide)
     panel:SetScript("OnClick", function(self, button)
         if button == "RightButton" then J.OpenChains(self.key) elseif self.where or self.key then Go(self.where, self.name) end
     end)
-    CF.Layout.Register("journal.attune", { frame = panel, label = "Attunement steps", default = { "TOPRIGHT", "TOPRIGHT", -40, -320 }, place = true, edge = "TOP",
+    CF.Layout.Register("journal.attune", { frame = panel, label = "Attunement Steps", default = { "TOPRIGHT", "TOPRIGHT", -40, -320 }, place = true, edge = "TOP",
         active = function() return Followed() ~= nil end,
         preview = function(on) previewing = on; J.DrawChains() end })
 end
@@ -337,7 +351,7 @@ local LEFT, RIGHT = { { 180, "LEFT", flex = true }, { 56, "RIGHT" } }, { { 20, "
 local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13|t"
 
 local function MakeWindow()
-    local w = J.SmallWindow("ConvrgeForeverAttune", "Attunements and keys", 820, 460)
+    local w = J.SmallWindow("ConvrgeForeverAttune", "Attunements & Keys", 820, 460)
     w.left = W.List(w, LEFT, 20, 17)
     w.left:SetPoint("TOPLEFT", 14, -40)
     w.left:SetPoint("BOTTOMRIGHT", w, "BOTTOMLEFT", 284, 14)
@@ -378,9 +392,10 @@ local function MakeWindow()
         self.left:SetData(rows)
         local c, s = chosen, J.ChainState(chosen)
         self.name:SetText(c.name .. (s.done and "  " .. TICK or ""))
-        local note = { c.new and "From public guides of December 2026." or "The order is Classic's; WoW Forever still has these quests and items." }
+        local note = { c.new and "Based on public guides from December 2026." or "Classic quest order; WoW Forever still has "
+            .. "these quests and items." }
         if c.note then table.insert(note, 1, c.note) end
-        if c.raid and X and X.IsOpen and not X.IsOpen({ map = c.raid }) then table.insert(note, 1, "This raid isn't open yet, as far as we know.") end
+        if c.raid and X and X.IsOpen and not X.IsOpen({ map = c.raid }) then table.insert(note, 1, "This raid isn't open yet.") end
         self.note:SetText(table.concat(note, "  "))
         rows = {}
         for i, step in ipairs(c.steps) do
@@ -397,20 +412,20 @@ local function MakeWindow()
                     if at then tt:AddLine(at .. ". Click for a waypoint.", 0.55, 0.55, 0.55) end
                 end }
         end
-        self.list:SetData(rows, c.note or "Nothing to do.")
+        self.list:SetData(rows, c.note or "Nothing left to do.")
         local names = {}
         for _, o in ipairs(Others(c)) do names[#names + 1] = o.name .. " " .. (o.at == "done" and C(GREEN, "done") or C(YELLOW, o.at)) end
-        self.others:SetText(#names > 0 and "Your others:  " .. table.concat(names, ", ") or "")
+        self.others:SetText(#names > 0 and "Your alts:  " .. table.concat(names, ", ") or "")
         self.go:SetEnabled(s.at ~= nil)
         local able = (active[c] or feature).active and #c.steps > 0
         self.follow:SetEnabled(able)
-        self.follow.text:SetText(M.char.attuneFollow == c.key and "Stop following" or "Follow on screen")
+        self.follow.text:SetText(M.char.attuneFollow == c.key and "Stop tracking" or "Track")
     end
     return w
 end
 
 function J.OpenChains(key)
-    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("turn on Journal & Discovery first, in /cf > Modules.") end
     if key then chosen = Find(key) or chosen end
     window = window or MakeWindow()
     window:Open()
@@ -445,17 +460,18 @@ J.ChainUse = {
     options = function(open)
         return {
             { label = open[1], kind = "button", width = 150, click = open[2] },
-            { key = "panel", label = "The next step on screen, for the one you follow", default = true, tip = "Pick one with Follow on screen in the window." },
-            { key = "arrow", label = "Lead the waypoint arrow there", default = true, tip = "While you haven't picked a place yourself. Needs Waypoint arrow in Map & Travel." },
+            { key = "panel", label = "Show the next step on screen", default = true, tip = "Click Track "
+                .. "in the attunement window to choose one." },
+            { key = "arrow", label = "Point the waypoint arrow to it", default = true, tip = "When you have no waypoint "
+                .. "set. Requires Waypoint arrow in Map & Travel." },
         }
     end,
 }
 
 feature = CF:NewFeature("journal", {
     key = "attunements", label = "Attunements and keys", page = "collections",
-    tip = "What it takes to get into Onyxia's Lair, Upper Blackrock Spire, the last part of The Barrow Deeps and more, step by step: "
-        .. "what you've done, what's next and where, on this character and your others. /cf attune opens it.",
-    options = J.ChainUse.options({ "Show them all", function() J.OpenChains() end }),
+    tip = "Tracks attunements and keys step by step for all your characters. Opens with /cf attune.",
+    options = J.ChainUse.options({ "View all", function() J.OpenChains() end }),
     events = J.ChainUse.events(), Enable = J.ChainUse.Enable, Disable = J.ChainUse.Disable, Changed = J.ChainUse.Disable,
 })
 

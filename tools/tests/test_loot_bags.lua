@@ -89,7 +89,7 @@ assert(#deleted == 1, "one per click")
 T.run(2)
 assert(Said("Destroyed [Broken Fang] x3."))
 Offer()
-assert(not w:IsShown() and Said("nothing in your bags"), "only poor items are ticked")
+assert(not w:IsShown() and Said("Nothing in your bags matches"), "only poor items are ticked")
 
 -- Too quick a click, combat, and something in the hand
 bags = { { 10, 3 }, { 11, 2 }, { 12, 1 }, { 14 } }

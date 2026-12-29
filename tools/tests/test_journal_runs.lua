@@ -65,7 +65,7 @@ Go(nil)
 local log = J.RunLog("mines")
 assert(#log == 1 and log[1].done and not log[1].part and #log[1].bosses == 3 and #log[1].items == 3 and log[1].wipes == 1 and log[1].deaths == 1)
 assert(J.RunBest("mines").secs == run.done and J.RunBest("mines").parts[">Rhahk"] == run.bosses.Rhahk)
-assert(J.RunText(log[1]):find("The Mines in .+: 3 bosses, 1 wipe, I died once%. My best so far"), J.RunText(log[1]))
+assert(J.RunText(log[1]):find("The Mines in .+: 3 bosses, 1 wipe, I died once%. New personal best"), J.RunText(log[1]))
 -- Going back in without a reset is no new run
 Go(MINES); assert(not J.Run() and #J.RunLog() == 1); Go(nil)
 
@@ -73,7 +73,7 @@ Go(MINES); assert(not J.Run() and #J.RunLog() == 1); Go(nil)
 T.fire("CHAT_MSG_SYSTEM", "Deadmines has been reset."); assert(not J.RunNow())
 Go(MINES); assert(J.Run() and J.Run() ~= run)
 Down(2741, "R"); Down(2742, "S"); T.printed = {}; Down(2747, "E")
-assert(table.concat(T.printed):find("your best yet %(it was"), table.concat(T.printed))
+assert(table.concat(T.printed):find("a new best %(was"), table.concat(T.printed))
 assert(J.RunBest("mines").secs == J.RunNow().done and #J.RunLog("mines") == 2)
 
 -- Another copy of it, told by a creature's GUID

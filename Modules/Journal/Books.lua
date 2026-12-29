@@ -65,8 +65,8 @@ end
 
 local function Go(b)
     local p = Nearest(b)
-    if not p then return Say("nobody has told us where that one is.") end
-    if T.Go(p[1], p[2], p[3], b.name) == false then return Say("the game takes no waypoint there.") end
+    if not p then return Say("that location isn't known yet.") end
+    if T.Go(p[1], p[2], p[3], b.name) == false then return Say("can't set a waypoint there.") end
     Say(("%s, %s. %s"):format(b.name, T.MapName(p[1]) or "?", p[4]))
 end
 
@@ -80,7 +80,7 @@ local function GoNext()
         end
     end
     if best then return Go(best) end
-    Say(T.WorldPos() and "you're missing none for your level on this continent." or "the game doesn't say where you are here.")
+    Say(T.WorldPos() and "you aren't missing any for your level on this continent." or "your location isn't available here.")
 end
 
 local function GoLibrarian()
@@ -94,13 +94,13 @@ local function Reward(done)
     local level = Number(UnitLevel("player")) or 0
     for _, r in ipairs(DATA.REWARDS) do
         if not Finished(r[1]) then
-            if r[2] == 0 then return "There's one more reward, for more books than anyone agrees on." end
+            if r[2] == 0 then return "There's one more reward, but the number of books needed isn't confirmed." end
             if done < r[2] then return ("%d of %d for the next reward"):format(done, r[2]) end
-            if level < r[3] then return ("A reward for %d books waits for you at level %d."):format(r[2], r[3]) end
-            return C(GREEN, ("The reward for %d books is ready: ask the librarian."):format(r[2]))
+            if level < r[3] then return ("Your %d-book reward unlocks at level %d."):format(r[2], r[3]) end
+            return C(GREEN, ("Your %d-book reward is ready: talk to the librarian."):format(r[2]))
         end
     end
-    return "You have every reward we know of."
+    return "You've earned every known reward."
 end
 
 ---------------------------------------------------------------------------
@@ -112,8 +112,8 @@ local told = {}
 local function Tip(tt, b, p)
     tt:SetText(b.name, 1, 1, 1)
     tt:AddLine(p[4], 0.8, 0.8, 0.8, true)
-    tt:AddLine(("For around level %d."):format(b.level), 0.6, 0.6, 0.6)
-    if b.state == "have" then tt:AddLine("You have it: bring it to the librarian.", 0.4, 0.9, 0.4) end
+    tt:AddLine(("Suggested level: about %d."):format(b.level), 0.6, 0.6, 0.6)
+    if b.state == "have" then tt:AddLine("You have it: turn it in to the librarian.", 0.4, 0.9, 0.4) end
 end
 
 local function EachHere(map, fn)
@@ -166,7 +166,7 @@ local function Near(f)
         if yards and yards <= f:Opt("yards") then
             told[b.item] = GetTime()
             CF.Alerts.Show({ key = "journal.book", icon = ICON, color = { 1, 0.85, 0.5 }, seconds = 8,
-                text = "A library book is near: " .. b.name, sound = f:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING or nil })
+                text = "Library book nearby: " .. b.name, sound = f:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING or nil })
             CF.Print(("%s: %s."):format(b.name, p[4]), "Library books")
         end
     end)
@@ -180,16 +180,16 @@ end
 
 feature = CF:NewFeature("journal", {
     key = "libraryBooks", label = "Library books", page = "collections",
-    tip = "Books lie about the world for the librarians of Stormwind and Undercity: Friend of the Library gives a reward at 10, 20 and 25. "
-        .. "Shows which you've handed in, puts the missing ones on the map, and says so when you're close to one. /cf books opens the list.",
+    tip = "Tracks the Friend of the Library books, pins the ones you're missing and alerts you nearby. Opens with /cf books.",
     options = {
-        { label = "Open the list", kind = "button", width = 120, click = function() J.OpenBooks() end },
-        { label = "The nearest I'm missing", kind = "button", width = 180, click = GoNext },
-        { key = "mini", label = "On the minimap too", default = true },
-        { key = "size", label = "Size on the map", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 16 },
-        { key = "near", label = "Tell me when I'm close to one", default = true, tip = "By where you stand on the map: it may be a floor up, or in the cave below." },
-        { key = "yards", label = "How close (yards)", kind = "stepper", min = 20, max = 200, step = 10, big = 50, default = 80, when = function(f) return f:Opt("near") end },
-        { key = "sound", label = "With a sound", default = true, when = function(f) return f:Opt("near") end },
+        { label = "Open list", kind = "button", width = 120, click = function() J.OpenBooks() end },
+        { label = "Nearest missing", kind = "button", width = 180, click = GoNext },
+        { key = "mini", label = "Show on the minimap", default = true },
+        { key = "size", label = "Map pin size", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 16 },
+        { key = "near", label = "Alert me when I'm near one", default = true, tip = "Uses map position only: it may be "
+            .. "on another floor or in a cave below." },
+        { key = "yards", label = "Range (yards)", kind = "stepper", min = 20, max = 200, step = 10, big = 50, default = 80, when = function(f) return f:Opt("near") end },
+        { key = "sound", label = "Play a sound", default = true, when = function(f) return f:Opt("near") end },
     },
     events = {
         BAG_UPDATE_DELAYED = Soon, QUEST_TURNED_IN = Soon,
@@ -222,9 +222,9 @@ local function MakeWindow()
     local w = J.SmallWindow("ConvrgeForeverBooks", "Library books", 780, 470)
     w.sum = W.Text(w, 12, 0.8, 0.8, 0.8)
     w.sum:SetPoint("TOPLEFT", 14, -42)
-    w.next = W.Button(w, "The nearest I'm missing", 180, 22, GoNext)
+    w.next = W.Button(w, "Nearest missing", 180, 22, GoNext)
     w.next:SetPoint("TOPRIGHT", -14, -38)
-    w.lib = W.Button(w, "The librarian", 110, 22, GoLibrarian)
+    w.lib = W.Button(w, "Librarian", 110, 22, GoLibrarian)
     w.lib:SetPoint("TOPRIGHT", -200, -38)
     w.head = W.ListHeader(w, COLS, { "", "Book", "Level", "Zone", "Where", "Distance" })
     w.head:SetPoint("TOPLEFT", 14, -72)
@@ -234,8 +234,8 @@ local function MakeWindow()
     w.list:SetPoint("BOTTOMRIGHT", -14, 46)
     w.note = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(w.note, w, 14, 10, "BOTTOM", 14)
-    w.note:SetText("Click a book for a waypoint. Levels are about when you can walk there. Places are from public guides, December 2026. "
-        .. "Don't destroy a book before it's handed in: it's said you can't pick it up again.")
+    w.note:SetText("Click a book for a waypoint. Levels are approximate. Don't destroy a book before turning it in; you "
+        .. "may not get another.")
     function w:Refresh()
         local rows, level = {}, Number(UnitLevel("player")) or 60
         for _, b in ipairs(J.Books()) do
@@ -243,13 +243,16 @@ local function MakeWindow()
             local dim = b.state == "done" and 0.5 or nil
             rows[#rows + 1] = { order = ORDER[b.state], yards = yards, name = b.name, onClick = function() Go(b) end, r = dim, g = dim, b = dim,
                 cols = { b.state == "done" and TICK or b.state == "have" and C(YELLOW, "!") or "", b.name, b.level > level + 5 and C(W.RED, b.level) or tostring(b.level),
-                    p and T.MapName(p[1]) or C(GREY, "not known"), b.state == "have" and "With you: bring it to the librarian" or p and p[4] or "",
+                    p and T.MapName(p[1]) or C(GREY, "unknown"), b.state == "have" and "In your bags: turn it in to the "
+                        .. "librarian" or p and p[4] or "",
                     b.state == "missing" and yards and math.floor(yards + 0.5) .. " yd" or "" },
                 tip = function(tt)
                     tt:SetText(b.name, 1, 1, 1)
                     for _, q in ipairs(b.places) do tt:AddLine(("%s %.1f, %.1f: %s"):format(T.MapName(q[1]) or "?", q[2] * 100, q[3] * 100, q[4]), 0.8, 0.8, 0.8, true) end
-                    if #b.places == 0 then tt:AddLine("WoW Forever has a quest for it, but nobody has told us where it lies.", 0.8, 0.8, 0.8, true) end
-                    tt:AddLine(b.state == "done" and "Handed in." or b.state == "have" and "With you or in your bank." or "Not found yet.", 1, 0.82, 0)
+                    if #b.places == 0 then tt:AddLine("WoW Forever has a quest for this book, but its location isn't known "
+                        .. "yet.", 0.8, 0.8, 0.8, true) end
+                    tt:AddLine(b.state == "done" and "Turned in." or b.state == "have" and "In your bags or bank." or "Not "
+                        .. "found yet.", 1, 0.82, 0)
                 end }
         end
         table.sort(rows, function(a, b)
@@ -260,13 +263,13 @@ local function MakeWindow()
         end)
         self.list:SetData(rows)
         local done, have, all = J.BookCount()
-        self.sum:SetText(("%d of %d handed in%s  ·  %s"):format(done, all, have > 0 and ", " .. have .. " with you" or "", Reward(done)))
+        self.sum:SetText(("%d of %d turned in%s  ·  %s"):format(done, all, have > 0 and ", " .. have .. " in your bags" or "", Reward(done)))
     end
     return w
 end
 
 function J.OpenBooks()
-    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("turn on Journal & Discovery first, in /cf > Modules.") end
     window = window or MakeWindow()
     window:Open()
 end

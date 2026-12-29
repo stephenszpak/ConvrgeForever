@@ -8,7 +8,7 @@ local C, GREY, GREEN, YELLOW, RED = W.C, W.GREY, W.GREEN, W.YELLOW, W.RED
 local Refresh = function() CF.RefreshCurrent() end
 
 function CF.AskAllOff()
-    W.Confirm("Switch every module and feature off? Your settings and saved data are kept.", "Switch off", function()
+    W.Confirm("Disable every module and feature? Your settings and saved data are kept.", "Disable all", function()
         CF.Profiles.AllOff()
         ReloadUI()
     end)
@@ -80,7 +80,7 @@ local function MakeModule(p, body, key, group)
     row.check = W.Check(row, "", function() return CF.db.modules[key] ~= false end,
         function(v) CF.db.modules[key] = v; if v and #row.features > 0 then row.open = true end end, nil, Refresh)
     row.check:SetPoint("TOPRIGHT", -14, -15)
-    W.Tooltip(row.check, "The whole module, on or off. Takes a reload.")
+    W.Tooltip(row.check, "Enables or disables the whole module. Requires a reload.")
     row.arrow = W.Icon(row, "right", 12, unpack(W.TEXT2))
     row.arrow:SetPoint("RIGHT", row.check, "LEFT", -14, 0)
     row.status = W.Text(row, 12, unpack(W.TEXT2))
@@ -132,7 +132,7 @@ local function MakeModule(p, body, key, group)
         row.go = CreateFrame("Button", nil, row)
         row.go.text = W.Text(row.go, 12, unpack(W.TEXT2))
         row.go.text:SetPoint("LEFT")
-        row.go.text:SetText("Open its pages")
+        row.go.text:SetText("Open settings")
         row.go.icon = W.Icon(row.go, "right", 11, unpack(W.TEXT2))
         row.go.icon:SetPoint("LEFT", row.go.text, "RIGHT", 6, 0)
         row.go:SetSize(math.ceil(row.go.text:GetUnboundedStringWidth()) + 20, 22)
@@ -204,8 +204,7 @@ local function BuildModules(p)
 
     p.intro = W.Text(body, 13, unpack(W.TEXT))
     W.Span(p.intro, body, 0, 0, nil, 6)
-    p.intro:SetText(CF.fresh and "Welcome! Nothing is switched on yet. Switch on what you want, then press Reload UI at the bottom. "
-        .. "You can come back here any time." or "")
+    p.intro:SetText(CF.fresh and "Welcome! Everything starts off. Enable what you want, then press Reload UI at the bottom." or "")
 
     -- Jobs EllesmereUI is doing too, with a choice for each. Filled in as they turn up.
     p.pairs = {}
@@ -217,7 +216,7 @@ local function BuildModules(p)
         W.OnAccent(function() mark:SetVertexColor(W.AccentForText()) end)
         local head = W.Text(p.pairBox, 13, unpack(W.TEXT))
         head:SetPoint("TOPLEFT", 40, -12)
-        head:SetText("EllesmereUI is doing these too. Pick one of each:")
+        head:SetText("EllesmereUI does these too. Pick one of each:")
     end
     function p.Pair(i)
         local r = p.pairs[i]
@@ -228,7 +227,7 @@ local function BuildModules(p)
         r:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(("EllesmereUI: %s"):format(self.e.name), 1, 1, 1, 1, true)
-            GameTooltip:AddLine((self.e.both or "") .. (self.e.slow and " Using ours takes a reload to finish." or " No reload needed."),
+            GameTooltip:AddLine((self.e.both or "") .. (self.e.slow and " Using ours requires a reload." or " No reload needed."),
                 0.8, 0.8, 0.8, true)
             GameTooltip:Show()
         end)
@@ -297,7 +296,7 @@ local function BuildModules(p)
     local line = W.Divider(p)
     line:SetPoint("BOTTOMLEFT", 0, FOOT - 6)
     line:SetPoint("BOTTOMRIGHT", 0, FOOT - 6)
-    p.off = W.Button(p, "Switch everything off", 150, 28, CF.AskAllOff)
+    p.off = W.Button(p, "Disable everything", 150, 28, CF.AskAllOff)
     p.off:SetPoint("BOTTOMRIGHT", 0, 2)
     p.reload = W.Primary(W.Button(p, "Reload UI", 100, 28, function() ReloadUI() end))
     p.reload:SetPoint("RIGHT", p.off, "LEFT", -8, 0)
@@ -310,7 +309,7 @@ local function Standing(row, on)
     local wanted = CF.db.modules[m.key] ~= false
     if m.blockedByLegacy then return C(YELLOW, "paused") end
     if wanted ~= (m.running and true or false) then return C(YELLOW, "reload to apply") end
-    if m.failed then return C(RED, "stopped by an error") end
+    if m.failed then return C(RED, "disabled by an error") end
     if not m.running then return "off" end
     return #row.features > 0 and ("%d of %d on"):format(on, #row.features) or "on"
 end
@@ -329,7 +328,7 @@ local function RefreshModules(p)
         for _, c in ipairs(row.features) do
             if c.feature.db.on then on = on + 1 end
             local both = c.pair and not c.pair.shared and CF.Overlaps.State(c.pair) == "both"
-            c.label:SetText(c.feature.label .. (both and C(YELLOW, "  EllesmereUI too") or ""))
+            c.label:SetText(c.feature.label .. (both and C(YELLOW, "  also in EllesmereUI") or ""))
             c.Refresh()
         end
         row.status:SetText(Standing(row, on))
@@ -403,18 +402,19 @@ local function BuildLook(p)
         function(v) g.minimap.hide = not v end,
         nil, function() CF.UpdateMinimapButton() end)
     p.minimapCheck:SetPoint("TOPLEFT", 0, -24)
-    p.menuCheck = W.Check(body, "Button on the Escape menu",
+    p.menuCheck = W.Check(body, "Show button in the Game Menu",
         function() return not g.menuButton.hide end,
         function(v) g.menuButton.hide = not v end,
         nil, function() CF.UpdateMenuButton() end)
     p.menuCheck:SetPoint("LEFT", p.minimapCheck, "RIGHT", 28, 0)
     -- Only a reload gives back what EllesmereUI has drawn, so the choice is made with one.
     p.euiCheck = W.Check(body, "Use EllesmereUI's look", function() return g.euiLook end, function(v)
-        W.Confirm(v and "Give our windows EllesmereUI's look? It takes a reload." or "Go back to our own look? It takes a reload.", "Reload", function()
+        W.Confirm(v and "Use EllesmereUI's look for our windows? Requires a reload." or "Go back to our own look? Requires a "
+            .. "reload.", "Reload", function()
             g.euiLook = v and true or nil
             ReloadUI()
         end)
-    end, "Its font, buttons and colors on our windows and widgets, in place of our own.")
+    end, "Uses EllesmereUI's font, buttons and colors on our windows.")
         local accent = CreateFrame("Frame", nil, body)
     accent:SetPoint("TOPLEFT", 0, -56)
     accent:SetPoint("TOPRIGHT", 0, -56)
@@ -423,10 +423,10 @@ local function BuildLook(p)
     local label = W.Text(accent, 12)
     label:SetPoint("TOPLEFT", 0, -3)
     label:SetText("Accent color")
-    p.classAccent = W.Button(accent, "Your class's", 84, 20, function() SetAccent(nil, "class"); Refresh() end)
+    p.classAccent = W.Button(accent, "Class", 84, 20, function() SetAccent(nil, "class"); Refresh() end)
     p.classAccent:SetPoint("TOPLEFT", 84, 0)
-    W.Tooltip(p.classAccent, "Each character has its own class's color.")
-    p.themeAccent = W.Button(accent, "The theme's", 92, 20, function() SetAccent(nil, "theme"); Refresh() end)
+    W.Tooltip(p.classAccent, "Each character uses its own class color.")
+    p.themeAccent = W.Button(accent, "Theme color", 92, 20, function() SetAccent(nil, "theme"); Refresh() end)
     p.themeAccent:SetPoint("LEFT", p.classAccent, "RIGHT", 6, 0)
     p.swatches = {}
     for i, c in ipairs(W.ACCENT_PRESETS) do
@@ -439,7 +439,7 @@ local function BuildLook(p)
         b:SetScript("OnClick", function() SetAccent({ c[1], c[2], c[3] }); Refresh() end)
         p.swatches[i] = b
     end
-    p.anyAccent = W.Button(accent, "Any color", 76, 20, function()
+    p.anyAccent = W.Button(accent, "Custom", 76, 20, function()
         local before, marked = g.accent, false
         local r, gr, b = W.Accent()
         W.PickColor(r, gr, b, function(...)
@@ -465,7 +465,7 @@ local function BuildLook(p)
     end
     p.follow = W.Text(body, 12, 0.55, 0.55, 0.55)
     W.Span(p.follow, body, 0, 150, nil, 10)
-    p.follow:SetText("The font and the other colors follow your EllesmereUI theme.")
+    p.follow:SetText("The font and other colors follow your EllesmereUI theme.")
 
     -- Everything EllesmereUI decides when its skin is on our window
     local own = CreateFrame("Frame", nil, body)
@@ -479,8 +479,8 @@ local function BuildLook(p)
 
     local below = CreateFrame("Frame", nil, own)     -- moves down as the tiles need more rows
     below:SetHeight(220)
-    p.gradient = W.Check(below, "Color the window's background with a gradient", function() return g.gradient end,
-        function(v) g.gradient = v and true or nil end, "The theme's second color, rising from the bottom of this window.",
+    p.gradient = W.Check(below, "Use a gradient window background", function() return g.gradient end,
+        function(v) g.gradient = v and true or nil end, "Fades in the theme's second color from the bottom of this window.",
         W.ApplyTheme)
     p.gradient:SetPoint("TOPLEFT", 0, 0)
 
@@ -494,12 +494,12 @@ local function BuildLook(p)
     W.Header(about, "About"):SetPoint("TOPLEFT", 0, 0)
     local text = W.Text(about, 12, 0.7, 0.7, 0.7)
     W.Span(text, about, 0, 24, nil, 10)
-    text:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help for commands")
+    text:SetText("ConvrgeForever " .. CF.version .. "   ·   /cf opens this window   ·   /cf help lists commands")
     local report = W.Button(about, "Report", 100, 22, function()
-        W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
+        W.TextBox("Report", "Press Ctrl-C to copy.", CF.Report())
     end)
     report:SetPoint("TOPLEFT", 0, -50)
-    W.Tooltip(report, "What's switched on and any errors, as text to copy.")
+    W.Tooltip(report, "Your enabled features and any errors, ready to copy.")
 
     function p.Layout()
         local w = body:GetWidth()
@@ -548,7 +548,7 @@ local function RefreshLook(p)
     dim(p.classAccent, W.AccentFrom() == "class")
     dim(p.themeAccent, W.AccentFrom() == "theme")
     dim(p.anyAccent, g.accent and not preset)
-    p.themeAccent:SetText(themed and "EllesmereUI's" or "The theme's")
+    p.themeAccent:SetText(themed and "EllesmereUI's" or "Theme default")
     p.barStyle.Refresh()
     p.follow:SetShown(themed)
     p.own:SetShown(not themed)
@@ -597,22 +597,22 @@ local function NameRow(p, y, placeholder, button, onName)
 end
 
 local function BuildLayout(p)
-    W.Header(p, "Move things on screen"):SetPoint("TOPLEFT", 0, 0)
+    W.Header(p, "Move on-screen elements"):SetPoint("TOPLEFT", 0, 0)
     local text = W.Text(p, 12, 0.7, 0.7, 0.7)
     W.Span(text, p, 0, 24, nil, 10)
-    text:SetText("Shows everything ConvrgeForever draws, with samples where there's nothing to show. Drag to move, "
-        .. "Shift-click to select several, arrow keys to nudge, mouse wheel to resize.")
-    local open = W.Button(p, "Start moving", 130, 24, function() CF.ToggleUI(); CF.Layout.Open() end)
+    text:SetText("Unlocks everything on screen. Drag to move, Shift-click to select multiple, arrow keys to nudge, mouse "
+        .. "wheel to resize.")
+    local open = W.Button(p, "Unlock", 130, 24, function() CF.ToggleUI(); CF.Layout.Open() end)
     open:SetPoint("TOPLEFT", 0, -64)
     local reset = W.Button(p, "Reset all positions", 140, 24, function()
-        W.Confirm("Put everything back where it started?", "Reset", function() CF.Layout.Reset() end)
+        W.Confirm("Reset every element to its default position?", "Reset", function() CF.Layout.Reset() end)
     end)
     reset:SetPoint("LEFT", open, "RIGHT", 8, 0)
 
     W.Header(p, "Saved layouts"):SetPoint("TOPLEFT", 0, -108)
     NameRow(p, 132, "Name", "Save current", function(name, clear)
         name = strtrim(name or "")
-        if name == "" then CF.Print("give the layout a name first.") return end
+        if name == "" then CF.Print("enter a layout name first.") return end
         CF.Layout.SaveAs(name)
         clear()
     end)
@@ -628,8 +628,8 @@ local function RefreshLayout(p)
             cols = { name, C(GREY, "click to load") },
             tip = function(tt)
                 tt:SetText(name, 1, 1, 1)
-                tt:AddLine("Click: use this layout", 0.8, 0.8, 0.8)
-                tt:AddLine("Shift-click: delete it", 0.8, 0.8, 0.8)
+                tt:AddLine("Click: load this layout", 0.8, 0.8, 0.8)
+                tt:AddLine("Shift-click: delete", 0.8, 0.8, 0.8)
             end,
             onClick = function()
                 if IsShiftKeyDown() then CF.Layout.Delete(name) else CF.Layout.Load(name) end
@@ -648,14 +648,14 @@ local PROFILE_COLS = { { 200, "LEFT", flex = true }, { 110, "RIGHT" }, { 80, "RI
 local function BuildProfiles(p)
     local text = W.Text(p, 12, 0.7, 0.7, 0.7)
     W.Span(text, p, 0, 0, nil, 10)
-    text:SetText("A profile is a set of all your settings. Characters start on the same one; pick another here to give "
-        .. "this character its own. Gold history, item counts and other data aren't part of it.")
+    text:SetText("A profile holds all your settings. Every character shares one until you pick another here. Data like "
+        .. "gold history isn't included.")
 
     NameRow(p, 42, "New profile name", "Create", function(name, clear)
         local made, why = CF.Profiles.New(name)
         if made then
             clear()
-            CF.Print(("created %s from your current settings. Click it to use it."):format(made))
+            CF.Print(("created %s from your current settings. Click it to switch."):format(made))
         else
             CF.Print(why)
         end
@@ -668,17 +668,17 @@ local function BuildProfiles(p)
     p.list:SetPoint("BOTTOMRIGHT", 0, 36)
 
     local import = W.Button(p, "Import", 100, 24, function()
-        W.TextBox("Import A Profile", "Paste the text here. It's added to your list; nothing changes until you use it.", "", function(t)
+        W.TextBox("Import A Profile", "Paste a profile here. It's added to your list and won't be used until you pick it.", "", function(t)
             local name, more = CF.Profiles.Import(t)
             if not name then return more end
             CF.Print(("added the profile %s%s."):format(name,
-                more > 0 and (", leaving out %d setting%s this version doesn't have"):format(more, more == 1 and "" or "s") or ""))
+                more > 0 and (", skipping %d setting%s this version doesn't have"):format(more, more == 1 and "" or "s") or ""))
             CF.RefreshCurrent()
         end)
     end)
     import:SetPoint("BOTTOMLEFT", 0, 4)
     local export = W.Button(p, "Export current", 120, 24, function()
-        W.TextBox("Export", "Press Ctrl-C to copy it.", CF.Profiles.Export(CF.Profiles.Active()))
+        W.TextBox("Export", "Press Ctrl-C to copy.", CF.Profiles.Export(CF.Profiles.Active()))
     end)
     export:SetPoint("LEFT", import, "RIGHT", 8, 0)
 end
@@ -688,21 +688,21 @@ local function RefreshProfiles(p)
     for _, name in ipairs(CF.Profiles.Names()) do
         local on = name == active
         rows[#rows + 1] = {
-            cols = { name, tostring(CF.Profiles.UsedBy(name)), on and C(GREEN, "in use") or "" },
+            cols = { name, tostring(CF.Profiles.UsedBy(name)), on and C(GREEN, "active") or "" },
             mark = on,
             tip = function(tt)
                 tt:SetText(name, 1, 1, 1)
                 if on then
-                    tt:AddLine("This character's settings.", 0.8, 0.8, 0.8)
+                    tt:AddLine("This character's active profile.", 0.8, 0.8, 0.8)
                 else
-                    tt:AddLine("Click: use it on this character (reloads)", 0.8, 0.8, 0.8)
-                    tt:AddLine("Shift-click: delete it", 0.8, 0.8, 0.8)
+                    tt:AddLine("Click: use on this character (reloads the UI)", 0.8, 0.8, 0.8)
+                    tt:AddLine("Shift-click: delete", 0.8, 0.8, 0.8)
                 end
             end,
             onClick = function()
                 if on then return end
                 if IsShiftKeyDown() then
-                    W.Confirm("Delete the profile " .. name .. "? Characters using it go back to the active one.", "Delete", function()
+                    W.Confirm("Delete the profile " .. name .. "? Characters using it switch to the active profile.", "Delete", function()
                         CF.Profiles.Delete(name)
                         CF.RefreshCurrent()
                     end)
@@ -719,8 +719,8 @@ local function RefreshProfiles(p)
 end
 
 CF.generalPages = {
-    { key = "general", label = "Modules", about = "A module takes a reload. The switches in it work at once.", build = BuildModules, refresh = RefreshModules },
-    { key = "look", label = "Look", about = "Colors and fonts.", build = BuildLook, refresh = RefreshLook },
-    { key = "layout", label = "Layout", about = "Where things are on your screen.", build = BuildLayout, refresh = RefreshLayout },
-    { key = "profiles", label = "Profiles", about = "A set of all your settings, per character if you like.", build = BuildProfiles, refresh = RefreshProfiles },
+    { key = "general", label = "Modules", about = "Modules require a reload. Features inside them toggle instantly.", build = BuildModules, refresh = RefreshModules },
+    { key = "look", label = "Appearance", about = "Colors and fonts.", build = BuildLook, refresh = RefreshLook },
+    { key = "layout", label = "Layout", about = "Where on-screen elements go.", build = BuildLayout, refresh = RefreshLayout },
+    { key = "profiles", label = "Profiles", about = "Save, share and switch all your settings.", build = BuildProfiles, refresh = RefreshProfiles },
 }

@@ -69,7 +69,7 @@ assert(#Lines() == 1, "the same item is one line")
 T.fire("CHAT_MSG_LOOT", "Bob receives loot: " .. Link(14) .. "."); Settle()
 assert(#Lines() == 1, "someone else's")
 Coins("You loot 1 Gold, 2 Silver, 3 Copper"); Coins("Your share of the loot is 7 Copper."); Settle()
-Expect(1, "Money", "10210c"); Expect(2, "Linen Cloth x5 |cff9a9a9a(5)|r")
+Expect(1, "Gold", "10210c"); Expect(2, "Linen Cloth x5 |cff9a9a9a(5)|r")
 T.fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Booty Bay increased by 25. (+2.5 Recruit A Friend bonus)")
 T.fire("CHAT_MSG_COMBAT_FACTION_CHANGE", "Reputation with Booty Bay increased by 5."); Settle()
 Expect(1, "Booty Bay", "+30")
@@ -77,7 +77,7 @@ T.fire("CHAT_MSG_COMBAT_XP_GAIN", "Wolf dies, you gain 50 experience."); Settle(
 feed:SetOpt("xp", true)
 T.fire("CHAT_MSG_COMBAT_XP_GAIN", "Wolf dies, you gain 50 experience.")
 T.fire("CHAT_MSG_COMBAT_XP_GAIN", "Old Wolf dies, you gain 70 experience. (+35 exp Rested bonus, +5 group bonus)"); Settle()
-Expect(1, "Experience", "+120 XP")
+Expect(1, "XP", "+120 XP")
 T.run(12); assert(#Lines() == 0 and not screen:IsShown(), "gone, and nothing runs")
 
 -- Bought things need their switch; quest items and rewards don't.
@@ -123,7 +123,7 @@ T.fire("CHAT_MSG_LOOT", SECRET); T.fire("BAG_UPDATE_DELAYED"); T.fire("LOOT_CLOS
 assert(#Lines() == 3, #Lines())
 local seen = {}
 for _, l in ipairs(Lines()) do seen[l.name:GetText()] = l.value:GetText() end
-assert(seen["2x Linen Cloth"] == "400c" and seen.Silk == "3c" and seen.Money == "20c")
+assert(seen["2x Linen Cloth"] == "400c" and seen.Silk == "3c" and seen.Gold == "20c")
 T.run(12); bag[3] = { itemID = 11, stackCount = 1 }; T.fire("BAG_UPDATE_DELAYED"); T.run(1)
 assert(#Lines() == 0, "later changes aren't loot")
 T.fire("LOOT_READY", true); bag[2].stackCount = 2
@@ -207,7 +207,7 @@ farm:SetOpt("start", "ZONES"); add(farm)
 assert(CF.db.loot.farm.zones.Tanaris and Run().hand and #h == 1, "one started by hand is left alone")
 box.rows[1]:Click(); box.rows[1]:Click(); assert(Run().value == 55)
 MenuUtil = { CreateContextMenu = function(_, fn)
-    local menu = { CreateTitle = function() end, CreateButton = function(_, label, click) if label:find("start over", 1, true) then click() end end }
+    local menu = { CreateTitle = function() end, CreateButton = function(_, label, click) if label:find("restart", 1, true) then click() end end }
     fn(nil, menu)
 end }
 box.rows[1]:Click("RightButton")

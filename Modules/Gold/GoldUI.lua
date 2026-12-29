@@ -153,7 +153,7 @@ function M.CreateWidget()
         GameTooltip:AddLine("Gold this session")
         GameTooltip:AddDoubleLine("Net", Money(M.Net(s), true), 0.8, 0.8, 0.8, 1, 1, 1)
         GameTooltip:AddDoubleLine("Time", M.Duration(s.active), 0.8, 0.8, 0.8, 1, 1, 1)
-        GameTooltip:AddDoubleLine("Item value looted", Money(s.lootValue or 0), 0.8, 0.8, 0.8, 1, 1, 1)
+        GameTooltip:AddDoubleLine("Vendor value looted", Money(s.lootValue or 0), 0.8, 0.8, 0.8, 1, 1, 1)
         local today = M.DayTotals(M.DayKey(), "all")
         local net = today.net
         GameTooltip:AddDoubleLine("Today, all characters", (net > 0 and C(GREEN, "+") or net < 0 and C(RED, "-") or "")
@@ -181,7 +181,7 @@ function M.CreateWidget()
             end
         end
         GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(db.widget.locked and "Click: open details" or "Click: open details   Drag: move", 0.5, 0.5, 0.5)
+        GameTooltip:AddLine(db.widget.locked and "Click: show details" or "Click: show details   Drag: move", 0.5, 0.5, 0.5)
         GameTooltip:Show()
     end)
     f:SetScript("OnLeave", GameTooltip_Hide)
@@ -243,7 +243,7 @@ local SRC_COLS = { { 220 }, { 130, "RIGHT" }, { 130, "RIGHT" } }
 
 local function BuildSession(p)
     p.tiles = {}
-    for i, n in ipairs({ "Net gold", "Per hour", "Time played", "Item value looted" }) do
+    for i, n in ipairs({ "Net gold", "Per hour", "Time played", "Vendor value looted" }) do
         local t = CreateFrame("Frame", nil, p, "BackdropTemplate")
         t:SetSize(128, 58)
         t:SetPoint("TOPLEFT", (i - 1) * 137, 0)
@@ -259,7 +259,7 @@ local function BuildSession(p)
     end
     W.StretchTiles(p, p.tiles)
 
-    W.Header(p, "By source"):SetPoint("TOPLEFT", 0, -72)
+    W.Header(p, "By Source"):SetPoint("TOPLEFT", 0, -72)
     local hdr = W.ListHeader(p, SRC_COLS, { "Source", "Earned", "Spent" })
     hdr:SetPoint("TOPLEFT", 0, -92)
     hdr:SetPoint("TOPRIGHT", 0, -92)
@@ -295,9 +295,9 @@ local function RefreshSession(p)
             rows[#rows + 1] = { cols = { src.label, inc > 0 and Money(inc) or C(GREY, "-"), exp > 0 and Money(exp) or C(GREY, "-") } }
         end
     end
-    p.list:SetData(rows, "No gold in or out yet this session.")
+    p.list:SetData(rows, "No gold earned or spent this session.")
     p.started:SetText("Started " .. date("%b %d, %H:%M", s.start)
-        .. "   ·   per hour " .. (M.DB().countItemValue and "includes item vendor value" or "is gold only"))
+        .. "   ·   per hour " .. (M.DB().countItemValue and "includes vendor value" or "raw gold only"))
 end
 
 ---------------------------------------------------------------------------
@@ -355,14 +355,14 @@ end
 local function DayTooltip(tt, key, t)
     tt:AddLine(DayLabel(key) .. (DayLabel(key) ~= key and C(GREY, "  " .. key) or ""))
     if not t.any then
-        tt:AddLine("Nothing recorded.", 0.6, 0.6, 0.6)
+        tt:AddLine("No data.", 0.6, 0.6, 0.6)
         return
     end
     tt:AddDoubleLine("Net", Signed(t.net), 0.8, 0.8, 0.8, 1, 1, 1)
     tt:AddDoubleLine("Played", M.Duration(t.active), 0.8, 0.8, 0.8, 1, 1, 1)
     local ph = M.PerHour(Earned(t.net, t.value), t.active)
     if ph then tt:AddDoubleLine("Per hour played", Money(ph), 0.8, 0.8, 0.8, 1, 1, 1) end
-    if t.value > 0 then tt:AddDoubleLine("Item value looted", Money(t.value), 0.8, 0.8, 0.8, 1, 1, 1) end
+    if t.value > 0 then tt:AddDoubleLine("Vendor value looted", Money(t.value), 0.8, 0.8, 0.8, 1, 1, 1) end
     tt:AddLine(" ")
     SourceLines(tt, t)
     local chars = {}
@@ -380,7 +380,7 @@ end
 local function WealthTooltip(tt, key, w, prev)
     tt:AddLine(DayLabel(key) .. C(GREY, "  " .. key))
     tt:AddDoubleLine("Gold held", Money(w.total), 0.8, 0.8, 0.8, 1, 1, 1)
-    if prev then tt:AddDoubleLine("Change from the day before", Signed(w.total - prev.total), 0.8, 0.8, 0.8, 1, 1, 1) end
+    if prev then tt:AddDoubleLine("Change from previous day", Signed(w.total - prev.total), 0.8, 0.8, 0.8, 1, 1, 1) end
     if #w.chars > 1 then
         tt:AddLine(" ")
         local list, est = {}, false
@@ -394,7 +394,7 @@ local function WealthTooltip(tt, key, w, prev)
             tt:AddDoubleLine(CharLabel(c.key), (c.est and C(GREY, "~") or "") .. Money(c.money), 1, 1, 1, 1, 1, 1)
             est = est or c.est
         end
-        if est then tt:AddLine("~ not seen yet by then: its first saved balance is used", 0.5, 0.5, 0.5, true) end
+        if est then tt:AddLine("~ estimated from its first saved balance", 0.5, 0.5, 0.5, true) end
     end
 end
 
@@ -595,7 +595,7 @@ local function BuildDaily(p)
 
     p.picker = BuildPicker(p)
     p.picker:SetPoint("TOPLEFT", 0, 0)
-    W.Tooltip(p.picker, "Which characters to count: all of them, one ruleset, or a single character.")
+    W.Tooltip(p.picker, "Choose all characters, one ruleset or a single character.")
     p.range = W.Choice(p, "Range", RANGES, function() return db.filter.range end,
         function(v) db.filter.range = v end, changed)
     p.range:SetPoint("LEFT", p.picker, "RIGHT", 14, 0)
@@ -640,7 +640,7 @@ local function BuildDaily(p)
     p.chartMode = W.Choice(p, "Chart", CHARTS, function() return db.filter.chart end,
         function(v) db.filter.chart = v end, changed)
     p.chartMode:SetPoint("TOPLEFT", 0, -202)
-    W.Tooltip(p.chartMode, "Net: gold made or lost each day. Total: the gold your characters held at the end of each day.")
+    W.Tooltip(p.chartMode, "Net: gold gained or lost each day. Total: gold held at the end of each day.")
     p.view = W.Choice(p, "List", VIEWS, function() return db.filter.view end,
         function(v) db.filter.view = v end, changed)
     p.view:SetPoint("TOPLEFT", 194, -202)
@@ -649,7 +649,7 @@ local function BuildDaily(p)
     p.hint:SetPoint("RIGHT", p, "RIGHT", -10, 0)
 
     p.dayHdr = W.ListHeader(p, DAY_COLS, { "Day", "Earned", "Spent", "Net", "Played" })
-    p.charHdr = W.ListHeader(p, CHAR_COLS, { "Character", "Gold now", "Net", "Per day", "Played" })
+    p.charHdr = W.ListHeader(p, CHAR_COLS, { "Character", "Current gold", "Net", "Per day", "Played" })
     for _, hdr in ipairs({ p.dayHdr, p.charHdr }) do
         hdr:SetPoint("TOPLEFT", 0, -230)
         hdr:SetPoint("TOPRIGHT", 0, -230)
@@ -711,33 +711,32 @@ local function RefreshDaily(p)
         end
         local start = series[1] and series[1].total or wealth
         t1.value:SetText(Money(wealth))
-        t1.label:SetText("Gold held now")
-        t1.tip = "What the selected characters (" .. #held .. ") hold right now, as of each one's last login."
+        t1.label:SetText("Current gold")
+        t1.tip = "Gold held by the selected characters (" .. #held .. ") as of each one's last login."
         t2.value:SetText(Signed(wealth - start))
         t2.label:SetText("Change, " .. rangeText)
-        t2.tip = "Gold held now minus what the selected characters held at the end of "
-            .. (keys[1] and DayLabel(keys[1]) or "the first day") .. ". Unlike net gold, this includes gold "
-            .. "mailed in and out."
+        t2.tip = "Current gold minus what the selected characters held at the end of "
+            .. (keys[1] and DayLabel(keys[1]) or "the first day") .. ". Includes gold sent and received by mail."
         t3.value:SetText(hiI and Money(series[hiI].total) or C(GREY, "-"))
         t3.label:SetText(hiI and ("Most: " .. DayLabel(keys[hiI])) or "Most")
-        t3.tip = "The most gold the selected characters held at the end of a day in the range."
+        t3.tip = "The most gold the selected characters held at the end of a day."
         t4.value:SetText(loI and Money(series[loI].total) or C(GREY, "-"))
         t4.label:SetText(loI and ("Least: " .. DayLabel(keys[loI])) or "Least")
-        t4.tip = "The least gold the selected characters held at the end of a day in the range."
+        t4.tip = "The least gold the selected characters held at the end of a day."
     else
         t1.value:SetText(Signed(all.net))
         t1.label:SetText("Net, " .. rangeText)
-        t1.tip = "Gold earned minus gold spent by the selected characters in the range."
+        t1.tip = "Gold earned minus gold spent in this range."
         t2.value:SetText(all.any and Signed(math.floor(all.net / nDays)) or C(GREY, "-"))
         t2.label:SetText("Per day")
-        t2.tip = "Net gold divided by the days in the range, including days you didn't play."
+        t2.tip = "Net gold divided by every day in the range, played or not."
         t3.value:SetText(best and Signed(best[2].net) or C(GREY, "-"))
         t3.label:SetText(best and ("Best day: " .. DayLabel(best[1])) or "Best day")
         t3.tip = nil
         t4.value:SetText(Money(wealth))
-        t4.label:SetText("Gold held now")
-        t4.tip = "What the selected characters (" .. #held .. ") hold right now, as of each one's last login. "
-            .. "Pick Chart: Total to see it over time."
+        t4.label:SetText("Current gold")
+        t4.tip = "Gold held by the selected characters (" .. #held .. ") as of each one's last login. Set Chart to Total to see it "
+            .. "over time."
     end
     p.chart:SetData(data, wealthMode and "wealth" or "net")
 
@@ -749,7 +748,7 @@ local function RefreshDaily(p)
 
     if not byChar then
         p.hint:SetText("Hover a day for details.")
-        p.dayList:SetData(dayRows, "No gold recorded for these characters in this range yet.")
+        p.dayList:SetData(dayRows, "No gold recorded for these characters in this range.")
         return
     end
 
@@ -785,9 +784,9 @@ local function RefreshDaily(p)
                 local ph = M.PerHour(c.net, c.active)
                 if ph then tt:AddDoubleLine("Net per hour played", Money(ph), 0.8, 0.8, 0.8, 1, 1, 1) end
                 tt:AddLine(" ")
-                tt:AddLine("Click: show only this character's days", 0.5, 0.5, 0.5)
+                tt:AddLine("Click: show this character only", 0.5, 0.5, 0.5)
                 if key ~= M.PlayerKey() then
-                    tt:AddLine("Shift-click: forget its gold (a deleted alt)", 0.5, 0.5, 0.5)
+                    tt:AddLine("Shift-click: delete its gold data", 0.5, 0.5, 0.5)
                 end
             end,
         }
@@ -800,7 +799,7 @@ local function RefreshDaily(p)
         if a.net ~= b.net then return a.net > b.net end
         return a.money > b.money
     end)
-    p.charList:SetData(rows, "No characters recorded yet. Each one is added when it logs in.")
+    p.charList:SetData(rows, "No characters yet. Each one is added when it logs in.")
 end
 
 ---------------------------------------------------------------------------
@@ -816,8 +815,7 @@ local function BuildZones(p)
     p.choice = choice
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 28, nil, 10)
-    p.note:SetText("Gold counts mobs, chests, lockboxes and quests in that zone. Item value is what your drops "
-        .. "sell to a vendor for. Best per hour first; under a minute shows -.")
+    p.note:SetText("Gold is raw gold looted plus quests in that zone. Item value is the vendor value of your loot.")
 
     -- The header follows the note down when it wraps onto more lines.
     local hdr = W.ListHeader(p, ZONE_COLS, { "Zone", "Time", "Gold", "Item value", "Per hour" })
@@ -847,7 +845,7 @@ local function RefreshZones(p)
         if a.ph ~= b.ph then return a.ph > b.ph end
         return a.t > b.t
     end)
-    p.list:SetData(rows, "No zone data yet: go farm!")
+    p.list:SetData(rows, "No zone data yet. Go farm!")
 end
 
 ---------------------------------------------------------------------------
@@ -858,7 +856,7 @@ local HIST_COLS = { { 100 }, { 120 }, { 60, "RIGHT" }, { 100, "RIGHT" }, { 100, 
 local function BuildHistory(p)
     p.picker = BuildPicker(p)
     p.picker:SetPoint("TOPLEFT", 0, 0)
-    W.Tooltip(p.picker, "Show the sessions of all characters, one ruleset, or a single character.")
+    W.Tooltip(p.picker, "Choose all characters, one ruleset or a single character.")
     local hdr = W.ListHeader(p, HIST_COLS, { "Date", "Character", "Time", "Net", "Per hour" })
     hdr:SetPoint("TOPLEFT", 0, -30)
     hdr:SetPoint("TOPRIGHT", 0, -30)
@@ -887,7 +885,7 @@ local function BuildHistory(p)
         end
     end)
     p.resetAll:SetPoint("BOTTOMRIGHT", 0, 0)
-    W.Tooltip(p.resetAll, "Deletes every saved session, all-time zone stats and the daily totals.")
+    W.Tooltip(p.resetAll, "Deletes every saved session, zone stat and daily total.")
     p.count = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.count:SetPoint("BOTTOMLEFT", 0, 4)
 end
@@ -912,7 +910,7 @@ local function Detail(s)
     for _, v in pairs(s.expense) do spent = spent + v end
     return C(GREY, "Earned from: ") .. (#src > 0 and table.concat(src, ", ") or "nothing")
         .. "\n" .. C(GREY, "Spent: ") .. Money(spent)
-        .. "   " .. C(GREY, "Item value looted: ") .. Money(s.lootValue or 0)
+        .. "   " .. C(GREY, "Vendor value looted: ") .. Money(s.lootValue or 0)
         .. "\n" .. C(GREY, "Best zones: ") .. (#zt > 0 and table.concat(zt, ",  ") or "-")
 end
 
@@ -937,10 +935,10 @@ local function RefreshHistory(p)
         }
       end
     end
-    p.list:SetData(rows, (sel == "all") and "No saved sessions yet. A session is saved when you log out, or with Reset session."
+    p.list:SetData(rows, (sel == "all") and "No saved sessions yet. Sessions save when you log out or click Reset session."
         or "No saved sessions for these characters.")
     local sel = p.selected and M.DB().history[p.selected]
-    p.detail:SetText(sel and Detail(sel) or C(GREY, "Click a session to see where the gold came from."))
+    p.detail:SetText(sel and Detail(sel) or C(GREY, "Click a session to see its gold sources."))
     p.count:SetText(#rows .. " saved session" .. (#rows == 1 and "" or "s") .. " shown (keeps the last " .. (db.maxHistory or 100) .. ")")
 end
 
@@ -956,46 +954,42 @@ local function BuildSettings(p)
             function(v) db.widget.show = v end, nil, changed),
         W.Check(p, "Lock position", function() return db.widget.locked end,
             function(v) db.widget.locked = v end, nil, changed),
-        W.Check(p, "Show current zone line", function() return db.widget.showZone end,
+        W.Check(p, "Show current zone", function() return db.widget.showZone end,
             function(v) db.widget.showZone = v end, nil, changed),
-        W.Check(p, "Show total gold held", function() return db.widget.showTotal end,
+        W.Check(p, "Show total gold", function() return db.widget.showTotal end,
             function(v) db.widget.showTotal = v end,
-            "Adds up the gold of your characters (as of each one's last login). Hover the widget for the list.",
+            "Your characters' combined gold as of their last login. Hover the widget for the list.",
             changed),
     }
     for i, w in ipairs(p.items) do w:SetPoint("TOPLEFT", 0, -24 - (i - 1) * 24) end
     local scope = W.Choice(p, "Total for", { { "side", "Faction" }, { "realm", "Ruleset" }, { "all", "All" } },
         function() return db.widget.totalScope end, function(v) db.widget.totalScope = v end, changed)
     scope:SetPoint("TOPLEFT", 22, -122)
-    W.Tooltip(scope, "Faction: your characters on this faction and ruleset (the gold you can mail around). "
-        .. "Ruleset: both factions on this ruleset. All: every character you have.")
+    W.Tooltip(scope, "Faction: same faction and ruleset. Ruleset: both factions. All: every character.")
     p.items[#p.items + 1] = scope
     local reset = W.Button(p, "Reset widget position", 160, 22, function() M.ResetWidgetPos() end)
     reset:SetPoint("TOPLEFT", 0, -152)
 
     W.Header(p, "Per hour"):SetPoint("TOPLEFT", 0, -190)
-    local v = W.Check(p, "Include vendor value of looted items", function() return db.countItemValue end,
+    local v = W.Check(p, "Include vendor value of loot", function() return db.countItemValue end,
         function(x) db.countItemValue = x end,
-        "Counts what your drops would sell for, so zones with good loot rank fairly against zones that drop raw gold.",
+        "Ranks zones fairly by counting what your drops would vendor for.",
         changed)
     v:SetPoint("TOPLEFT", 0, -214)
     p.items[#p.items + 1] = v
 
-    W.Header(p, "Daily totals"):SetPoint("TOPLEFT", 0, -250)
-    local m = W.Check(p, "Leave out gold sent by mail", function() return db.skipMail end,
+    W.Header(p, "Daily Totals"):SetPoint("TOPLEFT", 0, -250)
+    local m = W.Check(p, "Ignore gold sent by mail", function() return db.skipMail end,
         function(x) db.skipMail = x end,
-        "Gold you mail between your characters would count as spent on one and earned on the other. "
-            .. "Auction house sales still count: they're recognized even though they arrive by mail.",
+        "Keeps gold mailed between your alts out of the totals. Auction sales still count.",
         changed)
     m:SetPoint("TOPLEFT", 0, -274)
     p.items[#p.items + 1] = m
 
     local t = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(t, p, 0, 310, nil, 10)
-    t:SetText("A session runs from login to logout (it survives /reload) and is saved to History when you log out "
-        .. "or press Reset session. Time while AFK isn't counted. The Daily page adds up every character's gold per day "
-        .. "(midnight to midnight, local time) for the last " .. (db.keepDays or 400) .. " days; each character is added "
-        .. "the first time it logs in with this version. /gold opens the Gold window, /gold reset starts a new session.")
+    t:SetText("Sessions run from login to logout and skip AFK time. Daily totals are kept for " .. (db.keepDays or 400) .. " days. /gold opens this window, "
+            .. "/gold reset starts a new session.")
 end
 
 local function RefreshSettings(p)

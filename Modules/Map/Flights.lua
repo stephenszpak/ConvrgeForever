@@ -308,7 +308,7 @@ function T.DrawFlight()
     if stop or not fl then
         local when, timed
         if stop then when, timed = When(stop) end
-        card.next:SetText(not stop and "The next stop" or Short(fl.names[stop]) .. (when and " in " .. (timed and "" or "~") .. Clock(when) or ""))
+        card.next:SetText(not stop and "Next stop" or Short(fl.names[stop]) .. (when and " in " .. (timed and "" or "~") .. Clock(when) or ""))
         local b = asked and card.landing or card.land
         b:SetWidth(math.ceil(b.text:GetUnboundedStringWidth()) + 22)
         b:ClearAllPoints()
@@ -458,15 +458,15 @@ local EVENTS = {
 
 timer = CF:NewFeature("map", {
     key = "flightTimer", label = "Flight timer", page = "travel", group = "Flights", version = 2,
-    tip = "Where you're flying, the stops on the way and how long it still takes. The first time it's an estimate, "
-        .. "marked ~. Every route you've flown is timed.",
+    tip = "Shows your destination, stops and time left. Routes you haven't flown show an estimate marked ~.",
     options = {
-        { key = "stops", label = "List the later stops too", default = false, was = true, tip = "The next one is always shown." },
-        { key = "tooltip", label = "Show the time on the flight map", default = true, tip = "When you point at a flight master." },
+        { key = "stops", label = "List later stops too", default = false, was = true, tip = "The next stop is always "
+            .. "shown." },
+        { key = "tooltip", label = "Show flight time on the flight map", default = true, tip = "When you hover a flight path." },
         { key = "sound", label = "Sound", kind = "choice", default = "none",
-          choices = { { "none", "None" }, { "before", "10 s before landing" }, { "landed", "On landing" } } },
+          choices = { { "none", "None" }, { "before", "10 s before landing" }, { "landed", "When landing" } } },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 5, big = 50, default = 260, was = 220 },
-        { key = "height", label = "Thickness of the line", kind = "stepper", min = 2, max = 40, step = 1, big = 5, default = 6, was = 20 },
+        { key = "height", label = "Bar thickness", kind = "stepper", min = 2, max = 40, step = 1, big = 5, default = 6, was = 20 },
         { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 12, was = 11 },
     },
     events = EVENTS,
@@ -476,8 +476,7 @@ timer = CF:NewFeature("map", {
 
 early = CF:NewFeature("map", {
     key = "landEarly", label = "Land early", page = "travel", group = "Flights",
-    tip = "A button that asks to land at the next stop of a longer flight. It's on the flight timer, or in its place "
-        .. "when that's off.",
+    tip = "Adds a button to land at the next stop on longer flights, on or in place of the flight timer.",
     events = EVENTS,
     Enable = Start, Disable = Stop,
 })
@@ -552,7 +551,7 @@ local function Look(f)
             if map then AskMap(map) end
             if Knows(id) == false then
                 told[id] = now
-                CF.Alerts.Show({ key = "flightPoint", text = "New flight master: " .. Short(names[id] or node.name),
+                CF.Alerts.Show({ key = "flightPoint", text = "New flight path: " .. Short(names[id] or node.name),
                     icon = "Interface\\Icons\\icon_petfamily_flying", color = { 1, 0.82, 0 }, seconds = 8 })
             end
         end
@@ -560,7 +559,8 @@ local function Look(f)
 end
 
 local COLOR = { yes = { 0.3, 1, 0.3 }, no = { 1, 0.25, 0.2 }, unsure = { 0.7, 0.7, 0.7 } }
-local SAYS = { yes = "You know this flight master.", no = "You don't know this flight master yet.", unsure = "Not sure whether you know it. Talk to any flight master here to find out." }
+local SAYS = { yes = "You know this flight path.", no = "You don't know this flight path yet.", unsure = "Unknown. "
+    .. "Talk to any flight master on this continent to check." }
 local function DrawMasters(l, map)
     if not point:Opt("mapColor") then return end
     AskMap(map)
@@ -579,7 +579,7 @@ local function DrawMasters(l, map)
             pin.OnTip = function(_, tip)
                 tip:SetText(name, 1, 1, 1)
                 tip:AddLine(SAYS[state], COLOR[state][1], COLOR[state][2], COLOR[state][3], true)
-                tip:AddLine("Click to be pointed there.", 0.6, 0.6, 0.6)
+                tip:AddLine("Click for a waypoint.", 0.6, 0.6, 0.6)
             end
             pin.OnPress = function(_, button) if button == "LeftButton" then T.Go(map, x, y, name) end end
         end
@@ -587,12 +587,12 @@ local function DrawMasters(l, map)
 end
 
 point = CF:NewFeature("map", {
-    key = "flightPoint", label = "New flight masters", page = "travel", group = "Flights",
-    tip = "Tells you when you walk by a flight master you don't know yet.",
+    key = "flightPoint", label = "New flight path alert", page = "travel", group = "Flights",
+    tip = "Alerts you when you pass a flight master you haven't discovered.",
     options = {
-        { key = "yards", label = "How close, in yards", kind = "stepper", min = 40, max = 500, step = 10, big = 50, default = 150 },
-        { key = "mapColor", label = "Color flight masters on the world map", default = false,
-          tip = "Green ones you know, red ones you don't, gray ones nothing has told us about yet." },
+        { key = "yards", label = "Range (yards)", kind = "stepper", min = 40, max = 500, step = 10, big = 50, default = 150 },
+        { key = "mapColor", label = "Color-code flight paths on the world map", default = false,
+          tip = "Green: known. Red: undiscovered. Gray: not checked yet." },
     },
     events = {
         TAXIMAP_OPENED = function()
@@ -648,7 +648,7 @@ local function Burned()
     elseif InCombatLockdown() then return end
     burn.last, burn.every = now, every
     if every then
-        lavaBar.label:SetText("Next burn")
+        lavaBar.label:SetText("Next tick")
         lavaBar:Show()
         LavaStep()
     end
@@ -656,9 +656,8 @@ end
 
 lava = CF:NewFeature("map", {
     key = "lavaJumps", label = "Lava timer", page = "travel", group = "Lava",
-    tip = "A bar for the next burn while you're in lava, to time your jumps by. It learns the beat from the first two "
-        .. "burns. The game doesn't tell addons where fire damage comes from, so it only starts out of combat, and a "
-        .. "campfire sets it off too.",
+    tip = "Times the damage ticks while you're in lava, so you can time jumps. Learns from the first two ticks, starting "
+        .. "out of combat.",
     options = {
         { key = "width", label = "Width", kind = "stepper", min = 80, max = 400, step = 5, big = 50, default = 180 },
         { key = "height", label = "Height", kind = "stepper", min = 10, max = 40, step = 1, big = 5, default = 18 },
@@ -677,7 +676,7 @@ lava = CF:NewFeature("map", {
                 frame = lavaBar, label = "Lava timer", default = { "CENTER", "CENTER", 0, -160 }, place = true, fixedSize = true,
                 active = function() return lava.active end,
                 preview = function(on)
-                    lavaBar.label:SetText("Next burn"); lavaBar.value:SetText("1.2"); lavaBar:Set(0.6)
+                    lavaBar.label:SetText("Next tick"); lavaBar.value:SetText("1.2"); lavaBar:Set(0.6)
                     lavaBar:SetShown(on and lava.active or burn.last ~= nil)
                 end,
             })

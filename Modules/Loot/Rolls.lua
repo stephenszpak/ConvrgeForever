@@ -113,7 +113,7 @@ local function RollInfo(id)
     local v = { GetLootRollItemInfo(id) }
     for i = 1, 13 do if CF.IsSecret(v[i]) then return nil end end
     if type(v[2]) ~= "string" then return nil end
-    local function Why(n) return type(n) == "number" and _G["LOOT_ROLL_INELIGIBLE_REASON" .. n] or "You can't pick this one." end
+    local function Why(n) return type(n) == "number" and _G["LOOT_ROLL_INELIGIBLE_REASON" .. n] or "You can't roll this." end
     local link = GetLootRollItemLink and Plain(GetLootRollItemLink(id))
     local why = Why(v[11])
     if v[11] == 4 then why = why:gsub("%%d", tostring(v[12] or "?")) end
@@ -343,7 +343,7 @@ local function BodyTip(body)
     local b = body:GetParent()
     GameTooltip:SetOwner(body, "ANCHOR_RIGHT")
     GameTooltip:SetText(b.info.name, QualityColor(b.info.quality))
-    if b.drop then TipRolls(b.drop) else GameTooltip:AddLine("Nobody's choice is known yet.", 0.7, 0.7, 0.7) end
+    if b.drop then TipRolls(b.drop) else GameTooltip:AddLine("No rolls known yet.", 0.7, 0.7, 0.7) end
     GameTooltip:Show()
 end
 
@@ -628,11 +628,12 @@ local function Samples()
     local function P(name, class, kind, roll) return { name = name, class = class, kind = kind, roll = roll } end
     local can, no = { need = true, greed = true, pass = true }, { need = false, greed = true, disenchant = true, pass = true }
     local list = {
-        { { icon = 135349, name = "Sword of samples", quality = 4, bop = true, level = 66, can = can, why = {} },
+        { { icon = 135349, name = "Sample Sword", quality = 4, bop = true, level = 66, can = can, why = {} },
           { P("Anna Reed", "WARRIOR", "need", 71), P("Bram Stone", "PALADIN", "need", 34), P("Cora Vale", "MAGE", "pass") } },
-        { { icon = 132624, name = "Gloves you can't need", quality = 3, boe = true, level = 58, can = no, why = { need = "Your class may not roll need on this item." } },
+        { { icon = 132624, name = "Sample Gloves", quality = 3, boe = true, level = 58, can = no, why = { need = "Your "
+            .. "class can't roll Need on this item." } },
           { P("Cora Vale", "MAGE", "greed", 12) } },
-        { { icon = 132903, name = "A bit of cloth", quality = 1, count = 3, can = can, why = {} }, {} },
+        { { icon = 132903, name = "Sample Cloth", quality = 1, count = 3, can = can, why = {} }, {} },
     }
     for i, s in ipairs(list) do
         local b = Put(-i, s[1], 40 - i * 5, 45)
@@ -697,24 +698,24 @@ end
 
 feature = CF:NewFeature("loot", {
     key = "rollBars", label = "Roll bars", page = "rolls",
-    tip = "Slim bars instead of the game's roll windows, with the time left, who picked what and who won. "
-        .. "They never roll for you, and the game's windows are back as soon as this is off.",
+    tip = "Replaces the default roll windows with slim bars showing the timer, everyone's picks and the winner. Never "
+        .. "rolls for you.",
     options = {
         { label = "Test rolls", kind = "button", width = 110, when = function(f) return f.active end, click = function(f)
             if not f.active then return end
-            if HaveReal() then CF.Print("there's a real roll up right now.", "Rolls") return end
+            if HaveReal() then CF.Print("there's a real roll active right now.", "Rolls") return end
             if bars[-1] or bars[-2] or bars[-3] then Clear(true) else Samples() end
-        end, tip = "Shows three samples you can click. Click again to put them away. Move them with /cf move." },
+        end, tip = "Shows three sample rolls. Click again to hide them. Move them with /cf move." },
         { key = "after", label = "After you roll", kind = "choice", default = "STAY",
-          choices = { { "STAY", "Stay until it's won" }, { "GO", "Go at once" } } },
+          choices = { { "STAY", "Stay until someone wins" }, { "GO", "Hide immediately" } } },
         { key = "result", label = "Show the winner for", kind = "stepper", min = 1, max = 30, step = 1, big = 5, default = 6,
           when = function(f) return f:Opt("after") == "STAY" end },
-        { key = "counts", label = "Count who picked what on the buttons", default = true },
-        { key = "wanted", label = "Glow for items on your wishlist", default = true, tip = "Once you have a wishlist here." },
+        { key = "counts", label = "Show roll counts on the buttons", default = true },
+        { key = "wanted", label = "Glow for wishlist items", default = true, tip = "Requires a wishlist." },
         { key = "level", label = "Item level", default = true },
-        { key = "bind", label = "Bind on pickup (BoP) or equip (BoE)", default = true },
-        { key = "time", label = "Seconds left", default = true },
-        { key = "grow", label = "New bars go", kind = "choice", choices = { { "DOWN", "Below" }, { "UP", "Above" } }, default = "DOWN" },
+        { key = "bind", label = "Bind type (BoP or BoE)", default = true },
+        { key = "time", label = "Time left", default = true },
+        { key = "grow", label = "Growth direction", kind = "choice", choices = { { "DOWN", "Below" }, { "UP", "Above" } }, default = "DOWN" },
         { key = "icon", label = "Icon", kind = "choice", choices = { { "LEFT", "Left" }, { "RIGHT", "Right" }, { "NONE", "None" } }, default = "LEFT" },
         { key = "buttons", label = "Buttons", kind = "choice", choices = { { "LEFT", "Left" }, { "RIGHT", "Right" } }, default = "RIGHT" },
         { key = "color", label = "Bar color", kind = "choice", choices = { { "QUALITY", "Item quality" }, { "ACCENT", "Accent" } }, default = "QUALITY" },
@@ -834,7 +835,7 @@ end
 local function RefreshLog()
     if win and win:IsShown() then
         win.show.Refresh()
-        win.list:SetData(LogRows(logFeature), "Nothing has been rolled for yet.")
+        win.list:SetData(LogRows(logFeature), "No rolls yet this session.")
     end
 end
 
@@ -863,7 +864,7 @@ local function MakeLog(f)
     title:SetText("Loot Rolls")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
-    w.show = W.Choice(w, "Show", { { "RESULTS", "Winners" }, { "ALL", "Everyone's rolls" } },
+    w.show = W.Choice(w, "Show", { { "RESULTS", "Winners" }, { "ALL", "All rolls" } },
         function() return f:Opt("show") end, function(v) f:SetOpt("show", v) end)
     w.show:SetPoint("TOPLEFT", 14, -36)
     w.clear = W.Button(w, "Clear", 60, 20, function()
@@ -885,7 +886,7 @@ local function MakeLog(f)
 end
 
 function L.OpenRolls()
-    if not logFeature.active then CF.Print("switch Loot rolls on first, in /cf > Loot & Bags > Rolls.") return end
+    if not logFeature.active then CF.Print("turn on Loot rolls first, in /cf > Loot & Bags > Rolls.") return end
     win = win or MakeLog(logFeature)
     win:SetShown(not win:IsShown())
     W.ApplySkin(win)
@@ -893,11 +894,11 @@ end
 
 logFeature = CF:NewFeature("loot", {
     key = "rollLog", label = "Loot rolls", page = "rolls",
-    tip = "Remembers this session's rolls: every item, who won it, and what everyone picked and rolled. Hover over an item for all of it.",
+    tip = "Records this session's rolls: every item, winner and roll. Hover an item for details.",
     options = {
-        { label = "Open the list", kind = "button", width = 120, click = function() L.OpenRolls() end, when = function(f) return f.active end },
-        { key = "show", label = "Show", kind = "choice", choices = { { "RESULTS", "Winners" }, { "ALL", "Everyone's rolls" } }, default = "RESULTS" },
-        { key = "limit", label = "Items to remember", kind = "stepper", min = 10, max = 200, step = 10, big = 50, default = 60 },
+        { label = "Open list", kind = "button", width = 120, click = function() L.OpenRolls() end, when = function(f) return f.active end },
+        { key = "show", label = "Show", kind = "choice", choices = { { "RESULTS", "Winners" }, { "ALL", "All rolls" } }, default = "RESULTS" },
+        { key = "limit", label = "Max items kept", kind = "stepper", min = 10, max = 200, step = 10, big = 50, default = 60 },
     },
     events = {
         LOOT_HISTORY_UPDATE_DROP = function(f, enc, key)

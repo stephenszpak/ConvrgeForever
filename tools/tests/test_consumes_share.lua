@@ -64,9 +64,9 @@ S.Take(theirs, false); assert(char.kitBefore.kit == changed)
 
 -- Sending: only on a click, with the feature on, in a group, when the game allows it
 w.send:Click(); S.Send(); assert(#T.sent == 0)
-f:Set(true); S.Send(); assert(#T.sent == 0 and T.printed[#T.printed]:find("no party or raid"))
+f:Set(true); S.Send(); assert(#T.sent == 0 and T.printed[#T.printed]:find("not in a party or raid"))
 group = true; T.fire("GROUP_ROSTER_UPDATE"); T.run(5); assert(#T.sent == 0, "nothing by itself")
-locked = true; ConvrgeForeverTextBox:Hide(); S.Send(); assert(#T.sent == 0 and ConvrgeForeverTextBox:IsShown() and S.Read(ConvrgeForeverTextBox.edit:GetText()), "the text instead")
+locked = true; ConvrgeForeverTextBox:Hide(); S.Send(); assert(#T.sent == 0 and ConvrgeForeverTextBox:IsShown() and S.Read(ConvrgeForeverTextBox.edit:GetText()), "as text instead")
 locked = false; S.Send(); T.run(20)
 assert(#T.sent > 0 and T.sent[1][3] == "PARTY" and T.sent[1][2]:find("^1:raidkit:"))
 local n, whole = #T.sent, ""

@@ -39,7 +39,7 @@ local lines
 local tt = { AddLine = function(_, x) lines[#lines + 1] = x end, AddDoubleLine = function() end, HookScript = function() end }
 local function Tip(id) lines = {}; for _, fn in ipairs(hooks) do fn(tt, { id = id }) end; return table.concat(lines, "|") end
 assert(Tip(601) == "Made by: you, Anna", Tip(601)); assert(Tip(604) == "" and Tip(5) == "")
-assert(Tip(703) == "Can learn: Anna (Tailoring 210), Cleo (Tailoring 220, recipes not read yet)|Later: you (Tailoring 160, needs 200)", Tip(703))
+assert(Tip(703) == "Can be learned by: Anna (Tailoring 210), Cleo (Tailoring 220, recipes not scanned yet)|Later: you (Tailoring 160, needs 200)", Tip(703))
 assert(Tip(702):find("Known by: you"))
 alts:SetOpt("all", true); assert(Tip(603) == "Made by: Bob", Tip(603)); alts:SetOpt("all", false); assert(Tip(603) == "")
 SlashCmdList.CONVRGEFOREVER("crafters linen"); local w = ConvrgeForeverCrafters
@@ -101,8 +101,8 @@ K.Cost = function(rec, x) local sum, no = 0, {}; for _, g in ipairs(rec.reagents
 T.fire("CHAT_MSG_WHISPER", "can you craft Silk Robe please?", "Dora Dane")
 local card = ConvrgeForeverCraftOrder
 assert(card:IsShown() and card.title:GetText():find("Silk Robe") and card.tip:GetText() == "Tip: 0g 0s 40c (10% of 0g 4s 0c)", card.tip:GetText())
-price[2] = nil; orders:SetOpt("percent", 50); assert(card.tip:GetText():find("at least 0g 1s 0c") and card.tip:GetText():find("no price for 1"))
-price[1] = nil; orders:SetOpt("tip", "PERCENT"); assert(card.tip:GetText():find("no price known"))
+price[2] = nil; orders:SetOpt("percent", 50); assert(card.tip:GetText():find("at least 0g 1s 0c") and card.tip:GetText():find("1 without a price"))
+price[1] = nil; orders:SetOpt("tip", "PERCENT"); assert(card.tip:GetText():find("no known price"))
 card.chat:Click(); assert(told == "Dora Dane: For Silk Robe: 2x Item 1, 4x Item 2", told)
 card.close:Click(); assert(not card:IsShown())
 UnitName = function(u) if u == "NPC" then return "Dora Dane" elseif u == "player" then return "Tester" end end

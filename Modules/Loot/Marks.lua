@@ -225,11 +225,11 @@ local function MarkClick(bag, slot, button)
     local name, to = L.Name(id, Plain(info.hyperlink)), kinds[at + 1]
     -- Several kinds on one click take turns, then no mark at all.
     if at > 0 then Marks.Set(kinds[at], id, false) end
-    if not to then return Say(name .. " isn't marked any more.") end
+    if not to then return Say(name .. " is no longer marked.") end
     Marks.Set(to, id, true)
     local why = defs[to].stays and defs[to].stays(bag, slot) or CF.Protect.Why(id, bag, slot)
     Say(("%s is marked for %s%s."):format(name, NAMES[to] == "junk" and "selling" or NAMES[to],
-        why and ", but stays where it is: " .. why or ""))
+        why and ", but won't be moved: " .. why or ""))
 end
 
 local function HookClicks()
@@ -262,7 +262,7 @@ local function HookTips()
 end
 
 local CLICKS = { { "LEFT", "Alt-click" }, { "RIGHT", "Alt-right-click" }, { "NONE", "Off" } }
-local SCOPES = { { "ACCOUNT", "Every character" }, { "CHAR", "This character" } }
+local SCOPES = { { "ACCOUNT", "All characters" }, { "CHAR", "This character" } }
 
 -- What a feature with marks has in common.
 local function Setup(f, kind)
@@ -288,7 +288,7 @@ end
 
 local function ClearButton(kind, what)
     return { label = "Clear all marks", kind = "button", width = 130, click = function()
-        W.Confirm(("Take every %s mark off, on this character and the shared ones?"):format(what), "Clear", function() Marks.Clear(kind) end)
+        W.Confirm(("Remove every %s mark on this character and account-wide?"):format(what), "Clear", function() Marks.Clear(kind) end)
     end }
 end
 
@@ -330,16 +330,16 @@ local function Step(f)
             job.tries = job.tries + 1
             if job.tries < TRIES then return f:After(TICK, Step) end
             local info = C_Container.GetContainerItemInfo(s.bag, s.slot)
-            if not (info and Plain(info.itemID) == s.id) then return Finish(f, "can't tell where the last item went") end
-            if Plain(info.stackCount or 1) ~= s.n then return Finish(f, "there's no room for the rest") end
+            if not (info and Plain(info.itemID) == s.id) then return Finish(f, "the last item didn't move") end
+            if Plain(info.stackCount or 1) ~= s.n then return Finish(f, "not enough space for the rest") end
             -- It never left. One may be something they don't take; two in a row is a pattern.
             job.now, job.refused = nil, (job.refused or 0) + 1
-            if job.refused >= 2 then return Finish(f, "they weren't taken") end
+            if job.refused >= 2 then return Finish(f, "they were rejected") end
         end
     end
     if job.wait and job.wait() or CursorHasItem() or (SpellIsTargeting and SpellIsTargeting()) then
         job.waited = (job.waited or 0) + 1
-        if job.waited > 150 then return Finish(f, "something else was in the way") end
+        if job.waited > 150 then return Finish(f, "something else got in the way") end
         return f:After(TICK, Step)
     end
     job.waited = 0
@@ -399,7 +399,7 @@ local function Marked(f, kind, check, most)
             kept[#kept + 1] = ("%s (%s)"):format(L.Name(s.id, s.link), why)
         end
     end)
-    if #kept > 0 then Say("Left alone: " .. table.concat(kept, ", ") .. ".") end
+    if #kept > 0 then Say("Skipped: " .. table.concat(kept, ", ") .. ".") end
     return list
 end
 
@@ -474,11 +474,11 @@ end
 -- Asked when the list is made and again right before each sale.
 local function NoSale(f, s)
     if not Marks.Get("junk", s.id) then return "not marked" end
-    if s.quality > f:Opt("most") then return "better than you allow under Mark junk" end
+    if s.quality > f:Opt("most") then return "above your quality limit for junk" end
     local price = not s.noValue and CF.Items.Vendor(s.id)
     if not price or price <= 0 then return "vendors don't buy it" end
-    if s.loot then return "something is inside" end
-    if L.Refundable(s.bag, s.slot) then return "a vendor would still take it back" end
+    if s.loot then return "it isn't empty" end
+    if L.Refundable(s.bag, s.slot) then return "still refundable" end
     return (CF.Protect.Why(s.id, s.bag, s.slot))
 end
 Marks.Def("junk", { rule = JunkRule, stays = function(bag, slot)
@@ -517,7 +517,7 @@ local function Sell(f, byHand)
     if byHand then f.told = nil end
     local list = Marked(f, "junk", function(s) return NoSale(f, s) end, f:Opt("buyback") and BUYBACK or math.huge)
     if #list == 0 then
-        if byHand then Say("There's nothing marked to sell.") end
+        if byHand then Say("No marked items to sell.") end
         return
     end
     Run(f, {
@@ -544,7 +544,7 @@ end
 
 local function VendorButton(f)
     if f.open and f:Opt("how") == "BUTTON" then
-        Above(f, "Sell marked items", "Sells what you marked as junk, one stack after another.",
+        Above(f, "Sell marked items", "Sells everything you marked as junk.",
             function() Sell(f, true) end, "MerchantFrame")
     elseif f.button then f.button:Hide() end
 end
@@ -557,26 +557,26 @@ end
 
 junk = CF:NewFeature("loot", {
     key = "junkMarks", label = "Mark junk", page = "bags",
-    tip = "Alt-click an item in your bags to mark it as junk, and sell what's marked at a vendor. "
-        .. "Alt-click it again to take the mark off.",
+    tip = "Alt-click an item in your bags to mark or unmark it as junk, then sell it all at a vendor.",
     options = {
-        { key = "how", label = "Sell it", kind = "choice", choices = { { "BUTTON", "With a button at the vendor" }, { "AUTO", "When you open a vendor" } },
+        { key = "how", label = "Sell", kind = "choice", choices = { { "BUTTON", "With a button at vendors" }, { "AUTO", "Automatically "
+            .. "at vendors" } },
           default = "BUTTON" },
-        { key = "most", label = "Never sell better than", kind = "choice", choices = { { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" }, { 4, "Epic" } }, default = 2 },
-        { key = "buyback", label = "Stop at 12, so you can buy it all back", default = true },
+        { key = "most", label = "Maximum quality to sell", kind = "choice", choices = { { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" }, { 4, "Epic" } }, default = 2 },
+        { key = "buyback", label = "Stop at 12 items (the buyback limit)", default = true },
         { key = "click", label = "Mark with", kind = "choice", choices = CLICKS, default = "LEFT" },
-        { key = "scope", label = "New marks count for", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
-        { key = "icon", label = "Small coin on marked items in your bags", default = true },
-        { key = "tooltip", label = "Say so in the tooltip", default = true },
-        { label = "Marked by themselves (Alt-click makes an exception):", kind = "note" },
-        { key = "grey", label = "Grey items", default = false },
-        { key = "cantWear", label = "Gear your class can never use", default = false },
-        { key = "old", label = "Common gear far below your level", default = false },
-        { key = "levels", label = "Far means levels below", kind = "stepper", min = 5, max = 50, step = 1, big = 5, default = 15,
+        { key = "scope", label = "New marks apply to", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
+        { key = "icon", label = "Show a coin on marked items", default = true },
+        { key = "tooltip", label = "Show in tooltips", default = true },
+        { label = "Mark automatically (Alt-click an item to exclude it):", kind = "note" },
+        { key = "grey", label = "Gray items", default = false },
+        { key = "cantWear", label = "Gear your class can't use", default = false },
+        { key = "old", label = "Outleveled common gear", default = false },
+        { key = "levels", label = "Levels below you", kind = "stepper", min = 5, max = 50, step = 1, big = 5, default = 15,
           when = function(f) return f:Opt("old") end },
         { key = "ruleMax", label = "Unusable gear up to", kind = "choice", choices = { { 1, "Common" }, { 2, "Uncommon" } }, default = 1,
           when = function(f) return f:Opt("cantWear") end },
-        { label = "See what you marked", kind = "button", width = 150, click = function() ListWindow("junk", "Marked as junk"):Open() end },
+        { label = "View marked items", kind = "button", width = 150, click = function() ListWindow("junk", "Marked as junk"):Open() end },
         ClearButton("junk", "junk"),
     },
     events = {
@@ -648,9 +648,9 @@ end
 
 local function NoDeposit(f, s)
     if not Marks.Get("bank", s.id) then return "not marked" end
-    if s.loot then return "something is inside" end
+    if s.loot then return "it isn't empty" end
     if f:Opt("where") == "ACCOUNT" then
-        if L.Refundable(s.bag, s.slot) then return "a vendor would still take it back" end
+        if L.Refundable(s.bag, s.slot) then return "still refundable" end
         if C_Bank.IsItemAllowedInBankType and ItemLocation and ItemLocation.CreateFromBagAndSlot then
             local where = ItemLocation:CreateFromBagAndSlot(s.bag, s.slot)
             if not C_Bank.IsItemAllowedInBankType(BankType(f), where) then return "it can't go in the Warband bank" end
@@ -673,11 +673,11 @@ local function Deposit(f, byHand)
     end
     local list = Marked(f, "bank", function(s) return NoDeposit(f, s) end, math.huge)
     if #list == 0 then
-        if byHand then Say("There's nothing marked for the bank.") end
+        if byHand then Say("No items marked for the bank.") end
         return
     end
     Run(f, {
-        list = list, stop = "there's no room left",
+        list = list, stop = "the bank is full",
         open = function() return BankOpen(f) end,
         check = function(s)
             local now = L.Stack(s.bag, s.slot)
@@ -695,39 +695,39 @@ local function Deposit(f, byHand)
             return tabs and InBank(tabs, s.id) >= s.had + s.n
         end,
         done = function(job, why)
-            if #job.moved > 0 then Say(("Put in %s: %s."):format(Place(f), Names(job.moved))) end
-            if why and (why ~= "the window closed" or job.now) then Say("Stopped putting things in the bank: " .. why .. ".") end
+            if #job.moved > 0 then Say(("Deposited in %s: %s."):format(Place(f), Names(job.moved))) end
+            if why and (why ~= "the window closed" or job.now) then Say("Stopped depositing: " .. why .. ".") end
         end,
     })
 end
 
 local function BankButton(f)
     if f.open and f:Opt("how") == "BUTTON" then
-        Above(f, "Put marked items away", "Puts what you marked for the bank in it, one stack after another.",
+        Above(f, "Deposit marked items", "Deposits everything you marked for the bank.",
             function() Deposit(f, true) end, "ConvrgeForeverBank", "EUI_BankFrame", "BankFrame")
     elseif f.button then f.button:Hide() end
 end
 
 bank = CF:NewFeature("loot", {
     key = "bankMarks", label = "Mark for the bank", page = "bank",
-    tip = "Alt-right-click an item in your bags to mark it for the bank, and put everything marked away when you're there. "
-        .. "Quest items are always left in your bags.",
+    tip = "Alt-right-click an item to mark it for the bank, then deposit everything at once. Quest items stay in your bags.",
     options = {
-        { key = "how", label = "Put it away", kind = "choice", choices = { { "BUTTON", "With a button at the bank" }, { "AUTO", "When you open the bank" } },
+        { key = "how", label = "Deposit", kind = "choice", choices = { { "BUTTON", "With a button at the bank" }, { "AUTO", "Automatically "
+            .. "at the bank" } },
           default = "BUTTON" },
-        { key = "where", label = "Goes in", kind = "choice", choices = { { "CHARACTER", "This character's bank" }, { "ACCOUNT", "Warband bank" } },
-          default = "CHARACTER", tip = "The Warband bank only works where the game lets you use it." },
+        { key = "where", label = "Deposit to", kind = "choice", choices = { { "CHARACTER", "This character's bank" }, { "ACCOUNT", "Warband bank" } },
+          default = "CHARACTER", tip = "The Warband bank isn't available everywhere." },
         { key = "click", label = "Mark with", kind = "choice", choices = CLICKS, default = "RIGHT",
-          tip = "With the same click as Mark junk, an item goes from junk to bank to no mark." },
-        { key = "scope", label = "New marks count for", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
-        { key = "icon", label = "Small mark on items in your bags", default = true },
-        { key = "tooltip", label = "Say so in the tooltip", default = true },
-        { label = "Marked by themselves (Alt-right-click makes an exception):", kind = "note" },
+          tip = "If it shares a click with Mark junk, clicking cycles junk, bank, unmarked." },
+        { key = "scope", label = "New marks apply to", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
+        { key = "icon", label = "Show an icon on marked items", default = true },
+        { key = "tooltip", label = "Show in tooltips", default = true },
+        { label = "Mark automatically (Alt-right-click an item to exclude it):", kind = "note" },
         { key = "goods", label = "Trade goods", default = false },
         { key = "consumables", label = "Food, potions and other consumables", default = false },
         { key = "recipes", label = "Recipes", default = false },
         { key = "gems", label = "Gems", default = false },
-        { label = "See what you marked", kind = "button", width = 150, click = function() ListWindow("bank", "Marked for the bank"):Open() end },
+        { label = "View marked items", kind = "button", width = 150, click = function() ListWindow("bank", "Marked for the bank"):Open() end },
         ClearButton("bank", "bank"),
     },
     events = {
@@ -761,15 +761,14 @@ bank = CF:NewFeature("loot", {
 ---------------------------------------------------------------------------
 CF:NewFeature("loot", {
     key = "mailMarks", label = "Mark for the mail", page = "bank", group = "Mail",
-    tip = "Alt-right-click an item in your bags to mark it for the mail, so it's easy to find when you send things. "
-        .. "Marking sends nothing by itself.",
+    tip = "Alt-right-click an item to mark it for mailing. Marking doesn't send anything.",
     options = {
         { key = "click", label = "Mark with", kind = "choice", choices = CLICKS, default = "RIGHT",
-          tip = "Kinds of marks that share a click take turns: junk, bank, mail, no mark." },
-        { key = "scope", label = "New marks count for", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
-        { key = "icon", label = "Small mark on items in your bags", default = true },
-        { key = "tooltip", label = "Say so in the tooltip", default = true },
-        { label = "See what you marked", kind = "button", width = 150, click = function() ListWindow("mail", "Marked for the mail"):Open() end },
+          tip = "Marks that share a click cycle: junk, bank, mail, unmarked." },
+        { key = "scope", label = "New marks apply to", kind = "choice", choices = SCOPES, default = "ACCOUNT" },
+        { key = "icon", label = "Show an icon on marked items", default = true },
+        { key = "tooltip", label = "Show in tooltips", default = true },
+        { label = "View marked items", kind = "button", width = 150, click = function() ListWindow("mail", "Marked for the mail"):Open() end },
         ClearButton("mail", "mail"),
     },
     Enable = function(f) Setup(f, "mail") end,

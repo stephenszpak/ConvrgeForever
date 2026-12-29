@@ -164,12 +164,12 @@ local function TakeSummon(f, token)
 end
 
 Feature({
-    key = "acceptSummons", label = "Accept summons", group = "Accept",
-    tip = "Takes a summons after a few seconds, once you're out of combat. Press Cancel on the popup to stay where you are.",
+    key = "acceptSummons", label = "Auto-accept summons", group = "Accept",
+    tip = "Accepts after a short delay once you're out of combat. Click Cancel to decline.",
     options = {
         { key = "from", label = "From", kind = "choice", default = "friends",
           choices = { { "friends", "Friends and guild" }, { "anyone", "Anyone" } } },
-        { key = "delay", label = "Seconds to wait", kind = "stepper", min = 2, max = 30, default = 5 },
+        { key = "delay", label = "Delay (sec)", kind = "stepper", min = 2, max = 30, default = 5 },
     },
     events = {
         CONFIRM_SUMMON = function(f, _, skipsStart)
@@ -179,7 +179,7 @@ Feature({
             if f:Opt("from") ~= "anyone" and not IsFriend(who) then return end
             local _, area = CF.Read(C_SummonInfo.GetSummonConfirmAreaName)
             local wait, token = f:Opt("delay"), f.token
-            Q.Say(("%s is summoning you%s. Going in %d seconds unless you press Cancel."):format(
+            Q.Say(("%s is summoning you%s. Accepting in %d seconds unless you click Cancel."):format(
                 Who(who), area and area ~= "" and (" to " .. area) or "", wait))
             f:After(wait, function() TakeSummon(f, token) end)
         end,
@@ -210,13 +210,13 @@ local function TakeRes(f, name, token)
 end
 
 Feature({
-    key = "acceptRes", label = "Accept resurrections", group = "Accept",
-    tip = "Takes a resurrection another player offers you. Never a spirit healer's.",
+    key = "acceptRes", label = "Auto-accept resurrections", group = "Accept",
+    tip = "Accepts a res from another player, never from a spirit healer.",
     options = {
         { key = "from", label = "From", kind = "choice", default = "known",
           choices = { { "known", "Friends, guild and group" }, { "anyone", "Anyone" } } },
-        { key = "calm", label = "Wait while the one resurrecting you is in combat", default = true,
-          tip = "The popup stays up, so you can still accept it yourself." },
+        { key = "calm", label = "Wait if the resurrecting player is in combat", default = true,
+          tip = "You can still accept from the popup." },
     },
     events = {
         RESURRECT_REQUEST = function(f, name)
@@ -248,8 +248,8 @@ local function CanSelfRes()
 end
 
 Feature({
-    key = "bgRelease", label = "Release in battlegrounds", group = "Accept",
-    tip = "Releases your spirit when you die in a battleground, unless you can bring yourself back or someone is resurrecting you.",
+    key = "bgRelease", label = "Auto-release in battlegrounds", group = "Accept",
+    tip = "Releases your spirit when you die, unless you can self-res or have a res pending.",
     events = {
         PLAYER_DEAD = function(f)
             f:After(0.5, function()
@@ -276,12 +276,12 @@ local function MoveLayer(f)
     if busy then f:After(1, MoveLayer) return end
     f.waiting = nil
     C_PlayerInteractionManager.ShardTransferConfirm()
-    Q.Say("Moving you to the other layer now.")
+    Q.Say("Changing layers now.")
 end
 
 Feature({
-    key = "layerSwap", label = "Accept layer swaps", group = "Accept",
-    tip = "When the game says the world around you is about to refresh, does it right away instead of after the countdown. Waits for combat, casting and looting to end.",
+    key = "layerSwap", label = "Auto-accept layer changes", group = "Accept",
+    tip = "Skips the countdown when you're about to change layers. Waits for combat, casting and looting to finish.",
     events = {
         SHARD_TRANSFER_IMMINENT = function(f)
             if f.waiting or not (C_PlayerInteractionManager and C_PlayerInteractionManager.ShardTransferConfirm) then return end
@@ -311,22 +311,22 @@ local function Duel(f, name)
     if not CancelDuel or not Unwanted(f, name) then return end
     CancelDuel()
     HidePopups(f, "DUEL_REQUESTED", "DUEL_TO_THE_DEATH_REQUESTED")
-    Q.Say("Declined a duel with " .. (Plain(name) or "someone") .. ".")
+    Q.Say("Declined a duel from " .. (Plain(name) or "someone") .. ".")
 end
 
-local LET_KNOWN = { key = "letKnown", label = "Friends, guild and group can still ask", default = true }
+local LET_KNOWN = { key = "letKnown", label = "Allow friends, guild and group", default = true }
 
 Feature({
-    key = "declineDuels", label = "Decline duels", group = "Decline",
-    tip = "Turns duel requests down for you and says so in chat.",
+    key = "declineDuels", label = "Auto-decline duels", group = "Decline",
+    tip = "Declines duel requests and notes it in chat.",
     options = { LET_KNOWN },
     events = { DUEL_REQUESTED = Duel, DUEL_TO_THE_DEATH_REQUESTED = Duel },
     Enable = LoadGuild,
 })
 
 Feature({
-    key = "declineInvites", label = "Decline party invites", group = "Decline",
-    tip = "Turns party invites down for you and says so in chat.",
+    key = "declineInvites", label = "Auto-decline party invites", group = "Decline",
+    tip = "Declines party invites and notes it in chat.",
     options = { LET_KNOWN },
     events = {
         PARTY_INVITE_REQUEST = function(f, name, _, _, _, _, _, _, guid)
@@ -375,13 +375,13 @@ local function Asked(f, who, invite)
 end
 
 Feature({
-    key = "whisperInvite", label = "Invite on a whispered word", group = "Inviting",
-    tip = "Invites anyone who whispers you one of your words, when you're alone or allowed to invite.",
+    key = "whisperInvite", label = "Auto-invite by whisper", group = "Inviting",
+    tip = "Invites anyone who whispers you a keyword while you're solo or can invite.",
     options = {
-        { key = "words", label = "Words", kind = "text", default = "inv, invite", placeholder = "inv, invite",
-          tip = "Put commas between words. The word has to be the whole whisper; capitals don't matter." },
+        { key = "words", label = "Keywords", kind = "text", default = "inv, invite", placeholder = "inv, invite",
+          tip = "Separate with commas. The whisper must match exactly; case doesn't matter." },
         { key = "friendsOnly", label = "Friends and guild only", default = false },
-        { key = "raid", label = "Turn a full party into a raid", default = false },
+        { key = "raid", label = "Convert a full party to a raid", default = false },
     },
     events = {
         CHAT_MSG_WHISPER = function(f, text, sender, _, _, _, _, _, _, _, _, _, guid)
@@ -472,8 +472,8 @@ local function CheckLoot(f)
 end
 
 Feature({
-    key = "freeForAll", label = "Free for all loot while I lead", group = "Leading",
-    tip = "Sets your party's loot to free for all when you start leading it. Pick another loot method yourself and that one stays.",
+    key = "freeForAll", label = "Free for All loot when leading", group = "Leading",
+    tip = "Sets loot to Free for All when you become leader. If you change it, your choice stays.",
     options = { { key = "raids", label = "In raids too", default = false } },
     events = { GROUP_ROSTER_UPDATE = CheckLoot, PARTY_LEADER_CHANGED = CheckLoot, PARTY_LOOT_METHOD_CHANGED = CheckLoot },
     Enable = function(f) f.trying = nil; CheckLoot(f) end,
@@ -589,22 +589,22 @@ local BUTTONS = {
             local last = f.module.char.lastGroup
             last.at = f.rebuilt
             for _, name in ipairs(names) do last.seen[name] = f.rebuilt end
-            Q.Say(("Inviting your last group back (%d)."):format(#names))
+            Q.Say(("Reinviting your last group (%d)."):format(#names))
             SendInvites(f)
         end,
         tip = function(f)
             local names, raid = LastGroup(f)
-            return "Invite everyone from the last group you were in:\n" .. table.concat(names, ", ")
-                .. (raid and "\n\nIt becomes a raid again once someone joins." or "")
+            return "Invite everyone from your last group:\n" .. table.concat(names, ", ")
+                .. (raid and "\n\nConverts to a raid once someone joins." or "")
         end,
     },
     {
         key = "disband", label = "Disband group",
         usable = IsLeader,
         click = function(f)
-            W.Confirm("Disband your group? Everyone in it is removed.", "Disband", function() Disband(f) end)
+            W.Confirm("Disband your group? Everyone will be removed.", "Disband", function() Disband(f) end)
         end,
-        tip = function() return "Remove everyone from your group. Asks first." end,
+        tip = function() return "Removes everyone from your group. Asks first." end,
     },
 }
 
@@ -690,13 +690,13 @@ local function GroupChanged(f)
 end
 
 Feature({
-    key = "groupButtons", label = "Group buttons", group = "Buttons on screen",
-    tip = "Small buttons for inviting and disbanding. Each one only shows while you can use it. Move them with /cf move.",
+    key = "groupButtons", label = "Group buttons", group = "On-Screen Buttons",
+    tip = "Quick invite and disband buttons that only show when usable. Move them with /cf move.",
     options = {
         { key = "target", label = "Invite target", default = true },
         { key = "back", label = "Invite last group", default = true,
-          tip = "Invites everyone from the last group you were in, for three hours after it ended." },
-        { key = "disband", label = "Disband group", default = true, tip = "Only while you lead. It asks before removing anyone." },
+          tip = "Reinvites everyone from your last group, for up to three hours." },
+        { key = "disband", label = "Disband group", default = true, tip = "Leader only. Asks before removing anyone." },
         { key = "grow", label = "Direction", kind = "choice", default = "down", choices = { { "down", "Down" }, { "right", "Right" } } },
         { key = "width", label = "Width", kind = "stepper", min = 60, max = 240, step = 5, big = 20, default = 120 },
         { key = "height", label = "Height", kind = "stepper", min = 16, max = 50, default = 24 },

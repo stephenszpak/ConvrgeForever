@@ -58,13 +58,13 @@ assert(t.nodes[111].row == 1 and t.nodes[112].row == 1 and t.nodes[161].row == 6
 -- Rules: rows, needed talents, full talents, 51 points
 local out, left, st = L.Repair(Of(101, 5, 111, 3, 121, 1))
 assert(#out == 8 and #left == 1 and L.Why(st, t.nodes[122]):find("10 points"))
-assert(L.Why(st, t.nodes[101]):find("all its points"))
+assert(L.Why(st, t.nodes[101]):find("max rank"))
 assert(L.Why(select(3, L.Repair(Of(101, 5, 102, 5))), t.nodes[121]):find("Talent 111"))
 out, left = L.Repair(Of(111, 1, 101, 5)); Same(out, Of(101, 5, 111, 1))                      -- put where it can go
 out, left = L.Repair(Of(101, 4, 111, 1)); assert(#out == 4 and #left == 1)
 local full = Of(101, 5, 102, 5, 113, 5, 122, 5, 131, 5, 141, 1, 142, 4, 161, 1)
 out, left = L.Repair(full); Same(out, full)
-assert(L.Without(full, 141) == nil and select(2, L.Without(full, 141)):find("Talent 161 needs"))
+assert(L.Without(full, 141) == nil and select(2, L.Without(full, 141)):find("Talent 161 requires"))
 assert(#L.Without(full, 161) == 30)
 local big = Of(101, 5, 102, 5, 113, 5, 122, 5, 131, 5, 141, 1, 142, 5, 201, 5, 202, 5, 213, 5, 222, 5)
 assert(#big == 51); out, left, st = L.Repair(big); assert(#left == 0 and L.Why(st, t.nodes[211]):find("51"))
@@ -127,7 +127,7 @@ local w = L.Open(b)
 assert(w and w:IsShown() and w.trees[1]:IsShown() and #w.order.data == 31 and w.order.data[31].cols[1] == 40)
 local function Button(id) for _, p in ipairs(w.trees) do for _, x in ipairs(p.buttons) do if x.node.id == id then return x end end end end
 local n = #b.order
-Button(161):Click(); assert(#b.order == n and w.hint:GetText():find("all its points"))
+Button(161):Click(); assert(#b.order == n and w.hint:GetText():find("max rank"))
 Button(141):Click("RightButton"); assert(#b.order == n)
 Button(201):Click(); assert(#b.order == n + 1)
 Button(201):Click("RightButton"); assert(#b.order == n)

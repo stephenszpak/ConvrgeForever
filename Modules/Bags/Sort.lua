@@ -160,19 +160,19 @@ end
 
 function Step()
     if not job then return end
-    if InCombatLockdown() then return Stop("Sorting stopped: you're in combat.") end
+    if InCombatLockdown() then return Stop("Sorting stopped: you entered combat.") end
     if job.src then             -- has the last move come through?
         local src, dst = job.src, job.dst
         G.Dirty(src.bag, src.slot)
         G.Dirty(dst.bag, dst.slot)
         if not (Free(src) and Free(dst)) or Sig(G.Item(src.bag, src.slot)) == job.was then
-            if GetTime() - job.since > WAIT then return Stop("Sorting stopped: the game didn't move something.") end
+            if GetTime() - job.since > WAIT then return Stop("Sorting stopped: an item didn't move.") end
             return Later(0.2)
         end
         job.src, job.dst = nil, nil
     end
-    if Holding() then return Stop("Sorting stopped: you're holding something.") end
-    if job.moves >= MOST then return Stop("Sorting stopped after a lot of moves. Click again to go on.") end
+    if Holding() then return Stop("Sorting stopped: you're holding an item.") end
+    if job.moves >= MOST then return Stop("Sorting paused after many moves. Click again to continue.") end
     local all = Slots(job.bags)
     if not all then
         job.blind = (job.blind or 0) + 1
@@ -197,7 +197,7 @@ function Step()
     local kind, id = GetCursorInfo()
     if kind ~= "item" or Plain(id) ~= src.item.id then
         ClearCursor()
-        return Stop("Sorting stopped: something couldn't be picked up.")
+        return Stop("Sorting stopped: an item couldn't be picked up.")
     end
     job.moves, job.src, job.dst, job.was, job.since = job.moves + 1, src, dst, src.item.sig, GetTime()
     C_Container.PickupContainerItem(dst.bag, dst.slot)
@@ -249,8 +249,8 @@ function G.Sorting() return job and job.where or nil end
 function G.Sort(where, closing)
     where = where or "bags"
     if job then return Stop("Sorting stopped.") end
-    if InCombatLockdown() then if not closing then Say("Not in combat.") end return end
-    if Holding() then if not closing then Say("Put down what you're holding first.") end return end
+    if InCombatLockdown() then if not closing then Say("Can't do that in combat.") end return end
+    if Holding() then if not closing then Say("Put down the item on your cursor first.") end return end
     local bags = BagsOf(where)
     if #bags == 0 then return Say("The bank isn't open.") end
     -- The game's own sort knows no padlock, so ours steps in when there is one.
@@ -268,20 +268,20 @@ end)
 
 feature = CF:NewFeature("bags", {
     key = "sorting", page = "sections", group = "Sorting", label = "Sorting",
-    tip = "A Sort button in the bag window, and /cf bags sort. Click it again to stop. Slots with a padlock are left alone.",
+    tip = "Adds a Sort button to the bag window, plus /cf bags sort. Locked slots stay put.",
     options = {
-        { key = "how", label = "Sorted by", kind = "choice", choices = { { "OURS", "Our order" }, { "GAME", "The game" } }, default = "OURS",
-          tip = "The game's sort is quicker and has its own order. It knows nothing of padlocks, so ours is used when one is in the bags." },
-        { key = "by", label = "Our order", kind = "choice", default = "TYPE",
+        { key = "how", label = "Sort method", kind = "choice", choices = { { "OURS", "Ours" }, { "GAME", "Default" } }, default = "OURS",
+          tip = "The default sort is faster but ignores locks, so ours is used if any slots are locked." },
+        { key = "by", label = "Sort by", kind = "choice", default = "TYPE",
           choices = { { "TYPE", "Type" }, { "QUALITY", "Quality" }, { "LEVEL", "Item level" }, { "NAME", "Name" } },
           when = function(f) return f:Opt("how") == "OURS" end },
         { key = "reverse", label = "Fill from the last bag", default = false, when = function(f) return f:Opt("how") == "OURS" end },
-        { key = "onClose", label = "Sort every time the bags close", default = false },
+        { key = "onClose", label = "Sort when bags close", default = false },
     },
     events = {
         ITEM_LOCK_CHANGED = Woken,
         BAG_UPDATE_DELAYED = Woken,
-        PLAYER_REGEN_DISABLED = function() if job then Stop("Sorting stopped: you're in combat.") end end,
+        PLAYER_REGEN_DISABLED = function() if job then Stop("Sorting stopped: you entered combat.") end end,
         BANKFRAME_CLOSED = function() if job and job.where ~= "bags" then Stop() end end,
     },
     Enable = function() if G.Redo then G.Redo() end end,

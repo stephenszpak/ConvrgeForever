@@ -24,8 +24,9 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("consumes", {
     title = "Consumables",
-    short = "A raid kit per spec, buffs and a shopping list",
-    description = "A raid kit per spec: what to bring, what's in your bags and bank, which buffs are up, and a shopping list priced at the auction house.",
+    short = "Raid consumables, buff checks and shopping",
+    description = "A raid kit for your spec: tracks what you have, which buffs are missing, and what to buy at the auction "
+        .. "house.",
     defaults = {
         readyCheck = true,     -- print missing buffs on a ready check
         countAlts = false,     -- alts' bags and banks (from Stash) count toward the shopping list
@@ -193,11 +194,11 @@ local function UpdateKit()
     if not p then return end
     if kit.version and not kit.edited then
         UsePreset(p)
-        Print("your " .. p.name .. " raid kit now has the latest guide picks.")
+        Print("your " .. p.name .. " raid kit was updated with the latest guide picks.")
     else
         kit.version = D.VERSION
-        Print("the default " .. p.name .. " raid kit was updated from the class guides. "
-            .. "Your kit is unchanged: use Reset to default on the Consumables page (or /cf consumes reset) to take the new list.")
+        Print("the default " .. p.name .. " raid kit was updated. Yours wasn't changed: click Reset to default or type /cf "
+            .. "consumes reset to use the new list.")
     end
 end
 
@@ -469,7 +470,7 @@ local function StatusText(s)
         elseif s.aura == "unknown" then
             return C(GREY, "?")
         end
-        if s.bags == 0 then return C(RED, s.kind == "weapon" and "Off, none in bags" or "Missing, none in bags") end
+        if s.bags == 0 then return C(RED, s.kind == "weapon" and "Inactive, none in bags" or "Missing, none in bags") end
         return C(YELLOW, s.kind == "weapon" and "Off" or "Missing")
     end
     if want > 0 and s.bags < want then
@@ -527,7 +528,7 @@ local function TagTooltip(tt, id)
     if not D.ITEMS[id] and WantFor(id) == 0 then return end
     local want = WantFor(id)
     if want > 0 then
-        tt:AddLine(C(GREY, "Raid kit: carry ") .. want, 1, 1, 1)
+        tt:AddLine(C(GREY, "Raid kit: bring ") .. want, 1, 1, 1)
     end
 end
 
@@ -610,7 +611,7 @@ local function ShoppingList()
 end
 
 local function PriceAll()
-    if not ah.open then Print("open the auction house first.") return end
+    if not ah.open then Print("visit the auction house first.") return end
     wipe(ah.queue)
     for _, x in ipairs(ShoppingList()) do ah.queue[#ah.queue + 1] = x.id end
     if #ah.queue == 0 then ah.status = "Nothing to buy." Redraw() return end
@@ -690,8 +691,8 @@ local function MakeRow(p, i)
     end)
     row.del:SetPoint("RIGHT", -6, 0)
     W.Tooltip(row.del, "Remove from this list.")
-    W.Tooltip(row.minus, "Carry fewer. Shift-click for steps of 5.")
-    W.Tooltip(row.plus, "Carry more. Shift-click for steps of 5.")
+    W.Tooltip(row.minus, "Decrease. Shift-click for steps of 5.")
+    W.Tooltip(row.plus, "Increase. Shift-click for steps of 5.")
     row.Bump = function(dir)
         local e = row.entry
         if not e then return end
@@ -710,7 +711,7 @@ local function MakeRow(p, i)
         local e = self.s.entry
         if #e.ids > 1 then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("Any of these counts:", 0.6, 0.6, 0.6)
+            GameTooltip:AddLine("Any of these count:", 0.6, 0.6, 0.6)
             for _, id in ipairs(e.ids) do GameTooltip:AddLine("  " .. ItemLabel(id)) end
         end
         if self.s.alts > 0 then
@@ -778,9 +779,9 @@ local function BuildPage(p)
 
     p.opts = {
         W.Check(c, "Ready check reminder", function() return db.readyCheck end,
-            function(v) db.readyCheck = v end, "On a ready check, print the buffs and weapon enchants you're missing."),
-        W.Check(c, "Item tooltip line", function() return db.tooltip end,
-            function(v) db.tooltip = v end, "Item tooltips say how many of the item your kit carries."),
+            function(v) db.readyCheck = v end, "Lists your missing buffs and weapon enchants in chat on a ready check."),
+        W.Check(c, "Show in item tooltips", function() return db.tooltip end,
+            function(v) db.tooltip = v end, "Adds the amount your kit calls for to item tooltips."),
     }
 
     -- Spec list buttons, from this class's presets
@@ -789,14 +790,14 @@ local function BuildPage(p)
     p.presetChoice = W.Choice(c, "List", options,
         function() return Kit().preset end,
         function(v) UsePreset(PresetByKey(v)) end, changed)
-    W.Tooltip(p.presetChoice, "Switching resets your kit to that spec's default list.")
+    W.Tooltip(p.presetChoice, "Changing this resets your kit to that spec's defaults.")
 
     local raids = { { "auto", "Auto" } }
     for _, r in ipairs(D.RAIDS) do raids[#raids + 1] = { r.key, r.short or r.name } end
     raids[#raids + 1] = { "none", "None" }
     p.raidChoice = W.Choice(c, "Raid", raids,
         function() return charDB.raid end, function(v) charDB.raid = v end, changed)
-    W.Tooltip(p.raidChoice, "Auto shows the extras for the raid you're in.")
+    W.Tooltip(p.raidChoice, "Auto uses the extras for the raid you're in.")
 
     p.hKit = W.Header(c, "Raid kit")
     p.kitSub = W.Text(c, 11, 0.55, 0.55, 0.55)
@@ -812,7 +813,7 @@ local function BuildPage(p)
     p.addBox = addBox
     local function AddTo(list)
         local id = ParseItem(addBox:GetText())
-        if not id then Print("shift-click an item into the box, or type its item ID.") return end
+        if not id then Print("Shift-click an item into the box, or enter its item ID.") return end
         list[#list + 1] = { ids = { id }, want = 1 }
         Edited(list)
         LoadItem(id)
@@ -823,7 +824,7 @@ local function BuildPage(p)
     p.addKit = W.Button(c, "Add to kit", 90, 22, function() AddTo(Kit().items) end)
     p.addRaid = W.Button(c, "Add to raid", 90, 22, function()
         local r = CurrentRaid()
-        if not r then Print("pick a raid first.") return end
+        if not r then Print("choose a raid first.") return end
         AddTo(RaidKit(r).items)
     end)
     p.reset = W.Button(c, "Reset to default", 120, 22, function()
@@ -833,14 +834,13 @@ local function BuildPage(p)
         if r then charDB.raidKits[r.key] = nil end
         RefreshNow()
     end)
-    W.Tooltip(p.reset, "Put back the default list for this spec (and this raid's extras).")
+    W.Tooltip(p.reset, "Restores the default list for this spec and this raid's extras.")
     p.share = W.Button(c, "Share", 80, 22, function() M.Share.Open() end)
-    W.Tooltip(p.share, "Your kit as text for others, or take in one you were given.")
+    W.Tooltip(p.share, "Export your kit, or import someone else's.")
 
     p.note = W.Text(c, 11, 0.55, 0.55, 0.55)
     p.note:SetWordWrap(true)
-    p.note:SetText("Buffs are read out of combat only; ? means the game isn't letting addons see them right now. "
-        .. "Defaults follow the class guides and are re-checked every week; change anything that doesn't fit your raid.")
+    p.note:SetText("Buffs are checked out of combat; ? means they're hidden right now. Defaults are based on class guides.")
 end
 
 local function CatLabel(p, i)
@@ -927,7 +927,7 @@ local function RefreshPage(p)
         if #sorted == 0 then
             nCat = nCat + 1
             local t = CatLabel(p, nCat)
-            t:SetText(tag == "kit" and "Empty. Add items below or reset to the default list." or "No extras for this raid.")
+            t:SetText(tag == "kit" and "Your kit is empty. Add items below or reset to default." or "No extras for this raid.")
             Place(t, c, 8, y + 4)
             y = y + 20
         end
@@ -987,7 +987,7 @@ local function BuildShop(p)
     p.sub = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.sub, p, 0, 0, nil, 10)
     p.alts = W.Check(p, "Count alts and Warband bank", function() return db.countAlts end,
-        function(v) db.countAlts = v end, "Items on your other characters (from Stash) count as owned.",
+        function(v) db.countAlts = v end, "Counts items on your alts (requires Stash).",
         function() CF.RefreshCurrent() end)
     p.alts:SetPoint("TOPLEFT", 0, -34)
     p.hdr = W.ListHeader(p, SHOP_COLS, { "Item", "Carry", "Owned", "Buy", "Cost" })
@@ -1015,20 +1015,19 @@ local function RefreshShop(p)
         data[#data + 1] = { itemID = x.id,
             cols = { ItemLabel(x.id), tostring(s.entry.want or 0), tostring(owned), C(YELLOW, x.need), Money(cost) } }
     end
-    p.sub:SetText("Everything in your kit and raid extras you don't have enough of, after bags and bank. "
-        .. "Prices are the cheapest listing, saved from your last search.")
+    p.sub:SetText("What you still need for your kit and raid extras. Prices are from your last auction house search.")
     p.alts.Refresh()
-    p.list:SetData(data, "You have everything on your list.")
+    p.list:SetData(data, "You have everything you need.")
     local totalText = ""
     if #data > 0 and unknown == #data then
-        totalText = C(GREY, "Not priced yet.")
+        totalText = C(GREY, "No price yet.")
     elseif #data > 0 then
         totalText = ("Total: %s%s"):format(Money(total), unknown > 0 and C(GREY, (" (%d not priced)"):format(unknown)) or "")
     end
     p.total:SetText(totalText)
     p.price:SetEnabled(ah.open)
     p.price:SetAlpha(ah.open and 1 or 0.5)
-    p.status:SetText(ah.open and ah.status or "Open the auction house to update prices.")
+    p.status:SetText(ah.open and ah.status or "Visit the auction house to update prices.")
 end
 
 M.pages = {
@@ -1055,9 +1054,9 @@ function M:slash(args)
         CF.Open("consumes")
     else
         Print("commands:")
-        print("   /cf consumes        - open the raid kit")
-        print("   /cf consumes check  - list missing buffs now")
-        print("   /cf consumes reset  - reset to your spec's default list")
+        print("   /cf consumes        - open your raid kit")
+        print("   /cf consumes check  - list missing buffs")
+        print("   /cf consumes reset  - reset to your spec's defaults")
     end
 end
 

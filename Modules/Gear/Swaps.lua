@@ -75,20 +75,20 @@ end
 
 local function ItemsWindow()
     return M.RowWindow("Items", {
-        title = "Items left alone",
-        hint = "What you're wearing. Click an item so automatic swaps never take it off or put it on; click it again to allow that.",
+        title = "Excluded Items",
+        hint = "Click an equipped item to exclude it from automatic swaps. Click again to allow it.",
         columns = { { 90, "LEFT" }, { 190, "LEFT", flex = true }, { 80, "RIGHT" } },
-        empty = "You're not wearing anything.",
+        empty = "You have nothing equipped.",
         rows = function(win)
             local rows, seen, items = {}, {}, M.char.swaps.items
             local function Row(where, id)
                 if not id or seen[id] then return end
                 seen[id] = true
-                rows[#rows + 1] = { itemID = id, mark = items[id], cols = { W.C(W.GREY, where), W.ItemName(id), items[id] and "left alone" or "" },
+                rows[#rows + 1] = { itemID = id, mark = items[id], cols = { W.C(W.GREY, where), W.ItemName(id), items[id] and "excluded" or "" },
                     onClick = function() items[id] = not items[id] or nil; win:Refresh() end }
             end
             for _, s in ipairs(M.SLOTS) do Row(s[2], Plain(GetInventoryItemID("player", s[1]))) end
-            for id in pairs(items) do Row("Not worn", id) end
+            for id in pairs(items) do Row("Not equipped", id) end
             return rows
         end,
     })
@@ -116,9 +116,9 @@ local BASE = {
     { "party", "Dungeon", function() return In("party") end },
     { "swim", "Swimming", function() return Plain(IsSwimming()) == true end },
     { "FORMS" },
-    { "rest", "Resting, in towns and inns", function() return Plain(IsResting()) == true end },
-    { "spec1", "First set of talents", function() return SpecGroup() == 1 end },
-    { "spec2", "Second set of talents", function() return SpecGroup() == 2 end },
+    { "rest", "Resting (city or inn)", function() return Plain(IsResting()) == true end },
+    { "spec1", "Primary talents", function() return SpecGroup() == 1 end },
+    { "spec2", "Secondary talents", function() return SpecGroup() == 2 end },
 }
 
 -- Forms and stances go by their spell, since their place on the bar changes as you learn more.
@@ -193,7 +193,7 @@ local function Swap(f, situation, ref)
     if ref == nil then
         local was = old and char.active[old]
         Off(c, old)
-        if was and oldName and f:Opt("say") then M.Say(oldName .. " comes off again.") end
+        if was and oldName and f:Opt("say") then M.Say(oldName .. " unequipped.") end
         return
     end
     local set = SetFor(ref)
@@ -211,7 +211,7 @@ local function Swap(f, situation, ref)
             return saved ~= nil and saved.by ~= old and saved.by ~= ref     -- a set you put on yourself
         end)
         char.picks[set.kind] = pick
-        if f:Opt("say") then M.Say(situation.label .. ": " .. set.name .. " goes on.") end
+        if f:Opt("say") then M.Say(situation.label .. ": " .. set.name .. " equipped.") end
     end
     if old ~= nil and old ~= ref then Off(c, old) end
     c.on, c.mine = ref, not worn
@@ -280,8 +280,8 @@ end
 
 local function RulesWindow()
     return M.RowWindow("Rules", {
-        title = "Sets for situations",
-        hint = "Click a line to pick its set. When several are true, the one highest up counts. Your own gear goes back on when none is.",
+        title = "Situational Sets",
+        hint = "Click a situation to pick its set. The highest match wins, and your own gear returns when none apply.",
         columns = { { 180, "LEFT", flex = true }, { 130, "LEFT" }, { 40, "RIGHT" } },
         rows = function(win)
             local rows = {}
@@ -289,7 +289,7 @@ local function RulesWindow()
                 local ref = M.char.swaps.rules[s.key]
                 local set = SetFor(ref)
                 rows[#rows + 1] = { mark = win.pick == s.key,
-                    cols = { s.label, set and set.name or W.C(W.GREY, ref ~= nil and "set is gone" or "-"), s.test() and W.C(W.GREEN, "now") or "" },
+                    cols = { s.label, set and set.name or W.C(W.GREY, ref ~= nil and "set not found" or "-"), s.test() and W.C(W.GREEN, "now") or "" },
                     onClick = function() win.pick = s.key; win:Refresh(); Choose(win, s.key) end }
             end
             return rows
@@ -303,13 +303,12 @@ end
 
 auto = CF:NewFeature("gear", {
     key = "autoSwap", label = "Automatic swaps", page = "swaps",
-    tip = "Puts a set on when you go into a dungeon, raid or battleground, change form, stance or talents, swim, or rest in town, and gives you back "
-        .. "what you wore when that's over. Out of combat only, and slots covered by a set you put on yourself are left alone.",
+    tip = "Swaps sets when you zone in, change form, stance or talents, swim or rest, then swaps back. Out of combat only.",
     options = {
-        { label = "Choose the sets", kind = "button", width = 140, click = function(f) f.window = RulesWindow(); f.window:Open() end },
-        { key = "delay", label = "Seconds before it swaps", kind = "stepper", min = 1, max = 30, step = 1, big = 5, default = 3,
-            tip = "So a quick dip or passing an inn doesn't change your gear." },
-        { key = "say", label = "Chat message on each swap", default = true },
+        { label = "Choose sets", kind = "button", width = 140, click = function(f) f.window = RulesWindow(); f.window:Open() end },
+        { key = "delay", label = "Delay before swapping (sec)", kind = "stepper", min = 1, max = 30, step = 1, big = 5, default = 3,
+            tip = "Prevents swaps when you briefly swim or pass an inn." },
+        { key = "say", label = "Announce swaps in chat", default = true },
     },
     events = { UPDATE_SHAPESHIFT_FORMS = Rebuild, PLAYER_ENTERING_WORLD = Rebuild, EQUIPMENT_SETS_CHANGED = function() wipe(guests) end },
     Enable = function(f)
@@ -331,18 +330,17 @@ auto = CF:NewFeature("gear", {
 ---------------------------------------------------------------------------
 exclude = CF:NewFeature("gear", {
     key = "swapExclusions", label = "Swap exclusions", page = "swaps",
-    tip = "What nothing changes by itself: not automatic swaps, not the trinket queue, not a slayer set that puts itself on. "
-        .. "Your own clicks still do what you ask, and gear a set covered still comes back.",
+    tip = "Protects slots and items from automatic swaps. Manual swaps still work.",
     options = {
-        { key = "windows", label = "Wait while you're shopping, banking, trading or at your mail", default = true },
-        { key = "mounted", label = "Wait while you're mounted", default = true },
-        { key = "weapons", label = "Leave weapons and off hand alone", default = false },
-        { key = "ranged", label = "Leave the ranged slot alone", default = false },
-        { key = "top", label = "Leave the top trinket alone", default = false },
-        { key = "bottom", label = "Leave the bottom trinket alone", default = false },
-        { key = "rings", label = "Leave rings alone", default = false },
-        { key = "neck", label = "Leave the neck alone", default = false },
-        { key = "armor", label = "Leave armor and cloak alone", default = false },
-        { label = "Items left alone", kind = "button", width = 140, click = function() ItemsWindow():Open() end },
+        { key = "windows", label = "Pause at vendors, banks, trades and mailboxes", default = true },
+        { key = "mounted", label = "Pause while mounted", default = true },
+        { key = "weapons", label = "Exclude weapons and off hand", default = false },
+        { key = "ranged", label = "Exclude ranged slot", default = false },
+        { key = "top", label = "Exclude top trinket", default = false },
+        { key = "bottom", label = "Exclude bottom trinket", default = false },
+        { key = "rings", label = "Exclude rings", default = false },
+        { key = "neck", label = "Exclude neck", default = false },
+        { key = "armor", label = "Exclude armor and cloak", default = false },
+        { label = "Excluded items", kind = "button", width = 140, click = function() ItemsWindow():Open() end },
     },
 })

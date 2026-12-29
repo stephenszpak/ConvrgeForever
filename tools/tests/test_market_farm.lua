@@ -19,13 +19,13 @@ local page
 for _, x in ipairs(T.frames) do if x.runs and x.pick and x.loop then page = x end end
 assert(page and page.kind == "ore" and page.loop:IsShown())
 local where = G.Where(2770)
-assert(#where >= 2 and where[1].n >= where[2].n and where[1].text:find("spots"))
+assert(#where >= 2 and where[1].n >= where[2].n and where[1].text:find("spawns"))
 local function Rows() local t = {}; for _, r in ipairs(page.list.data) do t[#t + 1] = r.cols[1] end return table.concat(t, ",") end
 assert(page.list.data[1].cols[1] == "Item 2770" and not Rows():find("2771"), Rows())     -- 60 isn't enough for tin
 f:SetOpt("mine", false); T.run(0.2)
 assert(Rows():find("Item 2771"), Rows())
 -- Prices we don't know come last and say so
-assert(page.list.data[#page.list.data].cols[4]:find("not known"))
+assert(page.list.data[#page.list.data].cols[4]:find("unknown"))
 -- Runs of a few seconds say nothing; the others go together
 assert(#page.runs.data == 1 and page.runs.data[1].cols[1] == "Durotar" and page.runs.data[1].cols[2] == "2" and page.runs.data[1].cols[4]:find("0g 80s"), page.runs.data[1].cols[4])
 local opened
@@ -55,10 +55,10 @@ SlashCmdList.CONVRGEFOREVER("materials"); T.run(0.5)
 local mats
 for _, x in ipairs(T.frames) do if x.note and x.pick and x.search and x.list and x.line then mats = x end end
 local bolt, cloth, odd = unpack(mats.list.data)
-assert(bolt.name == "Item 2996" and bolt.cols[4]:find("make it") and cloth.cols[4] == CF.W.C(CF.W.GREY, ""), tostring(bolt.cols[4]))
-assert(odd.cols[2]:find("not known") and mats.note:GetText():find("1 of 3"), mats.note:GetText())
+assert(bolt.name == "Item 2996" and bolt.cols[4]:find("craft") and cloth.cols[4] == CF.W.C(CF.W.GREY, ""), tostring(bolt.cols[4]))
+assert(odd.cols[2]:find("unknown") and mats.note:GetText():find("1 of 3"), mats.note:GetText())
 for _, r in ipairs(mats.list.data) do T.try("tip", r.tip, GameTooltip) end
-price[2996] = 90; mats.search:SetText("2996"); assert(#mats.list.data == 1 and mats.list.data[1].cols[4]:find("buy it"))
+price[2996] = 90; mats.search:SetText("2996"); assert(#mats.list.data == 1 and mats.list.data[1].cols[4]:find("buy"))
 -- What you carry, whatever it's for
 price[2996] = 150; C_Item.GetItemCount = function(id) return id == 2589 and 7 or 0 end; mats.line = 0; mats.search:SetText(""); assert(#mats.list.data == 1 and mats.list.data[1].title:find("x7"), #mats.list.data)
 f:Set(false)

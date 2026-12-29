@@ -18,6 +18,6 @@ dungeons:Set(false); J.OpenRuns(); assert(ConvrgeForeverRuns:IsShown() and w:IsV
 
 -- Titles: a capital for every word but and, or, but, nor
 local Title = CF.W.Title
-assert(Title("Dungeon or raid") == "Dungeon or Raid" and Title("Your runs") == "Your Runs" and Title("Herbs, ore & chests") == "Herbs, Ore & Chests")
+assert(Title("Dungeon or raid") == "Dungeon or Raid" and Title("Your Runs") == "Your Runs" and Title("Herbs, Ore & Chests") == "Herbs, Ore & Chests")
 assert(Title("and the (best) |cff999999in slot|r") == "And The (Best) |cff999999In Slot|r")
 for _, key in ipairs(CF.moduleOrder) do local t = CF.modules[key].title; assert(t == Title(t), t) end

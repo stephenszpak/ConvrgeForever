@@ -170,13 +170,14 @@ local function SlotRow(slot, theirs, yours)
         value = a .. " " .. (d > 0 and C(W.RED, "+" .. d) or d < 0 and C(W.GREEN, d) or C(W.GREY, "="))
     end
     return { text = X.SlotName(slot), value = value, tip = function(tt)
-        if theirs then tt:SetHyperlink(theirs) else tt:AddLine("Nothing there", 0.7, 0.7, 0.7) end
+        if theirs then tt:SetHyperlink(theirs) else tt:AddLine("Empty", 0.7, 0.7, 0.7) end
         tt:AddLine(" ")
-        if yours then tt:AddDoubleLine("Yours: " .. ItemName(yours), b or "?", 0.4, 0.8, 1, 1, 1, 1) else tt:AddLine("You have nothing there", 0.4, 0.8, 1) end
+        if yours then tt:AddDoubleLine("Yours: " .. ItemName(yours), b or "?", 0.4, 0.8, 1, 1, 1, 1) else tt:AddLine("You "
+            .. "have nothing equipped here", 0.4, 0.8, 1) end
         local c = theirs and not InCombatLockdown() and X.Compare and X.Spec and X.Spec() and X.Compare(theirs, X.Spec())
         if c and c.percent then
             local good = c.percent > 0
-            tt:AddLine(("On you: %+.1f%%%s"):format(c.percent, c.unknown and ", and an effect we can't weigh" or ""), good and 0.4 or 0.7, good and 0.87 or 0.7, good and 0.4 or 0.7)
+            tt:AddLine(("For you: %+.1f%%%s"):format(c.percent, c.unknown and ", plus an effect we can't score" or ""), good and 0.4 or 0.7, good and 0.87 or 0.7, good and 0.4 or 0.7)
         end
     end }
 end
@@ -213,17 +214,17 @@ local function About(rows, r)
     end
     rows[#rows + 1] = { text = "Item level", value = One(floor((r.average or 0) * 10) / 10), tip = function(tt) tt:AddLine("Yours: " .. One(floor(X.MyLevel(mine) * 10) / 10), 1, 1, 1) end }
     if r.tree then rows[#rows + 1] = { text = r.tree, value = r.points }
-    else rows[#rows + 1] = { text = "Talents", value = C(W.GREY, "can't be read") } end
+    else rows[#rows + 1] = { text = "Talents", value = C(W.GREY, "unavailable") } end
     X.SetRows(rows, X.WornSets(r.items))
     X.BareRows(rows, X.Unenchanted(r.items, r.level), r.items)
     if feature:Opt("compare") then
-        rows[#rows + 1] = { header = true, text = "Next to yours", value = C(W.GREY, "item level") }
+        rows[#rows + 1] = { header = true, text = "Compared to You", value = C(W.GREY, "item level") }
         for _, slot in ipairs(X.GEAR) do
             if r.items[slot] or mine[slot] then rows[#rows + 1] = SlotRow(slot, r.items[slot], mine[slot]) end
         end
     end
     rows[#rows + 1] = { header = true, text = "Copy as text", click = function()
-        W.TextBox(r.name, "Press Ctrl+C to copy.", AsText(r))
+        W.TextBox(r.name, "Press Ctrl-C to copy.", AsText(r))
     end }
 end
 
@@ -239,15 +240,15 @@ function Draw(f)
     end
     local folded = X.Fold("inspect")
     panel:SetWidth(folded and FOLDED or WIDTH)
-    local rows = { { header = true, text = "Their gear", value = C(W.GREY, folded and "+" or "fold"),
+    local rows = { { header = true, text = "Their Gear", value = C(W.GREY, folded and "+" or "fold"),
         click = function() X.Fold("inspect", not folded); Draw(f) end } }
     if not folded then
         local guid = GUID(unit)
         if now and guid and guid == nowGUID then About(rows, now)
         else
-            rows[2] = { text = C(W.GREY, not guid and "Hidden right now" or late and "Shown after combat" or "Being read...") }
+            rows[2] = { text = C(W.GREY, not guid and "Unavailable right now" or late and "Updates after combat" or "Loading...") }
         end
-        rows[#rows + 1] = { text = "Looked at before", value = C(W.GREY, "list"), click = function() X.OpenInspected() end }
+        rows[#rows + 1] = { text = "Previously Inspected", value = C(W.GREY, "list"), click = function() X.OpenInspected() end }
     end
     panel:Fill(rows)
     panel:Show()
@@ -282,7 +283,7 @@ local function MakeWindow()
     tinsert(UISpecialFrames, "ConvrgeForeverInspected")
     local title = W.Text(win, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Players You Inspected")
+    title:SetText("Inspected Players")
     local close = W.Button(win, "x", 22, 20, function() win:Hide() end)
     close:SetPoint("TOPRIGHT", -8, -8)
     local head = W.ListHeader(win, COLUMNS, { "Name", "Class", "Talents", "Score", "Level", "Ago" })
@@ -291,8 +292,8 @@ local function MakeWindow()
     win.list = W.List(win, COLUMNS, 20, 15)
     win.list:SetPoint("TOPLEFT", 14, -60)
     win.list:SetPoint("BOTTOMRIGHT", -14, 44)
-    win.forget = W.Button(win, "Forget them all", 130, 22, function()
-        W.Confirm("Forget everybody you inspected?", "Forget", function() M.db.inspected = nil; win.guid = nil; win:Refresh() end)
+    win.forget = W.Button(win, "Clear all", 130, 22, function()
+        W.Confirm("Clear every inspected player?", "Clear", function() M.db.inspected = nil; win.guid = nil; win:Refresh() end)
     end)
     win.forget:SetPoint("BOTTOMLEFT", 14, 12)
     win.sheet = CF.Crafts.Sheet(win, WIDTH)
@@ -306,7 +307,7 @@ local function MakeWindow()
                 r.score or "", r.average and floor(r.average) or "", Ago(r.t) }, mark = e.guid == self.guid,
                 onClick = function() self.guid = e.guid; self:Refresh() end }
         end
-        self.list:SetData(rows, "Nobody yet. Whoever you inspect while this is on is kept here.")
+        self.list:SetData(rows, "No one yet. Players you inspect while this is on are saved here.")
         self.forget:SetShown(#rows > 0)
         self.sheet:SetShown(picked ~= nil)
         if picked then
@@ -322,7 +323,7 @@ function X.OpenInspected()
     win:Refresh()
     W.ApplySkin(win)
 end
-X.Command("inspected", function() X.OpenInspected() end, "/cf inspected - the players you inspected lately")
+X.Command("inspected", function() X.OpenInspected() end, "/cf inspected - players you've inspected recently")
 
 ---------------------------------------------------------------------------
 -- The feature
@@ -348,12 +349,13 @@ CF.On("INSPECT_READY", function(guid)
 end)
 
 feature = CF:NewFeature("best", {
-    key = "inspectPanel", label = "Panel beside the inspect window", page = "character", group = "Beside the windows",
-    tip = "Score, spec, missing enchants and set bonuses of whoever you inspect, with each slot next to yours. The last 100 are kept for 60 days to look at again.",
+    key = "inspectPanel", label = "Inspect window panel", page = "character", group = "Character & Inspect Windows",
+    tip = "Shows an inspected player's score, spec, enchants and set bonuses beside your gear. Saves the last 100 players "
+        .. "for 60 days.",
     options = {
-        { key = "side", label = "Side", kind = "choice", default = "auto", choices = { { "auto", "Where there's room" }, { "right", "Right" }, { "left", "Left" } } },
-        { key = "compare", label = "Each slot next to yours", default = true },
-        { key = "list", label = "Players you inspected", kind = "button", width = 180, click = function() X.OpenInspected() end },
+        { key = "side", label = "Position", kind = "choice", default = "auto", choices = { { "auto", "Wherever there's room" }, { "right", "Right" }, { "left", "Left" } } },
+        { key = "compare", label = "Compare each slot to yours", default = true },
+        { key = "list", label = "Inspected players", kind = "button", width = 180, click = function() X.OpenInspected() end },
     },
     events = {
         ADDON_LOADED = function(f, name) if name == "Blizzard_InspectUI" then f:After(0, Attach) end end,

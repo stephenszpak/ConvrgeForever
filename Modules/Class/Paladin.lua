@@ -505,21 +505,21 @@ local function Tip(b)
         for _, m in ipairs(g.list) do
             local left = Seconds(m)
             local text = m.state == "missing" and C(W.RED, "missing") or m.state == "away" and C(W.GREY, "offline or dead")
-                or m.state == "unknown" and C(W.GREY, "can't be seen") or C(m.state == "soon" and W.YELLOW or W.GREEN, left and Clock(left) or "on")
+                or m.state == "unknown" and C(W.GREY, "out of sight") or C(m.state == "soon" and W.YELLOW or W.GREEN, left and Clock(left) or "on")
             GameTooltip:AddDoubleLine(m.name .. (m.special and C(W.GREY, "  " .. BLESS[m.code].label) or ""), text, 1, 1, 1)
         end
-        if hidden then GameTooltip:AddLine("As it was before buffs were hidden.", 0.6, 0.6, 0.6) end
+        if hidden then GameTooltip:AddLine("Last known before combat.", 0.6, 0.6, 0.6) end
         if not InCombatLockdown() then
             if g.greater then Line("Click", g.greater); Line("Right-click", g.single) else Line("Click", g.single) end
         end
     elseif b.kind == "next" then
         local c = Next(feature:Opt("greater"))
         GameTooltip:SetText("Next blessing", 1, 1, 1)
-        if c then Line("Click", c) else GameTooltip:AddLine("Everyone you can see has theirs.", 0.7, 0.7, 0.7) end
+        if c then Line("Click", c) else GameTooltip:AddLine("Everyone in sight is buffed.", 0.7, 0.7, 0.7) end
         GameTooltip:AddLine(("Symbols of Kings: %d"):format(Plain(C_Item.GetItemCount(SYMBOL)) or 0), 0.7, 0.7, 0.7)
     elseif b.entry then
         GameTooltip:SetText(Name(b.entry[3]) or b.entry[2], 1, 1, 1)
-        if b.kind == "rf" then GameTooltip:AddLine("Right-click takes it off.", 0.4, 0.8, 1)
+        if b.kind == "rf" then GameTooltip:AddLine("Right-click to cancel it.", 0.4, 0.8, 1)
         elseif b.second then GameTooltip:AddLine("Right-click: " .. (Name(b.second[3]) or b.second[2]), 0.4, 0.8, 1) end
     end
     GameTooltip:Show()
@@ -566,7 +566,7 @@ local function MakeBar()
     bar.list = W.Button(bar, "", SIDE, 34, function() ToggleWindow() end)
     bar.list.icon = W.Icon(bar.list, "list", 14, unpack(W.TEXT))
     bar.list.icon:SetPoint("CENTER")
-    W.Tooltip(bar.list, "Who gives what")
+    W.Tooltip(bar.list, "Assignments")
     view = Class.AuraView(bar, "player")
 end
 
@@ -767,7 +767,7 @@ local function Heard(f, text, sender, channel)
         if WISH[class] and CODE[code] and Key(to) == MyKey() and f:Opt("accept") and Leads(m) then
             Data().mine[class] = code ~= "A" and code or nil
             CF.Print(("%s set your blessing for %s: %s."):format(m.name, ClassName(class):lower() .. "s",
-                BLESS[code] and BLESS[code].label or code == "N" and "none" or "worked out"))
+                BLESS[code] and BLESS[code].label or code == "N" and "none" or "automatic"))
             Tell(f)
             Soon(f)
         end
@@ -859,13 +859,13 @@ local function MakeWindow()
     win:SetScript("OnDragStart", win.StartMoving)
     win:SetScript("OnDragStop", win.StopMovingOrSizing)
     tinsert(UISpecialFrames, "ConvrgeForeverBlessingsWindow")
-    local title = W.Header(win, "Who gives what")
+    local title = W.Header(win, "Blessing Assignments")
     title:SetPoint("TOPLEFT", 12, -10)
     W.Button(win, "x", 20, 20, function() win:Hide() end):SetPoint("TOPRIGHT", -8, -7)
     local hint = W.Text(win, 11, 0.6, 0.6, 0.6)
     W.Span(hint, win, 12, 30, nil, 12)
-    hint:SetText("Click a square to change it, right-click to go back. Faint ones are worked out by themselves, and x is nothing. "
-        .. "Paladins without ConvrgeForever don't get this: note down what they do and yours goes around it.")
+    hint:SetText("Click a square to change it, right-click to reset. Faded blessings are automatic, x is none. Enter other "
+        .. "paladins' picks manually.")
     win.scroll = W.Scroll(win)
     win.scroll:SetPoint("TOPLEFT", 12, -74)
     win.scroll:SetPoint("BOTTOMRIGHT", -8, 44)
@@ -878,9 +878,9 @@ local function MakeWindow()
         t:SetText(ClassName(class):sub(1, 4))
         win.heads[i] = t
     end
-    win.people = W.Header(body, "Someone who should get something else")
-    local reset = W.Button(win, "Work it all out", 130, 22, function()
-        W.Confirm("Forget what you set by hand, for classes and for people?", "Forget", function()
+    win.people = W.Header(body, "Player exceptions")
+    local reset = W.Button(win, "Reset all", 130, 22, function()
+        W.Confirm("Clear every manual assignment, for classes and players?", "Clear", function()
             local d = Data()
             wipe(d.mine); wipe(d.who); wipe(d.noted)
             Tell(feature)
@@ -933,7 +933,8 @@ function DrawWindow()
         for i, class in ipairs(CLASSES) do
             local b, set, code = r.cells[i], RowOf(key, class), wide[class][key]
             b:Put(set, code)
-            b.tip = ("%s for %ss: %s%s"):format(m and m.name or key, ClassName(class):lower(), WORD[code] or "none", set and "" or " (worked out)")
+            b.tip = ("%s for %ss: %s%s"):format(m and m.name or key, ClassName(class):lower(), WORD[code] or "none", set and "" or " "
+                .. "(automatic)")
             b.click = function(back) SetRow(key, class, Turn(set, back)) end
         end
         y = y + ROWH
@@ -949,7 +950,7 @@ function DrawWindow()
         r.name:SetTextColor(unpack(ClassColor(m.class)))
         local b, code = r.cells[1], For(m)
         b:Put(set, code or "N")
-        b.tip = ("Your blessing for %s: %s%s"):format(m.name, WORD[code] or "none", set and "" or " (as the class or role)")
+        b.tip = ("Your blessing for %s: %s%s"):format(m.name, WORD[code] or "none", set and "" or " (class or role default)")
         b.click = function(back)
             local new = Turn(set, back)
             Data().who[m.key] = new ~= "A" and new or nil
@@ -963,7 +964,7 @@ end
 
 function ToggleWindow()
     if not win then MakeWindow() end
-    if not feature.active then CF.Print("switch the blessing bar on first.") return end
+    if not feature.active then CF.Print("turn on the blessing bar first.") return end
     win:SetShown(not win:IsShown())
 end
 
@@ -993,13 +994,13 @@ local function Wide(f) return f:Opt("greater") end
 
 feature = CF:NewFeature("class", {
     key = "blessings", label = "Blessing bar", page = "blessings", version = 2,
-    tip = "A button for each class in your group: left click for a greater blessing, right click for a single one on the next who needs "
-        .. "it. The number is how many need it, the strip and the time are whose runs out first. Clicks are chosen out of combat and stay as they are "
-        .. "in a fight; buffs the game hides then are shown as they were before it.",
+    tip = "A button per class: left-click for a Greater Blessing, right-click for a single one. Shows who's missing it and "
+        .. "time left.",
     options = {
-        { label = "Who gives what...", kind = "button", width = 150, click = function() ToggleWindow() end },
-        { key = "classes", label = "A button for each class", default = true },
-        { key = "next", label = "Next blessing button", default = true, tip = "Whoever is next, over all classes. It can have a key: the game's key bindings, under AddOns." },
+        { label = "Assignments...", kind = "button", width = 150, click = function() ToggleWindow() end },
+        { key = "classes", label = "Class buttons", default = true },
+        { key = "next", label = "Next blessing button", default = true, tip = "Buffs whoever needs it next. Set a key in "
+            .. "Options > Keybindings > AddOns." },
         { key = "aura", label = "Aura button", default = true },
         { key = "aura1", label = "Aura", kind = "choice", choices = Choices(AURAS), default = "devotion", when = function(f) return f:Opt("aura") end },
         { key = "aura2", label = "Right-click aura", kind = "choice", choices = Choices(AURAS), default = "retribution", when = function(f) return f:Opt("aura") end },
@@ -1007,25 +1008,28 @@ feature = CF:NewFeature("class", {
         { key = "seal1", label = "Seal", kind = "choice", choices = Choices(SEALS), default = "righteousness", when = function(f) return f:Opt("seal") end },
         { key = "seal2", label = "Right-click seal", kind = "choice", choices = Choices(SEALS), default = "wisdom", when = function(f) return f:Opt("seal") end },
         { key = "rf", label = "Righteous Fury button", default = false },
-        { key = "greater", label = "Greater blessings first", default = true, tip = "Needs a Symbol of Kings. Off, every click is a single one." },
-        { key = "many", label = "A greater one from this many people", kind = "stepper", min = 1, max = 8, step = 1, default = 2, when = Wide },
-        { key = "wait", label = "A greater one only when the whole class is near", default = false, when = Wide },
-        { key = "soon", label = "Needs it again with this many minutes left", kind = "stepper", min = 1, max = 50, step = 1, big = 5, default = 10 },
-        { key = "roles", label = "Tanks get Kings and healers Wisdom", default = true, tip = "By the role set in the group, in classes you haven't set by hand." },
-        { key = "groups", label = "Raid groups that count", kind = "stepper", min = 1, max = 8, step = 1, default = 8, tip = "People in later groups are left out." },
-        { key = "share", label = "Share with other ConvrgeForever paladins", default = true },
-        { key = "accept", label = "Let the raid leader set yours", default = true, when = function(f) return f:Opt("share") end },
+        { key = "greater", label = "Prefer Greater Blessings", default = true, tip = "Requires Symbol of Kings. When off, "
+            .. "every click casts a single blessing." },
+        { key = "many", label = "Min players for a Greater Blessing", kind = "stepper", min = 1, max = 8, step = 1, default = 2, when = Wide },
+        { key = "wait", label = "Only cast Greater Blessings when the whole class is in range", default = false, when = Wide },
+        { key = "soon", label = "Rebuff when under (min)", kind = "stepper", min = 1, max = 50, step = 1, big = 5, default = 10 },
+        { key = "roles", label = "Kings for tanks, Wisdom for healers", default = true, tip = "Uses assigned group roles, "
+            .. "except for classes you've set manually." },
+        { key = "groups", label = "Raid groups to buff", kind = "stepper", min = 1, max = 8, step = 1, default = 8, tip = "Players "
+            .. "in later groups are ignored." },
+        { key = "share", label = "Sync with other ConvrgeForever paladins", default = true },
+        { key = "accept", label = "Let the raid leader change my assignments", default = true, when = function(f) return f:Opt("share") end },
         { key = "party", label = "Show in a party", chip = "In a party", default = true },
-        { key = "solo", label = "Show when you're alone", chip = "Alone", default = false },
-        { key = "combat", label = "Show it", kind = "choice", choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" } }, default = "ALWAYS" },
-        { key = "hideDone", label = "Hide classes that are done", default = false },
-        { key = "time", label = "Time left", default = true },
-        { key = "labels", label = "Names under the buttons", default = false },
+        { key = "solo", label = "Show while solo", chip = "Alone", default = false },
+        { key = "combat", label = "Visibility", kind = "choice", choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" } }, default = "ALWAYS" },
+        { key = "hideDone", label = "Hide fully buffed classes", default = false },
+        { key = "time", label = "Show time left", default = true },
+        { key = "labels", label = "Show names under buttons", default = false },
         { key = "tips", label = "Tooltips", default = true },
-        { key = "listButton", label = "Button for who gives what", default = true },
+        { key = "listButton", label = "Assignments button", default = true },
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 34 },
-        { key = "gap", label = "Space between", kind = "stepper", min = 0, max = 20, step = 1, big = 2, default = 10, was = 3 },
-        { key = "perRow", label = "Buttons in a row", kind = "stepper", min = 1, max = 13, step = 1, big = 2, default = 13 },
+        { key = "gap", label = "Spacing", kind = "stepper", min = 0, max = 20, step = 1, big = 2, default = 10, was = 3 },
+        { key = "perRow", label = "Buttons per row", kind = "stepper", min = 1, max = 13, step = 1, big = 2, default = 13 },
         { kind = "note", label = "Move the bar with /cf move." },
     },
     events = {

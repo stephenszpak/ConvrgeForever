@@ -408,18 +408,18 @@ end)
 local options = {
     { key = "main", label = "Main hand", default = true },
     { key = "off", label = "Off hand", default = true },
-    { key = "ranged", label = "Ranged", default = true, tip = "Auto Shot, wands, and bows and guns in anyone's hands while they shoot." },
+    { key = "ranged", label = "Ranged", default = true, tip = "Auto Shot, wands and other ranged weapons." },
     { key = "show", label = "Show", kind = "choice", default = "swinging",
       choices = { { "swinging", "While swinging" }, { "combat", "In combat" }, { "always", "Always" } } },
-    { key = "deplete", label = "Empty instead of filling up", default = false },
-    { key = "time", label = "Show the time left", default = true },
-    { key = "label", label = "Show the weapon's name", default = true, tip = "Main, Off or Ranged." },
-    { key = "spark", label = "Mark the bar's edge", default = true },
-    { key = "range", label = "Fade while your target is too far away", default = true },
-    { key = "farAlpha", label = "How visible then, %", kind = "stepper", min = 0, max = 90, step = 5, big = 20, default = 40,
+    { key = "deplete", label = "Drain instead of fill", default = false },
+    { key = "time", label = "Show time left", default = true },
+    { key = "label", label = "Show weapon label", default = true, tip = "Main, Off or Ranged." },
+    { key = "spark", label = "Show a spark", default = true },
+    { key = "range", label = "Fade while your target is out of range", default = true },
+    { key = "farAlpha", label = "Faded opacity (%)", kind = "stepper", min = 0, max = 90, step = 5, big = 20, default = 40,
       when = function(f) return f:Opt("range") end },
     { key = "colorBy", label = "Colors", kind = "choice", default = "theme",
-      choices = { { "theme", "Theme" }, { "class", "Class" }, { "own", "Your own" } } },
+      choices = { { "theme", "Theme" }, { "class", "Class" }, { "own", "Custom" } } },
 }
 for i, c in ipairs({ { 0.85, 0.65, 0.2 }, { 0.6, 0.45, 0.85 }, { 0.3, 0.7, 0.4 } }) do
     options[#options + 1] = { key = KINDS[i].key .. "Color", label = KINDS[i].label, kind = "color", default = c,
@@ -428,20 +428,18 @@ end
 for _, o in ipairs({
     { key = "width", label = "Width", kind = "stepper", min = 80, max = 500, step = 5, big = 50, default = 220 },
     { key = "height", label = "Height", kind = "stepper", min = 6, max = 40, step = 1, big = 5, default = 16 },
-    { key = "spacing", label = "Space between bars", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 3 },
-    { key = "parry", label = "Parrying brings your next swing forward", default = true,
-      tip = "As in Classic. If your swings turn out not to follow that rule, the bar stops using it by itself." },
-    { key = "hideGame", label = "Hide the game's own swing timer", default = true,
-      tip = "Your setting comes back when this is switched off." },
+    { key = "spacing", label = "Bar spacing", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 3 },
+    { key = "parry", label = "Parry haste", default = true,
+      tip = "Parrying speeds up your next swing, as in Classic. Turns itself off if your swings don't follow that rule." },
+    { key = "hideGame", label = "Hide the default swing timer", default = true,
+      tip = "Your own setting returns when you turn this off." },
 }) do options[#options + 1] = o end
 
 local function GameTimer() return swing:Opt("hideGame") and { showSwingTimer = "0" } or {} end
 
 swing = CF:NewFeature("hud", {
-    key = "swing", label = "Swing timer", page = "swing", group = "Your swings",
-    tip = "A bar for each weapon, from one swing to the next. The game itself says when each swing starts and how "
-        .. "long it takes. Haste gained in the middle of a swing shows at once when the game lets addons see it, "
-        .. "else from the next swing.",
+    key = "swing", label = "Swing timer", page = "swing", group = "Your Swings",
+    tip = "A bar for each weapon, timed from one swing to the next.",
     options = options, Sample = Sample,
     events = {
         PLAYER_SWING = function(_, dur, kind)
@@ -521,11 +519,11 @@ if QUEUED[CLASS] then
         end
     end
     local function Again(f) f.found = false; Look(f) end
-    local opts = { { key = "name", label = "Show the attack's name", default = true } }
+    local opts = { { key = "name", label = "Show the ability name", default = true } }
     for _, q in ipairs(QUEUED[CLASS]) do opts[#opts + 1] = { key = q[2], label = q[3], kind = "color", default = q[4] } end
     CF:NewFeature("hud", {
-        key = "swingQueue", label = "Queued attacks", page = "swing", group = "Your swings",
-        tip = "While an attack is waiting for your next swing, the main hand bar takes its color. Needs the swing timer.",
+        key = "swingQueue", label = "Queued attacks", page = "swing", group = "Your Swings",
+        tip = "Colors the main hand bar while an on-next-swing ability is queued. Requires the swing timer.",
         options = opts,
         events = { CURRENT_SPELL_CAST_CHANGED = Look, ACTIONBAR_UPDATE_STATE = Look, PLAYER_SWING = Look },
         Enable = Again, Changed = Again,
@@ -576,9 +574,8 @@ if CLASS == "PALADIN" then
     local opts = {}
     for i, s in ipairs(SEALS) do opts[i] = { key = s[2], label = s[3], kind = "color", default = s[4] } end
     CF:NewFeature("hud", {
-        key = "swingSeal", label = "Seal colors", page = "swing", group = "Your swings",
-        tip = "Your melee bars take the color of your seal. Buffs are hidden from addons in combat, so there it's the seal you cast last, "
-            .. "for its 30 seconds. Needs the swing timer.",
+        key = "swingSeal", label = "Seal colors", page = "swing", group = "Your Swings",
+        tip = "Colors your melee bars by active seal. In combat, uses the last seal you cast. Requires the swing timer.",
         options = opts,
         events = { PLAYER_REGEN_ENABLED = function(f) f:After(0.5, Read) end },
         Enable = function(f)
@@ -605,10 +602,10 @@ end
 -- Marks on the bars
 ---------------------------------------------------------------------------
 CF:NewFeature("hud", {
-    key = "swingEnd", label = "Swing end window", page = "swing", group = "Marks on the bars",
-    tip = "Colors the last part of a melee swing: the time to press what should come right before or after it. Needs the swing timer.",
+    key = "swingEnd", label = "Swing end window", page = "swing", group = "Bar Markers",
+    tip = "Highlights the end of each melee swing to help you time abilities. Requires the swing timer.",
     options = {
-        { key = "window", label = "Length, thousandths of a second", kind = "stepper", min = 50, max = 1500, step = 10, big = 100, default = 400 },
+        { key = "window", label = "Length (ms)", kind = "stepper", min = 50, max = 1500, step = 10, big = 100, default = 400 },
         { key = "latency", label = "Add your latency", default = true },
         { key = "color", label = "Color", kind = "color", default = { 0.3, 0.9, 0.4 } },
     },
@@ -618,12 +615,11 @@ CF:NewFeature("hud", {
 if CLASS == "HUNTER" or CLASS == "MAGE" or CLASS == "PRIEST" or CLASS == "WARLOCK" then
     local function Move(on) return function() S.moving = on; Redraw() end end
     CF:NewFeature("hud", {
-        key = "autoShot", label = "Auto shot window", page = "swing", group = "Marks on the bars",
-        tip = "Marks the end of the ranged bar, when moving or casting holds your shot back. The mark gets brighter while you're moving. "
-            .. "Needs the swing timer.",
+        key = "autoShot", label = "Auto Shot window", page = "swing", group = "Bar Markers",
+        tip = "Marks when moving or casting would delay your Auto Shot, brighter while you move. Requires the swing timer.",
         options = {
-            { key = "still", label = "Stand still for, thousandths of a second", kind = "stepper", min = 100, max = 1500, step = 10, big = 100, default = 500,
-              tip = "Half a second is Classic's; change it if your shots say otherwise." },
+            { key = "still", label = "Stand still for (ms)", kind = "stepper", min = 100, max = 1500, step = 10, big = 100, default = 500,
+              tip = "Classic uses 500 ms. Change it if your shots differ." },
             { key = "color", label = "Color", kind = "color", default = { 0.95, 0.3, 0.25 } },
         },
         events = { PLAYER_STARTED_MOVING = Move(true), PLAYER_STOPPED_MOVING = Move(nil) },
@@ -634,13 +630,12 @@ end
 
 local listenCast
 CF:NewFeature("hud", {
-    key = "castClip", label = "Cast clip marker", page = "swing", group = "Marks on the bars",
-    tip = "While you cast, a line on each running bar shows where the cast ends. A cast that ends after the swing was due "
-        .. "turns the line red: it's holding the swing back. Needs the swing timer.",
+    key = "castClip", label = "Cast clip marker", page = "swing", group = "Bar Markers",
+    tip = "Marks where your cast ends on each bar. Turns red if it will clip your swing. Requires the swing timer.",
     options = {
-        { key = "always", label = "Also when the cast fits", default = true },
-        { key = "fitColor", label = "When it fits", kind = "color", default = { 1, 1, 1 } },
-        { key = "clipColor", label = "When it's too long", kind = "color", default = { 1, 0.2, 0.2 } },
+        { key = "always", label = "Show when the cast fits", default = true },
+        { key = "fitColor", label = "Fits color", kind = "color", default = { 1, 1, 1 } },
+        { key = "clipColor", label = "Clips color", kind = "color", default = { 1, 0.2, 0.2 } },
     },
     Enable = function()
         local function Read()
@@ -715,11 +710,10 @@ local function TargetStyle(f)
     target.bar:Style({ width = f:Opt("width"), height = f:Opt("height"), icon = false, color = f:Opt("color") })
 end
 CF:NewFeature("hud", {
-    key = "targetSwing", label = "Target swing timer", page = "swing", group = "Your target",
-    tip = "When your target will hit you next, worked out from the hits you take: the game doesn't tell addons about an enemy's swings, or who a hit "
-        .. "came from. It's good against one enemy that's on you, and a guess against several.",
+    key = "targetSwing", label = "Target swing timer", page = "swing", group = "Your Target",
+    tip = "Estimates your target's next swing from the hits you take. Less reliable against multiple mobs.",
     options = {
-        { key = "label", label = "Show \"Target\" on it", default = true },
+        { key = "label", label = "Show \"Target\" label", default = true },
         { key = "color", label = "Color", kind = "color", default = { 0.8, 0.25, 0.25 } },
         { key = "width", label = "Width", kind = "stepper", min = 80, max = 500, step = 5, big = 50, default = 220 },
         { key = "height", label = "Height", kind = "stepper", min = 6, max = 40, step = 1, big = 5, default = 14 },

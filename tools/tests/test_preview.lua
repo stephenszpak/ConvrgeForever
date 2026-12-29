@@ -92,5 +92,5 @@ CF.Open("progress", "group"); T.run(0.2)
 c = Card("groupXP"); q = c:GetParent():GetParent():GetParent(); q:SetSize(740, 600)
 c.head:Click()
 geterrorhandler = handler
-assert(#CF.log == 1 and CF.log[1].text:find("on purpose") and q.preview.note._text:find("stopped by an error"))
+assert(#CF.log == 1 and CF.log[1].text:find("on purpose") and q.preview.note._text:find("hit an error"))
 wipe(T.errors)

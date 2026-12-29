@@ -34,11 +34,11 @@ local GOODS = { [1] = "engineering", [2] = "engineering", [3] = "engineering", [
 
 -- In the order they start in
 local BUILT = {
-    { "recent", "New" }, { "quest", "Quest" }, { "sets", "Gear sets" }, { "boe", "Binds when equipped" }, { "gear", "Gear" },
-    { "consumables", "Potions & consumables" }, { "food", "Food & drink" }, { "ammo", "Ammo" },
-    { "cloth", "Cloth" }, { "leather", "Leather" }, { "metal", "Metal & stone" }, { "herbs", "Herbs" }, { "cooking", "Cooking" },
+    { "recent", "New" }, { "quest", "Quest" }, { "sets", "Gear Sets" }, { "boe", "Bind on Equip" }, { "gear", "Gear" },
+    { "consumables", "Potions & Consumables" }, { "food", "Food & Drink" }, { "ammo", "Ammo" },
+    { "cloth", "Cloth" }, { "leather", "Leather" }, { "metal", "Metal & Stone" }, { "herbs", "Herbs" }, { "cooking", "Cooking" },
     { "enchanting", "Enchanting" }, { "engineering", "Engineering" }, { "gems", "Gems" }, { "inscription", "Inscription" },
-    { "goods", "Other trade goods" }, { "recipes", "Recipes" }, { "keys", "Keys" }, { "bags", "Bags" }, { "other", "Other" }, { "junk", "Junk" },
+    { "goods", "Other Trade Goods" }, { "recipes", "Recipes" }, { "keys", "Keys" }, { "bags", "Bags" }, { "other", "Other" }, { "junk", "Junk" },
 }
 local LABEL, RANK = {}, {}
 for i, s in ipairs(BUILT) do LABEL[s[1]], RANK[s[1]] = s[2], i end
@@ -171,9 +171,9 @@ local function Tidy(name) return strtrim(((name or ""):gsub("[%c|]+", " "))):sub
 
 local function Create(name, id)
     name = Tidy(name)
-    if name == "" then return "It needs a name." end
+    if name == "" then return "Enter a name." end
     local d = Data()
-    for _, s in ipairs(d.own) do if s.name:lower() == name:lower() then return "There's one called that already." end end
+    for _, s in ipairs(d.own) do if s.name:lower() == name:lower() then return "That name is already taken." end end
     d.nextOwn = (d.nextOwn or 0) + 1
     local key = "own" .. d.nextOwn
     d.order = Order()
@@ -192,14 +192,15 @@ function G.DropOnSection(key, id)
     if to then
         to.items[id] = true
         recent[id] = nil
-        if was ~= to then Say(("%s goes to %s."):format(name, to.name)) end
-    elseif was then Say(("%s isn't in %s any more."):format(name, was.name))
-    else Say(("%s is filled by the game's item types. Make a section of your own with + Section."):format(Label(key) or "That section")) end
+        if was ~= to then Say(("%s moved to %s."):format(name, to.name)) end
+    elseif was then Say(("%s removed from %s."):format(name, was.name))
+    else Say(("%s is filled by item type. Create your own section with + Section."):format(Label(key) or "That "
+        .. "section")) end
     Changed()
 end
 
 local function AskName(title, text, onName)
-    local box = W.TextBox(title, "Type a name.", text, onName)
+    local box = W.TextBox(title, "Enter a name.", text, onName)
     box.ok.text:SetText("OK")
 end
 
@@ -207,7 +208,7 @@ function G.NewSectionClick()
     local kind, id = GetCursorInfo()
     id = kind == "item" and type(Plain(id)) == "number" and id or nil
     if id then ClearCursor() end
-    AskName("New section", "", function(name) return Create(name, id) end)
+    AskName("New Section", "", function(name) return Create(name, id) end)
 end
 
 local function Shift(key, by)
@@ -229,7 +230,7 @@ local function Shift(key, by)
 end
 
 local function Hide(key, on)
-    if key == "other" then return Say("Other stays: it's where everything goes that has no other place.") end
+    if key == "other" then return Say("Other can't be removed: it holds everything that doesn't fit elsewhere.") end
     Data().hidden[key] = on and true or nil
     Changed()
 end
@@ -237,7 +238,7 @@ end
 local function Remove(key)
     local s = Own(key)
     if not s then return end
-    W.Confirm(("Remove the section %s? Its items go back to their kinds."):format(s.name), "Remove", function()
+    W.Confirm(("Delete the section %s? Its items return to their default sections."):format(s.name), "Remove", function()
         local _, i = Own(key)
         if i then table.remove(Data().own, i) end
         Data().hidden[key] = nil
@@ -249,7 +250,7 @@ local function Rename(key)
     local s = Own(key)
     AskName("Rename " .. s.name, s.name, function(name)
         name = Tidy(name)
-        if name == "" then return "It needs a name." end
+        if name == "" then return "Enter a name." end
         s.name = name
         Changed()
     end)
@@ -263,7 +264,7 @@ function G.HeaderClick(key, button, header)
     if not LABEL[key] and not Own(key) or not (MenuUtil and MenuUtil.CreateContextMenu) then return end
     MenuUtil.CreateContextMenu(header, function(_, root)
         root:CreateTitle(Label(key))
-        root:CreateButton(G.Folded(key) and "Unfold" or "Fold", function() G.SetFolded(key, not G.Folded(key)) end)
+        root:CreateButton(G.Folded(key) and "Expand" or "Collapse", function() G.SetFolded(key, not G.Folded(key)) end)
         root:CreateButton("Move up", function() Shift(key, -1) end)
         root:CreateButton("Move down", function() Shift(key, 1) end)
         if key ~= "other" then root:CreateButton("Hide", function() Hide(key, true) end) end
@@ -311,7 +312,7 @@ local function OpenEditor()
         end
         Add("Up", 40, function() if f.pick then Shift(f.pick, -1) end end)
         Add("Down", 50, function() if f.pick then Shift(f.pick, 1) end end)
-        Add("Show / hide", 86, function() if f.pick then Hide(f.pick, not Data().hidden[f.pick]) end end)
+        Add("Show/hide", 86, function() if f.pick then Hide(f.pick, not Data().hidden[f.pick]) end end)
         Add("Rename", 64, function() if Own(f.pick) then Rename(f.pick) end end)
         Add("Remove", 64, function() if Own(f.pick) then Remove(f.pick) end end)
         Add("New", 46, function() G.NewSectionClick() end)
@@ -335,13 +336,12 @@ end
 G.Command("sections", function() OpenEditor() end, "/cf bags sections")
 
 feature = CF:NewFeature("bags", {
-    key = "sections", page = "sections", group = "Sections", label = "What's new, in a section of its own",
-    tip = "What you picked up lately stays together at the top until you close your bags or click the title. "
-        .. "Click any title to fold it, right-click it to move, hide or rename it. Drop an item on + Section in the bag window for one of your own.",
+    key = "sections", page = "sections", group = "Sections", label = "New items section",
+    tip = "Keeps new items at the top until you close your bags. Click a title to collapse it, right-click for options.",
     options = {
-        { key = "recent", label = "Show new items on their own", default = true },
-        { key = "clearOnClose", label = "Forget them when the bags close", default = true },
-        { label = "Order and hide sections", kind = "button", width = 170, click = function() OpenEditor() end },
+        { key = "recent", label = "Show new items separately", default = true },
+        { key = "clearOnClose", label = "Clear when bags close", default = true },
+        { label = "Arrange sections", kind = "button", width = 170, click = function() OpenEditor() end },
     },
     Enable = Changed,
     Changed = Changed,

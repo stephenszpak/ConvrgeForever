@@ -388,26 +388,24 @@ if not Class.Page("ALL", { key = "debuffs", label = "Raid debuffs", summary = "r
 local options = {}
 for _, e in ipairs(LIST) do options[#options + 1] = { key = e.key, label = e.label, default = e.on or false } end
 for _, o in ipairs({
-    { key = "own", label = "Your own Scorch, Winter's Chill or Shadow Weaving stacks", default = true,
-        tip = "They only help the one who cast them, so only yours count. Needs the talent." },
-    { key = "highlight", label = "Mark missing ones red", default = true },
-    { key = "stacks", label = "Stacks", default = true },
-    { key = "time", label = "Time left", default = true },
-    { key = "under", label = "Red under (seconds)", kind = "stepper", min = 0, max = 30, step = 1, big = 5, default = 5,
+    { key = "own", label = "Your Scorch, Winter's Chill or Shadow Weaving stacks", default = true,
+        tip = "Only counts your own stacks. Requires the talent." },
+    { key = "highlight", label = "Mark missing debuffs in red", default = true },
+    { key = "stacks", label = "Show stacks", default = true },
+    { key = "time", label = "Show time left", default = true },
+    { key = "under", label = "Red when under (sec)", kind = "stepper", min = 0, max = 30, step = 1, big = 5, default = 5,
         when = function(f) return f:Opt("time") end },
-    { key = "blink", label = "Blink while it's red", default = true, when = function(f) return f:Opt("time") end },
+    { key = "blink", label = "Flash while red", default = true, when = function(f) return f:Opt("time") end },
     { key = "size", label = "Size", kind = "stepper", min = 16, max = 64, step = 1, big = 4, default = 30 },
     { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
-    { key = "solo", label = "Show when you're alone", chip = "Alone", default = false },
+    { key = "solo", label = "Show while solo", chip = "Alone", default = false },
     { key = "elites", label = "Only on elites and bosses", default = false },
 }) do options[#options + 1] = o end
 CF.HUD.WhereOptions(options)
 
 feature = CF:NewFeature("class", {
-    key = "raidDebuffs", label = "Raid debuffs on your target", page = "debuffs",
-    tip = "Which debuffs your target has and which are missing, out of those your group's classes can give. A warlock can keep up one "
-        .. "curse and a paladin one judgement, so with one of them any you ticked will do. In combat the game hides debuffs from addons "
-        .. "and draws them here itself, so nothing can sound when one runs out. A \"?\" means it can't be known. Move it with /cf move.",
+    key = "raidDebuffs", label = "Raid debuff tracker", page = "debuffs",
+    tip = "Shows active and missing debuffs your group can apply to your target. ? means unknown. Move it with /cf move.",
     options = options,
     events = {
         PLAYER_TARGET_CHANGED = Target,

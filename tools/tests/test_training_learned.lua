@@ -67,10 +67,10 @@ assert(not win:IsShown(), "that isn't news")
 Learn(13, 40, 50, 14)
 assert(not win:IsShown(), "still learning")
 T.run(6)
-assert(win:IsShown() and win.title:GetText() == "You learned 2 spells", win.title:GetText())
+assert(win:IsShown() and win.title:GetText() == "You learned 2 new spells", win.title:GetText())
 assert(win.rows[1].spell.id == 14 and win.rows[2].spell.id == 40)
 assert(not confirm, "asked twice")
-assert(win.offer:IsShown() and win.offer.text:GetText():find("2 places", 1, true), win.offer.text:GetText())
+assert(win.offer:IsShown() and win.offer.text:GetText():find("2 buttons", 1, true), win.offer.text:GetText())
 assert(Marks() == 0)
 
 -- Not in combat, nor with something on the cursor
@@ -82,13 +82,13 @@ assert(At(5) == 40 and Marks() == 1)
 
 win.offer:Click(); T.run(1)
 assert(At(1) == 14 and At(3) == 14 and Marks() == 3)
-assert(win.offer.text:GetText() == "Put the older ranks back")
+assert(win.offer.text:GetText() == "Undo rank changes")
 win.offer:Click(); T.run(1)
-assert(At(1) == 12 and win.offer.text:GetText():find("2 places", 1, true))
+assert(At(1) == 12 and win.offer.text:GetText():find("2 buttons", 1, true))
 
 -- More while it's open joins it; closed, it takes its marks along
 Learn(60); T.run(3)
-assert(win.title:GetText() == "You learned 3 spells")
+assert(win.title:GetText() == "You learned 3 new spells")
 win:Hide(); assert(Marks() == 0)
 
 -- Ranks kept on purpose can be forgotten
@@ -103,7 +103,7 @@ assert(ConvrgeForeverGearLowRanks:IsShown() and #ConvrgeForeverGearLowRanks.list
 SPELLS[70], SPELLS[71], SPELLS[72] = { "Shield", 1 }, { "Renew", 1 }, { "Heal", 5 }
 f:SetOpt("seconds", 5)
 T.combat = true; Learn(70); T.run(5); assert(not win:IsShown())
-T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); assert(win:IsShown() and win.title:GetText() == "You learned a spell")
+T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); assert(win:IsShown() and win.title:GetText() == "You learned a new spell")
 T.run(6); assert(not win:IsShown())
 
 -- Only at a trainer: elsewhere New ranks asks

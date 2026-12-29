@@ -22,11 +22,13 @@ A.Gathering = G
 
 local KINDS = { { "herb", "Herbs" }, { "ore", "Ore" }, { "cloth", "Cloth" }, { "leather", "Leather" }, { "fish", "Fish" } }
 local LINE = { herb = 182, ore = 186, leather = 393, fish = 356 }
-local WHAT = { herb = "%d spots", ore = "%d spots", cloth = "about %d", leather = "about %d", fish = "%d of 100 casts" }
+local WHAT = { herb = "%d spawns", ore = "%d spawns", cloth = "about %d", leather = "about %d", fish = "%d of 100 casts" }
 -- What the money on a row is for: all of it in that zone, once.
-local ONCE = { herb = "for every spot, once", ore = "for every spot, once", cloth = "for every kill, once", leather = "for every kill, once", fish = "for 100 casts" }
-local MEANS = { herb = "Known spots of it in the zone", ore = "Known spots of it in the zone", cloth = "From everything that lives there, killed once (Classic)",
-    leather = "From everything that lives there, skinned once (Classic)", fish = "Of 100 casts on open water (Classic)" }
+local ONCE = { herb = "for one of every node", ore = "for one of every node", cloth = "for one of every mob", leather = "for "
+    .. "one of every mob", fish = "for 100 casts" }
+local MEANS = { herb = "Known spawns in the zone", ore = "Known spawns in the zone", cloth = "If every mob there "
+    .. "is killed once (Classic)",
+    leather = "If every beast there is skinned once (Classic)", fish = "Per 100 casts in open water (Classic)" }
 
 local items = {}
 for _, t in ipairs(CF.MARKET_FARM or {}) do items[t[1]] = { id = t[1], name = t[2], kind = t[3], from = t[4] } end
@@ -138,12 +140,12 @@ function G.ZoneTip(z)
         Two("Auction house, each", A.Copper(price))
         if when then Two("Price seen", A.Age(when) .. " ago") end
         local usual = A.Average and A.Average(item.id, 14)
-        if usual then Two("Usual price", A.Copper(usual)) end
+        if usual then Two("Market price", A.Copper(usual)) end
         local skill = Needs(item)
-        if skill then Two(item.kind == "herb" and "Herbalism needed" or "Mining needed", tostring(skill)) end
+        if skill then Two(item.kind == "herb" and "Requires Herbalism" or "Requires Mining", tostring(skill)) end
         if item.kind == "fish" and CF.Map.FishingNeed then
             local need = CF.Map.FishingNeed(z.map)
-            if need then Two("Fishing at which nothing gets away", tostring(need)) end
+            if need then Two("Fishing skill for no getaways", tostring(need)) end
         end
         tt:AddLine(MEANS[item.kind], 0.7, 0.7, 0.7, true)
         for i, x in ipairs(G.Where(item.id) or {}) do
@@ -179,7 +181,7 @@ local function MaterialRows(p, kind)
             if z then
                 rows[#rows + 1] = { worth = price and price * z.n or -1, name = item.name, icon = Icon(id), sub = z.name .. ", " .. z.text,
                     value = price and A.Copper(price * z.n) or W.C(W.GREY, "no price"), below = price and ONCE[kind] or "", mark = p.item == id, id = id, map = z.map,
-                    cols = { A.NameOf(id), z.name, z.text, price and A.Copper(price * z.n) or W.C(W.GREY, "price not known") },
+                    cols = { A.NameOf(id), z.name, z.text, price and A.Copper(price * z.n) or W.C(W.GREY, "unknown price") },
                     tip = G.ZoneTip(z), onClick = function() p.item, p.map = id, z.map; DrawFarm(p) end }
             end
         end
@@ -241,7 +243,7 @@ local function DrawPlace(p)
     p.name:SetText(A.NameOf(id))
     local bags, bank, others = CF.Crafts.Have(id)
     local own = bags + bank + others
-    p.about:SetText(("%s%s"):format(price and A.Copper(price) .. " each" or "No price known yet",
+    p.about:SetText(("%s%s"):format(price and A.Copper(price) .. " each" or "No known price",
         own > 0 and ("  ·  you have %d%s"):format(own, price and ", worth " .. A.Copper(price * own) or "") or ""))
     local rows, zone = {}, nil
     for i, z in ipairs(G.Where(id) or {}) do
@@ -251,7 +253,7 @@ local function DrawPlace(p)
                 dim = not Suits(item, z), mark = z.map == p.map, tip = G.ZoneTip(z), onClick = function() p.map = z.map; DrawPlace(p) end }
         end
     end
-    p.zones:SetData(rows, "We know no zone for it.")
+    p.zones:SetData(rows, "No known zone.")
     -- As big as fits between the header and the graph
     local wide = min(p.right:GetWidth() - 212, (p.right:GetHeight() - 48 - 138) * 1.5)
     p.picture:SetWidth(max(120, wide))
@@ -261,7 +263,7 @@ local function DrawPlace(p)
     local points = {}
     for _, d in ipairs(A.History and A.History(id) or {}) do if d[2] then points[#points + 1] = { date("%b %d", d[1] * 86400 + 43200), d[2] } end end
     p.plot.title:SetText("Lowest Price Each Day")
-    p.plot.empty:SetText("The graph starts once there are prices from two days.")
+    p.plot.empty:SetText("The graph needs at least two days of prices.")
     p.plot:Set(points, function(v, short) return short and CF.Crafts.Short(v) or A.Copper(v) end)
 end
 
@@ -275,18 +277,18 @@ function DrawFarm(p)
     end
     local empty = "Nothing for your skill and level."
     if (kind == "herb" or kind == "ore") and not counts then
-        empty = "Counting the known spots of every zone..."
+        empty = "Counting known spawns in every zone..."
         if not p.waits then
             p.waits = true
             G.When(function() p.waits = nil; if p:IsVisible() and counts then DrawFarm(p) end end)
-            if not counting and not counts then empty = "The game doesn't say which zones there are right now." end
+            if not counting and not counts then empty = "Zone data isn't available right now." end
         end
         if counts then return DrawFarm(p) end
     elseif farm:Opt("mine") and LINE[kind] and not Skill(kind) then
-        empty = ("You haven't learned %s. Switch off the filter above to see it all."):format(CF.Crafts.LineName(LINE[kind]))
+        empty = ("You haven't learned %s. Turn off the filter above to see everything."):format(CF.Crafts.LineName(LINE[kind]))
     end
     p.list:SetData(rows, empty)
-    p.runs:SetData(RunRows(), "No runs of 5 minutes or more yet: Gold per hour in Loot & Bags measures them.")
+    p.runs:SetData(RunRows(), "No runs of 5+ minutes yet. Track them with Gold per hour in Loot & Bags.")
     p.pick:Select(kind)
     p.mine.Refresh()
     p.loop:SetShown(kind == "herb" or kind == "ore")
@@ -332,13 +334,13 @@ local function BuildFarm(p)
     p.about = W.Text(f, 11, 0.7, 0.73, 0.77)
     p.about:SetPoint("TOPLEFT", 46, -23)
     p.about:SetPoint("TOPRIGHT", -250, -23)
-    p.loop = W.Primary(W.Button(f, "Gathering loop here", 136, 26, function()
+    p.loop = W.Primary(W.Button(f, "Gathering route", 136, 26, function()
         local F = CF.Map.Gather and CF.Map.Gather.Farm
         if F then F.Toggle() end
     end))
     p.loop:SetPoint("TOPRIGHT", 0, -4)
-    W.Tooltip(p.loop, "Starts or stops a round trip of the spots near where you stand. The same as /cf farm.")
-    p.open = W.Button(f, "Open the map", 100, 26, function() if p.map then G.Show(p.map) end end)
+    W.Tooltip(p.loop, "Starts or stops a farming route around nearby spawns. Same as /cf farm.")
+    p.open = W.Button(f, "Open map", 100, 26, function() if p.map then G.Show(p.map) end end)
     p.open:SetPoint("RIGHT", p.loop, "LEFT", -6, 0)
     p.picture = CF.Map.Picture(f)
     p.picture:SetPoint("TOPLEFT", 0, -46)
@@ -387,14 +389,14 @@ local function ReagentRows(line)
                 local vendor, made, recipe = K.VendorPrice(id), Make(id)
                 local buy = vendor and min(vendor, market or vendor) or market
                 local hint, color = "", W.GREY
-                if vendor and buy == vendor and not (made and made < vendor) then hint, color = "buy at a vendor", "ffffff"
-                elseif made and buy then hint, color = made < buy and "make it" or "buy it", made < buy and W.GREEN or "ffffff"
-                elseif made then hint, color = "make it", W.GREEN end
+                if vendor and buy == vendor and not (made and made < vendor) then hint, color = "buy from vendor", "ffffff"
+                elseif made and buy then hint, color = made < buy and "craft" or "buy", made < buy and W.GREEN or "ffffff"
+                elseif made then hint, color = "craft", W.GREEN end
                 local save = made and buy and buy - made
                 s = { used = 1, sort = buy or made or -1, name = A.NameOf(id), icon = Icon(id), have = (K.Have(id)),
                     value = hint ~= "" and W.C(color, hint:sub(1, 1):upper() .. hint:sub(2)) or "", below = save and math.abs(save) >= 1 and
-                        ("%s %s each"):format(A.Copper(math.abs(save)), save > 0 and "cheaper" or "more to make") or "",
-                    prices = (buy and "Buy for " .. A.Copper(buy) or "No price yet") .. (made and ", make for " .. A.Copper(made) or ""),
+                        ("%s %s each"):format(A.Copper(math.abs(save)), save > 0 and "cheaper" or "more to craft") or "",
+                    prices = (buy and "Buy for " .. A.Copper(buy) or "No known price") .. (made and ", craft for " .. A.Copper(made) or ""),
                     cols = { A.NameOf(id), A.Copper(buy), made and A.Copper(made) or "", W.C(color, hint) } }
                 s.tip = function(tt)
                     tt:SetItemByID(id)
@@ -402,17 +404,17 @@ local function ReagentRows(line)
                     Two("Auction house, each", A.Copper(market))
                     if when then Two("Price seen", A.Age(when) .. " ago") end
                     local usual = A.Average and A.Average(id, 14)
-                    if usual then Two("Usual price", A.Copper(usual)) end
+                    if usual then Two("Market price", A.Copper(usual)) end
                     if vendor then Two("Vendor sells it for", A.Copper(vendor)) end
                     if made then
                         local known = K.Known(recipe.id)
-                        Two("Materials to make it: " .. recipe.name, A.Copper(made))
-                        tt:AddLine(known and "You know it." or known == false and "You don't know that recipe." or K.LineName(recipe.line), 0.7, 0.7, 0.7)
+                        Two("Materials cost: " .. recipe.name, A.Copper(made))
+                        tt:AddLine(known and "You know this recipe." or known == false and "You don't know this recipe." or K.LineName(recipe.line), 0.7, 0.7, 0.7)
                     end
                     local bags, bank, others = K.Have(id)
-                    Two("In your bags, your bank, other characters", ("%d, %d, %d"):format(bags, bank, others))
-                    Two("Recipes that use it", tostring(s.used))
-                    tt:AddLine("Click: its price chart", 0.4, 0.8, 1)
+                    Two("Bags, bank, alts", ("%d, %d, %d"):format(bags, bank, others))
+                    Two("Used in", tostring(s.used))
+                    tt:AddLine("Click: price history", 0.4, 0.8, 1)
                 end
                 s.onClick = function() if A.OpenChart then A.OpenChart(id) end end
                 seen[id] = s
@@ -435,9 +437,11 @@ local function DrawReagents(p)
         if r.sort < 0 then unknown = unknown + 1 end
         if text == "" or r.name:lower():find(text, 1, true) then rows[#rows + 1] = r end
     end
-    p.list:SetData(rows, #all == 0 and (p.line == BAGS and "You carry nothing any recipe we know takes." or "No materials known for it.") or "No material with that in its name.")
-    p.note:SetText(unknown > 0 and ("%d of %d have no price yet: scan the auction house to learn them."):format(unknown, #all)
-        or ("%d materials, prices for one of each. Making one is its own materials at the same prices."):format(#all))
+    p.list:SetData(rows, #all == 0 and (p.line == BAGS and "Nothing in your bags is used in a known recipe." or "No known "
+        .. "materials.") or "No "
+        .. "matching materials.")
+    p.note:SetText(unknown > 0 and ("%d of %d have no price yet: scan the auction house to add them."):format(unknown, #all)
+        or ("%d materials, priced per unit. Craft cost uses the same prices."):format(#all))
     p.pick.Refresh()
 end
 
@@ -445,14 +449,14 @@ local function BuildReagents(p)
     local K = CF.Crafts
     p.text, p.line = "", K.LINES[1]
     for _, line in ipairs(K.Mine() or {}) do p.line = line break end
-    local lines = { { BAGS, "What I carry" } }
+    local lines = { { BAGS, "In my bags" } }
     for _, line in ipairs(K.LINES) do lines[#lines + 1] = { line, K.LineName(line) } end
     p.pick = W.Pick(p, "", lines, function() return p.line end, function(v) p.line = v; DrawReagents(p) end)
     p.pick:SetWidth(180)
     p.pick:SetPoint("TOPLEFT", 0, -2)
     p.pick.button:ClearAllPoints()
     p.pick.button:SetPoint("LEFT")
-    p.search = W.EditBox(p, 260, "Search a material", function(text) p.text = text; if p.list and p.note then DrawReagents(p) end end)
+    p.search = W.EditBox(p, 260, "Search materials", function(text) p.text = text; if p.list and p.note then DrawReagents(p) end end)
     p.search:SetPoint("TOPRIGHT")
     p.list = W.Rows(p, 40, 10)
     p.list:SetPoint("TOPLEFT", 0, -34)
@@ -465,18 +469,17 @@ end
 -- The features
 ---------------------------------------------------------------------------
 farm = CF:NewFeature("market", {
-    key = "farmPrices", label = "What's worth gathering", page = "ledger",
-    tip = "Herbs, ore, cloth, leather and fish by what they sell for now and how common they are: the best zone for each, for your skill and level, "
-        .. "and what you made in an hour in each zone. The amount beside each is for one round of the zone, not for an hour. A click shows where on the map, and its price over time.",
+    key = "farmPrices", label = "What to farm", page = "ledger",
+    tip = "Ranks herbs, ore, cloth, leather and fish by current value, with the best zone for your skill and level.",
     options = {
-        { key = "mine", label = "Only what my skill and level are enough for", default = true },
+        { key = "mine", label = "Only for my skill and level", default = true },
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("farm") end, when = function(f) return f.active end },
     },
     Changed = function() for p, draw in pairs(shown) do if draw == DrawFarm and p:IsVisible() then draw(p) end end end,
 })
 reagents = CF:NewFeature("market", {
-    key = "reagents", label = "Prices of materials", page = "ledger",
-    tip = "Everything a profession's recipes need, with its price, and whether making it is cheaper than buying it.",
+    key = "reagents", label = "Material prices", page = "ledger",
+    tip = "Lists every material a profession uses, its price, and whether crafting it is cheaper than buying.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("materials") end, when = function(f) return f.active end },
     },
@@ -490,5 +493,5 @@ A.Book({ key = "farm", label = "Farm", order = 85, feature = farm, when = functi
     show = function(p) shown[p] = DrawFarm; DrawFarm(p) end, hide = function(p) shown[p] = nil end })
 A.Book({ key = "materials", label = "Materials", order = 90, feature = reagents, when = function() return reagents.active end, build = BuildReagents,
     show = function(p) shown[p] = DrawReagents; DrawReagents(p) end, hide = function(p) shown[p] = nil end })
-A.Command("worth", function() A.OpenBook("farm") end, "/cf worth (what's worth gathering)")
-A.Command("materials", function() A.OpenBook("materials") end, "/cf materials (prices of a profession's materials)")
+A.Command("worth", function() A.OpenBook("farm") end, "/cf worth (what to farm)")
+A.Command("materials", function() A.OpenBook("materials") end, "/cf materials (material prices by profession)")

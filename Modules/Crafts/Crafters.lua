@@ -345,11 +345,11 @@ local function Lines(item)
             local name = c.you and "you" or c.name
             if best == "known" then known[#known + 1] = name
             elseif taught and best == "can" then can[#can + 1] = ("%s (%s)"):format(name, skill)
-            elseif taught and best == "maybe" then can[#can + 1] = ("%s (%s, recipes not read yet)"):format(name, skill)
+            elseif taught and best == "maybe" then can[#can + 1] = ("%s (%s, recipes not scanned yet)"):format(name, skill)
             elseif taught and best == "later" then later[#later + 1] = ("%s (%s, needs %d)"):format(name, skill, recipe.learn) end
         end
         Line(taught and "Known by" or "Made by", known, 0.4, 0.8, 1)
-        Line("Can learn", can, 0.4, 0.87, 0.4)
+        Line("Can be learned by", can, 0.4, 0.87, 0.4)
         Line("Later", later, 0.7, 0.7, 0.7)
     end
     if guild.active and guild:Opt("tooltip") then
@@ -417,7 +417,7 @@ local function Where(c)
     return c.online and W.C(W.GREEN, "online") or W.C(W.GREY, "offline")
 end
 
-local STATE = { can = "could learn it", maybe = "could learn it", later = "needs more skill" }
+local STATE = { can = "can learn it", maybe = "can learn it", later = "needs more skill" }
 
 -- Rows for a search; also what the search found.
 local function Rows(text)
@@ -431,8 +431,9 @@ local function Rows(text)
                 if l then
                     local n = 0
                     for _ in pairs(l.set or {}) do n = n + 1 end
-                    rows[#rows + 1] = { cols = { Class(c.name, c.class), ("%s %d"):format(K.LineName(line), l.rank), l.set and n .. " recipes" or W.C(W.GREY, "not read yet"), Where(c) },
-                        tip = not l.set and function(tt) tt:SetText("Open that window once on this character.") end or nil }
+                    rows[#rows + 1] = { cols = { Class(c.name, c.class), ("%s %d"):format(K.LineName(line), l.rank), l.set and n .. " recipes" or W.C(W.GREY, "not "
+                        .. "scanned yet"), Where(c) },
+                        tip = not l.set and function(tt) tt:SetText("Open that profession once on this character.") end or nil }
                 end
             end
         end
@@ -457,7 +458,7 @@ local function Rows(text)
             end
         end
         if #rows == before and #found <= 5 then
-            rows[#rows + 1] = { cols = { r.name, K.LineName(r.line), W.C(W.GREY, "nobody we know of"), "" }, itemID = r.item }
+            rows[#rows + 1] = { cols = { r.name, K.LineName(r.line), W.C(W.GREY, "no known crafters"), "" }, itemID = r.item }
         end
     end
     return rows, found, more
@@ -473,10 +474,10 @@ end
 local COLUMNS = { { 180, "LEFT", flex = true }, { 120, "LEFT" }, { 170, "LEFT" }, { 60, "LEFT" } }
 local function Window()
     if win then return win end
-    win = K.NewWindow("ConvrgeForeverCrafters", "Who can make it", 600, 440)
-    win.box = W.EditBox(win, 320, "Item or recipe, or Shift-click a link", function() win:Refresh() end)
+    win = K.NewWindow("ConvrgeForeverCrafters", "Find a Crafter", 600, 440)
+    win.box = W.EditBox(win, 320, "Item or recipe name, or Shift-click a link", function() win:Refresh() end)
     win.box:SetPoint("TOPLEFT", 14, -38)
-    win.game = W.Button(win, "Game's guild list", 130, 22, function()
+    win.game = W.Button(win, "Search guild", 130, 22, function()
         local r = win.only
         if r and GameLists() then
             gameList = { r = r }
@@ -484,7 +485,7 @@ local function Window()
         end
     end)
     win.game:SetPoint("LEFT", win.box, "RIGHT", 8, 0)
-    W.Tooltip(win.game, "Asks the game who in your guild knows this recipe. They don't need ConvrgeForever for it.")
+    W.Tooltip(win.game, "Asks the game which guild members know this recipe. They don't need ConvrgeForever.")
     local head = W.ListHeader(win, COLUMNS, { "Recipe", "Profession", "Who", "" })
     head:SetPoint("TOPLEFT", 14, -70)
     head:SetPoint("TOPRIGHT", -14, -70)
@@ -499,9 +500,11 @@ local function Window()
         local rows, found, more = Rows(text)
         self.only = #found == 1 and found[1] or nil
         self.game:SetShown(self.only and guild.active and GameLists() or false)
-        self.list:SetData(rows, text == "" and "Nobody yet. Open your profession windows once on each character." or "No recipe by that name.")
-        self.note:SetText(more and "More than fit here: type a little more." or guild.active and "Click a guild member to write to them. Nothing is sent by itself."
-            or "Guild members show up here with Guild crafters on.")
+        self.list:SetData(rows, text == "" and "No one yet. Open your profession windows once on each character." or "No "
+            .. "recipe has that name.")
+        self.note:SetText(more and "Too many results: type a bit more." or guild.active and "Click a guild member to "
+            .. "start a whisper. Nothing is sent automatically."
+            or "Turn on Guild crafters to include guild members.")
     end
     win.box:HookScript("OnReceiveDrag", function(self)
         local kind, _, link = GetCursorInfo()
@@ -523,7 +526,7 @@ end
 
 function C.Open(text)
     if not (alts.active or guild.active) then
-        CF.Print("switch on Your characters' recipes or Guild crafters first.", M.title)
+        CF.Print("turn on Alt recipes or Guild crafters first.", M.title)
         return CF.Open("crafts", PAGE)
     end
     local w = Window()
@@ -532,21 +535,20 @@ function C.Open(text)
     w:Show()
     W.ApplySkin(w)
 end
-K.Command("crafters", function(rest) C.Open(rest) end, "/cf crafters <item or recipe> (who can make it)")
+K.Command("crafters", function(rest) C.Open(rest) end, "/cf crafters <item or recipe> (find who can make it)")
 
-local function OpenButton(f) return { label = "Look somebody up", kind = "button", click = function() C.Open() end, when = function() return f().active end } end
+local function OpenButton(f) return { label = "Find a crafter", kind = "button", click = function() C.Open() end, when = function() return f().active end } end
 
 alts = CF:NewFeature("crafts", {
-    key = "altRecipes", label = "Your characters' recipes", page = PAGE,
-    tip = "Remembers which recipes each of your characters knows, from their profession windows. Tooltips then say who can make an item and "
-        .. "who could still learn a recipe, and /cf crafters looks it up.",
+    key = "altRecipes", label = "Alt recipes", page = PAGE,
+    tip = "Shows in tooltips which of your characters can make an item or still learn a recipe.",
     options = {
         OpenButton(function() return alts end),
-        { key = "tooltip", label = "On tooltips", default = true },
-        { key = "all", label = "Also characters on other rulesets and of the other faction", default = false },
-        { kind = "note", label = "Open each profession window once per character. After that it keeps up by itself." },
-        { label = "Forget them all", kind = "button", width = 120, click = function()
-            W.Confirm("Forget the recipes of all your characters? Each is read again when its profession windows are opened.", "Forget", function()
+        { key = "tooltip", label = "Show in tooltips", default = true },
+        { key = "all", label = "Include other rulesets and the other faction", default = false },
+        { kind = "note", label = "Open each profession once per character to scan it. After that it updates automatically." },
+        { label = "Clear all", kind = "button", width = 120, click = function()
+            W.Confirm("Clear the saved recipes of all your characters? They're scanned again when you open each profession.", "Clear", function()
                 M.db.crafters = nil
                 Save()
                 Refresh()
@@ -758,15 +760,14 @@ end
 local listening
 guild = CF:NewFeature("crafts", {
     key = "guildCrafters", label = "Guild crafters", page = PAGE,
-    tip = "Shares your recipes with guild members who have this on too, and shows theirs. While it's off nothing is sent, and what "
-        .. "others send isn't kept.",
+    tip = "Shares your recipes with guild members who also have this on, and shows theirs.",
     options = {
         OpenButton(function() return guild end),
-        { key = "tooltip", label = "On tooltips", default = true },
-        { key = "minor", label = "Share cooking and first aid too", default = true },
-        { key = "text", label = "What to ask", kind = "text", width = 300, default = "Hi! Could you make %s for me?",
-          tip = "%s becomes the item. It's put in your chat box: sending it is up to you." },
-        { label = "Forget what I got", kind = "button", width = 130, click = function()
+        { key = "tooltip", label = "Show in tooltips", default = true },
+        { key = "minor", label = "Share Cooking and First Aid too", default = true },
+        { key = "text", label = "Whisper template", kind = "text", width = 300, default = "Hi! Could you make %s for me?",
+          tip = "%s is replaced with the item. The message goes in your chat box for you to send." },
+        { label = "Clear guild data", kind = "button", width = 130, click = function()
             M.db.guild = nil
             Forget()
             Refresh()
@@ -887,9 +888,9 @@ local function Tip(r, n)
     if how == "NONE" then return nil end
     if how == "FIXED" then return "Tip: " .. Money(orders:Opt("silver") * 100) end
     local cost, unknown = K.Cost(r, n)
-    if cost == 0 then return "Tip: no price known for the materials" end
+    if cost == 0 then return "Tip: no known price for the materials" end
     local text = ("Tip: %s%s (%d%% of %s)"):format(#unknown > 0 and "at least " or "", Money(cost * orders:Opt("percent") / 100), orders:Opt("percent"), Money(cost))
-    return #unknown > 0 and text .. (", no price for %d of them"):format(#unknown) or text
+    return #unknown > 0 and text .. (", %d without a price"):format(#unknown) or text
 end
 C.Tip = Tip
 
@@ -905,7 +906,7 @@ local function DrawCard()
     local o = shown
     if not o then card:SetShown(previewing) return end
     card.title:SetText(("%s: %s%s"):format(o.who, o.n > 1 and o.n .. "x " or "", o.r.name))
-    card.state:SetText(o.known and W.C(W.GREEN, "You can make it.") or W.C(W.RED, "You don't know this one."))
+    card.state:SetText(o.known and W.C(W.GREEN, "You can make this.") or W.C(W.RED, "You don't know this recipe."))
     local y = 48
     for i = 1, ROWS do
         local g, fs = o.r.reagents[i], card.rows[i]
@@ -913,7 +914,8 @@ local function DrawCard()
         if g then
             local need, mine, trade = g[2] * o.n, (K.Have(g[1])), InTrade(g[1])
             local color = trade >= need and W.GREEN or trade + mine >= need and "e6e6e6" or W.RED
-            fs:SetText(W.C(color, ("%dx %s"):format(need, W.ItemName(g[1]))) .. W.C(W.GREY, ("   you have %d%s"):format(mine, o.trading and ", in the trade " .. trade or "")))
+            fs:SetText(W.C(color, ("%dx %s"):format(need, W.ItemName(g[1]))) .. W.C(W.GREY, ("   you have %d%s"):format(mine, o.trading and ", "
+                .. "in the trade " .. trade or "")))
             y = y + 16
         end
     end
@@ -951,9 +953,9 @@ local function MakeCard()
     end
     card.close = W.Button(card, "x", 22, 20, function() shown = nil; DrawCard() end)
     card.close:SetPoint("TOPRIGHT", -6, -6)
-    card.chat = W.Button(card, "Materials to chat", 130, 22, function() if shown then K.Whisper(shown.to, Reagents(shown)) end end)
+    card.chat = W.Button(card, "Whisper materials", 130, 22, function() if shown then K.Whisper(shown.to, Reagents(shown)) end end)
     card.chat:SetPoint("BOTTOMLEFT", 10, 8)
-    W.Tooltip(card.chat, "Puts the list into a whisper. You send it yourself.")
+    W.Tooltip(card.chat, "Puts the materials list in a whisper for you to send.")
     card.recipe = W.Button(card, "Open recipe", 110, 22, function()
         if shown and C_TradeSkillUI and C_TradeSkillUI.OpenRecipe then C_TradeSkillUI.OpenRecipe(shown.r.id) end
     end)
@@ -996,14 +998,16 @@ local function TradeChanged() if shown and shown.trading then DrawCard() end end
 
 orders = CF:NewFeature("crafts", {
     key = "craftOrders", label = "Craft requests", page = PAGE,
-    tip = "When somebody whispers you an item or asks for one you can make, a small card shows the materials, what the trade window "
-        .. "already holds and a suggested tip. It comes back when you open a trade with them.",
+    tip = "Shows the materials and a suggested tip when someone whispers you for an item you can craft.",
     options = {
-        { key = "unknown", label = "Also for what I can't make", default = false, tip = "Only for links, and only for your own professions." },
-        { key = "tip", label = "Suggested tip", kind = "choice", default = "PERCENT", choices = { { "NONE", "None" }, { "PERCENT", "Share of the materials" }, { "FIXED", "Set amount" } } },
-        { key = "percent", label = "Percent", kind = "stepper", min = 1, max = 100, step = 1, big = 5, default = 10, when = function(f) return f:Opt("tip") == "PERCENT" end },
+        { key = "unknown", label = "Include items I can't make", default = false, tip = "Links only, and only for your own "
+            .. "professions." },
+        { key = "tip", label = "Suggested tip", kind = "choice", default = "PERCENT", choices = { { "NONE", "None" }, { "PERCENT", "Percentage "
+            .. "of materials" }, { "FIXED", "Fixed "
+            .. "amount" } } },
+        { key = "percent", label = "Percentage", kind = "stepper", min = 1, max = 100, step = 1, big = 5, default = 10, when = function(f) return f:Opt("tip") == "PERCENT" end },
         { key = "silver", label = "Amount (silver)", kind = "stepper", min = 5, max = 10000, step = 5, big = 100, default = 50, when = function(f) return f:Opt("tip") == "FIXED" end },
-        { kind = "note", label = "Links work in any language, questions in English. Not in combat or during boss fights." },
+        { kind = "note", label = "Links work in any language, questions only in English. Hidden in combat and boss encounters." },
     },
     events = {
         CHAT_MSG_WHISPER = OnWhisper,

@@ -26,7 +26,7 @@ X.Compare = function(i, s)
     return { gain = gain, percent = gain, slot = 1, over = worn[1] and Link(worn[1]) or nil, unknown = ID(i) == 2 or nil }
 end
 X.Place = function(id) return id == 2 and 3 or nil end
-X.Wanted = function(id) return id == 2 and "On your list" or nil end
+X.Wanted = function(id) return id == 2 and "On your wishlist" or nil end
 worn[1] = 1
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(8)
 local lines
@@ -46,11 +46,11 @@ local f = CF:Feature("best", "upgradeTips")
 assert(not Show(2):find("Fire")); assert(asked == 0)
 f:Set(true); T.run(3)
 local s = Show(2)
-assert(s:find("+5.0%% for Fire Mage %(over Thing 1%)"), s); assert(s:find("plus an effect we can't weigh"), s)
-assert(s:find("Number 3 we know for this slot") and s:find("On your list"), s)
+assert(s:find("+5.0%% for Fire Mage %(over Thing 1%)"), s); assert(s:find("plus an effect we can't score"), s)
+assert(s:find("#3 pick for this slot") and s:find("On your wishlist"), s)
 local n = asked; Show(2); Show(2); assert(asked == n, "not kept")
 for _, fn in ipairs(changed) do fn() end; Show(2); assert(asked == n + 1)
-assert(Show(3):find("%-6.0%% for Fire Mage")); assert(Show(12):find("About the same for Fire Mage"))
+assert(Show(3):find("%-6.0%% for Fire Mage")); assert(Show(12):find("No change for Fire Mage"))
 assert(Show(11):find("Fire Mage: you can't wear plate")); f:SetOpt("why", false); assert(Show(11) == "")
 assert(Show(6):find("For Fire Mage at level 70")); assert(Show(10) == "" and Show(2, ShoppingTooltip1) == "")
 s = Show(1); assert(s == "", s); from = { getterName = "GetInventoryItem", getterArgs = { "player", 1 } }; assert(not Show(2):find("Fire Mage")); from = nil

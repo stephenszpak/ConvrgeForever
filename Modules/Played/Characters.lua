@@ -125,9 +125,8 @@ local function Soon(f)
 end
 
 feature = CF:NewFeature("played", {
-    key = "characters", label = "Keep each character's details", page = "characters",
-    tip = "Saves professions, rested experience, bag space, item level, durability, unread mail and raid lockouts "
-        .. "of the character you're on, for this page.",
+    key = "characters", label = "Track character details", page = "characters",
+    tip = "Saves this character's professions, rested XP, bag space, gear, mail and raid lockouts.",
     events = {
         PLAYER_LEVEL_UP = Soon, SKILL_LINES_CHANGED = Soon, BAG_UPDATE_DELAYED = Soon, UPDATE_INVENTORY_DURABILITY = Soon,
         PLAYER_EQUIPMENT_CHANGED = Soon, UPDATE_EXHAUSTION = Soon, PLAYER_UPDATE_RESTING = Soon, UPDATE_PENDING_MAIL = Soon,
@@ -299,10 +298,10 @@ local VIEWS = {
         function(e) return Name(e), e.level and tostring(e.level) or NONE, Rested(e.s), Money(e.money, true), Mail(e), Ago(e) end },
     { "skills", "Professions", { { 130, "LEFT" }, { 170, "LEFT", flex = true }, { 180, "LEFT" } }, { "Character", "Professions", "Others" },
         function(e) return Name(e), SkillText(e.s, true), SkillText(e.s, false) end },
-    { "gear", "Gear and bags", { { 150, "LEFT", flex = true }, { 70, "RIGHT" }, { 80, "RIGHT" }, { 100, "RIGHT" } },
+    { "gear", "Gear & Bags", { { 150, "LEFT", flex = true }, { 70, "RIGHT" }, { 80, "RIGHT" }, { 100, "RIGHT" } },
         { "Character", "Item level", "Durability", "Free bag slots" },
         function(e) return Name(e), e.s and e.s.gear and tostring(e.s.gear) or NONE, Percent(e.s and e.s.wear), Free(e.s) end },
-    { "raids", "Raids", { { 150, "LEFT" }, { 250, "LEFT", flex = true } }, { "Character", "Locked to" },
+    { "raids", "Raids", { { 150, "LEFT" }, { 250, "LEFT", flex = true } }, { "Character", "Lockouts" },
         function(e)
             local parts = {}
             for _, r in ipairs(LockedTo(e.s)) do parts[#parts + 1] = ("%s%s (%s)"):format(r.name, Bosses(r), In(r.ends - time())) end
@@ -316,18 +315,19 @@ local function Tip(e, tt)
     tt:SetText(Name(e))
     Line("Ruleset", M.Ruleset(e))
     Line("Level", e.level)
-    Line("Rested, when last seen", Rested(s))
+    Line("Rested XP when last seen", Rested(s))
     if s and s.resting and not e.you then Line("Logged out", "in an inn or city") end
-    Line("Money", Money(e.money))
+    Line("Gold", Money(e.money))
     for _, k in ipairs(s and s.skills or {}) do Line(k.name, k.max > 0 and ("%d / %d"):format(k.rank, k.max) or k.rank) end
     Line("Item level", s and s.gear)
-    Line("Most worn piece", Percent(s and s.wear))
+    Line("Lowest durability", Percent(s and s.wear))
     Line("Free bag slots", Free(s))
     Line("Mail", Mail(e))
     for _, r in ipairs(LockedTo(s)) do Line(r.name .. Bosses(r), "resets in " .. In(r.ends - time())) end
     Line("Last seen", Ago(e))
     if not s then
-        tt:AddLine(feature.active and "Log into this character once for the rest." or "Tick the box above and log into this character for the rest.",
+        tt:AddLine(feature.active and "Log into this character once to see the rest." or "Turn on tracking above, then log "
+            .. "into this character to see the rest.",
             1, 0.8, 0.2, true)
     end
 end
@@ -357,12 +357,12 @@ local function Build(p)
     p.pick = W.Choice(p, "Show", choices, function() return p.view end, function(v) p.view = v; CF.RefreshCurrent() end)
     p.pick:SetPoint("TOPLEFT", 0, -58)
 
-    p.forget = W.Button(p, "Forget", 90, 24, function()
+    p.forget = W.Button(p, "Delete", 90, 24, function()
         local key = p.selected
         if not key then return end
-        W.Confirm(("Forget what this page saved about %s, and take it off the list?\n\nIts played time stays on the Time Played page, "
-            .. "its money in Gold, its items in Stash and its mail in Loot & Bags. Playing it again brings it back."):format(M.CharName(key)),
-            "Forget", function()
+        W.Confirm(("Delete the saved details for %s?\n\nTime Played, Gold, Stash and Mail data are kept. Logging in adds "
+            .. "it back."):format(M.CharName(key)),
+            "Delete", function()
                 Forget(key)
                 p.selected = nil
                 CF.RefreshCurrent()
@@ -383,10 +383,10 @@ local function Refresh(p)
         if e.key == p.selected then chosen = e end
     end
     if not chosen then p.selected = nil end
-    p.note:SetText(not feature.active and "Off: only what your other sections already know is shown. Ticked, each character you log into adds "
-            .. "professions, rested experience, bags, gear and raid lockouts."
-        or bare > 0 and ("%d of %d not read yet: log into each once. Everything is as it was when that character was last played."):format(bare, #all)
-        or "Everything is as it was when that character was last played.")
+    p.note:SetText(not feature.active and "Turn this on to save professions, rested XP, gear and lockouts as you log into "
+        .. "each character."
+        or bare > 0 and ("%d of %d not recorded: log into each once. Details are as of each character's last login."):format(bare, #all)
+        or "Details are as of each character's last login.")
     for key, v in pairs(p.lists) do
         local on = key == p.view
         v.head:SetShown(on)
@@ -400,12 +400,13 @@ local function Refresh(p)
                         CF.RefreshCurrent()
                     end }
             end
-            v.list:SetData(rows, "No characters known yet.")
+            v.list:SetData(rows, "No characters yet.")
         end
     end
     p.forget:SetAlpha(chosen and not chosen.you and 1 or 0.4)
     p.forget:EnableMouse(chosen and not chosen.you or false)
-    p.label:SetText(chosen and "Selected: " .. Name(chosen) or C(GREY, "Click a character to pick it. Hover over one for everything known."))
+    p.label:SetText(chosen and "Selected: " .. Name(chosen) or C(GREY, "Click a character to select it. Hover for full "
+        .. "details."))
 end
 
 M.pages[#M.pages + 1] = { key = "characters", label = "Characters", build = Build, refresh = Refresh }

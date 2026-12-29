@@ -102,7 +102,7 @@ assert(M.db.crafts[key].ready.transmute == ends, "hidden: kept")
 cool = {}
 local function Said(what)
     local n = 0
-    for _, l in ipairs(T.printed) do if l:find("ready again: " .. what, 1, true) then n = n + 1 end end
+    for _, l in ipairs(T.printed) do if l:find("off cooldown: " .. what, 1, true) then n = n + 1 end end
     return n
 end
 assert(Said("Mooncloth (Alt)") == 0)

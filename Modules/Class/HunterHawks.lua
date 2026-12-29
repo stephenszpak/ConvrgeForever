@@ -360,7 +360,7 @@ function F:slash(msg)
         for s in pairs(db.slots) do slots[#slots + 1] = s end
         table.sort(slots)
         CF.Print(format("Summon Hawk: %d out. Totem slots %s. Hawk slots seen: %s. Duration: %s s.",
-            #hawks, readable and "readable" or "hidden (following your casts)",
+            #hawks, readable and "readable" or "hidden (tracking your casts)",
             #slots > 0 and table.concat(slots, ", ") or "none yet", tostring(db.dur)))
     else
         CF.Open("class", "hawks")
@@ -378,10 +378,10 @@ function F.build(p)
     W.Header(p, "Summon Hawk"):SetPoint("TOPLEFT", 0, 0)
     Add(W.Check(p, "Show a timer bar for each hawk", function() return db.show end,
         function(v) db.show = v end,
-        "A small frame with a bar per hawk you have out (two at most). It hides when you have none.", restyle), 0, -24)
-    Add(W.Check(p, "Tenths of a second under 5 seconds", function() return db.tenths end,
+        "A small frame with a bar for each active hawk (max two). Hidden when you have none.", restyle), 0, -24)
+    Add(W.Check(p, "Show tenths of a second under 5 seconds", function() return db.tenths end,
         function(v) db.tenths = v end, nil, restyle), 0, -48)
-    Add(W.Check(p, "Sound when a hawk ends", function() return db.sound end,
+    Add(W.Check(p, "Play a sound when a hawk expires", function() return db.sound end,
         function(v) db.sound = v end, nil, restyle), 0, -72)
     Add(W.Stepper(p, "Width", 100, 400, 5, 25, function() return db.width end,
         function(v) db.width = v end, restyle), 0, -102)
@@ -390,7 +390,7 @@ function F.build(p)
     Add(W.Swatch(p, "Bar color", function() return db.color[1], db.color[2], db.color[3] end,
         function(r, g, b) db.color = { r, g, b } end, restyle), 0, -156)
 
-    p.move = W.Button(p, "Unlock to move", 130, 24, function()
+    p.move = W.Button(p, "Unlock", 130, 24, function()
         SetUnlocked(not unlocked)
         CF.RefreshCurrent()
     end)
@@ -398,7 +398,7 @@ function F.build(p)
     local reset = W.Button(p, "Reset position", 120, 24, function() F:slash("reset") end)
     reset:SetPoint("LEFT", p.move, "RIGHT", 8, 0)
 
-    W.Header(p, "Right now"):SetPoint("TOPLEFT", 0, -228)
+    W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -228)
     p.now = W.Text(p, 12)
     p.now:SetPoint("TOPLEFT", 0, -252)
     p.now:SetPoint("TOPRIGHT", -10, -252)
@@ -408,27 +408,23 @@ function F.build(p)
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 300, nil, 10)
-    p.note:SetText("Summon Hawk puts no buff on you and no debuff on your target: the game keeps each hawk in "
-        .. "one of your totem slots, and that's where the timer comes from. In combat the game may hide those "
-        .. "slots from addons; the bars then start from your own Summon Hawk casts and end when the game "
-        .. "says that slot changed, or after 18 seconds. Only two hawks can be out; a third replaces the "
-        .. "oldest. /cf class hawks unlock | lock | reset | status")
+    p.note:SetText("In combat, timers follow your Summon Hawk casts and last 18 seconds. A third hawk replaces the oldest.")
 end
 
 function F.refresh(p)
     for _, w in ipairs(p.items) do w.Refresh() end
-    p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
+    p.move.text:SetText(unlocked and "Lock" or "Unlock")
     Tick()
     local now = GetTime()
     if #hawks == 0 then
-        p.now:SetText(C(GREY, "Hawks out: ") .. C(GREY, "none"))
+        p.now:SetText(C(GREY, "Active hawks: ") .. C(GREY, "none"))
     else
         local parts = {}
         for _, h in ipairs(hawks) do parts[#parts + 1] = format("%ds left", floor(math.max(0, h.expires - now) + 0.999)) end
-        p.now:SetText(C(GREY, "Hawks out: ") .. C(GREEN, table.concat(parts, ", ")))
+        p.now:SetText(C(GREY, "Active hawks: ") .. C(GREEN, table.concat(parts, ", ")))
     end
     p.how:SetText(C(GREY, "Totem slots: ")
-        .. (source == "game" and C(GREEN, "readable") or C(YELLOW, "hidden by the game; following your casts")))
+        .. (source == "game" and C(GREEN, "readable") or C(YELLOW, "hidden by the game; tracking your casts")))
 end
 
 CF.Class.Add("HUNTER", F)

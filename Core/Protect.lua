@@ -65,7 +65,7 @@ local QUEST, KEY, WEAPON, FISHING_POLE = 12, 13, 2, 20       -- item classes, an
 
 P.Add("tool", function(id)
     local known, _, _, _, _, class, sub = C_Item.GetItemInfoInstant(id)
-    if not known then return "not known to the game yet" end
+    if not known then return "not loaded yet" end
     if TOOLS[id] or (class == WEAPON and sub == FISHING_POLE) then return "a tool" end
     if class == KEY then return "a key" end
 end)
@@ -100,9 +100,9 @@ P.Add("quest", function(id, bag, slot)
     local texts = Wanted()
     if #texts == 0 then return nil end
     local name = Plain((C_Item.GetItemInfo(id)))
-    if not name then return "not known to the game yet" end
+    if not name then return "not loaded yet" end
     name = name:lower()
-    for _, text in ipairs(texts) do if text:find(name, 1, true) then return "wanted by a quest" end end
+    for _, text in ipairs(texts) do if text:find(name, 1, true) then return "needed for a quest" end end
 end)
 
 ---------------------------------------------------------------------------
@@ -118,7 +118,7 @@ P.Add("set", function(id)
         end
     end
     for _, saved in pairs(gear and gear.char and gear.char.saved or {}) do
-        if type(saved) == "table" and saved.id == id then return "goes back on after a set" end
+        if type(saved) == "table" and saved.id == id then return "gets re-equipped after a set" end
     end
     local sets = C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs and C_EquipmentSet.GetEquipmentSetIDs() or {}
     if #sets > 0 and not C_EquipmentSet.GetItemIDs then return "your gear sets can't be read" end
@@ -139,7 +139,7 @@ P.Add("turnin", function(id)
         local on = m.db.on[e.name]
         if on == nil then on = not e.off end
         for _, item in ipairs(on and e.items or {}) do
-            if item[1] == id then return "for a turn-in" end
+            if item[1] == id then return "needed for a turn-in" end
         end
     end
 end)

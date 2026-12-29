@@ -27,8 +27,9 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("gear", {
     title = "Gear",
-    short = "Gear sets for each situation, on a small bar",
-    description = "Situational gear sets on a small bar: equip an on-use trinket for a big pull and your normal gear goes back on after combat.",
+    short = "Situational gear sets on a small bar",
+    description = "Situational gear sets on a small bar. Pop an on-use trinket for a big pull and your normal gear returns "
+        .. "after combat.",
     settings = { ["bar.point"] = "point" },
     defaults = {
         bar = { show = true, locked = false, up = true },
@@ -299,7 +300,7 @@ local function Unequip(slot)
             return true
         end
     end
-    Say("no bag space to take off your " .. SLOT_NAME[slot]:lower() .. " item.")
+    Say("no bag space to unequip your " .. SLOT_NAME[slot]:lower() .. " item.")
     return false
 end
 
@@ -410,7 +411,7 @@ TakeOff = function(s)
     if next(req) then
         Request(req)
     else
-        if IsWorn(s) then Say("nothing saved to put back over " .. s.name .. "; change those slots yourself.") end
+        if IsWorn(s) then Say("nothing saved to re-equip over " .. s.name .. ". Change those slots yourself.") end
         Changed()
     end
 end
@@ -657,12 +658,12 @@ function M:slash(msg)
         TakeOffAll()
     elseif lower == "help" then
         CF.Print("commands:", "Gear")
-        print("   /cf gear  - open the Gear page")
-        print("   /cf gear <set name>  - put a set on, or take it off")
-        print("   /cf gear off  - take off every set")
+        print("   /cf gear  - open gear settings")
+        print("   /cf gear <set name>  - equip or unequip a set")
+        print("   /cf gear off  - unequip every set")
         print("   /cf gear bar  - show or hide the bar")
-        print("   /cf gear teach <mob type>  - remember your target as that type (Naga, Ogre...)")
-        print("   /cf gear forget  - forget what your target was taught as")
+        print("   /cf gear teach <mob type>  - save your target's mob type (Naga, Ogre...)")
+        print("   /cf gear forget  - clear your target's saved mob type")
     elseif lower:match("^teach%s") and M.Teach then
         M.Teach(strtrim(msg:sub(6)))
     elseif lower == "forget" and M.Teach then
@@ -676,7 +677,7 @@ function M:slash(msg)
 end
 
 -- Keybinding labels (Options > Keybindings > AddOns > ConvrgeForever)
-_G["BINDING_NAME_CLICK ConvrgeGearUseButton:LeftButton"] = "Gear: put on / use on-use set"
+_G["BINDING_NAME_CLICK ConvrgeGearUseButton:LeftButton"] = "Gear: equip / use on-use set"
 
 ---------------------------------------------------------------------------
 -- Sets page
@@ -684,7 +685,7 @@ _G["BINDING_NAME_CLICK ConvrgeGearUseButton:LeftButton"] = "Gear: put on / use o
 local selected     -- set being edited
 local deleteArmed
 
-local RESTORE_TEXT = { use = "after use", combat = "after combat", manual = "when you say" }
+local RESTORE_TEXT = { use = "after use", combat = "after combat", manual = "manually" }
 
 local function SetLabel(s)
     local tag = IsWorn(s) and C(GREEN, " on") or (IsActive(s) and C(YELLOW, " going on") or "")
@@ -695,7 +696,7 @@ local function BuildSets(p)
     local function refresh() CF.RefreshCurrent() end
 
     -- List of sets
-    W.Header(p, "Your sets"):SetPoint("TOPLEFT", 0, 0)
+    W.Header(p, "Sets"):SetPoint("TOPLEFT", 0, 0)
     local cols = { { 150 } }
     p.list = W.List(p, cols, 22, 14)
     p.list:SetPoint("TOPLEFT", 0, -22)
@@ -707,9 +708,9 @@ local function BuildSets(p)
         Changed()
     end)
     p.new:SetPoint("BOTTOMLEFT", 0, 24)
-    p.offAll = W.Button(p, "Take off all", 86, 22, function() TakeOffAll() end)
+    p.offAll = W.Button(p, "Unequip all", 86, 22, function() TakeOffAll() end)
     p.offAll:SetPoint("LEFT", p.new, "RIGHT", 4, 0)
-    W.Tooltip(p.offAll, "Puts back everything any set covered.")
+    W.Tooltip(p.offAll, "Re-equips everything your sets replaced.")
 
     -- Editor
     local ed = CreateFrame("Frame", nil, p)
@@ -735,7 +736,7 @@ local function BuildSets(p)
         end, function() Changed() end)
     p.kind:SetPoint("TOPLEFT", 0, -32)
 
-    p.restore = W.Choice(ed, "Take off", { { "use", "After use" }, { "combat", "Combat" }, { "manual", "Manual" } },
+    p.restore = W.Choice(ed, "Swap Back", { { "use", "After use" }, { "combat", "Combat" }, { "manual", "Manual" } },
         function() return selected and selected.restore end,
         function(v)
             if v == "use" and selected.kind ~= "onuse" then return end
@@ -745,7 +746,7 @@ local function BuildSets(p)
 
     local hint = W.Text(ed, 11, 0.55, 0.55, 0.55)
     hint:SetPoint("TOPLEFT", 0, -86)
-    hint:SetText("Click a slot to use what you're wearing there. Drop an item on it from your bags. Right-click clears.")
+    hint:SetText("Click a slot to use what you're wearing, or drop an item on it. Right-click to clear.")
     hint:SetWidth(340)
     hint:SetWordWrap(true)
 
@@ -810,7 +811,7 @@ local function BuildSets(p)
         p.cells[i] = cell
     end
 
-    p.toggle = W.Button(ed, "Put on", 90, 22, function()
+    p.toggle = W.Button(ed, "Equip", 90, 22, function()
         if selected then Toggle(selected) end
     end)
     p.toggle:SetPoint("TOPLEFT", 0, -318)
@@ -836,7 +837,7 @@ local function BuildSets(p)
         end
     end)
     p.imbue:SetPoint("LEFT", p.delete, "RIGHT", 4, 0)
-    W.Tooltip(p.imbue, "Click to change. After this set swaps your weapons, the bar's imbue button reminds you to put it back on.")
+    W.Tooltip(p.imbue, "Click to change. When this set swaps your weapon, the imbue button reminds you to reapply it.")
 
     p.info = W.Text(ed, 12)
     p.info:SetPoint("TOPLEFT", 0, -350)
@@ -851,8 +852,8 @@ local function BuildSets(p)
     p.empty:SetPoint("TOPLEFT", 0, 0)
     p.empty:SetWidth(340)
     p.empty:SetWordWrap(true)
-    p.empty:SetText("Make a set with \"New set\". An on-use set is one item you press, like an AoE trinket: "
-        .. "the bar puts it on, the same button uses it, and your old item goes back after combat.")
+    p.empty:SetText("Click \"New set\" to start. An on-use set equips an item, uses it from the same button, then swaps "
+        .. "your old one back after combat.")
 end
 
 local function RefreshSets(p)
@@ -895,7 +896,7 @@ local function RefreshSets(p)
             end
         end
         local worn = IsWorn(selected)
-        p.toggle.text:SetText((worn or IsActive(selected)) and "Take off" or "Put on")
+        p.toggle.text:SetText((worn or IsActive(selected)) and "Unequip" or "Equip")
         p.delete.text:SetText(deleteArmed == selected and C(RED, "Click to confirm") or "Delete")
         p.delete:SetWidth(deleteArmed == selected and 120 or 90)
         local shaman = M.IsShaman and M.IsShaman()
@@ -911,21 +912,22 @@ local function RefreshSets(p)
                 lines[#lines + 1] = "Use: " .. W.ItemName(item) .. C(GREY, " (" .. SLOT_NAME[slot]:lower() .. ")")
                     .. (left > 0 and C(YELLOW, ("  ready in %d:%02d"):format(left / 60, left % 60)) or C(GREEN, "  ready"))
             else
-                lines[#lines + 1] = C(YELLOW, "No item with a \"Use:\" effect in this set yet.")
+                lines[#lines + 1] = C(YELLOW, "No on-use item in this set yet.")
             end
         end
         if selected.kind == "slayer" then
             lines[#lines + 1] = selected.mob and ("Slayer set for " .. selected.mob .. C(GREY, " (rebuild it on the Slayer tab)"))
-                or C(YELLOW, "Not tied to a mob type: build slayer sets on the Slayer tab.")
+                or C(YELLOW, "No mob type: build slayer sets on the Slayer tab.")
         end
-        lines[#lines + 1] = C(GREY, ("%d slot%s · comes off %s"):format(CountSlots(selected),
+        lines[#lines + 1] = C(GREY, ("%d slot%s · swaps back %s"):format(CountSlots(selected),
             CountSlots(selected) == 1 and "" or "s", RESTORE_TEXT[selected.restore] or "manually"))
         p.info:SetText(table.concat(lines, "\n"))
     end
 
     local why = Swapping() and BlockedBy()
-    local reasons = { combat = "after combat", casting = "after your cast", cursor = "once your cursor is empty", dead = "once you're alive" }
-    p.status:SetText(why and C(YELLOW, "Gear change waiting: goes through " .. reasons[why] .. ".")
+    local reasons = { combat = "after combat", casting = "after your cast", cursor = "once your cursor is empty", dead = "once "
+        .. "you rez" }
+    p.status:SetText(why and C(YELLOW, "Gear swap pending: goes through " .. reasons[why] .. ".")
         or (status ~= "" and status or ""))
 end
 
@@ -937,17 +939,17 @@ local function BuildOptions(p)
     W.Header(p, "Bar"):SetPoint("TOPLEFT", 0, 0)
     p.items = {
         W.Check(p, "Show the gear bar", function() return db.bar.show end,
-            function(v) db.bar.show = v end, "Showing or hiding the bar waits until combat ends.", changed),
+            function(v) db.bar.show = v end, "The bar will show or hide after combat.", changed),
         W.Check(p, "Lock the bar", function() return db.bar.locked end,
-            function(v) db.bar.locked = v end, "Unlocked, Shift-drag a button to move the bar.", changed),
+            function(v) db.bar.locked = v end, "While unlocked, Shift-drag a button to move the bar.", changed),
     }
-    p.dir = W.Choice(p, "Menus open", { { true, "Up" }, { false, "Down" } },
+    p.dir = W.Choice(p, "Menu direction", { { true, "Up" }, { false, "Down" } },
         function() return db.bar.up end, function(v) db.bar.up = v end, changed)
 
     p.alerts = {
-        W.Check(p, "Chat message", function() return db.alertChat end, function(v) db.alertChat = v end, nil, changed),
+        W.Check(p, "Announce in chat", function() return db.alertChat end, function(v) db.alertChat = v end, nil, changed),
         W.Check(p, "Sound", function() return db.alertSound end, function(v) db.alertSound = v end, nil, changed),
-        W.Check(p, "On-screen message", function() return db.alertScreen end, function(v) db.alertScreen = v end, nil, changed),
+        W.Check(p, "Announce on screen", function() return db.alertScreen end, function(v) db.alertScreen = v end, nil, changed),
         W.Check(p, "Only in dungeons and raids", function() return db.alertInstanceOnly end,
             function(v) db.alertInstanceOnly = v end, nil, changed),
     }
@@ -955,17 +957,14 @@ local function BuildOptions(p)
     p.items[1]:SetPoint("TOPLEFT", 0, -24)
     p.items[2]:SetPoint("TOPLEFT", 0, -48)
     p.dir:SetPoint("TOPLEFT", 0, -76)
-    local h2 = W.Header(p, "Ready alerts for on-use items")
+    local h2 = W.Header(p, "On-Use Ready Alerts")
     h2:SetPoint("TOPLEFT", 0, -120)
     for i, w in ipairs(p.alerts) do w:SetPoint("TOPLEFT", 0, -144 - (i - 1) * 24) end
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(note, p, 0, 250, nil, 10)
-    note:SetText("Bar: hover a button to pick a set. On-use button: click to put the set on, click again to use it "
-        .. "(works in combat), Shift-click to take it off. A freshly equipped trinket can't be used for about 30 seconds; "
-        .. "the button shows that countdown.\n\nKeybind: Options > Keybindings > AddOns > ConvrgeForever > "
-        .. "\"Gear: put on / use on-use set\".\n\nGear can't change in combat. A swap you ask for in combat goes through "
-        .. "when combat ends.")
+    note:SetText("Click the on-use button to equip, click again to use, Shift-click to unequip. Freshly equipped trinkets "
+        .. "have a 30 sec cooldown.")
 end
 
 local function RefreshOptions(p)

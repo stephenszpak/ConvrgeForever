@@ -240,8 +240,8 @@ function G.SearchBox(parent, width)
     box:SetText(search)
     boxes[#boxes + 1] = box
     box:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
-    W.Tooltip(box, "A name or a kind of item, or any of these words:\nboe, bound, quest, junk, new, gear, set\ngrey, green, blue, epic\n>60, <40, =55 (item level)\n"
-        .. "Put ! before a word for everything else.")
+    W.Tooltip(box, "Search by name, item type or keyword:\nboe, bound, quest, junk, new, gear, set, gray, green, blue, "
+        .. "epic, >60 (item level). Use ! to exclude.")
     return box
 end
 
@@ -250,8 +250,9 @@ end
 ---------------------------------------------------------------------------
 local LAST = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
 local PLAIN_BAGS = NUM_BAG_SLOTS or 4
-local FAMILY = { [1] = "Quiver", [2] = "Ammo pouch", [4] = "Soul bag", [8] = "Leatherworking bag", [16] = "Inscription bag", [32] = "Herb bag",
-    [64] = "Enchanting bag", [128] = "Engineering bag", [256] = "Keyring", [512] = "Gem bag", [1024] = "Mining bag" }
+local FAMILY = { [1] = "Quiver", [2] = "Ammo Pouch", [4] = "Soul Bag", [8] = "Leatherworking Bag", [16] = "Inscription Bag", [32] = "Herb "
+    .. "Bag",
+    [64] = "Enchanting Bag", [128] = "Engineering Bag", [256] = "Keyring", [512] = "Gem Bag", [1024] = "Mining Bag" }
 
 local feature
 local win, grid
@@ -295,7 +296,9 @@ local function Order()
         local key = Special(bag)
         if key and not seen[key] then
             seen[key] = true
-            order[#order + 1] = { key = key, label = FAMILY[tonumber(key:match("%d+$"))] or key == "bag:reagents" and "Reagent bag" or "Special bag", folded = G.Folded(key) }
+            order[#order + 1] = { key = key, label = FAMILY[tonumber(key:match("%d+$"))] or key == "bag:reagents" and "Reagent "
+                .. "Bag" or "Special "
+                .. "Bag", folded = G.Folded(key) }
         end
     end
     return order
@@ -344,8 +347,10 @@ local function BagIcon(i)
         local inv = InventorySlot(b.bag)
         if b.bag == 0 then GameTooltip:SetText(BACKPACK_TOOLTIP or "Backpack", 1, 1, 1)
         elseif b.bag == G.KEYRING then GameTooltip:SetText(KEYRING or "Keyring", 1, 1, 1)
-        elseif not (GetInventoryItemID("player", inv) and GameTooltip:SetInventoryItem("player", inv)) then GameTooltip:SetText("No bag here", 1, 1, 1) end
-        GameTooltip:AddLine("Click: light up what's in it" .. (b.bag > 0 and "\nDrag: take the bag off. Drop a bag here to put it on" or ""), 0.4, 0.8, 1)
+        elseif not (GetInventoryItemID("player", inv) and GameTooltip:SetInventoryItem("player", inv)) then GameTooltip:SetText("Empty "
+            .. "bag slot", 1, 1, 1) end
+        GameTooltip:AddLine("Click: highlight its contents" .. (b.bag > 0 and "\nDrag: unequip the bag. Drop a bag here to "
+            .. "equip it" or ""), 0.4, 0.8, 1)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", function() grid:Highlight(bagRow.pinned); GameTooltip_Hide() end)
@@ -382,7 +387,7 @@ end
 ---------------------------------------------------------------------------
 local function MoneyTip(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
-    GameTooltip:SetText("Money", 1, 1, 1)
+    GameTooltip:SetText("Gold", 1, 1, 1)
     local gold = CF.modules.gold
     local known = gold and gold.running and gold.Characters and gold.Characters() or {}
     local sum, n = 0, 0
@@ -396,7 +401,7 @@ local function MoneyTip(self)
         end
     end
     if n > 15 then GameTooltip:AddLine(("and %d more"):format(n - 15), 0.6, 0.6, 0.6) end
-    if n > 1 then GameTooltip:AddDoubleLine("Together", MoneyText(sum), 1, 0.82, 0, 1, 1, 1) end
+    if n > 1 then GameTooltip:AddDoubleLine("Total", MoneyText(sum), 1, 0.82, 0, 1, 1, 1) end
     if n == 0 then GameTooltip:AddDoubleLine("This character", MoneyText(Plain(GetMoney()) or 0), 0.8, 0.8, 0.8, 1, 1, 1) end
     GameTooltip:Show()
 end
@@ -479,17 +484,17 @@ local function Build()
         end,
     })
     win:AddButton("Options", 56, nil, function() CF.Open("bags", "window") end)
-    win:AddButton("Bags", 40, "Your bags themselves: take one off, put one on, or light up what's in it.", function()
+    win:AddButton("Bags", 40, "Show bag slots: swap bags or highlight their contents.", function()
         feature:SetOpt("bagRow", not feature:Opt("bagRow"))
     end)
-    win.sort = win:AddButton("Sort", 40, "Tidies up your bags. How is set under Sections & sorting.", function() G.Sort("bags") end)
+    win.sort = win:AddButton("Sort", 40, "Sorts your bags. Options are under Sections & Sorting.", function() G.Sort("bags") end)
     win.search = G.SearchBox(win.body, 100)
     win.search:SetPoint("TOPLEFT", win.body, "TOPLEFT", PAD, -TOP)
     win.search:SetPoint("TOPRIGHT", win.body, "TOPRIGHT", -PAD - 92, -TOP)
     win.fresh = W.Button(win.body, "+ Section", 86, 20, function() G.NewSectionClick() end)
     win.fresh:SetPoint("TOPRIGHT", win.body, "TOPRIGHT", -PAD, -TOP)
     win.fresh:SetScript("OnReceiveDrag", function() G.NewSectionClick() end)
-    W.Tooltip(win.fresh, "Drop an item here for a new section with that item in it. Then drop more items on its title.")
+    W.Tooltip(win.fresh, "Drop an item here to create a section for it, then drop more items on the section's title.")
     bagRow = CreateFrame("Frame", nil, win.body)
     bagRow:SetPoint("TOPLEFT", win.body, "TOPLEFT", PAD, -(TOP + 24))
     bagRow:SetSize(260, ICON)
@@ -523,9 +528,9 @@ function G.BagsBlocked()
         if CF.AddOnLoaded(name) then
             if name == "EllesmereUIBags" then
                 local on = CF.Overlaps.Theirs(CF.Overlaps.Find("bagWindow"))
-                return on and "EllesmereUI shows your bags" or "EllesmereUI's bags are only gone after a reload"
+                return on and "EllesmereUI is showing your bags" or "EllesmereUI's bags need a reload to turn off"
             end
-            return name .. " shows your bags"
+            return name .. " is showing your bags"
         end
     end
 end
@@ -620,13 +625,13 @@ local function Hooks(f)
 end
 
 local function Usable()
-    if not feature.active then Say("The bag window is off. You can switch it on in /cf bags.") return false end
-    if feature.blocked then Say(("Ours stays shut: %s."):format(feature.blocked)) return false end
+    if not feature.active then Say("The bag window is off. Turn it on in /cf bags.") return false end
+    if feature.blocked then Say(("Our bag window stays closed: %s."):format(feature.blocked)) return false end
     return parked or false
 end
 function G.OpenBags()
     if not Usable() or win:IsShown() then return end
-    if not CanShow() then return Say("It can't be opened in combat this way. Your bag key works.") end
+    if not CanShow() then return Say("Can't open it this way in combat. Use your bag keybind.") end
     want, feature.mine = true, true
     win:Show()
 end
@@ -636,38 +641,38 @@ G.Command("open", G.ToggleBags, "/cf bags open")
 
 local key = CreateFrame("Button", "ConvrgeForeverBags", UIParent)
 key:SetScript("OnClick", function() CF.Try("bags", G.ToggleBags) end)
-_G["BINDING_NAME_CLICK ConvrgeForeverBags:LeftButton"] = "Open our bag window"
+_G["BINDING_NAME_CLICK ConvrgeForeverBags:LeftButton"] = "Open bag window"
 
-local THEMES = { { "auto", "Like our other windows" } }
+local THEMES = { { "auto", "Match other windows" } }
 for _, t in ipairs(CF.Themes.list) do THEMES[#THEMES + 1] = { t.key, t.label } end
 
 feature = CF:NewFeature("bags", {
-    key = "bagWindow", page = "window", group = "Your bags", label = "One window for your bags",
-    tip = "All your bags in one window, opened with your bag keys and by vendors, the mail and the bank as always. "
-        .. "It stays shut while EllesmereUI or another bag addon shows your bags.",
+    key = "bagWindow", page = "window", group = "Your Bags", label = "Combined bag window",
+    tip = "Shows all your bags in one window. Paused while EllesmereUI or another bag addon is showing them.",
     options = {
-        { key = "byType", label = "In sections by type", default = true, tip = "Off: one grid in the order of your bags." },
-        { key = "pack", label = "Small sections side by side", default = true, when = function(f) return f:Opt("byType") end },
-        { key = "foldEmpty", label = "Empty slots as one slot with a number", default = true, tip = "You can still drop things on it." },
-        { key = "bottom", label = "Fill from", kind = "choice", choices = { { false, "The top" }, { true, "The bottom" } }, default = false },
+        { key = "byType", label = "Group into sections by type", default = true, tip = "When off, items show in one grid in bag order." },
+        { key = "pack", label = "Place small sections side by side", default = true, when = function(f) return f:Opt("byType") end },
+        { key = "foldEmpty", label = "Combine empty slots", default = true, tip = "You can still drop "
+            .. "items on it." },
+        { key = "bottom", label = "Fill from", kind = "choice", choices = { { false, "Top" }, { true, "Bottom" } }, default = false },
         { key = "columns", label = "Columns", kind = "stepper", min = 8, max = 30, step = 1, big = 4, default = 12 },
         { key = "size", label = "Slot size", kind = "stepper", min = 22, max = 56, step = 1, big = 6, default = 36 },
-        { key = "gap", label = "Space between slots", kind = "stepper", min = 0, max = 12, step = 1, big = 4, default = 4 },
-        { key = "keyring", label = "Show the keyring", default = true },
+        { key = "gap", label = "Slot spacing", kind = "stepper", min = 0, max = 12, step = 1, big = 4, default = 4 },
+        { key = "keyring", label = "Show keyring", default = true },
         { key = "special", label = "Quivers, soul bags and profession bags", kind = "choice", default = "OWN",
-          choices = { { "OWN", "On their own" }, { "MIX", "With the rest" }, { "HIDE", "Hidden" } } },
-        { key = "bagRow", label = "Show the bags themselves", default = false },
-        { key = "glow", label = "Glow on new items", default = true },
-        { key = "dock", label = "Bag space row under the window", default = true, tip = "The row of Loot & Bags, if you have it on." },
+          choices = { { "OWN", "Separate" }, { "MIX", "Combined" }, { "HIDE", "Hidden" } } },
+        { key = "bagRow", label = "Show bag slots", default = false },
+        { key = "glow", label = "Highlight new items", default = true },
+        { key = "dock", label = "Show the bag space row below", default = true, tip = "Requires Bag space in Loot & Bags." },
         { key = "atVendor", label = "Open at vendors", default = true },
         { key = "atMail", label = "Open at the mailbox", default = true },
         { key = "atBank", label = "Open at the bank", default = true },
         { key = "atAuction", label = "Open at the auction house", default = true },
         { key = "atTrade", label = "Open when trading", default = true },
         { key = "theme", label = "Colors", kind = "choice", choices = THEMES, default = "auto" },
-        { key = "scale", label = "Window size (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
-        { key = "alpha", label = "Background (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
-        { label = "Open it", kind = "button", width = 100, click = function() G.OpenBags() end },
+        { key = "scale", label = "Window scale (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
+        { key = "alpha", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
+        { label = "Open", kind = "button", width = 100, click = function() G.OpenBags() end },
     },
     events = {
         PLAYER_MONEY = function() if win and win:IsShown() then Foot() end end,
@@ -683,7 +688,7 @@ feature = CF:NewFeature("bags", {
         f.footing, f.mine = nil, nil
         f.blocked = G.BagsBlocked()
         if f.blocked then
-            if M.db.blockedBy ~= f.blocked then Say(("Our bag window stays shut: %s."):format(f.blocked)) end       -- once, not every login
+            if M.db.blockedBy ~= f.blocked then Say(("Our bag window stays closed: %s."):format(f.blocked)) end       -- once, not every login
             M.db.blockedBy = f.blocked
             return
         end

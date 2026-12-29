@@ -6,8 +6,8 @@ if not EllesmereUI then return end
 
 local M = CF:NewModule("eui", {
     title = "EllesmereUI",
-    short = "Colors and tidies up EllesmereUI's windows",
-    description = "Color EllesmereUI from a theme, tidy up its windows and skin the ones it leaves alone.",
+    short = "Themes and skins for EllesmereUI's windows",
+    description = "Color EllesmereUI to match a theme, clean up its windows and skin the ones it doesn't cover.",
     group = "account",
     offByDefault = true,
     defaults = {},

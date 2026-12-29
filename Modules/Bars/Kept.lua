@@ -77,7 +77,7 @@ local function Best(f, want)
     local note
     for kind, s in pairs(spared) do
         if not best[kind] or s.amount > best[kind].amount then
-            note = ("Left alone: %s, %s."):format(Plain((C_Item.GetItemInfo(s.id))) or "something better", s.why)
+            note = ("Skipped: %s, %s."):format(Plain((C_Item.GetItemInfo(s.id))) or "something better", s.why)
         end
     end
     return best, note, seen
@@ -148,7 +148,7 @@ local function UseBoth(parts, a, b, both)
         return Item(a)
     end
     parts[1] = { ("/castsequence [nomod:shift] reset=combat/120 %s, %s"):format(Item(a), Item(b)) }
-    parts[2] = { "/use [mod:shift] " .. Item(b), EXTRA, "the Shift line" }
+    parts[2] = { "/use [mod:shift] " .. Item(b), EXTRA, "the Shift modifier" }
     return ""
 end
 
@@ -168,7 +168,7 @@ local function Spell(f, key)
     if text == "" then return nil end
     local name = strtrim((text:gsub("%b[]", ""):gsub("%b()", "")))
     local known = name ~= "" and (not (C_Spell and C_Spell.GetSpellInfo) or C_Spell.GetSpellInfo(name))
-    return text, not known and ("You don't have a spell called %s."):format(name) or nil
+    return text, not known and ("You don't know a spell called %s."):format(name) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -245,13 +245,13 @@ end
 local function TakeOver(f, name)
     local _, _, before = B.FindMacro(name, true)
     if not before then return MakeAgain(f, name) end
-    W.Confirm(("Replace the text of your macro %s with ours? The text it has now is kept, and a button here puts it back."):format(name),
+    W.Confirm(("Replace the text of your macro %s? Your version is saved and can be restored with a button here."):format(name),
         "Replace", function()
             if not f.active or not Free() then return end
             local _, _, now = B.FindMacro(name, true)
             local e = now and Entry(f, name)
             if not e then return end
-            if now ~= before then return Say(("%s changed meanwhile, so it was left alone."):format(name)) end
+            if now ~= before then return Say(("%s changed in the meantime, so it was skipped."):format(name)) end
             local old = Saved(name).old or {}
             Saved(name).old = old
             old[#old + 1] = now
@@ -266,8 +266,8 @@ local function PutBack(name)
     local old = Saved(name).old
     if not (old and #old > 0) or not Free() then return end
     local ok, why = B.WriteMacro({ name = name, body = old[#old], char = true })
-    if not ok then return Say(why == "edited" and ("%s was changed since, so it was left alone."):format(name)
-        or ("%s couldn't be put back."):format(name)) end
+    if not ok then return Say(why == "edited" and ("%s was changed since, so it was skipped."):format(name)
+        or ("%s couldn't be restored."):format(name)) end
     old[#old] = nil
     M.char.macros[name] = nil       -- the player's again
     status[name] = { "theirs" }
@@ -277,7 +277,7 @@ end
 local function Delete(name)
     if not Free() then return end
     local ok = B.ForgetMacro(name, true)
-    if not ok then Say(("You changed %s, so it's yours: delete it in the macro window if you don't want it."):format(name)) end
+    if not ok then Say(("You edited %s, so it's yours now. Delete it in the macro window if you don't want it."):format(name)) end
     if ok then status[name] = nil end
     RefreshPage()
 end
@@ -288,14 +288,14 @@ end
 -- Checks and saves them: a problem in words, or nothing.
 local function SetLines(f, name, where, text)
     local e = f.active and Entry(f, name)
-    if not e then return "This macro isn't being kept right now." end
+    if not e then return "This macro isn't being updated right now." end
     local lines, own = Lines(text), Saved(name)
     for i, line in ipairs(lines) do
-        if not line:find("^[/#]") then return ("Line %d doesn't start with / or #, so the game would say it in chat."):format(i) end
+        if not line:find("^[/#]") then return ("Line %d doesn't start with / or #, so you'd say it in chat."):format(i) end
     end
     local new = table.concat(lines, "\n")
     local over = Length(Whole(e.show, e.parts, where == "before" and new or own.before, where == "after" and new or own.after)) - B.MACRO_MAX
-    if over > 0 then return ("%d letters too many: a macro holds %d."):format(over, B.MACRO_MAX) end
+    if over > 0 then return ("%d characters too long: the limit is %d."):format(over, B.MACRO_MAX) end
     own[where] = new ~= "" and new or nil
     Now(f)
 end
@@ -308,8 +308,8 @@ local function EditLines(f, name, where)
     local function Hint(text)
         text = table.concat(Lines(text), "\n")
         local left = B.MACRO_MAX - other - (text ~= "" and #text + 1 or 0)
-        return left >= 0 and ("%d letters left. If the macro outgrows its room later, your lines go from the bottom up."):format(left)
-            or W.C(W.YELLOW, ("%d letters too many."):format(-left))
+        return left >= 0 and ("%d characters left. If the macro runs out of room, your lines are dropped from the bottom up."):format(left)
+            or W.C(W.YELLOW, ("%d characters too long."):format(-left))
     end
     local function Accept(text) return SetLines(f, name, where, text) end
     local box = W.TextBox(("%s: lines %s it"):format(name, where), Hint(own[where]), own[where], Accept)
@@ -327,23 +327,23 @@ end
 ---------------------------------------------------------------------------
 local STATES = {
     made = "Up to date.", changed = "Up to date.", same = "Up to date.",
-    edited = "You changed this macro, so it isn't updated any more.",
-    theirs = "You have a macro of your own with this name, so it's left alone.",
-    gone = "You deleted or renamed this macro, so it wasn't made again.",
-    long = "It doesn't fit in a macro, so it wasn't updated. Shorten what you typed.",
+    edited = "You edited this macro, so it no longer updates.",
+    theirs = "You already have a macro with this name, so it wasn't changed.",
+    gone = "You deleted or renamed this macro, so it wasn't recreated.",
+    long = "Too long for a macro, so it wasn't updated. Shorten your lines.",
 }
 local GOOD = { made = true, changed = true, same = true }
 
 local function StateText(f, name, needed)
     local s = status[name]
-    if not f.active or not needed then return W.C(W.YELLOW, "Not kept up to date any more. It's still there in case it's on your bars.") end
-    if not s then return "Getting it ready." end
+    if not f.active or not needed then return W.C(W.YELLOW, "No longer updating. It's kept in case it's on your bars.") end
+    if not s then return "Preparing." end
     if s[1] == "busy" then
         return W.C(W.YELLOW, s[2] == "not in combat" and "Waiting for combat to end." or ("Waiting: %s."):format(s[2] or "?"))
     end
     local text = STATES[s[1]]
     if s[1] == "full" then
-        text = ("All %d macro places of this character are taken. Delete one, then make it here."):format((select(2, B.MacroLimits())))
+        text = ("All %d macro slots on this character are full. Delete one, then create it here."):format((select(2, B.MacroLimits())))
     end
     text = GOOD[s[1]] and text or W.C(W.YELLOW, text or "It couldn't be updated.")
     return s[2] and text .. " " .. s[2] or text
@@ -364,15 +364,20 @@ local function MakeRow(panel, f, name)
         W.Tooltip(b, tip)
         return b
     end
-    r.pick = Button("Pick up", 80, function() PickUp(name) end, "Puts it on your cursor: click a place on your action bars.")
+    r.pick = Button("Pick up", 80, function() PickUp(name) end, "Puts it on your cursor so you can place it on your bars.")
     r.pick:RegisterForDrag("LeftButton")
     r.pick:SetScript("OnDragStart", function() PickUp(name) end)
-    r.before = Button("Lines before", 100, function() EditLines(f, name, "before") end, "Your own lines at the top of this macro, on this character.")
-    r.after = Button("Lines after", 100, function() EditLines(f, name, "after") end, "Your own lines at the end of this macro, on this character.")
-    r.take = Button("Take it over", 110, function() TakeOver(f, name) end, "Replaces your text with ours, after asking. Your text is kept.")
-    r.make = Button("Make it", 110, function() MakeAgain(f, name) end, "Tries to make the macro.")
-    r.back = Button("Put mine back", 110, function() PutBack(name) end, "Gives the macro the text it had before we took it over, and leaves it alone.")
-    r.delete = Button("Delete macro", 110, function() Delete(name) end, "Deletes this macro of ours. A place on your bars that uses it stops working.")
+    r.before = Button("Lines before", 100, function() EditLines(f, name, "before") end, "Your own lines at the start of "
+        .. "this macro, for this character.")
+    r.after = Button("Lines after", 100, function() EditLines(f, name, "after") end, "Your own lines at the end of this "
+        .. "macro, for this character.")
+    r.take = Button("Overwrite", 110, function() TakeOver(f, name) end, "Replaces your macro's text after confirming. "
+        .. "Your version is saved.")
+    r.make = Button("Create", 110, function() MakeAgain(f, name) end, "Creates the macro.")
+    r.back = Button("Restore mine", 110, function() PutBack(name) end, "Restores your original text and stops updating "
+        .. "the macro.")
+    r.delete = Button("Delete macro", 110, function() Delete(name) end, "Deletes this macro. Any action button using it "
+        .. "stops working.")
 
     function r:Place(width, needed)
         local s = f.active and needed and status[name]
@@ -380,7 +385,7 @@ local function MakeRow(panel, f, name)
         local _, _, body = B.FindMacro(name, true)
         local ours = M.char.macros[name] ~= nil
         self:SetWidth(width)
-        self.head:SetText(body and ("%s (%d of %d letters)"):format(name, #body, B.MACRO_MAX) or name)
+        self.head:SetText(body and ("%s (%d of %d characters)"):format(name, #body, B.MACRO_MAX) or name)
         W.Span(self.state, self, 0, 17, nil, 0)
         self.state:SetText(StateText(f, name, needed))
         local y = 17 + math.max(12, self.state:GetStringHeight()) + 5
@@ -473,9 +478,9 @@ end
 ---------------------------------------------------------------------------
 -- The features
 ---------------------------------------------------------------------------
-local KEPT_OPTION = { key = "kept", label = "Leave what's on your keep list alone", default = true }
-local KIT_OPTION = { key = "kit", label = "Don't use up your raid kit", default = false, was = true,
-    tip = "On, the best potion or food is passed over when it's in the kit you set up under Consumables. Conjured things are used either way." }
+local KEPT_OPTION = { key = "kept", label = "Skip items on your keep list", default = true }
+local KIT_OPTION = { key = "kit", label = "Save your raid kit", default = false, was = true,
+    tip = "Skips potions and food in your Consumables kit. Conjured items are always used." }
 
 -- def: names, Build, OWN = { [option] = true } for options saved per character, and a feature's fields.
 local function Keep(def)
@@ -516,22 +521,22 @@ local function With(events)
     for event, fn in pairs(BAGS) do events[event] = events[event] or fn end
     return events
 end
-local ORDER_TIP = "One at a time: the first press uses the first, the next press the other, and Shift goes straight to the second. "
-    .. "It starts over after combat or two quiet minutes. While the one that's next is cooling down, a press does nothing."
-local function PerPress() return { key = "press", label = "One press uses", kind = "choice", default = "ONE", tip = ORDER_TIP,
+local ORDER_TIP = "Uses one item per press, or the second with Shift. Resets after combat or two minutes idle."
+local function PerPress() return { key = "press", label = "Each press uses", kind = "choice", default = "ONE", tip = ORDER_TIP,
     choices = { { "ONE", "One, then the other" }, { "BOTH", "Both at once" } } } end
 
 Keep({
     version = 2, key = "healthMacro", label = "Health macro", names = { "CF Health" }, events = BAGS, OWN = { heal = true },
-    tip = "Your best healthstone and healing potion. Every macro here is made for this character, brought up to date out of combat, and "
-        .. "yours to drag to a bar.",
+    tip = "Uses your best healthstone and healing potion. Updates out of combat, ready to drag to your bars.",
     options = {
-        { key = "first", label = "First", kind = "choice", choices = { { "STONE", "Healthstone" }, { "POTION", "Potion" } }, default = "STONE" },
+        { key = "first", label = "Use first", kind = "choice", choices = { { "STONE", "Healthstone" }, { "POTION", "Potion" } }, default = "STONE" },
         PerPress(),
-        { key = "heal", label = "Then heal yourself with", kind = "text", placeholder = "Spell name", tip = "Saved for this character. Empty for none." },
-        { key = "healWhen", label = "Cast it", kind = "choice", choices = { { "ALWAYS", "On every press" }, { "EMPTY", "Only when you carry neither" } },
+        { key = "heal", label = "Then heal yourself with", kind = "text", placeholder = "Spell name", tip = "Saved per "
+            .. "character. Leave blank for none." },
+        { key = "healWhen", label = "Cast it", kind = "choice", choices = { { "ALWAYS", "On every press" }, { "EMPTY", "Only "
+            .. "when out of both" } },
             default = "EMPTY", when = function(f) return f:Opt("heal") ~= "" end,
-            tip = "Whether you carry any is looked at out of combat, so it can't change during a fight." },
+            tip = "Checked out of combat, so it can't change mid-fight." },
         KIT_OPTION, KEPT_OPTION,
     },
     Build = function(f)
@@ -553,11 +558,11 @@ Keep({
 
 Keep({
     version = 2, key = "manaMacro", label = "Mana macro", names = { "CF Mana" }, events = BAGS,
-    tip = "Your mana gem, or a rune, and your best mana potion.",
+    tip = "Uses your mana gem or a rune, plus your best mana potion.",
     options = {
-        { key = "first", label = "First", kind = "choice", choices = { { "GEM", "Gem or rune" }, { "POTION", "Potion" } }, default = "GEM" },
+        { key = "first", label = "Use first", kind = "choice", choices = { { "GEM", "Gem or rune" }, { "POTION", "Potion" } }, default = "GEM" },
         PerPress(),
-        { key = "runes", label = "Use Dark and Demonic Runes when you have no gem", default = true, tip = "They cost you health." },
+        { key = "runes", label = "Use Dark and Demonic Runes if you have no gem", default = true, tip = "These cost health." },
         KIT_OPTION, KEPT_OPTION,
     },
     Build = function(f)
@@ -583,16 +588,16 @@ local NO_MANA = { WARRIOR = true, ROGUE = true }
 
 Keep({
     version = 2, key = "foodMacro", label = "Food macro", names = { "CF Food", "CF Drink" },
-    tip = "The food and drink in your bags that restore the most at your level.",
+    tip = "Uses the best food and water in your bags for your level.",
     options = {
-        { key = "drink", label = "Drink", kind = "choice", default = "WITH",
-            choices = { { "WITH", "In the same macro" }, { "OWN", "In its own macro" }, { "NO", "Food only" } } },
-        { key = "conjured", label = "Conjured first, even when it restores less", default = false, was = true,
-            tip = "As long as it restores at least half as much as the best you carry. When it restores the same, conjured goes first either way." },
-        { key = "buffs", label = "Use food that gives Well Fed when it restores more", default = true,
-            tip = "Or when it's all you carry. Off, it's left for when you want it." },
-        { key = "fedFirst", label = "Buff food first while you aren't Well Fed", default = false,
-            tip = "Goes back to plain food once you have the buff. Where the game hides buffs it stays with what it knew last." },
+        { key = "drink", label = "Water", kind = "choice", default = "WITH",
+            choices = { { "WITH", "Same macro" }, { "OWN", "Separate macro" }, { "NO", "Food only" } } },
+        { key = "conjured", label = "Prefer conjured, even if it restores less", default = false, was = true,
+            tip = "As long as it restores at least half as much as your best. Conjured always wins ties." },
+        { key = "buffs", label = "Use Well Fed food when it restores more", default = true,
+            tip = "Or when it's all you have. When off, buff food is saved." },
+        { key = "fedFirst", label = "Eat buff food first when not Well Fed", default = false,
+            tip = "Switches to regular food once you have the buff." },
         KIT_OPTION, KEPT_OPTION,
     },
     events = With({
@@ -636,11 +641,11 @@ Keep({
         if mode == "OWN" and thirsty then
             list[2] = { name = "CF Drink", parts = {}, blind = not seen }
             Fill(list[2], water)
-            if not water then list[2].note = "No drink to use." end
+            if not water then list[2].note = "No water to drink." end
             water = nil
         end
         Fill(list[1], food, water)
-        if not food then list[1].note = Join("No food to use.", note) end
+        if not food then list[1].note = Join("No food to eat.", note) end
         return list
     end,
 })
@@ -652,10 +657,12 @@ local WHO = {
 }
 Keep({
     version = 2, key = "bandageMacro", label = "Bandage macro", names = { "CF Bandage" }, events = With({ SKILL_LINES_CHANGED = Soon }),
-    tip = "The best bandage your First Aid allows.",
+    tip = "Uses the best bandage your First Aid allows.",
     options = {
-        { key = "who", label = "Bandage", kind = "choice", default = "TARGET", tip = "Only friendly, living targets. With none, yourself.",
-            choices = { { "SELF", "Yourself" }, { "TARGET", "Friendly target, else yourself" }, { "MOUSE", "Under the mouse, target, yourself" } } },
+        { key = "who", label = "Bandage", kind = "choice", default = "TARGET", tip = "Only living friendly targets, "
+            .. "otherwise yourself.",
+            choices = { { "SELF", "Yourself" }, { "TARGET", "Friendly target, then self" }, { "MOUSE", "Mouseover, "
+                .. "target, then self" } } },
         KIT_OPTION, KEPT_OPTION,
     },
     Build = function(f)
@@ -677,12 +684,12 @@ end
 Keep({
     key = "trinketMacro", label = "Trinket macro", names = { "CF Trinkets" }, OWN = { spell = true },
     events = { PLAYER_EQUIPMENT_CHANGED = Soon, SPELLS_CHANGED = Soon, UPDATE_MACROS = Soon },
-    tip = "Uses your trinkets, alone or right before a spell. A trinket with nothing to use is left out. Some trinkets don't work "
-        .. "together: then the first one goes off, and the other on a later press.",
+    tip = "Uses your on-use trinkets, alone or before a spell. If they share a cooldown, press again for the second.",
     options = {
         { key = "which", label = "Trinkets", kind = "choice", choices = { { "BOTH", "Both" }, { "TOP", "Top" }, { "BOTTOM", "Bottom" } }, default = "BOTH" },
         { key = "fight", label = "Only in combat", default = false },
-        { key = "spell", label = "Then cast", kind = "text", placeholder = "Spell name", tip = "Saved for this character. Empty for none." },
+        { key = "spell", label = "Then cast", kind = "text", placeholder = "Spell name", tip = "Saved per character. Leave "
+            .. "blank for none." },
     },
     Build = function(f)
         local which, parts, show = f:Opt("which"), {}, nil
@@ -690,7 +697,7 @@ Keep({
             if which ~= not_ and HasUse(slot) then parts[#parts + 1] = { ("/use %s%d"):format(f:Opt("fight") and "[combat] " or "", slot), slot = slot } end
         end
         table.sort(parts, function(a, b) return a.slot < b.slot end)
-        local note = #parts == 0 and "No trinket here has anything to use." or nil
+        local note = #parts == 0 and "Neither trinket has an on-use effect." or nil
         if parts[1] then show = tostring(parts[1].slot) end
         local spell, unknown = Spell(f, "spell")
         if spell then
@@ -715,14 +722,15 @@ Keep({
         UPDATE_MACROS = Soon,
         GROUP_ROSTER_UPDATE = function(f) if f:Opt("announce") ~= "NO" then Soon(f) end end,
     },
-    tip = "Makes your target your focus, and can mark it and tell your group.",
+    tip = "Sets your focus target, and can mark it and announce it to your group.",
     options = {
-        { key = "mouse", label = "What's under the mouse first", default = true },
+        { key = "mouse", label = "Use mouseover first", default = true },
         { key = "clear", label = "Shift clears your focus", default = true },
-        { key = "mark", label = "Mark it with", kind = "choice", choices = MARKS, default = 0, tip = "In a raid only the leader and assistants can mark." },
-        { key = "announce", label = "Tell your group", kind = "choice", default = "NO",
+        { key = "mark", label = "Mark it with", kind = "choice", choices = MARKS, default = 0, tip = "Raids require lead "
+            .. "or assist." },
+        { key = "announce", label = "Announce to group", kind = "choice", default = "NO",
             choices = { { "NO", "No" }, { "PARTY", "Party" }, { "GROUP", "Raid when in one" } },
-            tip = "Said on every press. The line is only in the macro while you're in a group, looked at out of combat." },
+            tip = "Announced on every press. Only added while you're in a group." },
     },
     Build = function(f)
         local parts, on = {}, f:Opt("mouse") and "[@mouseover,exists][@target]" or "[@target]"

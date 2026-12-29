@@ -41,9 +41,9 @@ local function DayTip(self)
     local function Two(a, b) GameTooltip:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
     if d then
         if d.low then Two("Lowest price", A.Copper(d.low)) end
-        if d.usual then Two("Usual price", A.Copper(d.usual)) end
-        if d.n then Two("How many on sale", BreakUpLargeNumbers and BreakUpLargeNumbers(d.n) or tostring(d.n)) end
-    else GameTooltip:AddLine("No price seen that day.", 0.7, 0.7, 0.7) end
+        if d.usual then Two("Market price", A.Copper(d.usual)) end
+        if d.n then Two("Quantity listed", BreakUpLargeNumbers and BreakUpLargeNumbers(d.n) or tostring(d.n)) end
+    else GameTooltip:AddLine("No price recorded that day.", 0.7, 0.7, 0.7) end
     if marks then
         if marks.bought then Two("You bought " .. marks.bought.n, "each " .. A.Copper(marks.bought.each)) end
         if marks.sold then Two("You sold " .. marks.sold.n, "each " .. A.Copper(marks.sold.each)) end
@@ -128,8 +128,9 @@ local function Draw(c)
         if m.bought then Label(c, "B", "CENTER", X(day), Y(m.bought.each), WAS_BOUGHT) end
         if m.sold then Label(c, "S", "CENTER", X(day), Y(m.sold.each), WAS_SOLD) end
     end
-    c.legend:SetText(("%s   %s   bars: how many on sale   %s you bought   %s you sold"):format(
-        W.C(("%02x%02x%02x"):format(accent[1] * 255, accent[2] * 255, accent[3] * 255), "lowest price"), W.C("9e9e9e", "usual price"), W.C("66bfff", "B"), W.C("ffcc33", "S")))
+    c.legend:SetText(("%s   %s   bars: quantity listed   %s bought   %s sold"):format(
+        W.C(("%02x%02x%02x"):format(accent[1] * 255, accent[2] * 255, accent[3] * 255), "lowest price"), W.C("9e9e9e", "market "
+            .. "price"), W.C("66bfff", "B"), W.C("ffcc33", "S")))
 
     for i = 1, c.days do
         local h = c.hovers[i]
@@ -167,7 +168,7 @@ function A.Chart(parent, key, days)
     c.legend:SetPoint("TOPRIGHT", -8, -7)
     c.empty = W.Text(c, 12, 0.55, 0.55, 0.55)
     c.empty:SetPoint("CENTER")
-    c.empty:SetText("No prices seen for this yet.")
+    c.empty:SetText("No price history yet.")
     function c:Set(k, d) self.key, self.days = k, d or self.days or DAYS; Draw(self) end
     c:SetScript("OnSizeChanged", function(self) if self.days then Draw(self) end end)
     charts[c] = true
@@ -245,13 +246,14 @@ local function Facts(key)
     if A.Average then usual, days = A.Average(key, DAYS) end
     Row("Auction house, each", A.Copper(price))
     if price and (from or when) then Row("Price seen", ("%s%s"):format(when and A.Age(when) .. " ago" or "", from and (when and ", " or "") .. (FROM[from] or from) or "")) end
-    Row(usual and days and ("Usual price, over %d days"):format(days) or "Usual price", usual and A.Copper(usual) or W.C(W.GREY, "too few days seen"))
+    Row(usual and days and ("Market price (%d days)"):format(days) or "Market price", usual and A.Copper(usual) or W.C(W.GREY, "not "
+        .. "enough data"))
     if price and usual and usual > 0 then
         local p = floor(price / usual * 100 - 100 + 0.5)
-        Row("Compared with the usual price", p == 0 and "the same" or W.C(p < 0 and W.GREEN or W.YELLOW, ("%d%% %s"):format(math.abs(p), p < 0 and "lower" or "higher")))
+        Row("Compared to market price", p == 0 and "the same" or W.C(p < 0 and W.GREEN or W.YELLOW, ("%d%% %s"):format(math.abs(p), p < 0 and "lower" or "higher")))
     end
     local vendor = CF.Items.Vendor(id)
-    if vendor and vendor > 0 then Row("Vendor pays you", A.Copper(vendor)) end
+    if vendor and vendor > 0 then Row("Vendor price", A.Copper(vendor)) end
 
     local L = A.Ledger
     local paid, nPaid = L.Bought(key)
@@ -259,23 +261,25 @@ local function Facts(key)
     local sold, expired = L.Rate(key)
     if paid or got or sold + expired > 0 then
         Head("Your ledger")
-        if paid then Row(("You bought %d, for each"):format(nPaid), A.Copper(paid)) end
-        if got then Row(("You sold %d, for each after the cut"):format(nGot), A.Copper(got)) end
-        if sold + expired > 0 then Row("Your auctions that sold", ("%d%% (%d of %d)"):format(sold / (sold + expired) * 100 + 0.5, sold, sold + expired)) end
+        if paid then Row(("Bought %d, each"):format(nPaid), A.Copper(paid)) end
+        if got then Row(("Sold %d, each after cut"):format(nGot), A.Copper(got)) end
+        if sold + expired > 0 then Row("Sell rate", ("%d%% (%d of %d)"):format(sold / (sold + expired) * 100 + 0.5, sold, sold + expired)) end
     end
 
-    Head("Where to get it")
+    Head("Sources")
     local n = #rows
     local asks = K.VendorPrice(id)
     if asks then Row("Vendor sells it for", A.Copper(asks)) end
     for i, r in ipairs(K.ByItem(id) or {}) do
         if i > 6 then break end
         local cost, unknown = K.Cost(r, 1)
-        Row(("Make it (%s): %s"):format(K.LineName(r.line), r.name), #unknown == #r.reagents and W.C(W.GREY, "materials: no prices") or (#unknown > 0 and "materials over " or "materials ") .. A.Copper(cost / max(1, r.makes or 1)),
+        Row(("Craft (%s): %s"):format(K.LineName(r.line), r.name), #unknown == #r.reagents and W.C(W.GREY, "materials: "
+            .. "no prices") or (#unknown > 0 and "materials "
+            .. "over " or "materials ") .. A.Copper(cost / max(1, r.makes or 1)),
             function(tt)
                 tt:SetText(r.name, 1, 1, 1)
                 for _, g in ipairs(r.reagents) do tt:AddDoubleLine(g[2] .. " " .. A.NameOf(g[1]), K.Unit(g[1]) and A.Copper(K.Unit(g[1]) * g[2]) or "no price", 0.9, 0.9, 0.9, 1, 1, 1) end
-                if K.OpenRecipes then tt:AddLine("Click: look at the recipe", 0.4, 0.8, 1) end
+                if K.OpenRecipes then tt:AddLine("Click: view recipe", 0.4, 0.8, 1) end
             end, K.OpenRecipes and CF.modules.crafts.running and function() K.OpenRecipes(r.line, r.name) end or nil)
     end
     local G = A.Gathering
@@ -287,9 +291,9 @@ local function Facts(key)
         end
     elseif G and G.Kind(id) then
         G.When(function() if not G.Where(id) then return end for p in pairs(shown) do if p:IsVisible() and p.key == key then p.list:SetData(Facts(key)) end end end)
-        Row("Looking up where it grows...", "")
+        Row("Looking up locations...", "")
     end
-    if #rows == n then Row(W.C(W.GREY, "Not made or sold as far as we know: a drop, or a quest."), "") end
+    if #rows == n then Row(W.C(W.GREY, "Not crafted or sold by vendors as far as we know: a drop or quest reward."), "") end
     return rows
 end
 
@@ -309,26 +313,27 @@ function LISTS.bags()
         if x ~= y then return x > y end
         return a[2] < b[2]
     end)
-    return out, "Nothing in your bags can be sold."
+    return out, "Nothing in your bags can be auctioned."
 end
 function LISTS.watched()
     local out = {}
     for _, x in ipairs(A.Watch and A.Watch.All() or {}) do out[#out + 1] = { x.key, x.name } end
-    return out, "Nothing on your watch list yet. Set a price for an item here and press Watch."
+    return out, "Your watch list is empty. Set a price for an item here and click Watch."
 end
 function LISTS.traded()
     local out, seen = {}, {}
     for _, e in ipairs(A.Ledger.Entries()) do
         if e.key and not seen[e.key] and #out < 80 then seen[e.key] = true; out[#out + 1] = { e.key, e.name } end
     end
-    return out, "What you buy and sell is listed here."
+    return out, "Items you buy and sell are listed here."
 end
 
 local Show
 local function DrawItems(p)
     local text = p.search:GetText()
     local list, why
-    if text ~= "" then list, why = A.FindItems(text), #text < 2 and "Two letters at least." or "Nothing we know the name of. Try the item's link or number."
+    if text ~= "" then list, why = A.FindItems(text), #text < 2 and "Enter at least two letters." or "No matching items. Try an "
+        .. "item link or ID."
     else list, why = LISTS[p.from]() end
     local rows = {}
     for i, t in ipairs(list) do
@@ -349,9 +354,11 @@ function Show(p, key)
     p.icon:SetTexture(Icon(key))
     local price, when = A.PriceOf(key)
     local usual = A.Average and A.Average(key, DAYS)
-    p.now:SetText(price and A.Copper(price) .. " each" .. (when and W.C(W.GREY, "  ·  seen " .. A.Age(when) .. " ago") or "") or "No price known yet")
+    p.now:SetText(price and A.Copper(price) .. " each" .. (when and W.C(W.GREY, "  ·  seen " .. A.Age(when) .. " ago") or "") or "No "
+        .. "known price")
     local off = price and usual and usual > 0 and floor(price / usual * 100 - 100 + 0.5)
-    p.off:SetText(off and off ~= 0 and W.C(off < 0 and W.GREEN or W.RED, ("%d%% %s its usual price"):format(math.abs(off), off < 0 and "below" or "above")) or usual and "At its usual price" or "")
+    p.off:SetText(off and off ~= 0 and W.C(off < 0 and W.GREEN or W.RED, ("%d%% %s market price"):format(math.abs(off), off < 0 and "below" or "above")) or usual and "At "
+        .. "market price" or "")
     p.chart:Set(key, DAYS)
     p.list:SetData(Facts(key))
     local on = A.Watch ~= nil and A.Watch.On()
@@ -380,7 +387,7 @@ local function Build(p)
     p.lists.tight = true
     p.lists:SetPoint("TOPLEFT", 7, -7)
     p.lists:Place(262)
-    p.search = W.EditBox(side, 260, "Any item: name, link or number", function() if p.items then DrawItems(p) end end)
+    p.search = W.EditBox(side, 260, "Any item: name, link or ID", function() if p.items then DrawItems(p) end end)
     p.search:SetPoint("TOPLEFT", 7, -40)
     p.search:SetPoint("TOPRIGHT", -7, -40)
     p.items = W.Rows(side, 32, 10)
@@ -389,7 +396,7 @@ local function Build(p)
 
     p.pick = W.Text(p, 13, 0.6, 0.63, 0.67)
     p.pick:SetPoint("TOPLEFT", 296, -12)
-    p.pick:SetText("Pick an item on the left, or search any.")
+    p.pick:SetText("Select an item on the left, or search for one.")
     local f = CreateFrame("Frame", nil, p)
     p.right = f
     f:SetPoint("TOPLEFT", 284, 0)
@@ -408,7 +415,7 @@ local function Build(p)
     p.off:SetPoint("TOPLEFT", 48, -40)
     local l = W.Text(f, 11, 0.6, 0.63, 0.67)
     l:SetPoint("TOPRIGHT", -78, -1)
-    l:SetText("Tell me at this price or less")
+    l:SetText("Alert me at or below")
     p.watch = W.Primary(W.Button(f, "Watch", 72, 24, function()
         if not p.key then return end
         A.Watch.Add(p.key, A.Buying.Parse(p.most:GetText()))
@@ -440,9 +447,8 @@ function A.OpenChart(key)
 end
 
 feature = CF:NewFeature("market", {
-    key = "charts", label = "Price charts", page = "ledger",
-    tip = "A page with what's in your bags, what you watch and what you traded, and any item you look up: its lowest and usual price and how many there were over the last 14 days, how far it is from usual, "
-        .. "what you paid and got for it, and where it comes from. It shows what your scans have seen and searches for nothing.",
+    key = "charts", label = "Price history", page = "ledger",
+    tip = "Shows 14 days of prices and quantities for any item, plus your own trades and where to get it.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() A.OpenBook("chart") end, when = function(f) return f.active end },
     },
@@ -471,7 +477,7 @@ local function Again()
 end
 CF.On("PLAYER_LOGIN", function() if A.OnPrices then A.OnPrices(Again) end end)
 
-A.Book({ key = "chart", label = "Price graph", order = 80, feature = feature, when = function() return feature.active end, build = Build,
+A.Book({ key = "chart", label = "Price history", order = 80, feature = feature, when = function() return feature.active end, build = Build,
     show = function(p) shown[p] = true; index = nil
         if not p.key then local first = LISTS[p.from]()[1]; if first then return Show(p, first[1]) end end
         if p.key then Show(p, p.key) else DrawItems(p) end
@@ -480,4 +486,4 @@ A.Command("chart", function(rest)
     local list = rest ~= "" and A.FindItems(rest) or {}
     if list[1] then return A.OpenChart(list[1][1]) end
     A.OpenBook("chart")
-end, "/cf chart <item> (its price over the last 14 days)")
+end, "/cf chart <item> (14-day price history)")

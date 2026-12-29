@@ -42,7 +42,7 @@ T.fire("ADDON_LOADED", "Blizzard_Professions")
 T.OpenTrade(197); T.run(1)
 assert(S.Shown() and game:IsShown(), "ours is there, and the game's stays open")
 assert(game:GetEffectiveScale() < 0.05 and game:GetParent():GetAlpha() == 0, "out of sight")
-assert(Said("switch off Crafting window"), "said once")
+assert(Said("turn off Crafting window"), "said once")
 assert(K.StandIn() and not (CF:Feature("crafts", "recipeInfo").panel and CF:Feature("crafts", "recipeInfo").panel:IsShown()), "no panel beside it")
 assert(not CF:Feature("crafts", "queue").list.frame:IsShown(), "the queue is in the window")
 
@@ -64,12 +64,12 @@ box:SetText(""); Button("Not learned"):Click()
 
 -- The recipe
 S.Select(7001); T.run(1)
-assert(K.Selected().id == 7001 and Shows("Always gives a skill point."))
-assert(Shows("Profit: 54s") and Shows("Materials cost") and Shows("Auction house keeps 5%") and Shows("54s"))
-assert(Shows("or 3 with what's in your bank"), "2 now, 3 with the bank")
+assert(K.Selected().id == 7001 and Shows("Guaranteed skill-up."))
+assert(Shows("Profit: 54s") and Shows("Materials cost") and Shows("Auction cut 5%") and Shows("54s"))
+assert(Shows("or 3 including your bank"), "2 now, 3 with the bank")
 S.Select(7002); T.run(1)
-assert(Shows("Profit not known yet") and Shows("No price yet: scan the auction house to see profit."))
-assert(Shows("Missing: 2 Item 9103, waiting in your bank."))
+assert(Shows("Profit unknown") and Shows("No price yet: scan the auction house to see profit."))
+assert(Shows("Missing: 2 Item 9103, in your bank."))
 
 -- Making it: only what's possible, from a click
 local n = #T.trade.made
@@ -82,21 +82,21 @@ assert(Button("Create all (2)"):GetPoint() == "BOTTOMLEFT" and Button("Create 2"
 Button("Create all (2)"):Click(); assert(T.trade.made[n + 2] == "7001 x 2")
 T.trade.needs[7001] = { { name = "Loom", met = false } }; T.run(2)
 assert(Shows("You need: Loom.")); Button("Create"):Click(); assert(#T.trade.made == n + 2)
-T.trade.needs[7001][1].met = true; T.trade.cooldown[7001] = 3600; T.run(2); assert(Shows("again in")); T.trade.cooldown[7001] = nil
+T.trade.needs[7001][1].met = true; T.trade.cooldown[7001] = 3600; T.run(2); assert(Shows("Off cooldown in")); T.trade.cooldown[7001] = nil
 T.combat = true; Button("Create"):Click(); T.combat = false; assert(#T.trade.made == n + 2)
 bags[9100] = 1; Button("Create"):Click(); assert(#T.trade.made == n + 2, "the bags are looked at again"); bags[9100] = 9
 
 -- The queue lives in it, and counts down once for each
 T.fire("BAG_UPDATE_DELAYED"); T.run(1)
 Button("Add to queue"):Click(); T.run(1)
-assert(#K.Queue.List() == 1 and K.Queue.List()[1].n == 2 and Shows("Queue (1)") and Shows("To make"))
+assert(#K.Queue.List() == 1 and K.Queue.List()[1].n == 2 and Shows("Queue (1)") and Shows("To craft"))
 T.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7001); assert(K.Queue.List()[1].n == 1)
 CF:Feature("crafts", "queue"):Set(false)
 T.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "x", 7001); assert(#K.Queue.List() == 0, "with its own feature off too")
 assert(K.Queue.Add(7001, 1), "it's seen here"); K.Queue.Clear()
-Button("Skill-up Plan"):Click(); T.run(1); assert(Shows("Plan up to") and Shows("The cheapest way from 110"))
+Button("Skill-up Plan"):Click(); T.run(1); assert(Shows("Target skill") and Shows("Cheapest path from 110"))
 for _, b in ipairs(T.frames) do if b:IsVisible() and Under(b) and b:GetScript("OnEnter") then T.try("tip", b:GetScript("OnEnter"), b) end end
-Button("Worth It?"):Click()
+Button("Profit"):Click()
 
 -- An enchant: something to put it on is picked first
 S.Open(333); T.run(1); assert(S.Shown() and K.OpenLine() == 333 and K.Selected().id == 7004)
@@ -107,11 +107,11 @@ Button("Enchant"):Click(); assert(menu and #T.trade.made == n + 2); menu()
 Button("Enchant"):Click(); assert(T.trade.made[n + 3] == "7004 > Item-1", T.trade.made[n + 3])
 
 -- The game's window for this visit, and back
-Button("Game's window"):Click(); T.run(1)
+Button("Default window"):Click(); T.run(1)
 assert(not S.Shown() and game:IsShown() and game:GetEffectiveScale() == 1 and game:GetParent():GetAlpha() == 1 and f.back:IsShown())
 assert(T.trade.asked[#T.trade.asked] == 7004, "on the same recipe")
 f.back:Click(); assert(S.Shown() and not f.back:IsShown())
-Button("Game's window"):Click(); T.ShutTrade(); T.run(1); T.OpenTrade(197); T.run(1); assert(S.Shown(), "only for that visit")
+Button("Default window"):Click(); T.ShutTrade(); T.run(1); T.OpenTrade(197); T.run(1); assert(S.Shown(), "only for that visit")
 -- Not ours to show: another player's recipes, and the page with all professions
 T.ShutTrade(); T.run(1); T.trade.linked = true; T.OpenTrade(197); T.run(1)
 assert(not S.Shown() and game:GetEffectiveScale() == 1); T.trade.linked = nil

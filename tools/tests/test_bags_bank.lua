@@ -68,7 +68,7 @@ assert(Count() == all - 1, "folded in the bank too"); G.SetFolded(G.SectionOf(G.
 
 -- Trade goods, except what's kept
 CF.Protect.Keep(22, true)
-for _, b in ipairs(T.frames) do if b.text and rawget(b, "_scripts").OnClick and type(b.text) == "table" and b.text._text == "Put trade goods away" then b:Click() end end
+for _, b in ipairs(T.frames) do if b.text and rawget(b, "_scripts").OnClick and type(b.text) == "table" and b.text._text == "Deposit trade goods" then b:Click() end end
 T.run(4)
 assert(#used == 2 and used[1][1] == 20 and used[1][2] == 0 and world[0][3] and world[0][2], "moved " .. #used)
 assert(closed == 0)

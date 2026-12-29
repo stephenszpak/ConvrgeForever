@@ -81,10 +81,10 @@ local PAD, GAP = 3, 1
 
 function H.StackOptions(options, d)
     for _, o in ipairs({
-        { key = "max", label = "Rows at most", kind = "stepper", min = 1, max = 25, step = 1, big = 5, default = d.max },
+        { key = "max", label = "Max rows", kind = "stepper", min = 1, max = 25, step = 1, big = 5, default = d.max },
         { key = "width", label = "Width", kind = "stepper", min = 100, max = 400, step = 10, big = 50, default = d.width },
         { key = "height", label = "Row height", kind = "stepper", min = 12, max = 32, step = 1, big = 4, default = 18 },
-        { key = "opacity", label = "Background, %", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 50 },
+        { key = "opacity", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 50 },
         { key = "grow", label = "Grow upward", default = false },
     }) do options[#options + 1] = o end
     return H.WhereOptions(options)
@@ -225,7 +225,7 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
-local PET, HIDDEN = { 0.45, 0.6, 0.45 }, "Threat is hidden: in group order"
+local PET, HIDDEN = { 0.45, 0.6, 0.45 }, "Threat hidden: using group order"
 
 -- The client counts a point of damage as 100 threat.
 local function Amount(v)
@@ -248,15 +248,15 @@ local function Status(list, hidden)
     for _, e in ipairs(list) do
         if e.me then me = e elseif not next or e.scaled > next.scaled then next = e end
     end
-    if not me then return "It isn't after you", 0.7, 0.7, 0.7 end
+    if not me then return "Not targeting you", 0.7, 0.7, 0.7 end
     if me.tanking then
-        if not next then return "It's on you", 1, 1, 1 end
+        if not next then return "You have aggro", 1, 1, 1 end
         local close = next.scaled >= 90
-        return ("It's on you, next at %d%%"):format(next.scaled), 1, close and 0.4 or 1, close and 0.3 or 1
+        return ("You have aggro, next at %d%%"):format(next.scaled), 1, close and 0.4 or 1, close and 0.3 or 1
     end
     local room = 100 - me.scaled
-    if room <= 0 or me.scaled <= 0 then return room <= 0 and "About to pull!" or "No threat yet", 1, room <= 0 and 0.3 or 1, room <= 0 and 0.2 or 1 end
-    local text = ("Room left: %d%% (%s)"):format(room, Amount(me.value * room / me.scaled))
+    if room <= 0 or me.scaled <= 0 then return room <= 0 and "About to pull aggro!" or "No threat yet", 1, room <= 0 and 0.3 or 1, room <= 0 and 0.2 or 1 end
+    local text = ("Threat to spare: %d%% (%s)"):format(room, Amount(me.value * room / me.scaled))
     if room <= 10 then return text, 1, 0.3, 0.2 elseif room <= 30 then return text, 1, 0.8, 0.2 end
     return text, 0.4, 0.9, 0.4
 end
@@ -416,26 +416,27 @@ local function NewGroup(f) Roster(f); Wake(f) end
 
 CF:NewFeature("hud", {
     key = "threat", label = "Threat Meter", page = "threat",
-    tip = "Who the mob you're fighting is after, and how close the others are to pulling it. With a friend targeted, it's about what they fight. "
-        .. "The game can hide threat in some fights: the bars still move then, but can't be sorted.",
+    tip = "Shows who has aggro on your target and how close everyone is to pulling. Can't be sorted when the game hides "
+        .. "threat.",
     options = H.StackOptions({
-        { key = "focus", label = "A second meter for your focus", default = false },
-        { key = "solo", label = "Also when you're alone", chip = "Alone", default = false, tip = "Off, it shows in a group or with a pet." },
+        { key = "focus", label = "Second meter for your focus", default = false },
+        { key = "solo", label = "Show while solo", chip = "Alone", default = false, tip = "When off, only shows in "
+            .. "a group or with a pet." },
         { key = "pets", label = "Include pets", default = true },
-        { key = "percent", label = "Percent of", kind = "choice", default = "pull",
-            choices = { { "pull", "What pulls the mob" }, { "tank", "The tank's threat" } },
-            tip = "You pull at 110% of the tank's threat up close, and at 130% from a distance." },
-        { key = "amount", label = "Show threat as a number too", default = false },
+        { key = "percent", label = "Percentage based on", kind = "choice", default = "pull",
+            choices = { { "pull", "Pull threshold" }, { "tank", "Tank's threat" } },
+            tip = "You pull aggro at 110% of the tank's threat in melee, 130% at range." },
+        { key = "amount", label = "Show threat values", default = false },
         { key = "title", label = "Show the mob's name", default = true },
-        { key = "status", label = "Line with the room you have left", default = true },
-        { key = "line", label = "Line where you'd pull", default = true },
-        { key = "rank", label = "Number the rows", default = false },
+        { key = "status", label = "Show your remaining threat", default = true },
+        { key = "line", label = "Show your pull threshold", default = true },
+        { key = "rank", label = "Show rank numbers", default = false },
         { key = "icons", label = "Class icons", default = false },
-        { key = "mark", label = "Mark your row", default = true },
-        { key = "mineOn", label = "Your own color", default = false },
+        { key = "mark", label = "Highlight your row", default = true },
+        { key = "mineOn", label = "Use a custom color for you", default = false },
         { key = "mineColor", label = "Your color", kind = "color", default = { 0.95, 0.85, 0.3 }, when = function(f) return f:Opt("mineOn") end },
-        { key = "tankOn", label = "Color whoever has the mob", default = false },
-        { key = "tankColor", label = "Their color", kind = "color", default = { 0.75, 0.2, 0.2 }, when = function(f) return f:Opt("tankOn") end },
+        { key = "tankOn", label = "Highlight whoever has aggro", default = false },
+        { key = "tankColor", label = "Aggro color", kind = "color", default = { 0.75, 0.2, 0.2 }, when = function(f) return f:Opt("tankOn") end },
     }, { max = 8, width = 200 }),
     events = {
         PLAYER_TARGET_CHANGED = Now,
@@ -499,7 +500,7 @@ local function Check(f)
                     f.last = now
                     Ping()
                     if f:Opt("text") then
-                        CF.Alerts.Show({ key = "threat", text = me.tanking and "It's on you!" or ("High threat: %d%%"):format(me.scaled),
+                        CF.Alerts.Show({ key = "threat", text = me.tanking and "You have aggro!" or ("High threat: %d%%"):format(me.scaled),
                             color = { 1, 0.4, 0.3 }, seconds = 2 })
                     end
                 end
@@ -514,16 +515,15 @@ local function Soon(f)
 end
 
 CF:NewFeature("hud", {
-    key = "threatSound", label = "Warning Sound", page = "threat",
-    tip = "A sound when you're about to pull the mob off the tank, in a group or with a pet. 100% is where it turns to you. "
-        .. "When the game hides your threat it stays quiet, so no sound doesn't always mean you're safe.",
+    key = "threatSound", label = "Threat warning", page = "threat",
+    tip = "Plays a sound before you pull aggro, in a group or with a pet. Silent when the game hides your threat.",
     options = {
-        { key = "at", label = "Warn at, %", kind = "stepper", min = 50, max = 100, step = 5, big = 10, default = 85 },
-        { key = "skipTank", label = "Not while tanking", default = true,
-            tip = "Quiet when you have the tank role, are in a tanking stance or form, or already have the mob." },
-        { key = "focus", label = "Also for your focus", default = false },
-        { key = "text", label = "Show a message too", default = false },
-        { key = "test", label = "Play it", kind = "button", width = 80, click = Ping },
+        { key = "at", label = "Warn at (%)", kind = "stepper", min = 50, max = 100, step = 5, big = 10, default = 85 },
+        { key = "skipTank", label = "Mute while tanking", default = true,
+            tip = "Applies in the tank role, a tank stance or form, or if you already have aggro." },
+        { key = "focus", label = "Include your focus", default = false },
+        { key = "text", label = "Show a message", default = false },
+        { key = "test", label = "Test sound", kind = "button", width = 80, click = Ping },
     },
     events = {
         UNIT_THREAT_LIST_UPDATE = Soon,

@@ -372,14 +372,14 @@ local function Row(name, color, level, now, need, rested, note, away)
         row.value = ("%d%%"):format(math.floor(now / need * 100)) .. (rested > 0 and W.C("6699ff", " +") or "")
         row.color = rested > 0 and { 0.25, 0.45, 0.85 } or { 0.5, 0.25, 0.65 }
     elseif level and level >= TopLevel() then
-        row.value = W.C(W.GREY, "top level")
+        row.value = W.C(W.GREY, "max level")
     end
     row.tip = function(tt)
         tt:SetText(name, 1, 1, 1)
         tt:AddDoubleLine("Level", tostring(level or "?"), 0.7, 0.7, 0.7, 1, 1, 1)
         if gains then
             tt:AddDoubleLine("This level", ("%s / %s"):format(Big(now), Big(need)), 0.7, 0.7, 0.7, 1, 1, 1)
-            tt:AddDoubleLine("Still to go", Big(need - now), 0.7, 0.7, 0.7, 1, 1, 1)
+            tt:AddDoubleLine("Remaining", Big(need - now), 0.7, 0.7, 0.7, 1, 1, 1)
             tt:AddDoubleLine("Rested", rested > 0 and ("%s (%d%%)"):format(Big(rested), rested / need * 100) or "none",
                 0.7, 0.7, 0.7, 0.4, 0.6, 1)
         end
@@ -403,9 +403,9 @@ local function Rows(f)
         local note
         if at then
             local mins = math.floor((GetTime() - at) / 60)
-            note = mins >= 1 and ("Heard %d min ago"):format(mins) or nil
+            note = mins >= 1 and ("Updated %d min ago"):format(mins) or nil
         elseif not level or level < top then
-            note = "Their progress shows when they use this too."
+            note = "Requires them to use this feature too."
         end
         rows[#rows + 1] = Row(m.name or "Unknown", ClassColor(m.unit), level, now, need, rested, note, Plain(UnitIsConnected and UnitIsConnected(m.unit)) == false)
     end
@@ -448,14 +448,13 @@ local function Gained(f) Tell(f); Soon(f) end
 
 CF:NewFeature("progress", {
     key = "groupXP", label = "Group XP", page = "group",
-    tip = "A small window with everyone's level and how far along it they are. The game only tells us their level, so progress shows for "
-        .. "people who switched this on too. While it's on, your level, experience and rested experience are sent to your group.",
+    tip = "Shows your group's levels and XP progress. Shares yours with group members who use this too.",
     options = {
-        { key = "self", label = "Show yourself", default = true },
-        { key = "raids", label = "Also in raids", default = false, tip = "Off, nothing is sent or shown in a raid." },
-        { key = "hideTop", label = "Hide when everyone is at the top level", default = true },
+        { key = "self", label = "Include yourself", default = true },
+        { key = "raids", label = "Enable in raids", default = false, tip = "When off, nothing is shared or shown in raids." },
+        { key = "hideTop", label = "Hide when everyone is max level", default = true },
         { key = "bars", label = "Progress bars", default = true },
-        { key = "lock", label = "Lock the window", default = false, tip = "Unlocked, drag it where you want it. /cf move works too." },
+        { key = "lock", label = "Lock window", default = false, tip = "While unlocked, drag to move or use /cf move." },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 400, step = 10, big = 50, default = 200 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },

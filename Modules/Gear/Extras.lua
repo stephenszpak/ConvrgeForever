@@ -73,7 +73,7 @@ local function ImbueReminder()
     if InCombatLockdown() then return end
     local want = WantedImbue()
     if want and M.ImbueMissing() then
-        M.Say(want .. " isn't on your weapon: click the imbue button on the bar.")
+        M.Say(want .. " isn't on your weapon. Click the imbue button to reapply it.")
     end
 end
 
@@ -123,7 +123,7 @@ end
 -- Group roles
 ---------------------------------------------------------------------------
 local ROLES = { { "TANK", "Tank" }, { "HEALER", "Healer" }, { "DAMAGER", "Damage" } }
-local ROLE_TEXT = { TANK = "tank", HEALER = "healer", DAMAGER = "damage dealer" }
+local ROLE_TEXT = { TANK = "tank", HEALER = "healer", DAMAGER = "DPS" }
 local lastRole
 
 StaticPopupDialogs["CONVRGE_GEAR_ROLE"] = {
@@ -153,7 +153,7 @@ local function CheckRole()
     local ms = charDB.roleSets[role] and MainSetByID(charDB.roleSets[role])
     if ms and not ms.equipped then
         StaticPopup_Show("CONVRGE_GEAR_ROLE",
-            ("You're the %s in this group. Equip %s?"):format(ROLE_TEXT[role], ms.name), nil, ms.id)
+            ("Your role in this group is %s. Equip %s?"):format(ROLE_TEXT[role], ms.name), nil, ms.id)
     end
 end
 
@@ -247,20 +247,20 @@ local MAX_MAIN = 6
 
 local function BuildExtras(p)
     local function changed() M.Changed() end
-    W.Header(p, "Item tooltips"):SetPoint("TOPLEFT", 0, 0)
+    W.Header(p, "Item Tooltips"):SetPoint("TOPLEFT", 0, 0)
     p.checks = {
-        W.Check(p, "Show which of your sets an item is in", function() return db.tooltipTag end,
-            function(v) db.tooltipTag = v end, "Adds \"Gear: <set names>\" to item tooltips, so you don't vendor a set piece.", changed),
-        W.Check(p, "Put the slayer set on by itself when you target a match", function() return db.slayerAuto end,
+        W.Check(p, "Show which of your sets use an item", function() return db.tooltipTag end,
+            function(v) db.tooltipTag = v end, "Adds \"Gear: <set names>\" to tooltips so you don't vendor a set piece.", changed),
+        W.Check(p, "Auto-equip the matching slayer set for your target", function() return db.slayerAuto end,
             function(v) db.slayerAuto = v end,
-            "Only out of combat. It comes off after combat unless your new target is the same type.", changed),
-        W.Check(p, "Offer my main set for the role the group gives me", function() return db.rolesOffer end,
-            function(v) db.rolesOffer = v end, "Pick a main set per role below.", changed),
+            "Out of combat only. Swaps back after combat unless your next target is the same type.", changed),
+        W.Check(p, "Offer the main set for your group role", function() return db.rolesOffer end,
+            function(v) db.rolesOffer = v end, "Pick a main set for each role below.", changed),
     }
     p.checks[1]:SetPoint("TOPLEFT", 0, -22)
     W.Header(p, "Slayer"):SetPoint("TOPLEFT", 0, -54)
     p.checks[2]:SetPoint("TOPLEFT", 0, -76)
-    W.Header(p, "Group roles"):SetPoint("TOPLEFT", 0, -108)
+    W.Header(p, "Group Roles"):SetPoint("TOPLEFT", 0, -108)
     p.checks[3]:SetPoint("TOPLEFT", 0, -130)
 
     p.roles = {}
@@ -276,7 +276,7 @@ local function BuildExtras(p)
         p.roles[i] = b
     end
 
-    p.imbueHeader = W.Header(p, "Weapon imbues for main sets")
+    p.imbueHeader = W.Header(p, "Weapon Imbues for Main Sets")
     p.imbueHeader:SetPoint("TOPLEFT", 0, -236)
     p.imbueRows = {}
     for i = 1, MAX_MAIN do
@@ -313,8 +313,8 @@ local function RefreshExtras(p)
     end
     W.Span(p.imbueNote, p, 0, 262 + math.min(#sets, MAX_MAIN) * 24, nil, 10)
     p.imbueNote:SetShown(shaman)
-    p.imbueNote:SetText(#sets == 0 and "Save sets in the game's equipment manager to give them an imbue."
-        or "Sets you make here pick their imbue in the set editor. The bar's imbue button glows when your weapon is missing it.")
+    p.imbueNote:SetText(#sets == 0 and "Save sets in the default equipment manager to give them an imbue."
+        or "Choose imbues for sets made here in the set editor. The imbue button glows when your weapon is missing one.")
 end
 
 table.insert(M.pages, #M.pages, { key = "extras", label = "Extras", build = BuildExtras, refresh = RefreshExtras, live = true })

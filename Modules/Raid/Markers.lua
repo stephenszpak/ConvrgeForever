@@ -50,20 +50,20 @@ local function Tip(b)
     GameTooltip:SetText(b.label, 1, 1, 1)
     local function Say(text) GameTooltip:AddLine(text, 0.4, 0.8, 1, true) end
     if b.kind == "target" then
-        if b.left == "target" then Say("Click: on your target, or off again if it has this one.") end
-        if b.left == "world" then Say("Click: on the ground, or take it away if it's out.") end
-        if b.right == "world" then Say("Right-click: on the ground, or take it away if it's out.") end
-    elseif b.kind == "world" then Say("Click: on the ground, or take it away if it's out.")
+        if b.left == "target" then Say("Click: mark your target, or clear it if it has this marker.") end
+        if b.left == "world" then Say("Click: place on the ground, or remove it.") end
+        if b.right == "world" then Say("Right-click: place on the ground, or remove it.") end
+    elseif b.kind == "world" then Say("Click: place on the ground, or remove it.")
     elseif b.kind == "clear" then
-        Say("Click: take the marker off your target.")
-        Say("Right-click: take the markers off everyone.")
-    elseif b.kind == "clearWorld" then Say("Click: take every marker off the ground.")
-    elseif b.kind == "ready" then Say("Click: ask everyone if they're ready.")
+        Say("Click: clear your target's marker.")
+        Say("Right-click: clear all target markers.")
+    elseif b.kind == "clearWorld" then Say("Click: clear all world markers.")
+    elseif b.kind == "ready" then Say("Click: start a ready check.")
     elseif b.kind == "pull" then
-        Say(("Click: count down from %d for the whole group."):format(feature:Opt("seconds")))
-        Say("Right-click: stop the countdown.")
+        Say(("Click: start a %d second pull timer."):format(feature:Opt("seconds")))
+        Say("Right-click: cancel the pull timer.")
     end
-    if b.refused then GameTooltip:AddLine("You need to be leader or assistant for this now.", 1, 0.4, 0.3, true) end
+    if b.refused then GameTooltip:AddLine("Requires raid leader or assist.", 1, 0.4, 0.3, true) end
     GameTooltip:Show()
 end
 
@@ -339,27 +339,30 @@ W.OnSkinChanged(function() if feature.active and bar then Refresh() end end)
 
 local options = H.WhereOptions({})
 for _, o in ipairs({
-    { key = "target", label = "Target markers", default = true, tip = "Skull to star, and a button that clears them. That one shows the marker your target has." },
+    { key = "target", label = "Target markers", default = true, tip = "Skull through star, plus a clear button that shows "
+        .. "your target's marker." },
     { key = "ground", label = "World markers", default = true, when = HasWorld,
-        tip = "The ones on the ground. With target markers on too, one button does both: click marks your target, right-click the ground. A white "
-            .. "dot says it's out, but not in dungeons, raids and battlegrounds: the game doesn't tell addons there." },
-    { key = "split", label = "World markers in a row of their own", default = false, tip = "With a strip of ground under each. Then every button does one thing, with a plain click.",
+        tip = "Shares buttons with target markers: click for target, right-click for world. A white dot means it's placed "
+            .. "(open world only)." },
+    { key = "split", label = "Separate row for world markers", default = false, tip = "Adds a strip under each marker "
+        .. "and uses a normal click.",
         when = function(f) return f:Opt("target") and f:Opt("ground") and HasWorld() end },
-    { key = "ready", label = "Ready check", default = true, tip = "Only there while you're leader or assistant." },
-    { key = "pull", label = "Pull timer", default = true, tip = "The game's own countdown, which everyone in the group sees. Right-click stops it. Only there while you're leader or assistant." },
-    { key = "seconds", label = "Pull timer seconds", kind = "stepper", min = 3, max = 60, step = 1, big = 5, default = 10, when = function(f) return f:Opt("pull") end },
+    { key = "ready", label = "Ready check", default = true, tip = "Requires leader or assist." },
+    { key = "pull", label = "Pull timer", default = true, tip = "The default countdown, visible to the whole group. "
+        .. "Right-click cancels it." },
+    { key = "seconds", label = "Pull timer length (sec)", kind = "stepper", min = 3, max = 60, step = 1, big = 5, default = 10, when = function(f) return f:Opt("pull") end },
     { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
-    { key = "perRow", label = "Buttons in a row", kind = "stepper", min = 1, max = 20, step = 1, big = 4, default = 12 },
+    { key = "perRow", label = "Buttons per row", kind = "stepper", min = 1, max = 20, step = 1, big = 4, default = 12 },
     { key = "size", label = "Size", kind = "stepper", min = 16, max = 56, step = 1, big = 4, default = 28 },
-    { key = "gap", label = "Space between", kind = "stepper", min = 0, max = 12, step = 1, big = 2, default = 3 },
+    { key = "gap", label = "Spacing", kind = "stepper", min = 0, max = 12, step = 1, big = 2, default = 3 },
     { key = "opacity", label = "Opacity", kind = "stepper", min = 20, max = 100, step = 5, big = 20, default = 100 },
-    { key = "tips", label = "Tooltips on the buttons", default = true },
+    { key = "tips", label = "Button tooltips", default = true },
 }) do options[#options + 1] = o end
 
 feature = CF:NewFeature("raid", {
     key = "markerBar", label = "Marker Bar", page = "markers",
-    tip = "Target and world markers, a ready check and a pull timer on one bar. It's only there in a group, with what you're allowed to use: "
-        .. "in a raid that takes leader or assistant. Buttons come and go after a fight, never during one. Move it with /cf move.",
+    tip = "Raid markers, ready check and pull timer on one bar while grouped. Raids require lead or assist. Updates out of "
+        .. "combat.",
     options = options,
     events = {
         GROUP_ROSTER_UPDATE = Soon, PARTY_LEADER_CHANGED = Soon, PLAYER_ENTERING_WORLD = Soon, ZONE_CHANGED_NEW_AREA = Soon,

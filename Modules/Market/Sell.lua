@@ -107,23 +107,23 @@ function S.Suggest(offers, o)
         elseif o.mode == "percent" or o.mode == "amount" then
             local lower = o.mode == "percent" and price * (1 - (o.percent or 1) / 100) or price - (o.amount or 1)
             price = math.min(price - step, math.floor(lower / step) * step)     -- always really below it
-            note = "just below the cheapest listing, " .. Coins(first.price)
+            note = "undercuts the lowest listing, " .. Coins(first.price)
         else
-            note = "matches the cheapest listing, " .. Coins(price)
+            note = "matches the lowest listing, " .. Coins(price)
         end
-        if at > 1 then note = note .. (at == 2 and ", leaving out one that's far too cheap" or ", leaving out two that are far too cheap") end
+        if at > 1 then note = note .. (at == 2 and ", ignoring one far too cheap" or ", ignoring two far too cheap") end
     elseif o.usual then
-        price, note = o.usual, "nobody sells it now: the usual price"
+        price, note = o.usual, "none listed: using the market price"
     elseif o.last then
-        price, note = o.last, "nobody sells it now: what you asked last time"
+        price, note = o.last, "none listed: using your last price"
     elseif o.seen then
-        price, note = o.seen, "nobody sells it now: the last price seen"
+        price, note = o.seen, "none listed: using the last price seen"
     else
-        return nil, "nobody sells it now, and no price is known: type one"
+        return nil, "none listed and no known price: enter one"
     end
     if not first then price = math.floor(price / step) * step end
     if floor and price < floor then
-        price, note = math.ceil(floor / step) * step, "a vendor pays more than others ask here"
+        price, note = math.ceil(floor / step) * step, "a vendor pays more than current listings"
     end
     return math.max(step, price), note
 end
@@ -278,8 +278,10 @@ local function Price(form)
         usual = form.usual, last = last and last.price, seen = A.Price(e.key), floor = form.floor, step = Step(),
     })
     if not form.offers then
-        form.note = form.price and "the auction house didn't answer: " .. (form.usual and "the usual price" or last and last.price and "what you asked last time" or "the last price seen")
-            or "the auction house didn't answer: ask again, or type a price"
+        form.note = form.price and "the auction house didn't respond: " .. (form.usual and "using the market price" or last and last.price and "using "
+            .. "your last price" or "using "
+            .. "the last price seen")
+            or "the auction house didn't respond: retry, or enter a price"
     end
     if feature:Opt("bid") and form.price and not e.commodity then
         form.bid = math.max(Step(), math.floor(form.price * feature:Opt("bidPercent") / 100 / Step()) * Step())
@@ -309,7 +311,7 @@ local function Ask(form)
     end
     def.failed = function(why)
         if S.form ~= form or form.def ~= def then return end
-        form.def, form.asking, form.failed = nil, nil, type(why) == "string" and why or "no answer"
+        form.def, form.asking, form.failed = nil, nil, type(why) == "string" and why or "no response"
         Price(form)
         Draw()
     end
@@ -366,7 +368,7 @@ local function Stack(form)
         local loc = Location(bag, slot)
         if loc and Plain(C_AuctionHouse.IsSellItemValid(loc, false)) then at = { loc = loc, bag = bag, slot = slot } return true end
     end)
-    return at, why or "it isn't in your bags any more"
+    return at, why or "it's no longer in your bags"
 end
 
 local function DepositOf(form, loc)
@@ -377,12 +379,12 @@ end
 
 -- Why this can't be posted, or nil and the stack to post from. Asked for the button, and again at the click.
 function S.Problem(form)
-    if not form then return "pick something to sell" end
+    if not form then return "select an item to sell" end
     if not A.Open() then return "the auction house isn't open" end
     if form.posting then return "waiting for the auction house" end
-    if not form.price or form.price <= 0 then return form.asking and "looking up what others ask" or "type a price" end
-    if form.price % Step() ~= 0 then return "prices go in whole silver here" end
-    if not form.qty or form.qty < 1 then return "how many?" end
+    if not form.price or form.price <= 0 then return form.asking and "checking current listings" or "enter a price" end
+    if form.price % Step() ~= 0 then return "prices must be in whole silver" end
+    if not form.qty or form.qty < 1 then return "enter a quantity" end
     local at, why = Stack(form)
     if not at then return why end
     local can = Plain(C_AuctionHouse.GetAvailablePostCount(at.loc)) or S.Has(form.e.key)
@@ -396,13 +398,13 @@ end
 function S.Doubts(form, at)
     local out = {}
     local why = CF.Protect.Why(form.e.id, at and at.bag, at and at.slot)
-    if why then out[#out + 1] = ("It's protected: %s."):format(why) end
+    if why then out[#out + 1] = ("This item is protected: %s."):format(why) end
     if not feature:Opt("askBad") then return out end
     if form.vendor and form.floor and form.price < form.floor then
-        out[#out + 1] = ("A vendor pays %s for one, and that's more than you'd be left with."):format(Coins(form.vendor))
+        out[#out + 1] = ("A vendor pays %s each, more than you'd get after the cut."):format(Coins(form.vendor))
     end
     if form.usual and form.price < form.usual * (1 - feature:Opt("badPercent") / 100) then
-        out[#out + 1] = ("The usual price is %s: this is %d%% below it."):format(Coins(form.usual), math.floor((1 - form.price / form.usual) * 100 + 0.5))
+        out[#out + 1] = ("The market price is %s: this is %d%% below it."):format(Coins(form.usual), math.floor((1 - form.price / form.usual) * 100 + 0.5))
     end
     return out
 end
@@ -416,8 +418,8 @@ local function Words(form)
     local more = form.times > 1 and (", %d of %d"):format(form.made + 1, form.made + form.times) or ""
     local what = ("%s x%d%s"):format(e.name, form.qty, more)
     local bid = Bid(form)
-    local cost = form.price and (form.qty > 1 and ("%s each, %s in all"):format(Coins(form.price), Coins(Total(form))) or Coins(form.price)) or "?"
-    if bid then cost = cost .. (", bids from %s"):format(Coins(bid)) end
+    local cost = form.price and (form.qty > 1 and ("%s each, %s total"):format(Coins(form.price), Coins(Total(form))) or Coins(form.price)) or "?"
+    if bid then cost = cost .. (", starting bid %s"):format(Coins(bid)) end
     return what, cost
 end
 local function Mark(form)
@@ -478,7 +480,7 @@ local function Send(form, at, deposit, confirmed)
     else
         form.confirm = nil
         local mine = form.posting
-        feature:After(WAIT, function() if mine and form.posting == mine then Failed(form, "the auction house didn't answer") end end)
+        feature:After(WAIT, function() if mine and form.posting == mine then Failed(form, "the auction house didn't respond") end end)
     end
     Draw()
 end
@@ -500,7 +502,7 @@ function S.Post(sure)
         local doubts = S.Doubts(form, at)
         if #doubts > 0 then
             local what, cost = Words(form)
-            W.Confirm(("Post %s for %s?\n\n%s"):format(what, cost, table.concat(doubts, "\n")), "Post it", function()
+            W.Confirm(("Post %s for %s?\n\n%s"):format(what, cost, table.concat(doubts, "\n")), "Post anyway", function()
                 if S.form == form and Mark(form) == mark then S.Post(mark) end
             end)
             return
@@ -541,23 +543,23 @@ local function DrawList()
             rows[#rows + 1] = { cols = { e.name, e.n, side }, icon = e.icon or 134400, dim = e.why ~= nil,
                 title = (e.why and e.name or Named(e)) .. (e.n > 1 and " x" .. e.n or ""),
                 sub = e.why and (e.kept and "Kept" or "Protected") or each and Coins(each) .. " each" or "No price yet",
-                value = not e.why and each and Coins(each * e.n) or "", tag = e.back and { "Cancelled", 1, 0.8, 0.25 } or nil,
+                value = not e.why and each and Coins(each * e.n) or "", tag = e.back and { "Canceled", 1, 0.8, 0.25 } or nil,
                 mark = picked,
                 onClick = function() S.Select(e.key) end,
                 tip = function(tt)
                     if e.link and tt.SetHyperlink then tt:SetHyperlink(e.link) else tt:SetItemByID(e.id) end
                     if e.why then tt:AddLine("Protected: " .. e.why, 1, 0.8, 0.2) end
-                    if e.back then tt:AddLine("Back in your bags from an auction you cancelled", 1, 0.8, 0.2) end
+                    if e.back then tt:AddLine("Returned from a canceled auction", 1, 0.8, 0.2) end
                 end }
         end
     end
-    page.list:SetData(rows, S.loading and "Reading your bags..." or want ~= "" and "Nothing in your bags is called that."
-        or "Nothing in your bags can be sold here.")
+    page.list:SetData(rows, S.loading and "Scanning your bags..." or want ~= "" and "No matching items in your bags."
+        or "Nothing in your bags can be auctioned.")
     page.upNext:SetText(("%d to post, %s%s"):format(n, Coins(sum), A.Wide(page) and " at your prices" or ""))
     local posted = S.visit and S.visit.copper or 0
     page.bar:Say(("%s posted of %s"):format(Coins(posted), Coins(posted + sum)), posted > 0 and posted / (posted + sum) or 0)
     page.kept:SetShown(S.hidden > 0 or S.showKept or false)
-    page.kept.text:SetText(S.showKept and "Hide kept" or ("Kept: %d"):format(S.hidden))
+    page.kept.text:SetText(S.showKept and "Hide protected" or ("Protected: %d"):format(S.hidden))
 end
 
 local function DrawOffers(form)
@@ -568,19 +570,19 @@ local function DrawOffers(form)
         if type(r.price) == "number" and r.price > 0 then
             if line and r.price > line then Line() end
             n = n + 1
-            rows[#rows + 1] = { cols = { Coins(r.price), "x" .. (r.quantity or 1), r.summary and C(W.GREY, "in all") or r.mine and C(W.GREEN, "yours") or "" },
+            rows[#rows + 1] = { cols = { Coins(r.price), "x" .. (r.quantity or 1), r.summary and C(W.GREY, "total") or r.mine and C(W.GREEN, "yours") or "" },
                 mark = form.price == r.price,
                 onClick = function()
                     if form ~= S.form or form.posting then return end
-                    form.price, form.typed, form.note, form.confirm = r.price, true, "matches the listing you picked", nil
+                    form.price, form.typed, form.note, form.confirm = r.price, true, "matches the listing you selected", nil
                     Draw()
                 end }
         end
     end
     if line and n > 0 then Line() end
     page.offersTitle:SetText(n > 0 and ("Listings (%d)"):format(n) or "Listings")
-    page.offers:SetData(rows, not form and "" or form.asking and "Asking the auction house..."
-        or form.failed and "Couldn't look: " .. form.failed or form.offers and "Nobody sells it right now." or "")
+    page.offers:SetData(rows, not form and "" or form.asking and "Loading listings..."
+        or form.failed and "Couldn't load listings: " .. form.failed or form.offers and "None listed right now." or "")
 end
 
 function Draw()
@@ -591,7 +593,8 @@ function Draw()
     page.needs:SetShown(form ~= nil)
     page.pick:SetShown(form == nil)
     if not form then
-        page.pick:SetText(S.last and "That was the last one." or "Click something in the list" .. (feature:Opt("shiftClick") and ", Shift-click it in your bags" or "") .. " or drop it here.")
+        page.pick:SetText(S.last and "That was the last one." or "Click an item in the list" .. (feature:Opt("shiftClick") and ", "
+            .. "Shift-click it in your bags" or "") .. " or drop it here.")
         return
     end
     local e = form.e
@@ -602,7 +605,7 @@ function Draw()
     for _, o in ipairs(form.offers or {}) do listed = listed + (o.quantity or 1) end
     page.listed:SetText(form.offers and listed .. " listed" or "")
     page.facts:SetText(form.seen and ("Last seen: %s each%s"):format(Coins(form.seen), form.seenAt and ", " .. A.Age(form.seenAt) .. " ago" or "")
-        or form.usual and "Usual price " .. Coins(form.usual) or "No price seen before")
+        or form.usual and "Market price " .. Coins(form.usual) or "No price history")
     page.star:Update()
 
     Fill(page.price, form.price and S.Money(form.price) or "")
@@ -625,19 +628,21 @@ function Draw()
 
     local why, _, deposit = S.Problem(form)
     if not deposit then deposit = DepositOf(form, not e.commodity and (Stack(form) or {}).loc or nil) end
-    local warn = form.price and form.floor and form.price < form.floor and C(W.RED, "Under what a vendor pays.")
-        or form.usual and form.price and form.price < form.usual * (1 - feature:Opt("badPercent") / 100) and C(W.YELLOW, "Far below the usual price.")
-        or form.bid and not e.commodity and form.price and form.bid >= form.price and C(W.YELLOW, "The starting bid has to be below the price, so it's left out.")
+    local warn = form.price and form.floor and form.price < form.floor and C(W.RED, "Below vendor price.")
+        or form.usual and form.price and form.price < form.usual * (1 - feature:Opt("badPercent") / 100) and C(W.YELLOW, "Far "
+            .. "below market price.")
+        or form.bid and not e.commodity and form.price and form.bid >= form.price and C(W.YELLOW, "The starting bid must "
+            .. "be below the buyout, so it was left out.")
     page.why:SetText(form.trouble and C(W.YELLOW, form.trouble:gsub("^%l", string.upper) .. ".")
-        or form.note and (form.note:gsub("^%l", string.upper)) .. "." or form.asking and "Asking what others want for it..." or "")
+        or form.note and (form.note:gsub("^%l", string.upper)) .. "." or form.asking and "Checking listings..." or "")
     page.info:SetShown((page.why:GetText() or "") ~= "")
     local all = form.price and Total(form) or 0
-    page.note:SetText((all > 0 and ("You get %s after the %d%% cut. "):format(Coins(math.floor(all * (1 - A.Cut()))), A.Cut() * 100 + 0.5) or "")
+    page.note:SetText((all > 0 and ("You receive %s after the %d%% cut. "):format(Coins(math.floor(all * (1 - A.Cut()))), A.Cut() * 100 + 0.5) or "")
         .. (deposit and "Deposit " .. Coins(deposit) .. ". " or "") .. (warn or ""))
     local more = form.times > 1 and (" (%d of %d)"):format(form.made + 1, form.made + form.times) or ""
     page.post.text:SetText(form.posting and "Posting..." or why and why:gsub("^%l", string.upper)
-        or ("%s %s for %s%s%s"):format(form.confirm == Mark(form) and "Maintenance soon. Still post" or "Post", e.commodity and form.qty or "it", Coins(all),
-            Bid(form) and ", bids from " .. Coins(Bid(form)) or "", more))
+        or ("%s %s for %s%s%s"):format(form.confirm == Mark(form) and "Maintenance soon. Post anyway:" or "Post", e.commodity and form.qty or "it", Coins(all),
+            Bid(form) and ", starting bid " .. Coins(Bid(form)) or "", more))
     page.post:SetAlpha(why and 0.5 or 1)
     local mark = Mark(form)
     if S.drawn ~= mark then S.drawn, S.drawnAt = mark, GetTime() end
@@ -698,7 +703,7 @@ local function Build(p)
     p.find:SetPoint("TOPRIGHT", -4, -4)
     p.kept = W.Button(side, "Kept", 72, 18, function() S.showKept = not S.showKept; S.Read(); Draw() end)
     p.kept:SetPoint("RIGHT", p.find, "LEFT", -2, 0)
-    W.Tooltip(p.kept, "Things on your keep list, which are left out here")
+    W.Tooltip(p.kept, "Items on your keep list, hidden here")
     p.search = W.EditBox(side, 150, "Search your bags", function() if page and page.list then DrawList() end end)
     p.list = W.Rows(side, 36, 4)
     -- What went out on this visit, of all there is to post
@@ -733,9 +738,9 @@ local function Build(p)
         local e, last = form.e, Remembered(form.e.key)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if e.link and GameTooltip.SetHyperlink then GameTooltip:SetHyperlink(e.link) else GameTooltip:SetItemByID(e.id) end
-        if form.usual then GameTooltip:AddLine("Usual price: " .. Coins(form.usual), 1, 1, 1) end
-        if form.vendor then GameTooltip:AddLine("A vendor pays " .. Coins(form.vendor), 1, 1, 1) end
-        if last and last.price then GameTooltip:AddLine("You last asked " .. Coins(last.price), 1, 1, 1) end
+        if form.usual then GameTooltip:AddLine("Market price: " .. Coins(form.usual), 1, 1, 1) end
+        if form.vendor then GameTooltip:AddLine("Vendor price: " .. Coins(form.vendor), 1, 1, 1) end
+        if last and last.price then GameTooltip:AddLine("Your last price: " .. Coins(last.price), 1, 1, 1) end
         GameTooltip:Show()
     end)
     hover:SetScript("OnLeave", GameTooltip_Hide)
@@ -748,7 +753,7 @@ local function Build(p)
         CF.Protect.Keep(form.e.id, not form.e.kept)
         S.Read()
         if form.e.kept then S.Select(form.e.key) else S.Select(on) end
-    end, "Never sell it: puts it on your keep list, or takes it off. Nothing here sells, mails or destroys what's on it.")
+    end, "Adds or removes it from your keep list. Nothing on that list is ever sold, mailed or destroyed by this addon.")
     p.never:SetPoint("TOPRIGHT", 3, -16)
     p.listed = W.Text(f, 11, 0.6, 0.63, 0.67)
     p.listed:SetPoint("TOPRIGHT", 0, -3)
@@ -777,21 +782,21 @@ local function Build(p)
         end
         return b
     end
-    Label("Price each", 0)
+    Label("Unit price", 0)
     p.price = Box("price", W.MoneyBox(f, Edit("price", function(form, text)
         form.price, form.typed, form.note = S.ReadMoney(text), true, nil
-    end)), 0, nil, "For one of them")
-    p.bidLabel = Label("Bids from", 156)
+    end)), 0, nil, "Price per unit")
+    p.bidLabel = Label("Starting bid", 156)
     p.bid = Box("bid", W.MoneyBox(f, Edit("bid", function(form, text)
         form.bid = S.ReadMoney(text)
         if form.bid then form.bid = math.floor(form.bid / Step()) * Step() end
-    end)), 156, nil, "Where bids start. Empty: it can only be bought outright.")
+    end)), 156, nil, "Leave empty for buyout only.")
     p.qtyLabel = Label("Quantity", 156)
     p.qty = Box("qty", W.EditBox(f, 46, "", Edit("qty", function(form, text)
         form.qty = math.floor(tonumber(text) or 0)
         form.all = form.qty == form.e.n
         if form.qty > 0 then form.times = math.max(1, math.min(form.times, math.floor(form.e.n / form.qty))) end
-    end)), 156, nil, "How many in one auction")
+    end)), 156, nil, "Stack size")
     local function Many(label, x, n)
         local b = W.Button(f, label, 24, 15, function()
             local form = S.form
@@ -813,7 +818,7 @@ local function Build(p)
     p.times = Box("times", W.EditBox(f, 38, "", Edit("times", function(form, text)
         local most = form.e.commodity and math.floor(form.e.n / math.max(1, form.qty or 1)) or form.e.n
         form.times = math.max(1, math.min(most, math.floor(tonumber(text) or 1)))
-    end)), 156, nil, "How many auctions, one click for each")
+    end)), 156, nil, "Number of auctions, one click each")
     local l = W.Text(f, 11, 0.6, 0.63, 0.67)
     l:SetPoint("TOPLEFT", 0, -133)
     l:SetText("Duration")
@@ -827,7 +832,7 @@ local function Build(p)
     p.dur:SetWidth(p.dur.wide)
     p.skip = W.Button(f, "Skip", 66, 28, Skip)
     p.skip:SetPoint("TOPLEFT", 0, -160)
-    W.Tooltip(p.skip, "On to the next one, without posting this")
+    W.Tooltip(p.skip, "Skip to the next item without posting")
     p.post = W.Primary(W.Button(f, "Post", 200, 28, function() Click() end))
     p.post:SetPoint("TOPLEFT", 74, -160)
     p.post:SetPoint("TOPRIGHT", 0, -160)
@@ -838,7 +843,7 @@ local function Build(p)
     -- What others ask
     A.Listings(p, f, 226, OFFER_COLS, function() return S.form and S.form.e.key end, function()
         if S.form and not S.form.posting then S.form.typed, S.form.confirm, S.form.trouble = nil, nil, nil; Ask(S.form); Draw() end
-    end, "Asks again what others sell it for, and suggests a price")
+    end, "Refresh listings and suggest a price")
     p:SetScript("OnSizeChanged", Layout)
     Layout()
 end
@@ -852,7 +857,7 @@ function S.Open(key)
             page.search:SetText("")
             S.Select(key)
         else
-            Say("that can't be sold here, or is on your keep list.")
+            Say("that item can't be auctioned, or is on your keep list.")
         end
     end
     return true
@@ -906,35 +911,37 @@ end
 
 feature = CF:NewFeature("market", {
     key = "sell", page = "selling", label = "Sell tab", version = 2,
-    tip = "What's in your bags that can be sold, what others ask for it, and a price by your rules. Every click on Post makes one auction and goes on to the next item. Needs the panel.",
+    tip = "Lists what you can auction with current listings and a suggested price. One click posts one auction. Requires "
+        .. "the panel.",
     options = {
-        { key = "mode", label = "Price", kind = "choice", default = "match",
-            choices = { { "match", "Same as the cheapest" }, { "percent", "Lower by %" }, { "amount", "Lower by copper" } } },
-        { key = "percent", label = "Lower by (%)", kind = "stepper", min = 1, max = 50, step = 1, big = 5, default = 1,
+        { key = "mode", label = "Pricing", kind = "choice", default = "match",
+            choices = { { "match", "Match the lowest" }, { "percent", "Undercut by %" }, { "amount", "Undercut by copper" } } },
+        { key = "percent", label = "Undercut by (%)", kind = "stepper", min = 1, max = 50, step = 1, big = 5, default = 1,
             when = function(f) return f:Opt("mode") == "percent" end },
-        { key = "amount", label = "Lower by (copper)", kind = "stepper", min = 1, max = 100000, step = 10, big = 100, default = 1,
+        { key = "amount", label = "Undercut by (copper)", kind = "stepper", min = 1, max = 100000, step = 10, big = 100, default = 1,
             when = function(f) return f:Opt("mode") == "amount" end },
         { key = "matchOwn", label = "Don't undercut yourself", kind = "check", default = true,
-            tip = "When the cheapest auction is yours, the next one asks the same." },
-        { key = "skipLone", label = "Look past a tiny offer that's far too cheap", kind = "check", default = false,
-            tip = "One small offer way below all the rest: it'll be sold before yours." },
-        { key = "gap", label = "Far too cheap is below the next by (%)", kind = "stepper", min = 10, max = 90, step = 5, big = 10, default = 30,
+            tip = "Matches the lowest listing if it's yours." },
+        { key = "skipLone", label = "Ignore tiny lowball listings", kind = "check", default = false,
+            tip = "Skips one small listing priced far below the rest." },
+        { key = "gap", label = "Lowball threshold (% below the next)", kind = "stepper", min = 10, max = 90, step = 5, big = 10, default = 30,
             when = function(f) return f:Opt("skipLone") end },
         { key = "duration", label = "Duration", kind = "choice", default = 2, was = 3,
             choices = { { 1, Hours(1) .. " hours" }, { 2, Hours(2) .. " hours" }, { 3, Hours(3) .. " hours" } } },
-        { key = "remember", label = "Remember how many and how long for each item", kind = "check", default = false, was = true,
-            tip = "Off: everything you have, for the duration above." },
-        { key = "bid", label = "Set a starting bid too", kind = "check", default = false, tip = "A box for it next to the price. Gear and other single items only: what stacks has no bids." },
-        { key = "bidPercent", label = "Starting bid (% of the price)", kind = "stepper", min = 5, max = 95, step = 5, big = 10, default = 80,
+        { key = "remember", label = "Remember quantity and duration per item", kind = "check", default = false, was = true,
+            tip = "When off, uses your full amount and the duration above." },
+        { key = "bid", label = "Set a starting bid", kind = "check", default = false, tip = "Adds a bid box. Only for "
+            .. "gear and other unstackable items." },
+        { key = "bidPercent", label = "Starting bid (% of buyout)", kind = "stepper", min = 5, max = 95, step = 5, big = 10, default = 80,
             when = function(f) return f:Opt("bid") end },
-        { key = "askBad", label = "Ask before a bad price", kind = "check", default = true,
-            tip = "Far below the usual price, or less than a vendor would leave you with. Protected items are always asked about." },
-        { key = "badPercent", label = "Far below the usual is (%)", kind = "stepper", min = 10, max = 90, step = 5, big = 10, default = 40 },
-        { key = "sort", label = "List", kind = "choice", default = "value", choices = { { "value", "Most valuable first" }, { "name", "By name" } } },
-        { key = "shiftClick", label = "Shift-click an item in your bags to pick it", kind = "check", default = true,
-            tip = "While the Sell tab shows. Dropping it on the tab works too." },
-        { key = "postKey", label = "Let a key press Post", kind = "check", default = false,
-            tip = "Set the key under Options, Keybindings, AddOns. One press is one click on the button, only while the Sell tab shows." },
+        { key = "askBad", label = "Confirm bad prices", kind = "check", default = true,
+            tip = "Asks before posting far below market or vendor price. Protected items always ask." },
+        { key = "badPercent", label = "Bad price threshold (% below market)", kind = "stepper", min = 10, max = 90, step = 5, big = 10, default = 40 },
+        { key = "sort", label = "Sort by", kind = "choice", default = "value", choices = { { "value", "Most valuable" }, { "name", "Name" } } },
+        { key = "shiftClick", label = "Shift-click bag items to select them", kind = "check", default = true,
+            tip = "While the Sell tab is open. You can also drop items on it." },
+        { key = "postKey", label = "Enable a Post keybind", kind = "check", default = false,
+            tip = "Set it in Options > Keybindings > AddOns. One press posts one auction, only while the Sell tab is open." },
     },
     events = {
         BAG_UPDATE_DELAYED = BagsChanged, ITEM_LOCK_CHANGED = BagsChanged, GET_ITEM_INFO_RECEIVED = function(f) if S.loading then BagsChanged(f) end end,
@@ -944,11 +951,11 @@ feature = CF:NewFeature("market", {
         end,
         AUCTION_HOUSE_SHOW_ERROR = function()
             local form = S.form
-            if form and form.posting then Failed(form, "the auction house said no") end
+            if form and form.posting then Failed(form, "the auction house rejected it") end
         end,
         AUCTION_HOUSE_POST_ERROR = function()
             local form = S.form
-            if form and (form.posting or form.confirm) then Failed(form, "nothing can be posted before the maintenance") end
+            if form and (form.posting or form.confirm) then Failed(form, "you can't post right before maintenance") end
         end,
         -- The game's own question would answer for its own Sell tab, not for ours: our button asks instead.
         AUCTION_HOUSE_POST_WARNING = function(f)
@@ -990,4 +997,4 @@ key:EnableMouse(false)
 key:SetScript("OnClick", function()
     if feature.active and feature:Opt("postKey") and A.TabShown("sell") and S.form then Click() end
 end)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarketPost:LeftButton"] = "Market: post what the Sell tab shows"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarketPost:LeftButton"] = "Market: post the Sell tab's item"

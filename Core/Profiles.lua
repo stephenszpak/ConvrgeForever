@@ -232,16 +232,16 @@ end
 -- A new profile starts as a copy of the settings you have now.
 function P.New(name, values)
     name = CleanName(name)
-    if not name then return nil, "Give it a name first." end
+    if not name then return nil, "Enter a name first." end
     local s = Store()
-    if s.list[name] then return nil, "There's already a profile called " .. name .. "." end
+    if s.list[name] then return nil, "There's already a profile named " .. name .. "." end
     s.list[name] = values or P.Capture()
     return name
 end
 
 function P.Delete(name)
     local s = Store()
-    if name == s.active then return nil, "That's the one in use." end
+    if name == s.active then return nil, "That's the active profile." end
     s.list[name] = nil
     for guid, p in pairs(s.chars) do if p == name then s.chars[guid] = nil end end
     return true

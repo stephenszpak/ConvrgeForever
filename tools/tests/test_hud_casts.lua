@@ -65,7 +65,7 @@ Sent(20); T.fire("UNIT_SPELLCAST_START", "player", "cast" .. n, 20); UnitCasting
 T.run(3); T.fire("UNIT_SPELLCAST_STOP", "player"); T.fire("UNIT_SPELLCAST_SUCCEEDED", "player", "cast" .. n, 20)
 T.run(7); T.combat = false; T.fire("PLAYER_REGEN_ENABLED")
 local said = T.printed[#T.printed]
-assert(said:find("25%% of 20 s") and said:find("Idle for 15 s") and said:find("longest gap was 7.0 s"), said)
+assert(said:find("25%% of 20 s") and said:find("Idle for 15 s") and said:find("longest gap 7.0 s"), said)
 local before = #T.printed
 T.fire("PLAYER_REGEN_DISABLED"); T.run(3); T.fire("PLAYER_REGEN_ENABLED"); assert(#T.printed == before, "too short to talk about")
 CF.Layout.Open(); assert(box:IsShown()); CF.Layout.Close(); assert(not box:IsShown())

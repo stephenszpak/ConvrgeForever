@@ -263,14 +263,14 @@ local function RowTip(row)
     GameTooltip:SetText(r.kind == "tram" and "Deeprun Tram" or r.docks[i][1] .. " - " .. table.concat(Others(r, i), " - "), 1, 1, 1)
     local t = Timing(r)
     if not t then
-        GameTooltip:AddLine("Its timing isn't known yet. It's learned when you ride it, or here:", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Schedule unknown. Ride it once to learn it, or set it here:", 0.8, 0.8, 0.8, true)
     else
-        local how = t.how == "ride" and "learned aboard" or t.how == "click" and "set by you" or "from " .. (t.by or "someone")
-        GameTooltip:AddLine(("Timing %s, %s ago."):format(how, Age(Now() - t.seen)), 0.8, 0.8, 0.8, true)
-        if IsOld(r, t) then GameTooltip:AddLine("That's a while ago. After a restart it's no longer right.", 1, 0.6, 0.2, true) end
+        local how = t.how == "ride" and "learned while riding" or t.how == "click" and "set by you" or "from " .. (t.by or "someone")
+        GameTooltip:AddLine(("Schedule %s, %s ago."):format(how, Age(Now() - t.seen)), 0.8, 0.8, 0.8, true)
+        if IsOld(r, t) then GameTooltip:AddLine("This is old and will be wrong if the servers have restarted since.", 1, 0.6, 0.2, true) end
     end
-    if r.old then GameTooltip:AddLine("The game's data still has this one, but it may not sail any more.", 1, 0.6, 0.2, true) end
-    GameTooltip:AddLine("Click when it stops at the dock. Right-click when it leaves.", 0.6, 0.6, 0.6, true)
+    if r.old then GameTooltip:AddLine("This route may no longer be active.", 1, 0.6, 0.2, true) end
+    GameTooltip:AddLine("Click when it docks. Right-click when it leaves.", 0.6, 0.6, 0.6, true)
     GameTooltip:Show()
 end
 
@@ -325,12 +325,12 @@ local function Tick()
                 end
                 row.sub:SetText(table.concat(out, ", "))
             elseif IsOld(r, t) then
-                row.sub:SetText(("Seen %s ago, may be off"):format(Age(now - t.seen)))
+                row.sub:SetText(("Learned %s ago, may be off"):format(Age(now - t.seen)))
             end
         else
             row.bar.value:SetText("?")
             row.bar:Set(0)
-            row.sub:SetText("Click when it docks, right-click when it leaves")
+            row.sub:SetText("Click when it docks, right-click when it departs")
         end
     end
 end
@@ -398,17 +398,15 @@ local function Look(f)
 end
 
 boats = CF:NewFeature("map", {
-    key = "boats", label = "Boat, zeppelin and tram times", page = "travel", group = "Boats",
-    tip = "At a dock, when the next one comes in and how long it stays. The round trips are in the game's data, but not "
-        .. "where each boat is right now. Ride one once, or click the bar when it docks, and it's known until the "
-        .. "servers restart. Busy zones can have several copies, each with its own boats.",
+    key = "boats", label = "Boat, zeppelin and tram timers", page = "travel", group = "Boats",
+    tip = "Shows when the next one docks and departs. Ride it once, or click the bar when it docks, to set the schedule.",
     options = {
-        { key = "yards", label = "Show within, in yards", kind = "stepper", min = 50, max = 1000, step = 10, big = 100, default = 250 },
+        { key = "yards", label = "Show within (yards)", kind = "stepper", min = 50, max = 1000, step = 10, big = 100, default = 250 },
         { key = "zone", label = "Show every dock in the zone", default = false },
-        { key = "ends", label = "Show the other dock too", default = true },
-        { key = "share", label = "Share timings with", kind = "choice", default = "off",
-          choices = { { "off", "Nobody" }, { "guild", "Guild" }, { "group", "Group" }, { "both", "Both" } },
-          tip = "Sends what you learn to others with ConvrgeForever and takes theirs where you have none. Only on your own ruleset." },
+        { key = "ends", label = "Show the destination dock too", default = true },
+        { key = "share", label = "Share schedules with", kind = "choice", default = "off",
+          choices = { { "off", "No one" }, { "guild", "Guild" }, { "group", "Group" }, { "both", "Both" } },
+          tip = "Swaps learned schedules with other ConvrgeForever users on your ruleset." },
         { key = "width", label = "Width", kind = "stepper", min = 140, max = 500, step = 5, big = 50, default = 240 },
         { key = "height", label = "Height", kind = "stepper", min = 14, max = 40, step = 1, big = 5, default = 20 },
     },
@@ -423,7 +421,7 @@ boats = CF:NewFeature("map", {
             end)
             W.OnSkinChanged(Style)
             CF.Layout.Register("map.boats", {
-                frame = box, label = "Boat times", default = { "TOP", "TOP", 0, -240 }, place = true, edge = "TOP", fixedSize = true,
+                frame = box, label = "Boat timers", default = { "TOP", "TOP", 0, -240 }, place = true, edge = "TOP", fixedSize = true,
                 active = function() return boats.active end,
                 preview = function(on) preview = on and boats.active or false; T.DrawBoats() end,
             })

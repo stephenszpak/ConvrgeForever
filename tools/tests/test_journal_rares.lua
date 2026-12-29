@@ -62,7 +62,7 @@ unit.class = "elite"; T.run(700); Plate(); assert(#calls == 3)
 unit.class, unit.pet = "rare", true; Plate(); assert(#calls == 3); unit.pet = nil
 -- Hidden name and ID: still said
 local id, name = unit.id, unit.name
-unit.id, unit.name = nil, nil; Plate(); assert(#calls == 4 and calls[4].text:find("A rare is near")); unit.id, unit.name = id, name
+unit.id, unit.name = nil, nil; Plate(); assert(#calls == 4 and calls[4].text:find("rare nearby")); unit.id, unit.name = id, name
 
 -- It dies as your target
 unit.token = "target"; T.fire("PLAYER_TARGET_CHANGED"); T.run(2); assert(not J.Rare(5826).killed)

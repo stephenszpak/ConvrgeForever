@@ -99,11 +99,11 @@ function S.Read(text)
     if why == "kind" then return nil, "That isn't a raid kit shared from ConvrgeForever." end
     if not t then return nil, "The text is damaged or cut off. Copy all of it and try again." end
     local items, bad = Entries(t.items)
-    if not items then return nil, "There's no kit in it that this version can read." end
+    if not items then return nil, "No kit found that this version can read." end
     local raid = type(t.raid) == "string" and K.RAIDS[t.raid] or nil
     local extras, worse
     if raid then extras, worse = Entries(t.extras) end
-    if #items == 0 and not (extras and #extras > 0) then return nil, "There's nothing in that kit." end
+    if #items == 0 and not (extras and #extras > 0) then return nil, "That kit is empty." end
     if #items + #(extras or {}) > MOST_LINES then return nil, "That kit is too long." end
     local class = type(t.class) == "string" and D.PRESETS[t.class] and t.class or nil
     local spec = class and SpecOf(class, t.spec)
@@ -153,25 +153,25 @@ local function Locked()
 end
 
 local function CopyText()
-    W.TextBox("Share Your Raid Kit", "Press Ctrl-C to copy it, then send it to whoever you like.", S.Text())
+    W.TextBox("Share Your Raid Kit", "Press Ctrl-C to copy.", S.Text())
 end
 
 function S.Send()
-    if not live.active then return Say("switch Share kits with your group on first, in /cf > Consumables > Raid Ready.") end
+    if not live.active then return Say("turn on Share kits with group first, in /cf > Consumables > Raid Ready.") end
     local channel = Channel()
-    if not channel then return Say("you're in no party or raid to send it to.") end
+    if not channel then return Say("you're not in a party or raid.") end
     if Locked() then
-        Say("the game doesn't let addons send messages here. Give them the text instead.")
+        Say("addon messages are blocked here. Export your kit as text instead.")
         return CopyText()
     end
     if sentAt and GetTime() - sentAt < SEND_EVERY then return Say("just sent. Give it a moment.") end
     local text = S.Text()
     if #text > MOST_TEXT or not CF.Comms.Send(TOPIC, text, channel) then
-        Say("your kit is too long to send. Give them the text instead.")
+        Say("your kit is too long to send. Export it as text instead.")
         return CopyText()
     end
     sentAt = GetTime()
-    Say(("raid kit sent to your %s. Those with ConvrgeForever and Share kits with your group on hear of it."):format(channel == "RAID" and "raid" or "party"))
+    Say(("raid kit sent to your %s. Only members with Share kits with group on will see it."):format(channel == "RAID" and "raid" or "party"))
 end
 
 local function NameOf(sender)
@@ -212,13 +212,12 @@ end
 local function Forget() wipe(offers); wipe(heard); Refresh() end
 
 live = CF:NewFeature("consumes", {
-    key = "kitShare", label = "Share kits with your group", page = "ready",
-    tip = "Send your raid kit to your party or raid with a click, and hear of kits others send. A kit you're sent is only shown: "
-        .. "yours changes when you say so, and can be put back. While it's off nothing is sent or taken in. Sharing as text always works.",
+    key = "kitShare", label = "Share kits with group", page = "ready",
+    tip = "Sends your raid kit to your group and shows kits others send. Yours only changes if you accept one.",
     options = {
         { label = "Send to group", kind = "button", width = 120, click = function() S.Send() end, when = function(f) return f.active end },
-        { label = "Share or take in", kind = "button", width = 130, click = function() S.Open() end },
-        { key = "alert", label = "Also say it on screen when one arrives", default = true },
+        { label = "Share or import", kind = "button", width = 130, click = function() S.Open() end },
+        { key = "alert", label = "Alert on screen when a kit arrives", default = true },
     },
     events = {
         GROUP_ROSTER_UPDATE = function() if #offers > 0 and not Channel() then Forget() end end,
@@ -254,7 +253,7 @@ local function Look(kit)
 end
 
 local function Paste()
-    W.TextBox("Take In a Raid Kit", "Paste the text you were given. You see what's in it before anything changes.", "", function(text)
+    W.TextBox("Import Raid Kit", "Paste a raid kit here. You can review it before anything changes.", "", function(text)
         local kit, why = S.Read(text)
         if not kit then return why end
         S.Open()
@@ -265,12 +264,13 @@ end
 local function Use()
     local kit, with = offer, withExtras
     if not kit then return end
-    W.Confirm(("Replace your raid kit with %s? Yours is kept: Put my kit back brings it back."):format(kit.by and "the one from " .. kit.by or "this one"),
+    W.Confirm(("Replace your raid kit with %s? You can undo this with Restore my kit."):format(kit.by and "the one from " .. kit.by or "this "
+        .. "one"),
         "Replace", function()
             S.Take(kit, with)
             for i, o in ipairs(offers) do if o.kit == kit then table.remove(offers, i) break end end
             offer = nil
-            Say("your raid kit was replaced. /cf consumes share has a button to put yours back.")
+            Say("your raid kit was replaced. Type /cf consumes share to restore yours.")
             Refresh()
         end)
 end
@@ -282,7 +282,7 @@ local function Rows()
             local names = {}
             for i = 2, math.min(#e.ids, 4) do names[#names + 1] = W.ItemName(e.ids[i]) end
             rows[#rows + 1] = { icon = Plain(C_Item.GetItemIconByID(e.ids[1])), title = M.ItemLabel(e.ids[1]), itemID = e.ids[1], value = "Carry " .. e.want,
-                below = extra and "Raid extra" or e.slot == "oh" and "Off hand" or nil, dim = extra and not withExtras,
+                below = extra and "Raid Extra" or e.slot == "oh" and "Off hand" or nil, dim = extra and not withExtras,
                 sub = #names > 0 and "or " .. table.concat(names, ", ") .. (#e.ids > 4 and "..." or "") or nil }
         end
     end
@@ -326,32 +326,32 @@ local function MakeWindow()
     w.mine = W.Text(w, 12, 0.7, 0.72, 0.76)
     W.Span(w.mine, w, 14, 66, nil, 14)
     w.mine:SetWordWrap(false)
-    w.copy = W.Button(w, "Copy as text", 110, 22, CopyText)
+    w.copy = W.Button(w, "Export", 110, 22, CopyText)
     w.copy:SetPoint("TOPLEFT", 14, -88)
     w.send = W.Button(w, "Send to group", 110, 22, S.Send)
     w.send:SetPoint("LEFT", w.copy, "RIGHT", 6, 0)
-    W.Tooltip(w.send, "To your party or raid. Needs Share kits with your group, on this module's Raid Ready page.")
-    w.back = W.Button(w, "Put my kit back", 130, 22, function()
-        W.Confirm("Put back the kit you had before you took one in? The one you have now goes.", "Put back", function()
-            if S.Back() then Say("your own raid kit is back.") end
+    W.Tooltip(w.send, "Sends it to your party or raid. Requires Share kits with group, on the Raid Ready page.")
+    w.back = W.Button(w, "Restore my kit", 130, 22, function()
+        W.Confirm("Restore the kit you had before importing one? Your current kit will be lost.", "Restore", function()
+            if S.Back() then Say("your raid kit was restored.") end
             Refresh()
         end)
     end)
     w.back:SetPoint("TOPRIGHT", -14, -88)
 
-    Section("From others", 124)
-    w.paste = W.Button(w, "Paste a text", 110, 22, Paste)
+    Section("From Others", 124)
+    w.paste = W.Button(w, "Import", 110, 22, Paste)
     w.paste:SetPoint("TOPLEFT", 14, -152)
     w.use = W.Button(w, "Use this kit", 110, 22, Use)
     w.use:SetPoint("TOPLEFT", 14, -152)
     W.Primary(w.use)
-    w.no = W.Button(w, "Don't use it", 100, 22, function()
+    w.no = W.Button(w, "Dismiss", 100, 22, function()
         for i, o in ipairs(offers) do if o.kit == offer then table.remove(offers, i) break end end
         offer = nil
         w:Refresh()
     end)
     w.no:SetPoint("LEFT", w.use, "RIGHT", 6, 0)
-    w.with = W.Check(w, "With its raid extras", function() return withExtras end, function(v) withExtras = v end, nil, function() w:Refresh() end)
+    w.with = W.Check(w, "Include raid extras", function() return withExtras end, function(v) withExtras = v end, nil, function() w:Refresh() end)
     w.with:SetPoint("LEFT", w.no, "RIGHT", 14, 0)
     w.hint = W.Text(w, 11, 0.6, 0.63, 0.67)
     W.Span(w.hint, w, 14, 182, nil, 14)
@@ -372,14 +372,16 @@ local function MakeWindow()
         self.with:SetShown(offer ~= nil and offer.extras ~= nil)
         self.with.Refresh()
         if offer then
-            local text = ("%s, for %s: %s"):format(offer.by and "From " .. offer.by or "It doesn't say who made it", For(offer), Plural(#offer.items, "item"))
+            local text = ("%s, for %s: %s"):format(offer.by and "From " .. offer.by or "Unknown sender", For(offer), Plural(#offer.items, "item"))
             if offer.extras then text = text .. (", and %d for %s"):format(#offer.extras, K.RAIDS[offer.raid].name) end
-            if offer.class and offer.class ~= MyClass() then text = text .. ". " .. W.C(W.YELLOW, "That isn't your class.") else text = text .. "." end
-            if offer.bad > 0 then text = text .. (" %s couldn't be read and %s left out."):format(Plural(offer.bad, "line"), offer.bad == 1 and "is" or "are") end
+            if offer.class and offer.class ~= MyClass() then text = text .. ". " .. W.C(W.YELLOW, "This kit is for another "
+                .. "class.") else text = text .. "." end
+            if offer.bad > 0 then text = text .. (" %s couldn't be read and %s skipped."):format(Plural(offer.bad, "line"), offer.bad == 1 and "is" or "are") end
             self.hint:SetText(text)
         else
-            self.hint:SetText(live.active and "Kits sent to your group show here until you leave it. Nothing changes until you say so."
-                or "Share kits with your group, on the Raid Ready page, lets your group send you theirs.")
+            self.hint:SetText(live.active and "Kits from your group appear here until you leave. Nothing changes until you "
+                .. "accept one."
+                or "Turn on Share kits with group on the Raid Ready page to receive kits.")
         end
         self.list:SetData(Rows(), "No kits from others.")
     end
@@ -397,10 +399,10 @@ function S.Open()
 end
 
 function S.OpenOffer()
-    if not offers[1] then Say("nobody has shared a raid kit with you, or you left their group.") end
+    if not offers[1] then Say("no shared raid kits, or you've left their group.") end
     S.Open()
     if offers[1] then Look(offers[1].kit) end
 end
 
-M.commands.share = { "your kit as text or to your group, or take one in", S.Open }
-M.commands.shared = { "the kit somebody in your group shared last", S.OpenOffer }
+M.commands.share = { "export, share or import a raid kit", S.Open }
+M.commands.shared = { "the last kit shared in your group", S.OpenOffer }

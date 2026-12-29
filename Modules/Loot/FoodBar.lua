@@ -97,7 +97,7 @@ end
 ---------------------------------------------------------------------------
 local FIRST_AID = { [129] = true, [2942] = true }
 local KINDS = {
-    { "food", "Food", "INV_Misc_Food_11" }, { "water", "Drink", "INV_Drink_07" }, { "bandage", "Bandage", "INV_Misc_Bandage_12" },
+    { "food", "Food", "INV_Misc_Food_11" }, { "water", "Water", "INV_Drink_07" }, { "bandage", "Bandage", "INV_Misc_Bandage_12" },
     { "health", "Healing potion", "INV_Potion_54" }, { "mana", "Mana potion", "INV_Potion_76" }, { "stone", "Healthstone", "INV_Stone_04" },
 }
 
@@ -162,9 +162,9 @@ local function Tip(b)
     GameTooltip:SetOwner(b, "ANCHOR_TOP")
     if b.item and GameTooltip.SetItemByID then GameTooltip:SetItemByID(b.item) else GameTooltip:SetText(b.label, 1, 1, 1) end
     if not b.item then
-        GameTooltip:AddLine("Nothing for this in your bags.", 0.7, 0.7, 0.7)
+        GameTooltip:AddLine("Nothing in your bags for this.", 0.7, 0.7, 0.7)
     elseif b.kind == "bandage" then
-        GameTooltip:AddLine("Click: on yourself. Right-click: on your target.", 0.4, 0.8, 1)
+        GameTooltip:AddLine("Click: use on yourself. Right-click: use on your target.", 0.4, 0.8, 1)
     end
     GameTooltip:Show()
 end
@@ -252,18 +252,18 @@ end
 local options = {}
 for _, k in ipairs(KINDS) do options[#options + 1] = { key = k[1], label = k[2], default = true } end
 for _, o in ipairs({
-    { key = "buffs", label = "Use food that gives Well Fed too", default = false, tip = "Off, your buff food is left for when you want it." },
-    { key = "hideEmpty", label = "Leave out what you don't have", default = true },
+    { key = "buffs", label = "Include Well Fed food", default = false, tip = "When off, buff food is saved for "
+        .. "when you want it." },
+    { key = "hideEmpty", label = "Hide empty buttons", default = true },
     { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
     { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 32 },
-    { key = "combat", label = "Show it", kind = "choice", choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" } }, default = "ALWAYS" },
-    { kind = "note", label = "Keys: the game's key bindings, under AddOns. Move the bar with /cf move." },
+    { key = "combat", label = "Visibility", kind = "choice", choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" } }, default = "ALWAYS" },
+    { kind = "note", label = "Set keys in Options > Keybindings > AddOns. Move the bar with /cf move." },
 }) do options[#options + 1] = o end
 
 feature = CF:NewFeature("loot", {
     key = "foodBar", label = "Food and drink bar", page = "reminders",
-    tip = "Buttons for the best food, drink, bandage, potions and healthstone in your bags, conjured ones first. What a button uses never "
-        .. "changes during a fight.",
+    tip = "Shows your best food, water, bandage, potions and healthstone, conjured first. Buttons don't change in combat.",
     options = options,
     events = {
         BAG_UPDATE_DELAYED = Soon, PLAYER_LEVEL_UP = Soon, SKILL_LINES_CHANGED = Soon, PLAYER_ENTERING_WORLD = Soon,

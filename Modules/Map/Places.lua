@@ -41,7 +41,7 @@ local KINDS = {
     riding  = { label = "Riding trainer", icon = ICON .. "Ability_Mount_RidingHorse", words = "riding trainer mount skill" },
     spirit  = { label = "Spirit healer", icon = "Interface\\RaidFrame\\Raid-Icon-Rez", words = "spirit healer graveyard" },
     battle  = { label = "Battlemaster", icon = TRACK .. "BattleMaster", words = "battlemaster battleground bg" },
-    guild   = { label = "Guild master or tabards", icon = ICON .. "INV_Shirt_GuildTabard_01", words = "guild master tabard charter" },
+    guild   = { label = "Guild master or tabard vendor", icon = ICON .. "INV_Shirt_GuildTabard_01", words = "guild master tabard charter" },
     dungeon = { label = "Dungeon or raid entrance", icon = ICON .. "INV_Misc_Map_01", words = "dungeon raid instance entrance" },
     place   = { label = "Town or landmark", icon = ICON .. "INV_Misc_Map_01", words = "town landmark" },
 }
@@ -132,7 +132,7 @@ end
 
 function P.Point(row)
     if T.Go(row.map, row.x, row.y, Name(row)) == false then
-        Say("the game takes no waypoint on the map of " .. (T.MapName(row.map) or "that place") .. ".")
+        Say("can't set a waypoint on the map of " .. (T.MapName(row.map) or "that location") .. ".")
         return false
     end
     return true
@@ -215,8 +215,8 @@ local function Tip(row, tip)
     tip:AddLine(Name(row), 1, 1, 1)
     local role = Role(row)
     if role ~= "" and role ~= Name(row) then tip:AddLine(role, 0.8, 0.8, 0.8) end
-    if row.repairs and row.kind ~= "repair" then tip:AddLine("Repairs too", 0.8, 0.8, 0.8) end
-    if row.old then tip:AddLine("Where it was in Classic, not checked for WoW Forever", 0.6, 0.6, 0.6) end
+    if row.repairs and row.kind ~= "repair" then tip:AddLine("Also repairs", 0.8, 0.8, 0.8) end
+    if row.old then tip:AddLine("Classic location, not confirmed for WoW Forever", 0.6, 0.6, 0.6) end
     tip:AddLine("Click for a waypoint", 0.4, 0.8, 0.4)
 end
 local function PinTip(pin, tip) Tip(pin.data, tip) end
@@ -235,7 +235,7 @@ local SHOW = {
     { "mail", "Mailboxes", true }, { "inn", "Innkeepers", true }, { "bank", "Banks", true }, { "auction", "Auction houses", true },
     { "repair", "Repairs", true }, { "class", "Class trainers", true }, { "craft", "Profession trainers", true },
     { "weapon", "Weapon masters", true }, { "stable", "Stable masters", false }, { "flight", "Flight masters", false },
-    { "riding", "Riding trainers", false }, { "battle", "Battlemasters", false }, { "guild", "Guild masters and tabards", false },
+    { "riding", "Riding trainers", false }, { "battle", "Battlemasters", false }, { "guild", "Guild masters and tabard vendors", false },
     { "spirit", "Spirit healers", false }, { "vendor", "Other vendors", false },
 }
 local AS = { pet = "class", portal = "class" }
@@ -272,15 +272,15 @@ tinsert(options, 7, { key = "myClass", label = "Only trainers for my class", def
     tip = "Pet, demon and portal trainers count as class trainers.", when = function(f) return f:Opt("class") end })
 for _, o in ipairs({
     { key = "size", label = "Size", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 16 },
-    { key = "mini", label = "On the minimap too, when you're near", default = false },
-    { key = "miniSize", label = "Size on the minimap", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 12,
+    { key = "mini", label = "Show nearby pins on the minimap", default = false },
+    { key = "miniSize", label = "Minimap pin size", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 12,
       when = function(f) return f:Opt("mini") end },
 }) do options[#options + 1] = o end
 
 CF:NewFeature("map", {
-    key = "townPins", label = "People and mailboxes on the map", page = "places",
-    tip = "Pins on the map of a zone or city for trainers, innkeepers, mailboxes and more: the ones your side can use. Click one for a waypoint. "
-        .. "People who are new in WoW Forever aren't in the list.",
+    key = "townPins", label = "NPCs and mailboxes on the map", page = "places",
+    tip = "Pins trainers, innkeepers, mailboxes and more for your faction. Click for a waypoint. NPCs new to WoW Forever "
+        .. "aren't included.",
     options = options,
     events = {
         ZONE_CHANGED_NEW_AREA = function(f) Around(f) end,
@@ -318,10 +318,10 @@ end
 local doors
 CF:NewFeature("map", {
     key = "entrances", label = "Dungeon and raid entrances on the map", page = "places",
-    tip = "A pin at the way in. Click it for a waypoint. The dungeons that are new in WoW Forever aren't there yet: the game's data doesn't say where they are.",
+    tip = "Pins instance entrances. Click for a waypoint. Dungeons new to WoW Forever aren't included yet.",
     options = {
         { key = "size", label = "Size", kind = "stepper", min = 10, max = 40, step = 1, big = 4, default = 20 },
-        { key = "double", label = "Also where the game shows its own", default = false },
+        { key = "double", label = "Include entrances the game already shows", default = false },
     },
     Enable = function(f)
         doors = doors or T.Layer(f, function(l, map)
@@ -354,8 +354,8 @@ local function Results(text)
     local rows, found = {}, P.Find(text)
     local map, zone = ZoneNamed(text)
     if map then
-        rows[1] = { cols = { zone, "Zone: open its map", "", "" },
-            onClick = function() if not OpenMap(map) then Say("the map can't be opened for you in combat.") end end }
+        rows[1] = { cols = { zone, "Zone: click to open its map", "", "" },
+            onClick = function() if not OpenMap(map) then Say("the map can't be opened in combat.") end end }
     end
     for i = 1, min(#found, MOST) do
         local e = found[i]
@@ -376,17 +376,17 @@ end
 
 -- The nearest of a kind, straight away.
 local function GoNearest(kind)
-    if not T.WorldPos() then return Say("the game doesn't say where you are here.") end
+    if not T.WorldPos() then return Say("your location isn't available here.") end
     local row, yards = P.Nearest(kind)
-    if not row then return Say(("no %s on this continent that we know of."):format(KINDS[kind].label:lower())) end
+    if not row then return Say(("no known %s on this continent."):format(KINDS[kind].label:lower())) end
     if P.Point(row) then
-        Say(("%s%s, %s, %s in a straight line."):format(Name(row), row.name and " (" .. (row.title or KINDS[kind].label) .. ")" or "", Spot(row), Distance(yards)))
+        Say(("%s%s, %s, %s away."):format(Name(row), row.name and " (" .. (row.title or KINDS[kind].label) .. ")" or "", Spot(row), Distance(yards)))
     end
 end
 
 local QUICK = {
     { "mail", "Mailbox" }, { "inn", "Innkeeper" }, { "bank", "Bank" }, { "auction", "Auction house" }, { "repair", "Repairs" },
-    { "class", "My trainer" }, { "flight", "Flight master" }, { "stable", "Stables" }, { "spirit", "Spirit healer" }, { "dungeon", "Dungeon" },
+    { "class", "Class trainer" }, { "flight", "Flight master" }, { "stable", "Stables" }, { "spirit", "Spirit healer" }, { "dungeon", "Dungeon" },
 }
 
 local function MakeWindow()
@@ -406,7 +406,7 @@ local function MakeWindow()
 
     local title = W.Text(w, 16, 1, 1, 1, "title")
     title:SetPoint("TOPLEFT", 14, -12)
-    title:SetText("Find A Place or Person")
+    title:SetText("Find an NPC or Place")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
 
@@ -416,7 +416,7 @@ local function MakeWindow()
 
     local near = W.Text(w, 11, 0.6, 0.6, 0.6)
     near:SetPoint("TOPLEFT", 14, -74)
-    near:SetText("Waypoint to the nearest:")
+    near:SetText("Nearest:")
     w.quick = {}
     for i, q in ipairs(QUICK) do
         local b = W.Button(w, q[2], 102, 22, function() CF.Try("find", GoNearest, q[1]) end)
@@ -437,15 +437,15 @@ local function MakeWindow()
     function w:Refresh()
         local text = strtrim(self.box:GetText() or "")
         if #text < 2 then
-            self.list:SetData({}, "Type a name, a job or a place. A zone's name after it narrows the search.")
+            self.list:SetData({}, "Search by name, role or place. Add a zone name to narrow it down.")
             self.note:SetText("")
             return
         end
         local rows, n = Results(text)
         if text ~= self.last then self.list.offset, self.last = 0, text end
-        self.list:SetData(rows, ('Nothing called "%s" is in our list. People who are new in WoW Forever aren\'t in it, and names are in English.'):format((text:gsub("|", ""))))
-        self.note:SetText(n > MOST and ("%d found, the first %d are shown."):format(n, MOST)
-            or n > 0 and "Distances are in a straight line. Without one, it's on another continent or your place isn't known." or "")
+        self.list:SetData(rows, ("No results for \"%s\". Names are in English, and NPCs new to WoW Forever aren't included."):format((text:gsub("|", ""))))
+        self.note:SetText(n > MOST and ("%d results, showing the first %d."):format(n, MOST)
+            or n > 0 and "Distances are in a straight line. Results without one are on another continent." or "")
     end
     w:SetScript("OnShow", function(self) self:Refresh() end)
     w:SetScript("OnHide", function(self) self.box:ClearFocus() end)
@@ -453,7 +453,7 @@ local function MakeWindow()
 end
 
 function P.Open(text)
-    if not find.active then return CF.Print("switch Find a place or person on first, in /cf > Map & Travel > Places.") end
+    if not find.active then return CF.Print("turn on Find an NPC or place first, in /cf > Map & Travel > Places.") end
     win = win or MakeWindow()
     if text and text ~= "" then win.box:SetText(text) end
     if win:IsShown() then win:Refresh() else win:Show() end
@@ -468,25 +468,25 @@ local function Command(text)
     if not (word and (word:lower() == "nearest" or word:lower() == "closest")) then return P.Open(text) end
     if not find.active then return P.Open() end
     local e = P.Find(rest)[1]
-    if not e then return Say(('nothing called "%s" is in our list.'):format((rest:gsub("|", "")))) end
-    if not e.mine then return Say(("only the %s has that."):format(SIDE[e.row.side])) end
+    if not e then return Say(("no results for \"%s\"."):format((rest:gsub("|", "")))) end
+    if not e.mine then return Say(("only available to the %s."):format(SIDE[e.row.side])) end
     if not e.yards then
-        return Say(T.WorldPos() and ("none on this continent. There's one in %s: /cf find %s"):format(e.zone, rest) or "the game doesn't say where you are here.")
+        return Say(T.WorldPos() and ("none on this continent. There's one in %s: /cf find %s"):format(e.zone, rest) or "your "
+            .. "location isn't available here.")
     end
     if P.Point(e.row) then
-        Say(("%s, %s, %s in a straight line."):format(e.name, Spot(e.row), Distance(e.yards)))
+        Say(("%s, %s, %s away."):format(e.name, Spot(e.row), Distance(e.yards)))
     end
 end
 
 find = CF:NewFeature("map", {
-    key = "find", label = "Find a place or person", page = "places",
-    tip = "Search trainers, vendors, innkeepers, towns and dungeons by name or by what they do. The nearest come first; click one for a waypoint. "
-        .. "/cf find <text> opens it, /cf find nearest mailbox points the way at once.",
+    key = "find", label = "Find an NPC or place", page = "places",
+    tip = "Searches trainers, vendors, innkeepers, towns and dungeons, nearest first. Type /cf find <text>.",
     options = {
         { label = "Search", kind = "button", width = 110, click = function() P.Open() end, when = function(f) return f.active end },
-        { key = "open", label = "Open the map when you click a result", default = true, tip = "Not in combat." },
+        { key = "open", label = "Open the map when I click a result", default = true, tip = "Out of combat only." },
     },
     Disable = function() if win then win:Hide() end end,
 })
 
-T.Command("find", Command, "/cf find <name or job>, /cf find nearest <mailbox, inn, bank...>")
+T.Command("find", Command, "/cf find <name or role>, /cf find nearest <mailbox, inn, bank...>")

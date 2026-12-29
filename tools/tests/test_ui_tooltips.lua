@@ -93,7 +93,7 @@ Press("F9"); assert(Up()); ConvrgeForeverCopyCard:Hide(); T.run(0.25)
 -- By command: the tooltip, else the target
 SlashCmdList.CONVRGEFOREVER("ui copy"); assert(Up()); Is(boxes.id:GetText(), "5"); ConvrgeForeverCopyCard:Hide()
 Clear(); GameTooltip:Hide()
-SlashCmdList.CONVRGEFOREVER("ui copy"); assert(not Up() and T.printed[#T.printed]:find("target it first", 1, true))
+SlashCmdList.CONVRGEFOREVER("ui copy"); assert(not Up() and T.printed[#T.printed]:find("target something first", 1, true))
 local exists, guid, name = UnitExists, UnitGUID, UnitName
 UnitExists = function(u) return u == "target" end
 UnitGUID = function(u) return u == "target" and GUID or guid(u) end

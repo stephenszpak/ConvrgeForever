@@ -18,7 +18,7 @@ local ItemName = W.ItemName
 -- Page: Overview
 ---------------------------------------------------------------------------
 local function BuildOverview(p)
-    local h1 = W.Header(p, "Where you are")
+    local h1 = W.Header(p, "Current Zone")
     h1:SetPoint("TOPLEFT", 0, 0)
 
     local labels = { "Zone", "No getaways at", "Your skill", "Status", "Lure", "Pole" }
@@ -49,18 +49,17 @@ local function BuildOverview(p)
 
     local swap = W.Button(p, "Swap pole & gear", 150, 26, function() M.SwapNow() end)
     swap:SetPoint("TOPLEFT", 0, -196)
-    W.Tooltip(swap, "Out of combat only. Bind a key in Options > Keybindings > AddOns > FishFriend to swap in combat too.")
+    W.Tooltip(swap, "Out of combat only. To swap in combat, set a keybind in Options > Keybindings > AddOns.")
 
     local where = W.Button(p, "Where should I fish?", 150, 26, function() CF.Open("fishing", "zones") end)
     where:SetPoint("LEFT", swap, "RIGHT", 8, 0)
 
-    local spots = W.Button(p, "My spots here", 150, 26, function() CF.Open("fishing", "spots") end)
+    local spots = W.Button(p, "Your spots here", 150, 26, function() CF.Open("fishing", "spots") end)
     spots:SetPoint("LEFT", where, "RIGHT", 8, 0)
 
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(hint, p, 0, 238, nil, 10)
-    hint:SetText("Double right-click the water to cast; a lure is applied first if your pole has none. "
-        .. "Keybinds for cast and swap: Options > Keybindings > AddOns > FishFriend.")
+    hint:SetText("Double right-click water to cast. Applies a lure first if your pole has none.")
 
     p.gearTick = 0
     p.live = true
@@ -86,7 +85,7 @@ local function RefreshOverview(p)
         elseif eff >= need then
             p.vals[4]:SetText(C(GREEN, "No getaways"))
         else
-            p.vals[4]:SetText(C(RED, "Fish will get away") .. C(GREY, "  (need +" .. (need - eff) .. ")"))
+            p.vals[4]:SetText(C(RED, "Fish can get away") .. C(GREY, "  (need +" .. (need - eff) .. ")"))
         end
     end
 
@@ -125,7 +124,7 @@ local function RefreshOverview(p)
         end
         if i == 0 then
             i = 1
-            p.gear[1]:SetText(C(GREY, "No items with a Fishing bonus found"))
+            p.gear[1]:SetText(C(GREY, "No Fishing gear found"))
         end
         for j = i + 1, #p.gear do p.gear[j]:SetText("") end
     end
@@ -150,7 +149,7 @@ local function BuildZones(p)
     f2:SetPoint("LEFT", f1, "RIGHT", 16, 0)
     p.checks = { f1, f2 }
 
-    local hdr = W.ListHeader(p, ZONE_COLS, { "Zone", "Levels", "Need", "For you" })
+    local hdr = W.ListHeader(p, ZONE_COLS, { "Zone", "Levels", "Need", "For Your Skill" })
     hdr:SetPoint("TOPLEFT", 0, -48)
     hdr:SetPoint("TOPRIGHT", 0, -48)
     p.list = W.List(p, ZONE_COLS, 20, 13)
@@ -172,7 +171,7 @@ local function RefreshZones(p)
     if rank then
         p.summary:SetText(("Your skill %s"):format(C("ffffff", eff))
             .. (best and ("   ·   with " .. best.name .. " " .. C("ffffff", withLure)) or "")
-            .. C(GREY, "   ·   catches give the same skill-ups anywhere you don't lose fish"))
+            .. C(GREY, "   ·   skill-ups are the same wherever fish don't get away"))
     else
         p.summary:SetText(C(RED, "You haven't learned Fishing yet."))
     end
@@ -327,7 +326,7 @@ local function RefreshSession(p)
     local fish = {}
     for id, c in pairs(s.fish) do fish[#fish + 1] = { cols = { W.ItemName(id), "x" .. c }, c = c } end
     table.sort(fish, function(a, b) return a.c > b.c end)
-    p.list:SetData(fish, "Nothing caught this session yet.")
+    p.list:SetData(fish, "Nothing caught this session.")
 end
 
 ---------------------------------------------------------------------------
@@ -346,20 +345,20 @@ local function BuildSettings(p)
     local function add(w, gap) place(w, gap); p.items[#p.items + 1] = w end
 
     add(Check(p, "Double right-click to cast", function() return db.doubleClick end,
-        function(v) db.doubleClick = v end, "Only with a fishing pole equipped, out of combat, not mounted."))
-    add(Check(p, "Apply a lure automatically", function() return db.autoLure end,
-        function(v) db.autoLure = v end, "When your pole has no lure, the cast applies one from your bags first."))
+        function(v) db.doubleClick = v end, "Requires an equipped fishing pole. Doesn't work in combat or while mounted."))
+    add(Check(p, "Auto-apply lures", function() return db.autoLure end,
+        function(v) db.autoLure = v end, "Applies a lure from your bags before casting if your pole has none."))
     add(Choice(p, "Lure choice", { { "best", "Best" }, { "smart", "Smart" } },
         function() return db.lureMode end, function(v) db.lureMode = v end), 30)
 
     place(W.Header(p, "Swapping"), 22)
-    add(Check(p, "Also swap fishing gear (hat, boots, gloves...)", function() return db.swapGear end,
-        function(v) db.swapGear = v end, "Any item whose tooltip shows a Fishing bonus is put on with the pole."), 30)
+    add(Check(p, "Swap fishing gear with the pole (hat, boots, gloves...)", function() return db.swapGear end,
+        function(v) db.swapGear = v end, "Equips any item with a Fishing bonus along with your pole."), 30)
 
     place(W.Header(p, "Display"), 22)
-    add(Check(p, "Show info bar while fishing", function() return db.showInfo end,
-        function(v) db.showInfo = v end, "Shift-drag to move. Click it to open this window."))
-    add(Check(p, "Show session stats on info bar", function() return db.showSessionOnInfo end,
+    add(Check(p, "Show the info bar while fishing", function() return db.showInfo end,
+        function(v) db.showInfo = v end, "Shift-drag to move, click to open this window."))
+    add(Check(p, "Show session stats on the info bar", function() return db.showSessionOnInfo end,
         function(v) db.showSessionOnInfo = v end))
 
     local reset = W.Button(p, "Reset info bar position", 170, 22, function() M.ResetInfoPos() end)
@@ -370,10 +369,8 @@ local function BuildSettings(p)
     h:SetPoint("TOPLEFT", 330, 0)
     local kb = W.Text(p, 12, 0.7, 0.7, 0.7)
     W.Span(kb, p, 330, 24, nil, 10)
-    kb:SetText("Options > Keybindings > AddOns > ConvrgeForever:\n\n"
-        .. "|cffffffffSwap fishing pole / weapons|r\nworks in combat when going back to weapons.\n\n"
-        .. "|cffffffffCast|r\nsame as double-click, lure included.\n\n"
-        .. "Lure choice:\n|cffffffffBest|r uses your strongest lure.\n|cffffffffSmart|r uses the smallest lure that stops getaways in the current zone.")
+    kb:SetText("|cffffffffBest|r uses your strongest lure. |cffffffffSmart|r uses the weakest one that prevents "
+        .. "getaways.\nKeybinds: Options > Keybindings > AddOns.")
 end
 
 local function RefreshSettings(p)
@@ -388,5 +385,5 @@ M.pages = {
     { key = "session",  label = "Session",  build = BuildSession,  refresh = RefreshSession, live = true },
     { key = "settings", label = "Settings", build = BuildSettings, refresh = RefreshSettings },
     CF.FeaturePage("fishing", { key = "extras", label = "Extras",
-        note = "Each switch works at once. The cast key is under Options > Keybindings > AddOns > ConvrgeForever." }),
+        note = "Set the cast key in Options > Keybindings > AddOns > ConvrgeForever." }),
 }

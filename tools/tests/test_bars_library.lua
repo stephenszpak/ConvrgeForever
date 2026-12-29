@@ -105,7 +105,7 @@ assert(L.Save({ name = "Mine", body = "/use 14" }, false) == "ask", "ours or not
 assert(L.Save({ name = "Mine", body = "/use 14" }, true) == true and #T.macros.char == 1, "another list")
 assert(not L.Save({ name = "", body = "x" }) and not L.Save({ name = ("n"):rep(17), body = "x" }) and not L.Save({ name = "a", body = ("n"):rep(256) }))
 for i = 1, 29 do T.macros.char[i + 1] = { "z" .. i, 1, "x" } end
-ok, words = L.Save({ name = "More", body = "x" }, true); assert(not ok and words:find("room"))
+ok, words = L.Save({ name = "More", body = "x" }, true); assert(not ok and words:find("free slots"))
 T.macros.char = {}
 T.combat = true
 assert(not L.Save({ name = "More", body = "x" }) and not L.PickUp({ name = "Mine", body = "/use 13" }))
@@ -165,7 +165,7 @@ T.sent = {}
 assert(L.Offer({ name = "Mine", body = "/use 13" }, to) and #T.sent > 0 and T.sent[1][3] == "PARTY")
 assert(not L.Offer({ name = "Mine", body = "/use 13" }, to), "not twice in a row")
 T.run(15)
-assert(ConvrgeForeverMacros.status:GetText():find("Pal hasn't answered"))
+assert(ConvrgeForeverMacros.status:GetText():find("No reply from Pal"))
 share:Set(false); assert(#L.inbox == 0); From(offer); assert(#L.inbox == 0 and not L.Offer({ name = "x", body = "x" }, to))
 
 -- Off: the window goes with the last one
@@ -181,5 +181,5 @@ do
     assert(got and #got[1].name == 16)
     CF_NS:Feature("bars", "healthMacro"):Set(true)
     local ok, words = B.Library.Save({ name = "CF Health", body = "/dance" }, true)
-    assert(not ok and words:find("kept up to date"), words)
+    assert(not ok and words:find("updated automatically"), words)
 end

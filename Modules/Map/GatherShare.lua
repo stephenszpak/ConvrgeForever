@@ -291,7 +291,7 @@ end
 
 function S.Read(text)
     local t, why = CF.Profiles.Unpack(TAG, text)
-    if why == "kind" then return nil, "These aren't gathering spots shared from ConvrgeForever." end
+    if why == "kind" then return nil, "Those aren't gathering spots from ConvrgeForever." end
     local by = t and Clean(t.by)
     if not by or type(t.spots) ~= "table" then return nil, "The text is damaged or cut off. Copy all of it and try again." end
     local set, count, bad = {}, 0, 0
@@ -307,7 +307,7 @@ function S.Read(text)
             if not one then bad = bad + 1 end
         end
     end
-    if count == 0 then return nil, "There are no spots in it that this version knows." end
+    if count == 0 then return nil, "It has no spots this version recognizes." end
     return { by = by, set = set, count = count, bad = bad }
 end
 
@@ -543,17 +543,17 @@ local function OnList(text, sender, channel)
 end
 
 function S.Sync()
-    if not live.active then return Say("switch Share spots live on first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
+    if not live.active then return Say("turn on Live sharing first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
     local on = Channels()
-    if #on == 0 then return Say("you're in no guild or group to share with.") end
-    if sync and GetTime() - sync.at < SYNC_EVERY then return Say("already asked. Give them a moment.") end
+    if #on == 0 then return Say("you're not in a guild or group to share with.") end
+    if sync and GetTime() - sync.at < SYNC_EVERY then return Say("already requested. Give it a moment.") end
     sync = { at = GetTime(), till = GetTime() + SYNC_FOR, from = {}, people = 0, new = 0 }
     for _, channel in ipairs(on) do Have(channel, true) end
-    Say("asked for their spots. They come in over the next few minutes.")
+    Say("requested spots. They'll arrive over the next few minutes.")
     local this = sync
     live:After(SYNC_FOR, function()
         if sync ~= this then return end
-        Say(this.people == 0 and "nobody answered. They need ConvrgeForever with Share spots live on."
+        Say(this.people == 0 and "no one responded. They need ConvrgeForever with Live sharing on."
             or ("%d new %s from %d %s."):format(this.new, this.new == 1 and "spot" or "spots", this.people, this.people == 1 and "player" or "players"))
         Refresh()
     end)
@@ -578,20 +578,20 @@ A.On(function(name, kind, c, n, w, new)
 end)
 
 local options = {
-    { label = "Get theirs now", kind = "button", width = 130, click = function() S.Sync() end, when = function(f) return f.active end,
-      tip = "Asks who's online with this on for the spots they've gathered so far. Only what you don't have yet is sent." },
-    { label = "Share or take in", kind = "button", width = 130, click = function() S.Open() end },
-    { key = "guild", label = "With my guild", default = true },
-    { key = "group", label = "With my party or raid", default = true, tip = "Not with groups the game puts together for you." },
+    { label = "Request spots", kind = "button", width = 130, click = function() S.Sync() end, when = function(f) return f.active end,
+      tip = "Requests spots from online guild and group members with this on. Only sends what you're missing." },
+    { label = "Share or import", kind = "button", width = 130, click = function() S.Open() end },
+    { key = "guild", label = "Share with guild", default = true },
+    { key = "group", label = "Share with party or raid", default = true, tip = "Except groups from the Group Finder or "
+        .. "battlegrounds." },
 }
 for _, k in ipairs(KINDS) do
-    options[#options + 1] = { key = k[1], label = k[2], default = k[1] ~= "crate", tip = "Both what you send and what you keep of theirs." }
+    options[#options + 1] = { key = k[1], label = k[2], default = k[1] ~= "crate", tip = "Applies to both sending and "
+        .. "receiving." }
 end
 live = CF:NewFeature("map", {
-    key = "gatherShare", label = "Share spots live", page = "objects", group = "Sharing",
-    tip = "New spots you gather go to guild and group members who have this on too, and theirs to you. Only the place and what grows "
-        .. "there is sent, not how often you were there. While it's off nothing is sent or taken in. "
-        .. "Needs Gathered on the map, which remembers your spots and shows theirs.",
+    key = "gatherShare", label = "Live sharing", page = "objects", group = "Sharing",
+    tip = "Shares newly gathered spots with guild and group members who also have this on. Requires Gathering log.",
     options = options,
     Enable = function(f)
         for _, t in ipairs({ pending, heard, owed, sentList, saidAt, asks, answering }) do wipe(t) end
@@ -616,8 +616,8 @@ local offer             -- a text taken in, waiting for a yes
 
 function S.AskClear()
     local n = #A.Shared()
-    if n == 0 then return Say("nobody's spots are kept.") end
-    W.Confirm(("Remove all %d spots others shared? Your own stay."):format(n), "Remove", function() S.Clear() end)
+    if n == 0 then return Say("you have no shared spots.") end
+    W.Confirm(("Remove all %d shared spots? Your own stay."):format(n), "Remove", function() S.Clear() end)
 end
 
 -- Ours don't grey out by themselves.
@@ -658,18 +658,18 @@ local function MakeWindow()
         c:SetPoint("TOPLEFT", 14 + (i - 1) % 3 * 150, -96 - floor((i - 1) / 3) * 24)
         w.checks[i] = c
     end
-    w.make = W.Button(w, "Copy as text", 110, 22, function()
+    w.make = W.Button(w, "Export", 110, 22, function()
         local set, count = S.Pick(scope, kinds)
-        if count > 0 then W.TextBox(("Share %d gathering spots"):format(count), "Press Ctrl-C to copy it, then send it to whoever you like.", S.Text(set)) end
+        if count > 0 then W.TextBox(("Export %d Gathering Spots"):format(count), "Press Ctrl-C to copy.", S.Text(set)) end
     end)
     w.make:SetPoint("TOPLEFT", 14, -150)
     W.Primary(w.make)
     w.count = W.Text(w, 12, 0.7, 0.72, 0.76)
     w.count:SetPoint("LEFT", w.make, "RIGHT", 12, 0)
 
-    Section("From others", 184)
-    w.paste = W.Button(w, "Paste a text", 110, 22, function()
-        W.TextBox("Take In Gathering Spots", "Paste the text you were given. You see what's in it before anything is added.", "", function(text)
+    Section("From Others", 184)
+    w.paste = W.Button(w, "Import", 110, 22, function()
+        W.TextBox("Import Gathering Spots", "Paste gathering spots here. You can review them before adding.", "", function(text)
             local t, why = S.Read(text)
             if not t then return why end
             offer = t
@@ -677,12 +677,12 @@ local function MakeWindow()
         end)
     end)
     w.paste:SetPoint("TOPLEFT", 14, -212)
-    w.sync = W.Button(w, "Get theirs now", 110, 22, function() S.Sync() end)
+    w.sync = W.Button(w, "Request spots", 110, 22, function() S.Sync() end)
     w.sync:SetPoint("LEFT", w.paste, "RIGHT", 6, 0)
-    W.Tooltip(w.sync, "Asks guild and group members who have Share spots live on.")
+    W.Tooltip(w.sync, "Requests spots from guild and group members with Live sharing on.")
     w.clear = W.Button(w, "Remove all", 90, 22, S.AskClear)
     w.clear:SetPoint("TOPRIGHT", -14, -212)
-    w.no = W.Button(w, "Don't add", 90, 22, function() offer = nil; w:Refresh() end)
+    w.no = W.Button(w, "Cancel", 90, 22, function() offer = nil; w:Refresh() end)
     w.no:SetPoint("TOPRIGHT", -14, -212)
     w.add = W.Button(w, "Add", 110, 22, function()
         local t = offer
@@ -703,7 +703,7 @@ local function MakeWindow()
     function w:Refresh()
         self.scope.Refresh()
         local _, mine = S.Pick(scope, kinds)
-        self.count:SetText(mine == 0 and "None of these gathered yet" or ("%d %s you've gathered"):format(mine, mine == 1 and "spot" or "spots"))
+        self.count:SetText(mine == 0 and "No spots gathered yet" or ("%d %s you've gathered"):format(mine, mine == 1 and "spot" or "spots"))
         Allow(self.make, mine > 0)
         local rows, people = {}, S.People()
         self.add:SetShown(offer ~= nil)
@@ -716,7 +716,8 @@ local function MakeWindow()
             self.add.text:SetText(("Add %d %s"):format(new, new == 1 and "spot" or "spots"))
             Allow(self.add, new > 0)
             self.hint:SetText(("From %s: %d new, %d you already have%s%s."):format(offer.by, new, had,
-                full > 0 and (", %d too many to keep"):format(full) or "", offer.bad > 0 and ", and some this version doesn't know" or ""))
+                full > 0 and (", %d over the limit"):format(full) or "", offer.bad > 0 and ", plus some this version "
+                    .. "doesn't recognize" or ""))
             for name, t in pairs(names) do
                 local node = Node(name)
                 rows[#rows + 1] = { icon = N.Icon(node), title = N.Title(node), number = node.number, sub = N.Needs(node),
@@ -724,17 +725,19 @@ local function MakeWindow()
             end
             table.sort(rows, function(a, b) return a.number < b.number end)
         else
-            self.hint:SetText(sync and (GetTime() < sync.till and "Asking... %d answered so far, %d new spots." or "Last time %d answered, with %d new spots.")
-                :format(sync.people, sync.new) or live.active and "New spots from guild and group come in by themselves."
-                or "Share spots live, in this page's settings, swaps them with guild and group by itself.")
+            self.hint:SetText(sync and (GetTime() < sync.till and "Requesting... %d responded so far, %d new spots." or "Last "
+                .. "request: %d responded, %d new spots.")
+                :format(sync.people, sync.new) or live.active and "New spots from your guild and group are added "
+                    .. "automatically."
+                or "Turn on Live sharing in this page's settings to sync with your guild and group automatically.")
             for _, p in ipairs(people) do
                 rows[#rows + 1] = { title = p.by, sub = ("%d %s"):format(p.count, p.count == 1 and "spot" or "spots"),
                     button = { "Remove", function()
-                        W.Confirm(("Remove the %d spots %s shared?"):format(p.count, p.by), "Remove", function() S.Clear(p.by) end)
+                        W.Confirm(("Remove the %d spots shared by %s?"):format(p.count, p.by), "Remove", function() S.Clear(p.by) end)
                     end } }
             end
         end
-        self.list:SetData(rows, "Nobody has shared spots with you yet.")
+        self.list:SetData(rows, "No one has shared spots with you yet.")
     end
     w:SetScript("OnShow", function() w:Refresh() end)
     return w

@@ -41,7 +41,7 @@ end
 local function Level() return Plain(UnitLevel("player")) or 0 end
 
 local function Report(name, r, more)
-    Say(("%s: %s%s Your bars from before are under Earlier bars in /cf bars sets."):format(name, S.Words(r), more or ""))
+    Say(("%s: %s%s Your previous bars are under Backups in /cf bars sets."):format(name, S.Words(r), more or ""))
 end
 
 local function Shelve(held)
@@ -54,7 +54,7 @@ function S.DropHeld(why)
     if not held then return end
     M.char.barHeld = nil
     Shelve(held)
-    Say((why or "your own bars weren't put back") .. ". They're under Earlier bars in /cf bars sets.")
+    Say((why or "your own bars weren't restored") .. ". They're under Backups in /cf bars sets.")
     S.Changed()
 end
 
@@ -103,7 +103,7 @@ function DO.load(f, set, place)
     end
     M.char.barDone = place
     f.Mark()
-    Report(("%s loaded for %s"):format(set.name, NAMES[place]), r, M.char.barHeld and " Your own come back when you leave." or "")
+    Report(("%s loaded for %s"):format(set.name, NAMES[place]), r, M.char.barHeld and " Your own bars return when you leave." or "")
 end
 
 function DO.back()
@@ -114,7 +114,7 @@ function DO.back()
     M.char.barPending = held.pending
     if #r.failed > 0 or (r.badBinds or 0) > 0 then Shelve(held) end -- not everything is back: keep it within reach
     S.Tidy(held.made)
-    Report("your own bars are back", r)
+    Report("your own bars are restored", r)
 end
 
 function DO.level(_, set)
@@ -143,13 +143,14 @@ local function Step(f)
             f.looks = (f.looks or 0) + 1
             if f.looks < 6 then return Soon(f) end                  -- macros may still be on their way
             f.looks = nil
-            S.DropHeld("your bars were changed in the meantime, so the ones from before " .. NAMES[held.place] .. " weren't put back")
+            S.DropHeld("your bars changed in the meantime, so the ones from before " .. NAMES[held.place] .. " "
+                .. "weren't restored")
         else
             held.check, f.looks = nil, nil
         end
     elseif held and held.group ~= S.Group() and Place() == false and not held.told then
         held.told = true
-        Say("the bars of your other talents are put back when you switch to them.")
+        Say("the bars for your other talents will be restored when you switch to them.")
     end
     local what, set, place = Need(f)
     if not what then
@@ -203,13 +204,14 @@ function S.AutoPanel(w)
         parts[#parts + 1] = c
     end
     for _, x in ipairs({ { "dungeon", "Dungeons" }, { "raid", "Raids" }, { "bg", "Battlegrounds" } }) do
-        Check(x[2], function() return Auto()[x[1]] end, function(id) Auto()[x[1]] = id end, "For this character. One set each: this replaces the one picked before.")
+        Check(x[2], function() return Auto()[x[1]] end, function(id) Auto()[x[1]] = id end, "For this character. One set "
+            .. "each: this replaces the current one.")
     end
     Check("New characters", function() return (M.db.barNew or {})[set.class] end, function(id)
         M.db.barNew = M.db.barNew or {}
         M.db.barNew[set.class] = id
-    end, "For every character of this class you make from now on, the first time it's played, at level 1.")
-    local level = W.Stepper(p, "On reaching level (0: never)", 0, 60, 1, 10, function() return set and Auto().levels[set.id] or 0 end,
+    end, "For new characters of this class, when you first log in at level 1.")
+    local level = W.Stepper(p, "At level (0: never)", 0, 60, 1, 10, function() return set and Auto().levels[set.id] or 0 end,
         function(v) Auto().levels[set.id] = v > 0 and v or nil end, nil, 180)
     level:SetPoint("BOTTOMLEFT")
     parts[#parts + 1] = level
@@ -218,7 +220,7 @@ function S.AutoPanel(w)
     function p:Show(x)
         set = x
         if not (x and feature.active) then return frameHide(self) end
-        head:SetText("Load " .. x.name .. " by itself:")
+        head:SetText("Load " .. x.name .. " automatically:")
         for _, c in ipairs(parts) do c.Refresh() end
         frameShow(self)
     end
@@ -231,15 +233,15 @@ end
 local function Again(f) Soon(f) end
 
 feature = CF:NewFeature("bars", {
-    key = "barAuto", label = "Load a set by itself", page = "sets",
-    tip = "Loads one of your bar sets when you enter a dungeon, raid or battleground, reach a level, or start a new character. "
-        .. "Never in combat; your bars are kept first and chat says what was done.",
+    key = "barAuto", label = "Auto-load sets", page = "sets",
+    tip = "Loads a bar set when you enter an instance, reach a level or start a new character. Never in combat.",
     options = {
-        { label = "Pick the sets", kind = "button", width = 130, click = function() S.Open() end, when = function(f) return f.active end },
-        { label = "Pick a set in the list, then tick when it should load.", kind = "note" },
-        { key = "back", label = "Put my own bars back when I leave", default = true,
-          tip = "Also after a reload or logging out inside. What you change on the bars in there isn't kept, but stays under Earlier bars for a while." },
-        { key = "new", label = "Fill the bars of new characters", default = true, tip = "Only at level 1, and only with a set you ticked for new characters." },
+        { label = "Choose sets", kind = "button", width = 130, click = function() S.Open() end, when = function(f) return f.active end },
+        { label = "Select a set in the list, then check when it should load.", kind = "note" },
+        { key = "back", label = "Restore my bars when I leave", default = true,
+          tip = "Changes made inside aren't kept, but stay under Backups for a while." },
+        { key = "new", label = "Set up new characters", default = true, tip = "Only at level 1, using the set "
+            .. "you picked for new characters." },
     },
     events = {
         PLAYER_ENTERING_WORLD = function(f)
@@ -279,7 +281,7 @@ feature = CF:NewFeature("bars", {
     Disable = function()
         B.Forget("barAuto")
         M.char.barDone = nil
-        S.DropHeld("your own bars weren't put back yet")
+        S.DropHeld("your own bars haven't been restored yet")
         S.Changed()
     end,
 })

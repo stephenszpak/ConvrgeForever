@@ -54,11 +54,11 @@ Is(Tip(), "")
 T.fire("UNIT_SPELLCAST_START", "target", "x", 133); T.fire("UNIT_SPELLCAST_SUCCEEDED", "nameplate1", "x", 133)
 T.fire("UNIT_SPELLCAST_CHANNEL_START", "target", "x", 10)
 T.fire("UNIT_SPELLCAST_START", "target", "x", SECRET); T.fire("UNIT_SPELLCAST_START", "player", "x", 99)
-Is(Tip(), "Seen using: Spell 10, Spell 133")
+Is(Tip(), "Seen casting: Spell 10, Spell 133")
 c.name = SECRET; T.fire("UNIT_SPELLCAST_START", "target", "x", 200); Is(Tip(), ""); c.name = "Murk"
 c.friend = true; T.fire("UNIT_SPELLCAST_START", "target", "x", 200); c.friend = nil
 c.pet = true; T.fire("UNIT_SPELLCAST_START", "target", "x", 200); Is(Tip(), ""); c.pet = nil
-Is(Tip(), "Seen using: Spell 10, Spell 133")
+Is(Tip(), "Seen casting: Spell 10, Spell 133")
 -- What hit you, after the fight
 local asked = 0
 local function Hit(id, name, mob) return { spellID = id, combatSpellDetails = { unitName = name, isMob = mob, isPet = false } } end
@@ -68,7 +68,7 @@ C_DamageMeter = {
 }
 T.combat = true; T.fire("PLAYER_REGEN_DISABLED"); T.run(3); assert(asked == 0)
 T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); T.run(3); assert(asked == 1)
-Is(Tip(), "Seen using: Spell 10, Spell 133, Spell 300")
+Is(Tip(), "Seen casting: Spell 10, Spell 133, Spell 300")
 assert(not CF.db.ui.creatures.Someone)
 T.restricted = 0; T.fire("PLAYER_REGEN_ENABLED"); T.run(3); assert(asked == 1, "not while values are hidden"); T.restricted = nil
 f:SetOpt("abilities", false)
@@ -81,12 +81,12 @@ now = now + 100; T.fire("UNIT_COMBAT", "target", "IMMUNE", "", SECRET, 4)
 T.fire("UNIT_COMBAT", "target", "WOUND", "", SECRET, 16); T.fire("UNIT_COMBAT", "target", SECRET, "", SECRET, SECRET)
 Is(Tip(), "")
 now = now + 100; T.fire("UNIT_COMBAT", "target", "IMMUNE", "", SECRET, 4)
-Is(Tip(), "Seen immune to: Fire")
+Is(Tip(), "Immune to: Fire")
 f:SetOpt("immune", false)
 
 -- Armor and resistances, when the client gives them
 c.armor, c.fire = 5500, 40
-Is(Tip(), "Armor: 5500 (your hits do 50% less)\nResists: Fire 40")
+Is(Tip(), "Armor: 5500 (reduces your hits by 50%)\nResists: Fire 40")
 c.armor, c.fire = SECRET, SECRET; Is(Tip(), "")
 c.armor, c.fire = 0, 0
 
@@ -98,7 +98,7 @@ c.player = true; Is(Tip(), ""); c.player = nil
 
 -- Only with a key held
 f:SetOpt("show", "ALT")
-Is(Tip(), "Hold Alt for creature info")
+Is(Tip(), "Hold Alt for mob info")
 T.alt = true; T.fire("MODIFIER_STATE_CHANGED", "LALT", 1); assert(#lines == 2); T.alt = nil
 f:SetOpt("hint", false); Is(Tip(), "")
 f:Set(false); f:SetOpt("show", "ALWAYS"); Is(Tip(), "")
@@ -118,7 +118,7 @@ T.fire("PLAYER_TARGET_CHANGED"); Is(table.remove(shown), "Murk: elite, level 63"
 T.fire("PLAYER_TARGET_CHANGED"); T.fire("UPDATE_MOUSEOVER_UNIT"); assert(#shown == 0, "once a minute")
 assert(not Target("elite", 62) and not Target("normal", 66))
 Is(Target("worldboss", -1), "Murk: boss, level ??")
-c.name = SECRET; Is(Target("rareelite", 64), "Rare elite, level 64"); c.name = "Murk"
+c.name = SECRET; Is(Target("rareelite", 64), "Rare Elite, level 64"); c.name = "Murk"
 a:SetOpt("rare", false); assert(not Target("rare", 65)); assert(not Target(SECRET, 66) and not Target("elite", SECRET))
 c.dead = true; assert(not Target("elite", 67)); c.dead = nil
 c.friend = true; assert(not Target("elite", 68)); c.friend = nil

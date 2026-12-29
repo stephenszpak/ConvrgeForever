@@ -108,7 +108,7 @@ function W.Fonts()
         seen[path:lower()], seen["name:" .. name] = true, true
         list[#list + 1] = { name = name, path = path }
     end
-    Add(NOT_LATIN and "The game's own" or "Friz Quadrata", GAME_FONT)
+    Add(NOT_LATIN and "Game default" or "Friz Quadrata", GAME_FONT)
     if not NOT_LATIN then Add(BARLOW, WEIGHTS.regular) end
     Add("Arial Narrow", FALLBACK_FONT)
     Add("Friz Quadrata", "Fonts\\FRIZQT__.TTF")

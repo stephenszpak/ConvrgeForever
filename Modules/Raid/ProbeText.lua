@@ -342,8 +342,8 @@ end
 local function ShowCopy(all)
     local text, left = P.Copy(all)
     if not text then return CF.Print("nothing new to copy.", "Raid Tools") end
-    W.TextBox("Fight Probe", left > 0 and ("Press Ctrl-C and paste it. %d more after this: press Copy new again."):format(left)
-        or "Press Ctrl-C to copy it, then paste it where it's wanted.", text)
+    W.TextBox("Fight Probe", left > 0 and ("Press Ctrl-C and paste it. %d more after this: click Copy new again."):format(left)
+        or "Press Ctrl-C to copy.", text)
     P.Changed()
 end
 
@@ -351,8 +351,7 @@ end
 -- The pages
 ---------------------------------------------------------------------------
 M.pages[#M.pages + 1] = CF.FeaturePage("raid", { key = "probe", label = "Fight Probe",
-    note = "To learn what the game lets an addon see in a fight. Switch it on for a raid night and play as usual; it looks and counts, nothing more. "
-        .. "What it recorded is under Recordings." })
+    note = "Logs what addons can see in combat. Turn it on for a raid night and play as usual, then copy the results below." })
 
 local shown
 function P.Changed() if shown and shown:IsVisible() then P.Refresh(shown) end end
@@ -371,12 +370,12 @@ function P.Refresh(p)
             value = P.Clock(e.length),
             below = e.ok and (e.ok == 1 and "killed" or "not killed") or "",
             tag = fresh and { "not copied", W.GOLD[1], W.GOLD[2], W.GOLD[3] } or nil,
-            button = { "Copy", function() W.TextBox(title, "Press Ctrl-C to copy it, then paste it where it's wanted.", P.CopyOne(e)) end },
+            button = { "Copy", function() W.TextBox(title, "Press Ctrl-C to copy.", P.CopyOne(e)) end },
         }
     end
     p.state:SetText(not P.feature.active and "The fight probe is off." or r and "Recording now."
-        or "Waiting for a fight in a dungeon, raid or battleground.")
-    p.list:SetData(data, "Nothing recorded yet. Switch the fight probe on and go fight something.")
+        or "Waiting for combat in a dungeon, raid or battleground.")
+    p.list:SetData(data, "No recordings yet. Turn on the fight probe and get into combat.")
     p.new.text:SetText(new > 0 and ("Copy new (%d)"):format(new) or "Copy new")
 end
 
@@ -389,7 +388,7 @@ M.pages[#M.pages + 1] = {
         p.all = W.Button(p, "Copy all", 90, 24, function() ShowCopy(true) end)
         p.all:SetPoint("LEFT", p.new, "RIGHT", 8, 0)
         p.clear = W.Button(p, "Clear", 70, 24, function()
-            W.Confirm("Delete all recordings of the fight probe?", "Delete", function() P.Clear() end)
+            W.Confirm("Delete every fight probe recording?", "Delete", function() P.Clear() end)
         end)
         p.clear:SetPoint("LEFT", p.all, "RIGHT", 8, 0)
         p.state = W.Text(p, 11, 0.6, 0.6, 0.6)
@@ -407,7 +406,7 @@ function P.Clear()
     P.Changed()
 end
 
-R.usage[#R.usage + 1] = "probe  - the fight probe; probe copy: its new recordings as text; probe test: try it for 20 seconds"
+R.usage[#R.usage + 1] = "probe  - the fight probe; probe copy: copy new recordings; probe test: record for 20 seconds"
 R.commands.probe = function(rest)
     rest = strtrim(rest or ""):lower()
     if rest == "copy" then ShowCopy()

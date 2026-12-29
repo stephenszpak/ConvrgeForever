@@ -34,8 +34,8 @@ At(run, 240, 664)
 At(run, 270, 672); T.run(1)
 assert(Rows():find("|Ragnaros=-0:10  4:30|Time=-0:10  4:30", 1, true) and run.gold.Ragnaros, Rows())
 for _, r in ipairs(box.rows) do if r.item and r.item.tip then r._scripts.OnEnter(r) end end
-local text = J.SplitsText(run); assert(text:find("1:30  Lucifron  %(part 1:30") and text:find("4:30  Finished"), text)
-assert(J.SplitsText(J.RunLog()[2]):find("1:20  Lucifron  %(part 1:20, %-0:10 to best%)"), J.SplitsText(J.RunLog()[2])); Out()
+local text = J.SplitsText(run); assert(text:find("1:30  Lucifron  %(segment 1:30") and text:find("4:30  Finished"), text)
+assert(J.SplitsText(J.RunLog()[2]):find("1:20  Lucifron  %(segment 1:20, %-0:10 vs best%)"), J.SplitsText(J.RunLog()[2])); Out()
 
 -- Average and last, the run going on left out
 local avg, last = J.SplitsRef("core", "average"), J.SplitsRef("core", "last")

@@ -220,7 +220,7 @@ function X.SourceText(s, short)
         text = s.name
         if s.where then text = text .. ", " .. s.where end
     elseif s.kind == "trash" then text = (s.name or "Creatures") .. " in " .. (s.where or "?")
-    elseif s.kind == "world" then text = "World drop" .. (short and "" or (", creatures of level %d to %d"):format(s.from or 0, s.to or 0))
+    elseif s.kind == "world" then text = "World drop" .. (short and "" or (", level %d to %d mobs"):format(s.from or 0, s.to or 0))
     elseif s.kind == "quest" then
         text = "Quest: " .. s.name
         if s.where then text = text .. ", " .. s.where end
@@ -274,7 +274,7 @@ end
 function X.GoToPlace(place)
     local e, T = place and Entrance(place), CF.Map
     if not e then
-        CF.Print("Nobody has told us where the entrance of " .. (place and place.name or "it") .. " is yet.", M.title)
+        CF.Print("The entrance to " .. (place and place.name or "it") .. " hasn't been found yet.", M.title)
         return false
     end
     return T.Places.Point(e) ~= false
@@ -284,13 +284,13 @@ function X.GoTo(s)
     local T = CF.Map
     if s.map and T and T.Go then
         if T.Go(s.map, s.x, s.y, s.who or s.name) == false then
-            CF.Print("The game takes no waypoint there.", M.title)
+            CF.Print("Can't set a waypoint there.", M.title)
             return false
         end
         return true
     end
     if s.place then return X.GoToPlace(s.place) end
-    CF.Print("Nobody has told us where that is yet.", M.title)
+    CF.Print("That location isn't known yet.", M.title)
     return false
 end
 

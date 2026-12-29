@@ -88,7 +88,7 @@ mine:Set(true)
 X.Mine.Target(1, 102); X.Mine.Alt(1, 101); X.Mine.Target(1, 105)
 local e = X.Mine.Get(1)
 assert(e.target == 105 and e.alts[1] == 102 and e.alts[2] == 101 and #e.alts == 2)
-assert(X.Wanted(105):find("^On your list") and X.Wanted(102):find("^An alternative"))
+assert(X.Wanted(105):find("^On your wishlist") and X.Wanted(102):find("^An alternative"))
 
 -- To text and back; what isn't gear for the slot is dropped
 local text = X.Mine.Export()

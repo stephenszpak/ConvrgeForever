@@ -9,7 +9,7 @@ local _, CF = ...
 local Q = CF.QoL
 local Plain = CF.Plain
 
-local NPC, PARTY, CHAT = "Talking to NPCs", "With a group", "In chat"
+local NPC, PARTY, CHAT = "NPC Dialogue", "Group", "Chat"
 
 -- Calls a game function that may not exist; nil then, and for hidden values.
 local function Ask(t, name, ...)
@@ -189,12 +189,12 @@ local function OnGreeting() OnList(PickGreeting) end
 -- Features: NPCs
 ---------------------------------------------------------------------------
 CF:NewFeature("qol", {
-    key = "questAccept", label = "Accept quests", page = "quests", group = NPC,
-    tip = "Accepts the quest an NPC or a player offers you, and says yes when a party member starts an escort. Repeatable quests, and ones that switch on PvP, are left to you.",
+    key = "questAccept", label = "Auto-accept quests", page = "quests", group = NPC,
+    tip = "Accepts quests from NPCs and party members. Skips repeatable quests and ones that flag you for PvP.",
     options = {
-        { key = "pick", label = "Pick new quests from the NPC's list", default = true,
-          tip = "When an NPC has more to say than one quest, opens the first new one for you." },
-        { key = "skipGrey", label = "Leave low-level (grey) quests", default = true },
+        { key = "pick", label = "Open new quests from the NPC's list", default = true,
+          tip = "Opens the first new quest when an NPC offers several." },
+        { key = "skipGrey", label = "Skip low-level (gray) quests", default = true },
     },
     events = {
         GOSSIP_SHOW = OnGossip, QUEST_GREETING = OnGreeting, GOSSIP_CLOSED = Leave,
@@ -239,17 +239,17 @@ end
 local choosing   -- the reward just asked for: { id, item, name, quest }
 
 CF:NewFeature("qol", {
-    key = "questTurnIn", label = "Hand in quests", page = "quests", group = NPC,
-    tip = "Hands in finished quests and takes the reward. If there's a choice of rewards, or it costs money, that's left to you. Repeatable item quests are done by the Turn-ins section.",
+    key = "questTurnIn", label = "Auto turn in quests", page = "quests", group = NPC,
+    tip = "Turns in completed quests. Skips quests with a reward choice or gold cost, and any handled by Turn-ins.",
     options = {
-        { key = "pick", label = "Pick finished quests from the NPC's list", default = true },
-        { key = "remember", label = "Remember the reward I choose for repeatable quests", default = false,
-          tip = "Choose once and the same reward is taken the next time you open that quest. To change it, hold your pause key (for a Turn-ins quest, the Turn-ins key) and choose another, or forget them all below." },
-        { label = "Forget saved rewards", kind = "button", width = 160, click = function()
+        { key = "pick", label = "Open completed quests from the NPC's list", default = true },
+        { key = "remember", label = "Remember my reward for repeatable quests", default = false,
+          tip = "Picks the same reward next time. Hold your pause key to choose a different one." },
+        { label = "Clear saved rewards", kind = "button", width = 160, click = function()
             local n = 0
             for _ in pairs(Rewards()) do n = n + 1 end
             wipe(Rewards())
-            Q.Say(n == 0 and "No saved rewards." or n == 1 and "Forgot 1 saved reward." or ("Forgot %d saved rewards."):format(n))
+            Q.Say(n == 0 and "No saved rewards." or n == 1 and "Cleared 1 saved reward." or ("Cleared %d saved rewards."):format(n))
         end },
     },
     events = {
@@ -278,7 +278,7 @@ CF:NewFeature("qol", {
             local saved = Rewards()[c.id]
             if saved and saved.item == c.item then return end
             Rewards()[c.id] = { item = c.item, name = c.name, quest = c.quest }
-            Q.Say(("Next time you hand in %s, you'll get %s again."):format(c.quest or "this quest", c.name or "the same reward"))
+            Q.Say(("Next time you turn in %s, you'll get %s again."):format(c.quest or "this quest", c.name or "the same reward"))
         end,
     },
     Enable = function(f)
@@ -299,11 +299,11 @@ CF:NewFeature("qol", {
 })
 
 CF:NewFeature("qol", {
-    key = "gossipOnly", label = "Skip to the only option", page = "quests", group = NPC,
-    tip = "When an NPC has just one thing to say, picks it: straight to the shop, the flight map or the next page. Never when there's a quest on offer, it costs money or shows a warning, or it would set your home or unlearn your talents.",
+    key = "gossipOnly", label = "Auto-select single dialogue options", page = "quests", group = NPC,
+    tip = "Goes straight to the vendor, flight map or next page. Never when a quest, gold cost or warning is involved.",
     options = {
-        { key = "notInside", label = "Not in dungeons, raids and battlegrounds", default = true,
-          tip = "There, one option can start a boss fight." },
+        { key = "notInside", label = "Disable in dungeons, raids and battlegrounds", default = true,
+          tip = "Some options there start boss encounters." },
     },
     events = {
         GOSSIP_SHOW = OnGossip, GOSSIP_CLOSED = Leave,
@@ -318,13 +318,13 @@ CF:NewFeature("qol", {
 })
 
 CF:NewFeature("qol", {
-    key = "questKey", label = "Hold a key to pause these", page = "quests", group = NPC,
-    tip = "One key for the three switches above. Hold it as you talk to an NPC to do everything by hand, or turn that around so they only work while you hold it. The Turn-ins section has its own key.",
+    key = "questKey", label = "Pause key", page = "quests", group = NPC,
+    tip = "Hold this key while talking to an NPC to pause the features above, or set it so they only run while held.",
     options = {
         { key = "key", label = "Key", kind = "choice", choices = Q.SKIP_KEYS, default = "SHIFT" },
-        { key = "mode", label = "Holding it", kind = "choice", default = "pause",
-          choices = { { "pause", "Pauses them" }, { "only", "Runs them" } },
-          tip = "\"Runs them\" means nothing is done for you unless you hold the key.",
+        { key = "mode", label = "While held", kind = "choice", default = "pause",
+          choices = { { "pause", "Pause" }, { "only", "Run" } },
+          tip = "\"Run\" means nothing is automatic unless you hold the key.",
           when = function(f) return f:Opt("key") ~= "NONE" end },
     },
 })
@@ -363,8 +363,8 @@ local function Share(id)
 end
 
 CF:NewFeature("qol", {
-    key = "questShare", label = "Share quests I accept", page = "quests", group = PARTY,
-    tip = "Offers each quest you accept to your party, if it can be shared and they don't all have it. Not in raids or battlegrounds, and not quests that came from another player.",
+    key = "questShare", label = "Auto-share quests", page = "quests", group = PARTY,
+    tip = "Shares quests you accept with your party. Skips raids, battlegrounds and quests shared with you.",
     events = {
         QUEST_DETAIL = function(f)
             local id = OpenQuest()
@@ -414,10 +414,10 @@ end
 
 local GAP = 2   -- seconds between messages
 CF:NewFeature("qol", {
-    key = "questProgress", label = "Tell my party my quest progress", page = "quests", group = PARTY,
-    tip = "Says your quest progress in party chat, like \"Kobold Vermin slain: 4/10\". When a lot happens at once, only the latest count is said. Never in raids.",
+    key = "questProgress", label = "Announce quest progress to party", page = "quests", group = PARTY,
+    tip = "Posts objective progress in party chat, like \"Kobold Vermin slain: 4/10\". Never in raids.",
     options = {
-        { key = "finished", label = "Only finished objectives", default = true },
+        { key = "finished", label = "Only completed objectives", default = true },
     },
     events = {
         UI_INFO_MESSAGE = function(f, kind, msg)
@@ -499,7 +499,7 @@ end
 
 CF:NewFeature("qol", {
     key = "questLevels", label = "Quest levels in chat links", page = "quests", group = CHAT,
-    tip = "Shows the quest's level in front of quest links people post, like \"[12] [The Defias Brotherhood]\". Only you see it.",
+    tip = "Adds the quest level to links, like \"[12] [The Defias Brotherhood]\". Only visible to you.",
     Enable = function() Filter(true, TALK, QuestLevels) end,
     Disable = function() Filter(false, TALK, QuestLevels) end,
 })
@@ -533,8 +533,8 @@ local function WhoColors(_, _, msg, ...)
 end
 
 CF:NewFeature("qol", {
-    key = "whoZones", label = "Who zones", page = "quests", group = CHAT,
-    tip = "Makes the zone stand out when you look someone up (/who, or Shift-click a name in chat): green when they're in the same zone as you, white when they're not. Long results open the game's own Who window instead.",
+    key = "whoZones", label = "Color zones in /who results", page = "quests", group = CHAT,
+    tip = "Colors a player's zone in /who chat results: green if it's your zone, white if not.",
     Enable = function() Filter(true, { "CHAT_MSG_SYSTEM" }, WhoColors) end,
     Disable = function() Filter(false, { "CHAT_MSG_SYSTEM" }, WhoColors) end,
 })

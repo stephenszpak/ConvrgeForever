@@ -335,10 +335,10 @@ local function CheckTamed(tries)
     if db.alert then
         local lack = Lacking(spells)
         if #lack > 0 then
-            CF.Print(("%s can teach you %s. Keep it out and fight with it until you learn %s.")
+            CF.Print(("%s can teach you %s. Keep fighting with it until you learn %s.")
                 :format(name, table.concat(lack, ", "), #lack > 1 and "them" or "it"), "Pet")
         else
-            CF.Print(("%s doesn't know any rank you're missing."):format(name), "Pet")
+            CF.Print(("%s doesn't know any ranks you're missing."):format(name), "Pet")
         end
     end
     Changed()
@@ -425,7 +425,7 @@ local function OnTarget()
     if #lack == 0 and not rare then return end
     alerted[npc] = GetTime()
     if #lack > 0 then
-        CF.Print(("%s teaches %s, which you don't have yet."):format(b[1], table.concat(lack, ", ")), "Pet")
+        CF.Print(("%s teaches %s, which you haven't learned yet."):format(b[1], table.concat(lack, ", ")), "Pet")
     else
         CF.Print(("Rare pet: %s (%s, level %s)."):format(b[1], b[2], BeastLevel(b)), "Pet")
     end
@@ -637,7 +637,7 @@ function F:slash(msg)
     msg = strtrim(msg or ""):lower()
     if msg == "reset" then
         wipe(char.known)
-        CF.Print("Forgot which ranks you know. Open Beast Training to read them again.", "Pet")
+        CF.Print("Cleared your known ranks. Open Beast Training to scan them again.", "Pet")
     end
     CF.Open("class", "pet")
 end
@@ -661,19 +661,17 @@ function F.build(p)
         w:SetPoint("BOTTOMLEFT", 0, y)
         p.items[#p.items + 1] = w
     end
-    Add(W.Check(p, "Show what a beast teaches in its tooltip", function() return db.tooltip end,
+    Add(W.Check(p, "Show pet abilities in beast tooltips", function() return db.tooltip end,
         function(v) db.tooltip = v end,
-        "Only for beasts known to teach a rank: from taming them, or from learning a rank while they were your pet."), 96)
-    Add(W.Check(p, "Chat alert for teachers, rare beasts and a new pet's ranks", function() return db.alert end,
+        "Only for beasts confirmed to teach a rank."), 96)
+    Add(W.Check(p, "Announce teachers, rare beasts and new pet ranks in chat", function() return db.alert end,
         function(v) db.alert = v end,
-        "When you target a beast that teaches a rank you're missing, or a rare you haven't tamed, and right after you tame."), 72)
+        "When you target a beast with a rank you're missing or an untamed rare, and after you tame one."), 72)
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 0, "BOTTOM", 10)
-    p.note:SetText("\"You\" is the rank you've learned, read from the Beast Training window each time you open it. "
-        .. "\"Best\" is the highest rank your pet's level allows. Training point costs show once Beast Training "
-        .. "has listed them. Abilities new on WoW Forever (Sonic Blast, Swipe, Mine!...) have no rank levels "
-        .. "until Beast Training shows them. /cf class pet reset forgets what you know.")
+    p.note:SetText("\"You\" is the rank you know, updated when you open Beast Training. \"Best\" is the highest rank your "
+        .. "pet's level allows.")
 end
 
 function F.refresh(p)
@@ -684,18 +682,18 @@ function F.refresh(p)
     local level = info and info.level or char.lastLevel
 
     if info then
-        local bits = { (info.name or "Your pet") .. ": " .. info.family .. ", level " .. (info.level or "?") }
+        local bits = { (info.name or "Your Pet") .. ": " .. info.family .. ", level " .. (info.level or "?") }
         if info.happiness then bits[#bits + 1] = HAPPY[info.happiness] or tostring(info.happiness) end
         if info.loyalty then bits[#bits + 1] = "loyalty " .. tostring(info.loyalty) end
         p.info:SetText(table.concat(bits, "  ·  "))
         if info.tpTotal then
             local free = info.tpTotal - (info.tpSpent or 0)
-            p.tp:SetText(("Training points: %s free of %d"):format(C(free > 0 and GREEN or GREY, free), info.tpTotal))
+            p.tp:SetText(("Training points: %s of %d unspent"):format(C(free > 0 and GREEN or GREY, free), info.tpTotal))
         else
-            p.tp:SetText(C(GREY, "Training points: not readable on this client"))
+            p.tp:SetText(C(GREY, "Training points: unavailable on this client"))
         end
     elseif fam then
-        p.info:SetText(C(GREY, ("No pet out. Showing your last one: %s, level %s."):format(fam, level or "?")))
+        p.info:SetText(C(GREY, ("No active pet. Showing your last one: %s, level %s."):format(fam, level or "?")))
         p.tp:SetText("")
     else
         p.info:SetText(C(GREY, "Call your pet to see what it can learn."))
@@ -721,17 +719,17 @@ function F.refresh(p)
 
             local step, r, g, b
             if n == 0 then
-                step, r, g, b = C(GREY, "ranks not known yet"), 0.7, 0.7, 0.7
+                step, r, g, b = C(GREY, "ranks unknown"), 0.7, 0.7, 0.7
             elseif best == 0 then
                 step = C(GREY, ("pet level %d for rank 1"):format(levels[1] or 0))
             elseif info and (has or 0) < teach then
-                step = C(YELLOW, ("teach rank %d at Beast Training"):format(teach))
+                step = C(YELLOW, ("teach rank %d in Beast Training"):format(teach))
             elseif you < best then
                 step = C(RED, ("find rank %d (Taming tab)"):format(best))
             elseif info then
                 step = C(GREEN, "up to date")
             else
-                step = C(GREEN, "you know the best rank")
+                step = C(GREEN, "you know the highest rank")
             end
             local abLabel = ab
             if H.ABILITIES[ab] and H.ABILITIES[ab].new then abLabel = ab .. C(GREY, " (new)") end
@@ -750,13 +748,13 @@ function F.refresh(p)
                         if Knows(ab, i) then tt:AddLine(line .. "  (known)", 0.4, 0.87, 0.4)
                         else tt:AddLine(line, 0.7, 0.7, 0.7) end
                     end
-                    if n == 0 then tt:AddLine("Open Beast Training to read its ranks.", 0.7, 0.7, 0.7, true) end
+                    if n == 0 then tt:AddLine("Open Beast Training to scan its ranks.", 0.7, 0.7, 0.7, true) end
                 end,
                 onClick = function() CF.Open("class", "taming") end,
             }
         end
     end
-    p.list:SetData(data, fam and "" or "No pet seen yet.")
+    p.list:SetData(data, fam and "" or "No pet yet.")
 end
 
 CF.Class.Add("HUNTER", F)
@@ -769,7 +767,7 @@ local TAME_COLS = { { 130 }, { 34, "RIGHT" }, { 170, flex = true }, { 54, "CENTE
 local T = {
     key = "taming",
     label = "Taming",
-    summary = "where to tame teachers",
+    summary = "where to tame for abilities",
     defaults = {
         scope = "pet",      -- "pet": your pet's family; "all": every ability
         usable = true,      -- only ranks your pet's level allows
@@ -783,16 +781,15 @@ function T:OnLogin() tamingDB = self.db end
 function T.build(p)
     p.items = {}
     local function Add(w, x, y) w:SetPoint("TOPLEFT", x, y); p.items[#p.items + 1] = w end
-    Add(W.Choice(p, "Show", { { "pet", "My pet" }, { "all", "Every family" } },
+    Add(W.Choice(p, "Show", { { "pet", "My pet" }, { "all", "All families" } },
         function() return tamingDB.scope end, function(v) tamingDB.scope = v end, Changed), 0, 0)
-    Add(W.Check(p, "Ranks my pet's level allows", function() return tamingDB.usable end,
+    Add(W.Check(p, "Only ranks my pet can learn now", function() return tamingDB.usable end,
         function(v) tamingDB.usable = v end, nil, Changed), 0, -28)
-    Add(W.Check(p, "Only my zone", function() return tamingDB.zoneOnly end,
+    Add(W.Check(p, "Current zone only", function() return tamingDB.zoneOnly end,
         function(v) tamingDB.zoneOnly = v end, nil, Changed), 220, -28)
-    Add(W.Check(p, "Beasts to check", function() return tamingDB.likely end,
+    Add(W.Check(p, "Unconfirmed beasts", function() return tamingDB.likely end,
         function(v) tamingDB.likely = v end,
-        "Beasts nobody has confirmed yet whose family and level fit the rank. Tame one and the addon reads "
-        .. "what it knows: it then shows as a teacher, or drops off the list.", Changed), 360, -28)
+        "Beasts that might teach the rank based on family and level. Tame one to confirm it.", Changed), 360, -28)
 
     p.hdr = W.ListHeader(p, TAME_COLS, { "Rank", "Lvl", "Beast", "Level", "Zone", "Where" })
     p.hdr:SetPoint("TOPLEFT", 0, -58)
@@ -804,8 +801,7 @@ function T.build(p)
     p.status:SetPoint("TOPLEFT", p.list, "BOTTOMLEFT", 8, -6)
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 0, "BOTTOM", 10)
-    p.note:SetText("White: known to teach the rank. Grey: worth checking. Click a beast for a map pin "
-        .. "(TomTom if you have it). Beast levels and spawns are from WoW Forever's database.")
+    p.note:SetText("White: confirmed teacher. Gray: unconfirmed. Click a beast for a map pin (TomTom if installed).")
 end
 
 function T.refresh(p)
@@ -816,7 +812,7 @@ function T.refresh(p)
         ranks = ranks + 1
         local label = RankLabel(e.ab, e.r)
         if #e.teachers == 0 then
-            data[#data + 1] = { cols = { label, tostring(e.level), C(GREY, "no beast known yet"), "", "", "" } }
+            data[#data + 1] = { cols = { label, tostring(e.level), C(GREY, "no known beast yet"), "", "", "" } }
         end
         local anySure = false
         for i, t in ipairs(e.teachers) do
@@ -838,14 +834,14 @@ function T.refresh(p)
                     if t.sure then
                         tt:AddLine("Teaches " .. label .. ".", 0.4, 0.87, 0.4)
                     else
-                        tt:AddLine("Might teach " .. label .. ": its family and level fit. Tame it to find out.", 0.7, 0.7, 0.7, true)
+                        tt:AddLine("Might teach " .. label .. ", based on its family and level. Tame it to find out.", 0.7, 0.7, 0.7, true)
                     end
                     tt:AddLine("Click for a map pin.", 0.55, 0.55, 0.55)
                 end,
             }
         end
         if e.more then
-            data[#data + 1] = { cols = { "", "", C(GREY, ("+%d more beasts to check further away"):format(e.more)), "", "", "" } }
+            data[#data + 1] = { cols = { "", "", C(GREY, ("+%d more unconfirmed beasts further away"):format(e.more)), "", "", "" } }
         end
         if anySure then sure = sure + 1 end
     end
@@ -853,15 +849,15 @@ function T.refresh(p)
     local fam = info and info.family or char.lastFamily
     local empty
     if tamingDB.scope == "pet" and not fam then
-        empty = "Call your pet, or switch to Every family."
+        empty = "Call your pet, or switch to All families."
     elseif not char.scanned then
-        empty = "Open Beast Training once so the addon knows which ranks you have."
+        empty = "Open Beast Training once to scan your known ranks."
     else
         empty = "Nothing missing here."
     end
     p.list:SetData(data, empty)
-    p.status:SetText(ranks == 0 and "" or ("%d ranks to find, %d with a known teacher%s"):format(ranks, sure,
-        char.scanned and "" or C(YELLOW, "  ·  open Beast Training so it knows what you have")))
+    p.status:SetText(ranks == 0 and "" or ("%d ranks missing, %d with a confirmed teacher%s"):format(ranks, sure,
+        char.scanned and "" or C(YELLOW, "  ·  open Beast Training to scan your known ranks")))
 end
 
 CF.Class.Add("HUNTER", T)
@@ -873,7 +869,7 @@ local RARE_COLS = { { 22, "CENTER" }, { 160 }, { 90 }, { 54, "CENTER" }, { 140 }
 
 local R = {
     key = "rares",
-    label = "Rare pets",
+    label = "Rare Pets",
     summary = "rare pets",
     defaults = { hideTamed = false },
     charDefaults = { tamed = {} },   -- [npcID] = true
@@ -901,7 +897,7 @@ local function RareList()
 end
 
 function R.build(p)
-    p.hide = W.Check(p, "Hide the ones I've tamed", function() return raresDB.hideTamed end,
+    p.hide = W.Check(p, "Hide tamed", function() return raresDB.hideTamed end,
         function(v) raresDB.hideTamed = v end, nil, Changed)
     p.hide:SetPoint("TOPLEFT", 0, 0)
     p.hdr = W.ListHeader(p, RARE_COLS, { "", "Beast", "Family", "Level", "Zone", "Notes" })
@@ -912,8 +908,8 @@ function R.build(p)
     p.list:SetPoint("BOTTOMRIGHT", 0, 34)
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 0, "BOTTOM", 10)
-    p.note:SetText("Click for a map pin (TomTom if you have it). Shift-click to mark one tamed; taming one marks it "
-        .. "by itself. Levels and spawns are from WoW Forever's database.")
+    p.note:SetText("Click for a map pin (TomTom if installed), Shift-click to mark as tamed. Beasts you tame are marked "
+        .. "automatically.")
 end
 
 function R.refresh(p)
@@ -948,12 +944,12 @@ function R.refresh(p)
                     if H.RARES[npc] then tt:AddLine(H.RARES[npc], 1, 0.82, 0, true) end
                     local line = TooltipLines(npc)
                     if line then tt:AddLine(line) end
-                    tt:AddLine("Click for a map pin, shift-click to mark tamed.", 0.55, 0.55, 0.55)
+                    tt:AddLine("Click for a map pin, Shift-click to mark as tamed.", 0.55, 0.55, 0.55)
                 end,
             }
         end
     end
-    p.list:SetData(data, "You've tamed them all.")
+    p.list:SetData(data, "You've tamed them all!")
 end
 
 CF.Class.Add("HUNTER", R)

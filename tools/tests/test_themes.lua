@@ -79,7 +79,7 @@ CF.Open("general", "look")
 -- The picker: cancelling goes back to the theme's own, not a copy of it.
 local given
 ColorPickerFrame = { SetupColorPickerAndShow = function(_, info) given = info end, GetColorRGB = function() return 0.5, 0.6, 0.7 end }
-for _, f in ipairs(T.frames) do if f.text and f.text._text == "Any color" then f:Click() end end
+for _, f in ipairs(T.frames) do if f.text and f.text._text == "Custom" then f:Click() end end
 given.swatchFunc()
 assert(CF.db.general.accent[2] == 0.6)
 given.cancelFunc()

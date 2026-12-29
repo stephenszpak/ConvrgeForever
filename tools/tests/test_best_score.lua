@@ -79,7 +79,7 @@ end
 local s = Tip("Player-70-1"); assert(s:find("Gear score 690") and s:find("Average item level 60.0") and s:find("%% above your group"), s)
 s = Tip("Player-70-3"); assert(s:find("500 .*theirs") and s:find("below your group") and s:find("2 pieces have no enchant"), s)
 assert(Tip("Creature-0-1-1-1-55-1") == "" and Tip(SECRET) == "")
-CF.modules.best.db.scores.Other = { score = 300, name = "Other" }; f:SetOpt("against", "OWN"); assert(Tip("Player-70-3"):find("67%% above your other character"), Tip("Player-70-3"))
+CF.modules.best.db.scores.Other = { score = 300, name = "Other" }; f:SetOpt("against", "OWN"); assert(Tip("Player-70-3"):find("67%% above your alt"), Tip("Player-70-3"))
 X.Rank = function(slot, spec, o) assert(o.level == 60); return { { item = { id = 2 } }, { item = { id = 2 } } } end
 X.Specs = function() return { { key = "MAGE.fire", name = "Fire" } } end
 f:SetOpt("against", "BEST"); Tip("Player-70-3"); T.run(6); s = Tip("Player-70-3"); assert(s:find("72%% of the best"), s)

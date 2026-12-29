@@ -281,14 +281,14 @@ local function Missing(f)
                     if first then
                         local name = Plain((UnitName(first)))
                         Add({ key = b.key, label = label, icon = icon, spell = cast, unit = first, count = n,
-                            note = ("%s of your group %s it. A click casts it on %s."):format(n, n == 1 and "needs" or "need", name or "the first") })
+                            note = ("%s of your group %s it. Click to cast it on %s."):format(n, n == 1 and "needs" or "need", name or "the first") })
                     end
                 end
             elseif gone and not mine and f:Opt("raid") then
                 for _, g in ipairs(group) do
                     if g.class == b.class and g.level and g.level >= b.level then
                         Add({ key = b.key, label = b.label, icon = SpellIcon(b.ranks[1]), left = left,
-                            note = "Someone in your group may be able to give you this." })
+                            note = "Someone in your group may be able to buff you." })
                         break
                     end
                 end
@@ -333,8 +333,8 @@ local function Tip(b)
     else GameTooltip:SetText(r.label, 1, 1, 1) end
     if r.left then GameTooltip:AddLine(M.ShortTime(r.left) .. " left.", 1, 0.8, 0.3) end
     if r.note then GameTooltip:AddLine(r.note, 0.7, 0.7, 0.7, true) end
-    GameTooltip:AddLine((r.spell and "Click to cast it. " or r.item and "Click to use it. " or "")
-        .. "Right-click: not until the next loading screen.", 0.4, 0.8, 1, true)
+    GameTooltip:AddLine((r.spell and "Click to cast. " or r.item and "Click to use. " or "")
+        .. "Right-click: hide until the next loading screen.", 0.4, 0.8, 1, true)
     GameTooltip:Show()
 end
 
@@ -427,11 +427,11 @@ end
 ---------------------------------------------------------------------------
 local options = {
     { key = "food", label = "Food (Well Fed)", default = true },
-    { key = "flask", label = "The flask in your raid kit", default = true },
-    { key = "elixir", label = "The elixirs in your raid kit", default = true },
-    { key = "weapon", label = "Oils, stones and poisons in your raid kit", default = true },
-    { key = "scroll", label = "Scrolls you carry", default = true, tip = "Only while the class buff that does the same isn't on you." },
-    { key = "carried", label = "Only what you have in your bags", default = true },
+    { key = "flask", label = "Flask from your raid kit", default = true },
+    { key = "elixir", label = "Elixirs from your raid kit", default = true },
+    { key = "weapon", label = "Weapon oils, stones and poisons from your raid kit", default = true },
+    { key = "scroll", label = "Scrolls in your bags", default = true, tip = "Only if you don't have the matching class buff." },
+    { key = "carried", label = "Only show what's in your bags", default = true },
     { key = "own", label = "Buffs you can cast on yourself and others", default = true },
 }
 for _, b in ipairs(OWN[CLASS] or {}) do
@@ -439,36 +439,35 @@ for _, b in ipairs(OWN[CLASS] or {}) do
         when = function(f) return f:Opt("own") end }
 end
 for _, o in ipairs({
-    { key = "others", label = "Say when others in your group lack yours", default = true, when = function(f) return f:Opt("own") end },
-    { key = "raid", label = "Buffs others in your group could give you", default = true,
-        tip = "Goes by their class and level. It can't tell who learned Divine Spirit, or which blessing you'd like." },
+    { key = "others", label = "Show when group members are missing your buffs", default = true, when = function(f) return f:Opt("own") end },
+    { key = "raid", label = "Buffs your group members can provide", default = true,
+        tip = "Based on class and level, so it can't tell if someone knows Divine Spirit or which blessing you want." },
 }) do options[#options + 1] = o end
 for _, b in ipairs(SHARED) do
     options[#options + 1] = { key = "shared_" .. b.key, label = b.label, default = not b.off,
         when = function(f) return f:Opt("raid") or b.class == CLASS and f:Opt("own") end }
 end
 for _, o in ipairs({
-    { key = "before", label = "Also when it ends within (minutes)", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 2 },
-    { key = "when", label = "When", kind = "choice", default = "ALWAYS",
-        choices = { { "ALWAYS", "Out of combat" }, { "MOMENTS", "Only at a ready check or entering an instance" } } },
-    { key = "readyCheck", label = "At a ready check, also in cities and mounted", default = true },
+    { key = "before", label = "Show when expiring within (min)", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 2 },
+    { key = "when", label = "Show", kind = "choice", default = "ALWAYS",
+        choices = { { "ALWAYS", "Out of combat" }, { "MOMENTS", "Only on ready checks and entering instances" } } },
+    { key = "readyCheck", label = "On ready checks, include cities and while mounted", default = true },
     { key = "entering", label = "On entering an instance", default = true, when = function(f) return f:Opt("when") == "MOMENTS" end },
-    { key = "seconds", label = "For this many seconds", kind = "stepper", min = 10, max = 300, step = 5, big = 30, default = 60 },
+    { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 10, max = 300, step = 5, big = 30, default = 60 },
 }) do options[#options + 1] = o end
 CF.HUD.WhereOptions(options)
 for _, o in ipairs({
     { key = "group", label = "Only in a group", default = false },
-    { key = "resting", label = "Also in inns and cities", default = false },
-    { key = "mounted", label = "Also while mounted", default = false },
-    { key = "labels", label = "Names under the icons", default = true },
+    { key = "resting", label = "Include inns and cities", default = false },
+    { key = "mounted", label = "Include while mounted", default = false },
+    { key = "labels", label = "Show names under the icons", default = true },
     { key = "size", label = "Icon size", kind = "stepper", min = 20, max = 64, step = 1, big = 4, default = 40 },
     { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 18, step = 1, big = 4, default = 11 },
 }) do options[#options + 1] = o end
 
 remind = CF:NewFeature("consumes", {
     key = "buffRemind", label = "Buff reminders", page = "remind",
-    tip = "Icons for the buffs you're missing, out of combat. Click one to cast or use it; right-click hides it until the next loading "
-        .. "screen. Nothing shows while the game hides buffs (fights, boss encounters, battlegrounds), since missing can't be told from hidden.",
+    tip = "Shows your missing buffs out of combat. Click to cast or use, right-click to hide until the next loading screen.",
     options = options,
     events = {
         BAG_UPDATE_DELAYED = Soon, GROUP_ROSTER_UPDATE = Soon, PLAYER_REGEN_ENABLED = Soon, WEAPON_ENCHANT_CHANGED = Soon,
@@ -680,8 +679,8 @@ local function Rows(f)
                     tt:SetText(x.c.label, 1, 1, 1)
                     tt:AddLine(x.r.name or "?", 0.7, 0.7, 0.7)
                     if left > 0 then tt:AddLine("Ready " .. date("%a %d %b, %H:%M", x.ends), 1, 1, 1)
-                    else tt:AddLine("As far as we know: it's looked at while you play that character.", 0.7, 0.7, 0.7, true) end
-                    tt:AddLine("Right-click to take it off the list.", 0.4, 0.8, 1, true)
+                    else tt:AddLine("Estimated: only updates while you play that character.", 0.7, 0.7, 0.7, true) end
+                    tt:AddLine("Right-click to remove it from the list.", 0.4, 0.8, 1, true)
                 end,
                 click = function(button)
                     if button ~= "RightButton" then return end
@@ -716,7 +715,7 @@ local function Alert(f)
     if #said == 0 then return end
     local names = {}
     for i, s in ipairs(said) do names[i] = s.text end
-    CF.Print("ready again: " .. table.concat(names, ", ") .. ".", "Professions")
+    CF.Print("off cooldown: " .. table.concat(names, ", ") .. ".", "Professions")
     CF.Alerts.Show({ key = "consumes.crafts", icon = said[1].icon, seconds = 6, color = { 0.4, 1, 0.4 },
         text = "Ready: " .. said[1].text .. (#said > 1 and (" and %d more"):format(#said - 1) or ""),
         sound = f:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING or nil })
@@ -743,22 +742,22 @@ end
 options = {}
 for _, c in ipairs(CRAFTS) do options[#options + 1] = { key = "craft_" .. c.key, label = c.label, default = not c.off } end
 for _, o in ipairs({
-    { key = "alts", label = "Your other characters too", default = true, tip = "Each is looked at while you play it with this on." },
-    { key = "alert", label = "Say when one is ready", default = true },
-    { key = "sound", label = "With a sound", default = false, when = function(f) return f:Opt("alert") end },
-    { key = "show", label = "Show the list", kind = "choice", default = "ALWAYS",
+    { key = "alts", label = "Include alts", default = true, tip = "Each character is scanned while you play "
+        .. "it with this on." },
+    { key = "alert", label = "Announce when one is ready", default = true },
+    { key = "sound", label = "Play a sound", default = false, when = function(f) return f:Opt("alert") end },
+    { key = "show", label = "Visibility", kind = "choice", default = "ALWAYS",
         choices = { { "ALWAYS", "Out of combat" }, { "RESTING", "In inns and cities" }, { "NEVER", "Never" } } },
-    { key = "hideReady", label = "Leave out what's ready", default = false },
+    { key = "hideReady", label = "Hide ready cooldowns", default = false },
     { key = "bars", label = "Bars", default = true },
-    { key = "lock", label = "Lock the list in place", default = false },
+    { key = "lock", label = "Lock position", default = false },
     { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 10, big = 50, default = 220 },
     { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
 }) do options[#options + 1] = o end
 
 crafts = CF:NewFeature("consumes", {
     key = "professionCooldowns", label = "Profession cooldowns", page = "remind",
-    tip = "Follows transmutes, Mooncloth and the Salt Shaker on all your characters, and says when one is ready. If one is missing, "
-        .. "open that profession once.",
+    tip = "Tracks transmutes, Mooncloth and Salt Shaker on all your characters. If one is missing, open that profession once.",
     options = options,
     events = {
         PLAYER_ENTERING_WORLD = function(f) f:After(8, Look) end,

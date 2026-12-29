@@ -23,8 +23,8 @@ local D = CF.TURNIN
 
 local M = CF:NewModule("turnin", {
     title = "Turn-ins",
-    short = "Hands in repeatable item quests at the NPC",
-    description = "Hands in repeatable item quests, like scourgestones and Alterac Valley turn-ins, when you talk to the NPC.",
+    short = "Auto turn-in for repeatable item quests",
+    description = "Turns in repeatable item quests, like scourgestones and Alterac Valley supplies, when you talk to the NPC.",
     group = "world",
     settings = { on = "flags" },
     defaults = {
@@ -243,7 +243,7 @@ local function OnTurnedIn(questID)
             db.learned[s.name] = { ids = { questID }, items = s.items }
             Rebuild()
             e = byName[s.name]
-            CF.Print(("added %s to your turn-ins. Next time it's handed in for you (/cf turnin to change that).")
+            CF.Print(("added %s to your turn-ins. It'll be turned in automatically next time (change this in /cf turnin).")
                 :format(s.name), "Turn-ins")
         end
     end
@@ -260,8 +260,8 @@ local function OnTurnedIn(questID)
         -- The items leave your bags a moment later.
         C_Timer.After(0.5, function()
             local left = Times(e)
-            CF.Print(("handed in %s%s"):format(e.name,
-                left > 0 and C(GREEN, (" · %d more ready, talk to them again"):format(left)) or ""), "Turn-ins")
+            CF.Print(("turned in %s%s"):format(e.name,
+                left > 0 and C(GREEN, (" · %d more ready, talk to the NPC again"):format(left)) or ""), "Turn-ins")
         end)
     end
     ours = nil
@@ -289,9 +289,9 @@ function M:slash(msg)
     msg = strtrim(msg or ""):lower()
     if msg == "on" or msg == "off" then
         db.enabled = (msg == "on")
-        CF.Print("automatic hand-ins " .. msg, "Turn-ins")
+        CF.Print("auto turn-in " .. msg, "Turn-ins")
     elseif msg == "help" then
-        CF.Print("/cf turnin - open the page · /cf turnin on|off - hand in automatically or not", "Turn-ins")
+        CF.Print("/cf turnin - open settings · /cf turnin on|off - toggle auto turn-in", "Turn-ins")
     else
         CF.Open("turnin")
     end
@@ -325,8 +325,8 @@ local function RowTip(e)
                 ok and 0.4 or 1, ok and 0.87 or 0.4, 0.4)
         end
         if e.why then tt:AddLine(e.why, 1, 0.8, 0.2, true) end
-        if e.learned then tt:AddLine("Learned: you handed this one in yourself.", 0.6, 0.6, 0.6, true) end
-        tt:AddLine("Click to switch it " .. (IsOn(e) and "off" or "on") .. ".", 0.55, 0.55, 0.55)
+        if e.learned then tt:AddLine("Learned from a quest you turned in.", 0.6, 0.6, 0.6, true) end
+        tt:AddLine("Click to turn it " .. (IsOn(e) and "off" or "on") .. ".", 0.55, 0.55, 0.55)
     end
 end
 
@@ -334,16 +334,16 @@ local function BuildPage(p)
     local function changed() CF.RefreshCurrent() end
     W.Header(p, "Turn-ins"):SetPoint("TOPLEFT", 0, 0)
     p.checks = {
-        W.Check(p, "Hand in automatically", function() return db.enabled end,
+        W.Check(p, "Turn in automatically", function() return db.enabled end,
             function(v) db.enabled = v end,
-            "When you talk to an NPC with a turn-in below switched on and its items in your bags, it's picked and handed in. Talk to them again for the next one.",
+            "Talk to an NPC with the items in your bags to turn in an enabled quest below. Talk again for the next one.",
             changed),
-        W.Check(p, "Chat message on each hand-in", function() return db.announce end,
+        W.Check(p, "Announce turn-ins in chat", function() return db.announce end,
             function(v) db.announce = v end, nil, changed),
-        W.Check(p, "Add repeatables I hand in myself", function() return db.learn end,
+        W.Check(p, "Learn new repeatable quests", function() return db.learn end,
             function(v) db.learn = v end,
-            "A repeatable quest that's not listed is added (switched on) once you hand it in by hand.", changed),
-        W.Check(p, "Only show what I can hand in now", function() return db.onlyReady end,
+            "Adds unlisted repeatable quests when you turn them in yourself.", changed),
+        W.Check(p, "Only show what's ready to turn in", function() return db.onlyReady end,
             function(v) db.onlyReady = v end, nil, changed),
     }
     p.checks[1]:SetPoint("TOPLEFT", 0, -24)
@@ -353,7 +353,7 @@ local function BuildPage(p)
     p.skip = W.Choice(p, "Hold to skip", SKIP_KEYS, function() return db.skipKey end,
         function(v) db.skipKey = v end, changed)
     p.skip:SetPoint("TOPLEFT", 0, -74)
-    W.Tooltip(p.skip, "Hold this key as you talk to the NPC to do it all by hand.")
+    W.Tooltip(p.skip, "Hold this key while talking to the NPC to turn in manually.")
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 102, nil, 10)
@@ -375,7 +375,7 @@ local function RefreshPage(p)
     for _, c in ipairs(p.checks) do c.Refresh() end
     p.skip.Refresh()
 
-    local note = "A choice of rewards or a gold cost is left for you. Click a row to switch it on or off."
+    local note = "Quests with a reward choice or a gold cost are left to you. Click a row to toggle it."
     p.note:SetText(note)
 
     local faction = MyFaction()
@@ -412,7 +412,7 @@ local function RefreshPage(p)
             }
         end
     end
-    p.list:SetData(rows, db.onlyReady and "Nothing to hand in from your bags right now." or "No turn-ins.")
+    p.list:SetData(rows, db.onlyReady and "Nothing in your bags to turn in." or "No turn-ins.")
 end
 
 M.pages = {

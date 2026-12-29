@@ -9,7 +9,7 @@ local _, CF = ...
 local M = CF:NewModule("training", {
     title = "Training & Talents",
     short = "What to train, weapon skills and talent builds",
-    description = "What you can train and what's coming, a list of what you just learned, weapon skills, and talent builds to follow.",
+    description = "See what you can train now and next, track weapon skills, and plan or follow talent builds.",
     group = "character",
     offByDefault = true,
     defaults = {},
@@ -21,8 +21,8 @@ CF.Training = R
 M.pages = {}
 for _, t in ipairs({
     { "planner", "Training" },
-    { "learned", "Just learned" },
-    { "skills", "Weapon skills" },
+    { "learned", "New Spells" },
+    { "skills", "Weapon Skills" },
     { "talents", "Talents" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("training", { key = t[1], label = t[2], note = t[3] })

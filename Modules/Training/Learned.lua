@@ -20,7 +20,7 @@ local list, news = {}, {}   -- the window's rows (entries of B.Spells()), and ev
 local offered = {}          -- [spellID] = when the window took it over
 local win, feature
 
-local function Say(msg) CF.Print(msg, "Just learned") end
+local function Say(msg) CF.Print(msg, "New Spells") end
 
 local function Remember()
     for _, s in ipairs(B.Spells()) do had[s.id] = true end
@@ -140,7 +140,7 @@ local function MakeRow(i)
         if not self.spell then return end
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetSpellByID(self.spell.id)
-        if not self.spell.passive then GameTooltip:AddLine("Drag it onto a bar, or click to pick it up.", 0.6, 0.6, 0.6) end
+        if not self.spell.passive then GameTooltip:AddLine("Drag to a bar, or click to pick up.", 0.6, 0.6, 0.6) end
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", GameTooltip_Hide)
@@ -173,10 +173,10 @@ local function Make(f)
         end
         Draw(f)
     end)
-    W.Tooltip(win.offer, "Puts each new rank where the rank that was your highest is, on your bars and in macros that name it. Ranks you kept on purpose stay.")
+    W.Tooltip(win.offer, "Replaces your old max ranks on your bars and in macros. Downranked spells you kept stay.")
     win:SetScript("OnHide", function() win.undo = nil; DrawGlows(f) end)
     CF.Layout.Register("training.learned", {
-        frame = win, label = "Just learned", default = { "RIGHT", "RIGHT", -260, 60 }, place = true, edge = "TOP",
+        frame = win, label = "New Spells", default = { "RIGHT", "RIGHT", -260, 60 }, place = true, edge = "TOP",
         active = function() return f.active end,
         preview = function(on)
             if on and not win:IsShown() then
@@ -193,9 +193,10 @@ local function Make(f)
 end
 
 function Draw(f)
-    local rows = win.sample and { { id = 6603, name = "A new spell", rank = 2, icon = 134400 }, { id = 6603, name = "Another one", icon = 134400 } } or list
+    local rows = win.sample and { { id = 6603, name = "New Spell", rank = 2, icon = 134400 }, { id = 6603, name = "Another "
+        .. "Spell", icon = 134400 } } or list
     D.Paint(win, D.Look())
-    win.title:SetText(#rows == 1 and "You learned a spell" or ("You learned %d spells"):format(#rows))
+    win.title:SetText(#rows == 1 and "You learned a new spell" or ("You learned %d new spells"):format(#rows))
     local shown = math.min(#rows, ROWS)
     for i = 1, math.max(shown, #win.rows) do
         local r, s = win.rows[i], rows[i]
@@ -220,7 +221,8 @@ function Draw(f)
     if not win.sample and not win.undo then plan, n = Plan(f) end
     win.offer:SetShown(plan ~= nil or win.undo == true)
     if plan or win.undo then
-        win.offer.text:SetText(win.undo and "Put the older ranks back" or n == 1 and "Replace the older rank in 1 place" or ("Replace older ranks in %d places"):format(n))
+        win.offer.text:SetText(win.undo and "Undo rank changes" or n == 1 and "Upgrade rank on 1 button" or ("Upgrade "
+            .. "ranks on %d buttons"):format(n))
         win.offer:ClearAllPoints()
         win.offer:SetPoint("TOPLEFT", PAD, -(h + 6))
         h = h + 28
@@ -309,21 +311,24 @@ end
 
 feature = CF:NewFeature("training", {
     key = "learned", page = "learned",
-    label = "Show what you just learned",
-    tip = "After you learn spells, at a trainer, from a level, a book or a quest, a small window lists them, one window for everything you learned in a row. Drag them onto a bar from there. Move it with /cf move.",
+    label = "New spells window",
+    tip = "Lists the spells you just learned so you can drag them to your bars. Move it with /cf move.",
     options = {
         { key = "trainer", label = "Only at a trainer", default = false },
-        { key = "passive", label = "Passive ones too", default = false },
-        { key = "glow", label = "Mark the buttons that have the new spells", default = true, tip = "A border around them on the game's own action bars, for as long as the window is open." },
-        { key = "ranks", label = "Offer to replace older ranks", default = true,
-            tip = "A button in the window that puts new ranks where the older ones are, on your bars and in macros. New ranks, in Bars & Macros, then doesn't ask about them as well. If that's set to do it by itself, or EllesmereUI does, there's no button." },
-        { key = "seconds", label = "Close after (seconds, 0 = stays)", kind = "stepper", min = 0, max = 120, step = 5, big = 30, default = 0 },
-        { kind = "button", label = "Check my bars now", width = 200, tip = "Lists every lower rank that's on a bar. You choose which ones are replaced.",
+        { key = "passive", label = "Include passives", default = false },
+        { key = "glow", label = "Highlight buttons with new spells", default = true, tip = "Adds a border on the "
+            .. "default action bars while the window is open." },
+        { key = "ranks", label = "Offer to upgrade ranks", default = true,
+            tip = "Adds a button that upgrades old ranks on your bars and in macros. Replaces the prompt in Bars & Macros." },
+        { key = "seconds", label = "Close after (sec, 0 = never)", kind = "stepper", min = 0, max = 120, step = 5, big = 30, default = 0 },
+        { kind = "button", label = "Check my bars", width = 200, tip = "Lists every lower rank on your bars so you can "
+            .. "choose which to upgrade.",
             click = function() B.OpenRanks() end },
-        { kind = "button", label = "Forget the ranks I kept", width = 200, tip = "Ranks you chose to keep on your bars count as older ranks again.",
+        { kind = "button", label = "Reset kept ranks", width = 200, tip = "Downranked spells you chose to keep will "
+            .. "be offered for upgrade again.",
             click = function()
                 local n = B.ForgetKept()
-                Say(n == 0 and "you haven't kept any." or n == 1 and "forgot 1 you kept." or ("forgot %d you kept."):format(n))
+                Say(n == 0 and "you haven't kept any lower ranks." or n == 1 and "reset 1 kept rank." or ("reset %d kept ranks."):format(n))
             end },
     },
     events = {
@@ -349,6 +354,6 @@ feature = CF:NewFeature("training", {
 
 R.Command("learned", function()
     if not feature.active then return CF.Open("training", "learned") end
-    if #list == 0 then return Say(waiting and "one moment." or "nothing since you logged in.") end
+    if #list == 0 then return Say(waiting and "one moment." or "nothing learned since you logged in.") end
     Open(feature)
-end, "/cf learned (what you learned last)")
+end, "/cf learned (spells you just learned)")

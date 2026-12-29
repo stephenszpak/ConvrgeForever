@@ -171,7 +171,7 @@ local function Await(job)
         if job.over or job.token ~= token or now ~= job then return end
         if Find(job) then return end
         now = nil
-        if job.tries >= TRIES then return End(job, "failed", "no answer") end
+        if job.tries >= TRIES then return End(job, "failed", "no response") end
         job.sent = false
         table.insert(line, 1, job)
         Next()
@@ -261,7 +261,7 @@ function Next()
         if not (browsing and browsing ~= job and job.kind ~= "item") then
             local ok, out = CF.Try("auction house question", SEND[job.kind], job)
             if job.over then return end      -- given up; End went on with the line
-            if not ok then return End(job, "failed", "no answer") end
+            if not ok then return End(job, "failed", "no response") end
             if out then
                 for k, j in ipairs(line) do if j == job then table.remove(line, k) break end end
                 now, job.sent, job.tries = job, true, (job.tries or 0) + 1
@@ -393,7 +393,7 @@ end
 
 -- A browse search somebody else started took the place of ours: ours goes again, from the start.
 local function Disturbed(job)
-    if job.redone and job.redone >= 3 then return End(job, "failed", "no answer") end
+    if job.redone and job.redone >= 3 then return End(job, "failed", "no response") end
     job.redone, job.disturbed, job.stolen = (job.redone or 0) + 1, true, nil
     now = nil
     table.insert(line, 1, job)
@@ -438,7 +438,7 @@ local function Browsed()
         end
         if not job.found then
             if full then return End(job, "done", {}) end        -- really nobody
-            return End(job, "failed", "no answer")
+            return End(job, "failed", "no response")
         end
         if A.Saw then A.Saw(job.key, job.found.price, job.found.quantity) end
         now, job.kind, job.tries, job.token = nil, "item", TRIES - 1, job.token + 1
@@ -462,7 +462,7 @@ local function Browsed()
 end
 CF.On("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED", Browsed)
 CF.On("AUCTION_HOUSE_BROWSE_RESULTS_ADDED", Browsed)
-CF.On("AUCTION_HOUSE_BROWSE_FAILURE", function() if now and now.kind ~= "item" then End(now, "failed", "no answer") end end)
+CF.On("AUCTION_HOUSE_BROWSE_FAILURE", function() if now and now.kind ~= "item" then End(now, "failed", "no response") end end)
 
 -- Did the player or another addon browse meanwhile?
 local watched

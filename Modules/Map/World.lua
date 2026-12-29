@@ -159,13 +159,13 @@ local function DrawHidden(layer, map)
 end
 
 reveal = CF:NewFeature("map", {
-    key = "reveal", label = "Show unexplored areas", page = "world", group = "Zone maps",
-    tip = "Zone maps show the parts you haven't been to yet. Exploring still counts as before.",
+    key = "reveal", label = "Reveal unexplored areas", page = "world", group = "Zone Maps",
+    tip = "Reveals the whole zone map. Exploring still counts.",
     options = {
-        { key = "bright", label = "Brightness, percent", kind = "stepper", min = 20, max = 100, step = 5, big = 20, default = 70 },
-        { key = "gray", label = "Without color", default = false },
+        { key = "bright", label = "Brightness (%)", kind = "stepper", min = 20, max = 100, step = 5, big = 20, default = 70 },
+        { key = "gray", label = "Grayscale", default = false },
         { key = "color", label = "Tint", kind = "color", default = { 1, 1, 1 } },
-        { kind = "note", label = "Full brightness and a white tint look the same as places you've explored." },
+        { kind = "note", label = "Full brightness with a white tint looks the same as explored areas." },
     },
     events = { MAP_EXPLORATION_UPDATED = function(f) f.layer:Refresh() end },
     Enable = function(f) f.layer:Refresh() end,
@@ -215,12 +215,11 @@ local function ShowLevels(shown, hover)
 end
 
 levels = CF:NewFeature("map", {
-    key = "levels", label = "Zone levels", page = "world", group = "Zone maps",
-    tip = "The levels of the zone under your mouse, or of the zone you're looking at, below its name at the top of the map. "
-        .. "Yellow fits your level, gray is long behind you, red is too high. Where nobody knows a zone's levels, nothing shows.",
+    key = "levels", label = "Zone levels", page = "world", group = "Zone Maps",
+    tip = "Shows a zone's level range on the map. Yellow suits your level, gray is too low, red is too high.",
     options = {
-        { key = "fishing", label = "Fishing skill it needs", default = true },
-        { kind = "note", label = "Nothing gets away at that skill, with your pole and lure counted. Red: you're not there yet." },
+        { key = "fishing", label = "Show fishing skill", default = true },
+        { kind = "note", label = "The skill needed for no getaways, including your pole and lure. Red means you're below it." },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 28, step = 1, big = 4, default = 16 },
     },
     events = {
@@ -286,13 +285,13 @@ local function ShowCoords(shown, _, x, y)
 end
 
 coords = CF:NewFeature("map", {
-    key = "coords", label = "Coordinates", page = "world", group = "On the map",
-    tip = "Where you are and where your mouse is, at the bottom of the map. The game doesn't say where you are inside an instance.",
+    key = "coords", label = "Coordinates", page = "world", group = "On the Map",
+    tip = "Shows your position and your cursor's at the bottom of the map. Your position isn't available in instances.",
     options = {
         { key = "player", label = "You", default = true },
-        { key = "mouse", label = "Your mouse", default = true },
+        { key = "mouse", label = "Cursor", default = true },
         { key = "digits", label = "Decimals", kind = "stepper", min = 0, max = 2, step = 1, big = 1, default = 1 },
-        { key = "place", label = "Place", kind = "choice", default = "BOTTOM",
+        { key = "place", label = "Position", kind = "choice", default = "BOTTOM",
           choices = { { "BOTTOMLEFT", "Left" }, { "BOTTOM", "Middle" }, { "BOTTOMRIGHT", "Right" } } },
         { key = "size", label = "Text size", kind = "stepper", min = 9, max = 24, step = 1, big = 3, default = 13 },
     },
@@ -325,12 +324,12 @@ local function QuestArea()
 end
 
 quest = CF:NewFeature("map", {
-    key = "questArea", label = "Quest area", page = "world", group = "On the map",
-    tip = "How strongly the map shows the area of the quest you're following. The game shows 50 inside and 75 for the edge.",
+    key = "questArea", label = "Quest area opacity", page = "world", group = "On the Map",
+    tip = "Sets how visible the tracked quest's area is. Defaults: 50 inside, 75 for the border.",
     options = {
-        { key = "fill", label = "Inside, percent", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 25 },
-        { key = "edge", label = "Edge, percent", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 100 },
-        { kind = "note", label = "With the map open, look at another zone and back to see a change." },
+        { key = "fill", label = "Inside (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 25 },
+        { key = "edge", label = "Border (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 100 },
+        { kind = "note", label = "If the map is open, switch zones to see changes." },
     },
     events = { ADDON_LOADED = function(f) if not f.touched then QuestArea() end end },
     Enable = QuestArea, Changed = QuestArea, Disable = QuestArea,
@@ -361,10 +360,11 @@ local function HoldFade()
 end
 
 fade = CF:NewFeature("map", {
-    key = "mapFade", label = "The map while you move", page = "world", group = "On the map",
-    tip = "The game can fade the map while you walk or ride with it open, unless your mouse is on it. It has no switch for that in its options.",
+    key = "mapFade", label = "Map fading while moving", page = "world", group = "On the Map",
+    tip = "Controls whether the map fades while you move, which has no option in the default settings.",
     options = {
-        { key = "how", label = "Moving", kind = "choice", default = "fade", choices = { { "fade", "Fades it" }, { "keep", "Leaves it" } } },
+        { key = "how", label = "While moving", kind = "choice", default = "fade", choices = { { "fade", "Fade" }, { "keep", "Don't "
+            .. "fade" } } },
     },
     Enable = HoldFade, Changed = HoldFade, Disable = HoldFade,
 })
@@ -381,7 +381,7 @@ function T.Picture(parent)
     p.tiles, p.pins, p.high = {}, {}, 0
     p.none = W.Text(p, 12, 0.55, 0.58, 0.62)
     p.none:SetPoint("CENTER")
-    p.none:SetText("The game has no map of it.")
+    p.none:SetText("No map is available for this.")
     p.over = CreateFrame("Frame", nil, p)
     p.over:SetAllPoints()
     local used

@@ -92,9 +92,9 @@ local function RunTip(tt)
     tt:SetText(run.name, 1, 1, 1)
     local best = J.RunBest(run.instance)
     if best and best.secs then tt:AddDoubleLine("Best time", Clock(best.secs), 0.7, 0.7, 0.7, 1, 1, 1) end
-    if run.part then tt:AddLine("We didn't see this run start, so it won't count as a best time.", 0.6, 0.6, 0.6, true) end
-    if run.from then tt:AddLine("The clock is " .. run.from .. "'s.", 0.6, 0.6, 0.6, true) end
-    tt:AddLine("Click for your runs.", 0.55, 0.55, 0.55)
+    if run.part then tt:AddLine("The start of this run wasn't recorded, so it won't count as a best time.", 0.6, 0.6, 0.6, true) end
+    if run.from then tt:AddLine("Timer synced from " .. run.from .. "'s.", 0.6, 0.6, 0.6, true) end
+    tt:AddLine("Click to view your runs.", 0.55, 0.55, 0.55)
 end
 local function OpenRuns() local run = J.RunNow(); J.OpenRuns(run and run.instance) end
 
@@ -144,7 +144,7 @@ local function BossTip(tt, b)
     if b.before then tt:AddLine("Killed before this run", 0.8, 0.8, 0.8) end
     if b.wipes then tt:AddLine(b.wipes == 1 and "1 wipe" or b.wipes .. " wipes", 1, 0.4, 0.4) end
     if b.quest then tt:AddLine("For your quest " .. b.quest, 1, 0.82, 0.25, true) end
-    if J.OpenJournal then tt:AddLine("Click for its loot.", 0.55, 0.55, 0.55) end
+    if J.OpenJournal then tt:AddLine("Click to view its loot.", 0.55, 0.55, 0.55) end
 end
 
 ---------------------------------------------------------------------------
@@ -221,9 +221,9 @@ local function MakeBox(f)
         local run = J.RunNow()
         shut = run and run.started or nil
         frame:Hide()
-    end, "Close it for this run")
+    end, "Close for this run")
     box.close:SetPoint("RIGHT", -4, 0)
-    box.fold = W.IconButton(head, "down", 20, function() f:SetOpt("compact", not f:Opt("compact")) end, "Fold or unfold")
+    box.fold = W.IconButton(head, "down", 20, function() f:SetOpt("compact", not f:Opt("compact")) end, "Collapse or expand")
     box.fold:SetPoint("RIGHT", box.close, "LEFT", -2, 0)
 
     -- New instances in the last hour: one block for each of the five
@@ -236,17 +236,17 @@ local function MakeBox(f)
     end
     for n, key in ipairs({ "time", "value", "money", "xp" }) do
         local s = { name = W.Text(frame, 10, 0.55, 0.58, 0.62), value = W.Text(frame, 16, 1, 1, 1), sub = W.Text(frame, 10, 0.5, 0.53, 0.57) }
-        s.name:SetText(({ "TIME", "LOOT", "COIN", "EXPERIENCE" })[n])
+        s.name:SetText(({ "TIME", "LOOT", "GOLD", "XP" })[n])
         box.stats[key] = s
     end
     box.count = W.Text(frame, 11, 0.65, 0.68, 0.72)
     box.part = W.Divider(frame)
     box.foot = W.Text(frame, 11, 0.65, 0.68, 0.72)
     box.skull = W.Icon(frame, "skull", 14, 0.6, 0.63, 0.67)
-    box.stop = W.Button(frame, "End this run", 120, 24, function()
-        W.Confirm("End this run? It's kept in your log as it is now.", "End it", function() J.RunEnd() end)
+    box.stop = W.Button(frame, "End run", 120, 24, function()
+        W.Confirm("End this run? It's saved to your log as is.", "End it", function() J.RunEnd() end)
     end)
-    W.Tooltip(box.stop, "Stops the clock for good. The next run starts when you go in again.")
+    W.Tooltip(box.stop, "Stops the timer. A new run starts the next time you enter.")
     box.gear = W.IconButton(frame, "general", 22, function() CF.Open("journal", "runs") end, "Settings")
     box.gear:SetPoint("BOTTOMRIGHT", -5, 4)
     W.OnAccent(function(r, g, b) box.gear:Tint(r, g, b) end)
@@ -297,7 +297,8 @@ local function Lay(f, v)
         box.hour:ClearAllPoints()
         box.hour:SetPoint("TOPLEFT", PAD + 41, -y)
         box.hour:SetPoint("TOPRIGHT", -PAD, -y)
-        box.hour:SetText(("%d of 5 instances this hour%s"):format(v.entered, v.again and v.entered > 0 and (", one back in %dm"):format(math.ceil(v.again / 60)) or ""))
+        box.hour:SetText(("%d of 5 instances this hour%s"):format(v.entered, v.again and v.entered > 0 and (", next slot "
+            .. "in %dm"):format(math.ceil(v.again / 60)) or ""))
         y = y + 21 + more
     end
 
@@ -463,14 +464,18 @@ end
 
 -- What the layout editor shows
 local function Sample()
-    local bosses = { { name = "The first boss", at = 251 }, { name = "The second boss", at = 610, wipes = 1 }, { name = "The third boss", quest = "A quest in here" }, { name = "The last boss" } }
-    return { name = "A dungeon", run = { done = 845 }, bosses = bosses, down = 2, listed = true, up = "The third boss", deaths = 1, value = 24350, money = 5120, xp = 8400,
+    local bosses = { { name = "First Boss", at = 251 }, { name = "Second Boss", at = 610, wipes = 1 }, { name = "Third "
+        .. "Boss", quest = "Sample "
+        .. "Quest" }, { name = "Final "
+        .. "Boss" } }
+    return { name = "Sample Dungeon", run = { done = 845 }, bosses = bosses, down = 2, listed = true, up = "Third Boss", deaths = 1, value = 24350, money = 5120, xp = 8400,
         entered = 2, again = 1500, best = 1210 }
 end
 local previewing
 local function ShowSample()
     local was = quests
-    quests = { { title = "A quest in here", parts = { { text = "Something: 3/8", have = 3, need = 8 } } }, { title = "Another one", done = true, parts = {} } }
+    quests = { { title = "Sample Quest", parts = { { text = "Items collected: 3/8", have = 3, need = 8 } } }, { title = "Another "
+        .. "Quest", done = true, parts = {} } }
     Lay(panel, Sample())
     quests, lastTime = was, nil
     Time(845, false, 1210)
@@ -510,24 +515,24 @@ end
 
 panel = CF:NewFeature("journal", {
     key = "runPanel", label = "Run panel", page = "runs", version = 2,
-    tip = "A panel while you're in a dungeon or raid: the clock, what you got, which bosses are down and when, the next one, your deaths, and your quests for "
-        .. "the place with how far along they are. Fold it with the arrow, move it by dragging, or with /cf move.",
+    tip = "Tracks your timer, boss kills, loot, deaths and quests in dungeons and raids. Drag to move or use /cf move.",
     options = {
-        { key = "compact", label = "Folded: the clock and a row of faces", default = false },
-        { key = "loot", label = "What you got: loot, coin, experience", default = true,
-          tip = "Loot is what auctions ask for it, where that's known, else what a vendor pays." },
-        { key = "hour", label = "New instances in the last hour", default = true, tip = "As far as we saw them. Classic lets you into five." },
-        { key = "bosses", label = "List the bosses", default = true, when = function(f) return not f:Opt("compact") end },
-        { key = "left", label = "Also the ones still up", default = true, when = function(f) return not f:Opt("compact") and f:Opt("bosses") end },
-        { key = "deaths", label = "Your deaths", default = true },
-        { key = "quests", label = "Your quests for the place", kind = "choice", default = "panel",
-          choices = { { "panel", "In the panel" }, { "own", "In a panel of their own" }, { "none", "Don't show" } } },
-        { key = "hideTracker", label = "Hide the quest tracker during a run", default = false,
-          tip = "It comes back when you leave. The game's own tracker is only made see-through, so clicks where it was still reach it." },
+        { key = "compact", label = "Collapsed: timer and boss portraits only", default = false },
+        { key = "loot", label = "Show loot, gold and XP", default = true,
+          tip = "Loot uses auction prices where known, otherwise vendor prices." },
+        { key = "hour", label = "Show instances entered this hour", default = true, tip = "Only counts ones we've seen. "
+            .. "Classic's limit is five." },
+        { key = "bosses", label = "List bosses", default = true, when = function(f) return not f:Opt("compact") end },
+        { key = "left", label = "Include bosses still alive", default = true, when = function(f) return not f:Opt("compact") and f:Opt("bosses") end },
+        { key = "deaths", label = "Show your deaths", default = true },
+        { key = "quests", label = "Dungeon quests", kind = "choice", default = "panel",
+          choices = { { "panel", "In the panel" }, { "own", "In a separate panel" }, { "none", "Hidden" } } },
+        { key = "hideTracker", label = "Hide the quest tracker during runs", default = false,
+          tip = "It returns when you leave. Its hidden area can still catch clicks." },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { key = "hideEnd", label = "Hide after the end", default = false },
-        { key = "lock", label = "Lock its place", default = false },
-        { key = "solid", label = "Faint background until the mouse is over it", default = false },
+        { key = "hideEnd", label = "Hide when the run ends", default = false },
+        { key = "lock", label = "Lock position", default = false },
+        { key = "solid", label = "Fade the background until hovered", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 200, max = 460, step = 10, big = 50, default = 290, was = 230 },
         { key = "size", label = "Text size", kind = "stepper", min = 9, max = 18, default = 12 },
     },
@@ -553,8 +558,9 @@ panel = CF:NewFeature("journal", {
                     box.frame:SetShown((previewing or box.want) and f.active or false)
                 end,
             })
-            questBox = CF.Progress.ListWindow(f, "journal.runQuests", { label = "Quests of the run", default = { "TOPRIGHT", "TOPRIGHT", -260, -640 },
-                sample = function() return { { label = "A quest in here", text = { 1, 0.82, 0.25 }, value = "3/8" }, { label = "Another one", text = GREEN, value = W.C(W.GREEN, "done") } } end })
+            questBox = CF.Progress.ListWindow(f, "journal.runQuests", { label = "Run quests", default = { "TOPRIGHT", "TOPRIGHT", -260, -640 },
+                sample = function() return { { label = "Sample Quest", text = { 1, 0.82, 0.25 }, value = "3/8" }, { label = "Another "
+                    .. "Quest", text = GREEN, value = W.C(W.GREEN, "done") } } end })
             f.window, f.questWindow = box, questBox
             W.ApplySkin()
         end

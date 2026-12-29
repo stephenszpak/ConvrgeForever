@@ -90,23 +90,26 @@ end
 
 local function Clock(s) return ("%d:%02d"):format(math.floor(s / 60), math.floor(s % 60)) end
 function X.HealWords()
-    if not HEALS[Class()] then return "Your class has no heals to work with." end
+    if not HEALS[Class()] then return "Your class has no healing spells to use." end
     local p = X.HealPlan()
-    if not p then return "Your heals can't be read right now." end
-    return ("%s (%d mana, about %d healing) every %s seconds for %s: %s\nOne point is worth this much healing: mana per 5 sec %.1f, intellect %.2f, spirit %.2f, 1%% critical strike %.1f."):format(
+    if not p then return "Your healing spells can't be read right now." end
+    return ("%s (%d mana, about %d healing) every %s seconds for %s: %s\nHealing per point: MP5 %.1f, Intellect %.2f, "
+        .. "Spirit %.2f, 1%% crit %.1f."):format(
         p.spell, p.cost, p.heal, tostring(p.every), Clock(p.seconds),
-        p.short and ("your mana lasts about %s, or %d of the %d heals you'd like."):format(Clock(p.lasts), p.casts, p.wanted) or "your mana lasts to the end, so more of it adds nothing.",
+        p.short and ("you go OOM after about %s, or %d of %d heals."):format(Clock(p.lasts), p.casts, p.wanted) or "you "
+            .. "won't go OOM, so extra mana adds nothing.",
         p.mp5, p.int, p.spi, p.crit)
 end
 
 healer = CF:NewFeature("best", {
     key = "healer", label = "Healer mana", page = "weights",
-    tip = "Works out what mana is worth to you in a fight of your length, with your own heals. The answer is under Your weights below.",
+    tip = "Estimates how much mana stats are worth for your heals and fight length. Results appear under Your weights below.",
     options = {
-        { key = "minutes", label = "Length of the fight (minutes)", kind = "stepper", min = 1, max = 15, step = 1, big = 5, default = 5 },
-        { key = "every", label = "A heal every (seconds)", kind = "stepper", min = 1.5, max = 10, step = 0.5, big = 1, default = 3 },
-        { key = "spell", label = "Heal with", kind = "choice", default = "big", choices = { { "big", "The big heal" }, { "quick", "The quick heal" } } },
-        { key = "apply", label = "Use it in my healing weights", default = true },
+        { key = "minutes", label = "Fight length (min)", kind = "stepper", min = 1, max = 15, step = 1, big = 5, default = 5 },
+        { key = "every", label = "Heal every (sec)", kind = "stepper", min = 1.5, max = 10, step = 0.5, big = 1, default = 3 },
+        { key = "spell", label = "Heal with", kind = "choice", default = "big", choices = { { "big", "Big, slow heal" }, { "quick", "Fast "
+            .. "heal" } } },
+        { key = "apply", label = "Apply to my healing weights", default = true },
     },
     Enable = function() X.Changed() end, Disable = function() X.Changed() end, Changed = function() X.Changed() end,
 })
