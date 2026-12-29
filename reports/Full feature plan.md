@@ -589,7 +589,7 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 - [ ] **Boss Shield Bar**: Place the Bar
 - [ ] **Fight Probe**: Recorded Fights; Clear the Log
 - [x] **Marker Bar**: Show; Button Size; Ready Check and Pull; Pull Timer
-- [ ] **Raid List**: Open It; Yellow When in Bank or Mail; Show Only Missing Items; Open the List; Raid Ready; Smart Shopping; Put the Preset Back; Share This List; Use a Shared List
+- [x] **Raid List** (in Consumables: Raid Ready, and its Shopping page): Open It; Yellow When in Bank or Mail; Show Only Missing Items; Open the List; Raid Ready; Smart Shopping; Put the Preset Back; Share This List; Use a Shared List
 
 ### Milestone 10: Gear and best in slot
 

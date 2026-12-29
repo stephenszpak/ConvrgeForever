@@ -108,6 +108,8 @@ local GROUPS = {
     ["consumes/bar"] = "Buttons: hideEmpty count time numbers textPlace textSize; Bar: combat size gap perRow direction",
     ["consumes/buffRemind"] = "Show It In: world dungeons raids battlegrounds group resting mounted; Your Buffs: food flask elixir weapon scroll carried own*; "
         .. "Your Group: others raid shared_*; When: when before readyCheck entering seconds; Icons: labels size textSize",
+    ["consumes/raidReady"] = "What It Lists: show buffs prices alts gear durability; Opens by Itself: raids dungeons check seconds closeDone; "
+        .. "Window: width size most thereColor lock",
     ["consumes/professionCooldowns"] = "Which Ones: craft_* alts; When One Is Ready: alert sound; List: show hideReady bars lock width size",
     ["class/tracking"] = "Which Tracking: world* dungeons* battlegrounds*; Any Tracking: gather fish; Button: size resting",
     ["class/blessings"] = "Show It In: party solo combat; Buttons: classes next hideDone listButton; Aura and Seal: aura aura1 aura2 seal seal1 seal2 rf; "

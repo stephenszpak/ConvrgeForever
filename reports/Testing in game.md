@@ -68,6 +68,15 @@ Raid Tools > Marker Bar:
 - [ ] In a party without the lead: can you place a world marker?
 - [ ] With EllesmereUI's Raid Tools on, the card says both do the same job and offers a choice
 
+Consumables > Raid Ready:
+
+- [ ] `/cf ready`: the counts match your bags and bank
+- [ ] Open a mailbox with a kit item in it and close it: the line says "in mail, last seen"
+- [ ] Enter a raid and do a ready check: the list opens. Can your buffs be read there, or are they "unknown"?
+- [ ] Pull something: the window is gone at once
+- [ ] With a second player who has Share kits with your group on: Send to group, outside a raid and inside. Inside, the text may open instead because the game locks addon messages
+- [ ] Copy as text, paste it back, use it, `/reload`, Put my kit back
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

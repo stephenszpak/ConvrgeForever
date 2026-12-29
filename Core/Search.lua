@@ -95,6 +95,8 @@ S.KEYWORDS = {
     ["consumes/bar"] = { "consumable bar", "buttons", "potions", "flask", "item bar", "hotkey", "key binding" },
     ["consumes/remind"] = { "buff reminders", "missing buffs", "food", "flask", "weapon enchant", "profession cooldown",
         "elixir", "scroll", "class buffs", "raid buffs", "poison", "imbue", "transmute", "mooncloth", "salt shaker" },
+    ["consumes/ready"] = { "raid ready", "checklist", "what is missing", "durability", "repair", "bank", "mail", "ready check", "share kit", "import kit",
+        "export kit", "send to group" },
     ["class/shared"] = { "pet", "passive", "unhappy", "tracking", "stealth" },
     ["class/druid"] = { "druid mana", "five second rule", "powershift" },
     ["class/blessings"] = { "blessing", "aura", "seal", "righteous fury", "greater blessing", "might", "wisdom", "kings", "buff bar" },
