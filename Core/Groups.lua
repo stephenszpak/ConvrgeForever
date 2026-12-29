@@ -18,6 +18,8 @@ local MANY = 9          -- from this many options on, a feature has to be in her
 
 local TRACKING = "; Tracking: yield yieldRange"
 local GROUPS = {
+    ["bg/nearbyEnemies"] = "The List: title icons guild forget; Alerts: alert sound who least again; Where: quiet battlegrounds; Size: rows width height opacity",
+    ["bg/enemyTeam"] = "Rows: sort icons race firstOnly classRow target; Above and Below: title counts; Size: rows columns width height opacity",
     ["raid/markerBar"] = "Show It In: world dungeons raids battlegrounds; What's On It: target ground split ready pull seconds; "
         .. "Bar: direction perRow size gap opacity tips",
     ["gear/swapExclusions"] = "Wait While: windows mounted; Leave Alone: weapons ranged top bottom rings neck armor",

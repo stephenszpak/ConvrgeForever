@@ -77,6 +77,17 @@ Consumables > Raid Ready:
 - [ ] With a second player who has Share kits with your group on: Send to group, outside a raid and inside. Inside, the text may open instead because the game locks addon messages
 - [ ] Copy as text, paste it back, use it, `/reload`, Put my kit back
 
+PvP & BG Timers:
+
+- [ ] Battleground history and Enemy team on, play a battleground to the end: winner, length, score, honor and your numbers match the results window
+- [ ] `/reload` once during a match and once on the results screen: one entry, not two
+- [ ] Leave a match early ("Left early", not a loss), and join one that's already running (the tooltip says so)
+- [ ] Click rows of the enemy team, out of combat and in it, also players with a surname or another ruleset's name: the right one is targeted
+- [ ] Filter the game's scoreboard to your own side: the enemy list stays
+- [ ] PvP flag button: on, then off; the countdown matches the player frame; once in combat; in a contested zone the tooltip is right
+- [ ] Nearby enemies with enemy nameplates on: name, class and level are right and a click targets them; one who comes during a fight has a lock and can be clicked after it
+- [ ] Put your target on kill on sight, stay away for over 3 minutes, come back: the red alert with its own sound
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

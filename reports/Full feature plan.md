@@ -562,13 +562,13 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 - [ ] **PvP Auras**: Show Stacks; Show Time Left; Warn Before It Ends; Red Under; Blink When Red; Short Buffs; Up To; Only Magic Buffs; Max Buffs; Show Absorb; Crowd Control; Max Crowd Control; Debuffs; Max Debuffs; Focus Panel; Focus Macro; Focus Name; Focus Short Buffs; Focus Crowd Control; Focus Debuffs
 - [ ] **Target auras: Crowd Control**: Other Crowd Control; Show Every Spell; Hide Every Spell
 - [ ] **Target auras: Debuffs**: Spell IDs; Show Every Debuff; Hide Every Debuff
-- [ ] **Battleground Displays**: Reset Positions
-- [ ] **Battleground Timers**: Spirit Healer; Flags Return; Enter Battleground; Battle Begins; Captures; Win Estimate
-- [ ] **Battleground History**: Clear History
-- [ ] **Flag Carriers**
-- [ ] **Enemy Team**
-- [ ] **PvP Flag**: Button Size
-- [ ] **Nearby Enemies**: Alert on New Enemies; Kill on Sight Alert; Kill on Sight List
+- [x] **Battleground Displays** (there before): Reset Positions
+- [x] **Battleground Timers** (there before, but for the spirit healer): Spirit Healer; Flags Return; Enter Battleground; Battle Begins; Captures; Win Estimate
+- [x] **Battleground History**: Clear History
+- [x] **Flag Carriers** (there before)
+- [x] **Enemy Team**
+- [x] **PvP Flag**: Button Size
+- [x] **Nearby Enemies**: Alert on New Enemies; Kill on Sight Alert; Kill on Sight List
 - [ ] **Raid Cooldowns**: Sort By; Include My Own; Show In; Read Talents; Spell Tooltips; Click to Request; Clear Every Timer; Show a Sample
 - [ ] **Raid Cooldowns Size**: Rows per Column; Show Timer
 - [ ] **Cooldowns to Track**
