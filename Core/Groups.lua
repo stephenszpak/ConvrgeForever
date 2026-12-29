@@ -134,8 +134,8 @@ local GROUPS = {
     ["consumes/professionCooldowns"] = "Show: craft_* alts; Alerts: alert sound; List: show hideReady bars lock width size",
     ["class/tracking"] = "Tracking Type: world* dungeons* battlegrounds*; Any Tracking: gather fish; Button: size resting",
     ["class/blessings"] = "Show In: party solo combat; Buttons: classes next hideDone listButton; Aura and Seal: aura "
-        .. "aura1 aura2 seal seal1 seal2 rf; Blessings: greater many wait roles soon groups; Sharing: share accept; Look: "
-        .. "time labels tips size gap perRow",
+        .. "aura1 aura2 seal seal1 seal2 rf; Blessings: greater many wait roles soon groups; Sharing: share pallypower accept; Look: "
+        .. "crest time labels tips size gap perRow",
     ["class/raidDebuffs"] = "Show In: world dungeons raids battlegrounds solo elites; Debuffs: armor faerie elements "
         .. "recklessness weakness tongues wisdom light crusader justice clap demo mark hit own; Marks: highlight stacks "
         .. "time under blink; Icons: size direction",

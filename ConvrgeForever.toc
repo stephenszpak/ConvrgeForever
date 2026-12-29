@@ -248,6 +248,7 @@ Modules\Class\Hunter.lua
 Modules\Class\HunterHawks.lua
 Modules\Class\Shared.lua
 Modules\Class\Druid.lua
+Modules\Class\BlessSync.lua
 Modules\Class\Paladin.lua
 Modules\Class\Debuffs.lua
 

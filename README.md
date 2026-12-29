@@ -318,7 +318,7 @@ A section named after your class with quality-of-life tools for it. Each of thes
 
 **Every class**: a reminder when your tracking is off, the five-second rule for mana users, and which raid debuffs your target has and lacks. In a fight the game draws those debuffs itself, so no sound can hang on them. Hunters and warlocks get a pet reminder (missing, passive, unhappy), rogues and druids a stealth one.
 
-**Druid**: your mana in every form, and what shifting costs you. **Paladin**: a blessing bar with a button per class in your group (left click for a greater blessing, right click for a single one), a button and key for whoever is next, your aura, seal and Righteous Fury, and a window for who gives what, shared with other paladins who run ConvrgeForever. Clicks are chosen out of combat.
+**Druid**: your mana in every form, and what shifting costs you. **Paladin**: a blessing bar with a button per class in your group (left click for a greater blessing, right click for a single one), a button and key for whoever is next, your aura, seal and Righteous Fury, and a window for who gives what, shared with other paladins who run ConvrgeForever or PallyPower. Shift-scroll over a class changes its blessing. Clicks are chosen out of combat.
 
 **Shaman: totem range.** A small movable frame with a row per totem you have down:
 

@@ -179,7 +179,7 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 - **Low health and pets:** a sound at a percentage of your choice (it follows the game's own flash, at 35%), and one for low pet health.
 - **Stealth reminder:** the night elf's Shadowmeld.
-- **Blessings:** sharing with PallyPower. Salvation, Sanctuary and Light aren't in this client.
+- **Blessings:** sharing with PallyPower (built on 29 Dec 2026 after all). Salvation, Sanctuary and Light aren't in this client.
 - **Co-tank:** anchoring to another frame, name length, icon offsets and separate text sizes.
 - **Focus cast bar:** icon side, name length, speech rate and class-colored text.
 - **Crosshair and mouse ring:** separate recolors per part, a repeating sound, and the ring's shapes, idle fading and out of range colors.

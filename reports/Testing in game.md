@@ -77,6 +77,16 @@ Consumables > Raid Ready:
 - [ ] With a second player who has Share kits with group on: Send to group, outside a raid and inside. Inside, the text may open instead because the game locks addon messages
 - [ ] Copy as text, paste it back, use it, `/reload`, Put my kit back
 
+Class > Blessings, with a paladin who uses PallyPower (group up outside a raid first):
+
+- [ ] Both windows show the same blessings, also after one of you reloads
+- [ ] They change one of their own: yours follows within a few seconds. You Shift-scroll over a class: theirs follows
+- [ ] They lead and set your blessing, your aura and one player's exception: chat says so, your bar changes, and leaving the group brings your own back
+- [ ] You lead and set theirs in Assignments
+- [ ] Both have a surname: names match, no paladin is listed twice
+- [ ] Inside a raid: does it still sync, or does Assignments say it's blocked?
+- [ ] The seal button shows one timer, under the icon, in and out of combat; class icons sit in the corners
+
 PvP & BG Timers:
 
 - [ ] Battleground history and Enemy team on, play a battleground to the end: winner, length, score, honor and your numbers match the results window
