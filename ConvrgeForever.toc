@@ -101,6 +101,9 @@ Modules\HUD\Cursor.lua
 Modules\HUD\Group.lua
 Modules\HUD\Health.lua
 
+Modules\Raid\Raid.lua
+Modules\Raid\Markers.lua
+
 Modules\Bars\Bars.lua
 Modules\Bars\Sets.lua
 Modules\Bars\Auto.lua

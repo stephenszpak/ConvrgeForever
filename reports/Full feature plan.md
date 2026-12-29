@@ -2,9 +2,9 @@
 
 The plan for growing ConvrgeForever from a companion into a complete addon: everyday switches, combat HUD, loot, map, gear, professions, market, bags, journal and raid tools, with EllesmereUI support throughout. Written 25 Dec 2026 against `main` at `ac72966`.
 
-## Where it stands (26 Dec 2026)
+## Where it stands (29 Dec 2026)
 
-**Built and merged:** Milestones 0 to 7 and 10 to 15. **Dropped by the owner:** 8 (Groups), 9 (PvP and raiding) and 16 (Planning, routes and extras). Their descriptions stay below for the record; unticked boxes there are not to-dos.
+**Built and merged:** Milestones 0 to 7 and 10 to 15. **Being built:** 9 (PvP and raiding), dropped on 26 Dec and taken up again on 29 Dec. **Dropped by the owner:** 8 (Groups) and 16 (Planning, routes and extras). Their descriptions stay below for the record; unticked boxes there are not to-dos.
 
 Each built milestone says what it left out or did differently. Most of it is still to be tried in the real game: see [Testing in game](Testing%20in%20game.md).
 
@@ -234,7 +234,7 @@ Without EllesmereUI, the same theme options colour our own windows: several buil
 
 ## Milestone 9: PvP and raiding
 
-**Dropped** (26 Dec 2026): not going to be built.
+**Being built** (taken up again on 29 Dec 2026, after being dropped on 26 Dec), in two parts. Part 1 doesn't depend on hidden combat values: marker bar, raid readiness, battleground history, enemy team, PvP flag, nearby enemies with kill on sight, and the fight probe. Part 2 is everything else here; only what the probe's results from the real game support gets built.
 
 - **PvP:** target auras, crowd control and focus panels, battleground history and enemy team, PvP flag button, nearby enemies and kill on sight.
 - **Raid tools:** marker bar with ready check and pull timer, raid cooldowns, interrupt rotation, taunt alerts, Power Infusion and Innervate requests, raid list, raid ready, smart shopping.
@@ -374,7 +374,7 @@ There's no game client where this is built, so nothing here can be seen running 
 
 ## Decisions
 
-All settled: the order was 0 to 7, 11, 12, 13, 10, 14, 15, with 8, 9 and 16 dropped; quest locations come from CMaNGOS' Classic database, which the owner approved (facts only), and are learned for new quests.
+All settled: the order was 0 to 7, 11, 12, 13, 10, 14, 15, with 8 and 16 dropped and 9 last (dropped too at first, taken up again on 29 Dec); quest locations come from CMaNGOS' Classic database, which the owner approved (facts only), and are learned for new quests.
 
 1. **Order.** Recommended: 0, 1, 2, 3, 4, 5, 6, then decide.
 2. **Quest locations.** Quest givers and chains aren't in our sources. Recommended: learn them as you play, and leave Quest List for late. The alternative is a community database such as Questie's, whose licence terms we'd have to check and accept for the part of ConvrgeForever that uses it.
@@ -588,7 +588,7 @@ The checklist behind the milestones: each group of settings we surveyed, where i
 - [ ] **Encounter Power Bar**: Place the Bar
 - [ ] **Boss Shield Bar**: Place the Bar
 - [ ] **Fight Probe**: Recorded Fights; Clear the Log
-- [ ] **Marker Bar**: Show; Button Size; Ready Check and Pull; Pull Timer
+- [x] **Marker Bar**: Show; Button Size; Ready Check and Pull; Pull Timer
 - [ ] **Raid List**: Open It; Yellow When in Bank or Mail; Show Only Missing Items; Open the List; Raid Ready; Smart Shopping; Put the Preset Back; Share This List; Use a Shared List
 
 ### Milestone 10: Gear and best in slot

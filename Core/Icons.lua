@@ -65,4 +65,5 @@ CF.ICONS = {
     info = 60,
     diamond = 61,
     fold = 62,
+    raid = 63,
 }

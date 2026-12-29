@@ -135,6 +135,11 @@ Each switch is off until you switch it on. Move everything with `/cf move`.
 
 The game hides a lot from addons in a fight. Your health is always hidden, so the low health warning can be seen but can't make its own sound; the optional sound follows the game's red flash at 35%. Where something can't be known you see a **?** or a grey number, never a guess.
 
+### Raid Tools
+Each switch is off until you switch it on.
+
+- **Marker bar**: target and world markers on the same buttons (click for your target, right-click for the ground), ways to clear them, a ready check and a pull timer (right-click stops it). It only shows in a group, with what you're allowed to use, and every mark is your own click. The game hides which marker is in use inside dungeons, raids and battlegrounds, so the bar can't show that there.
+
 ### Bars & Macros
 Each switch is off until you switch it on. Nothing here changes in combat.
 

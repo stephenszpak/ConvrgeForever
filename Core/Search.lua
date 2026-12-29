@@ -52,6 +52,7 @@ S.KEYWORDS = {
     ["hud/cursor"] = { "crosshair", "mouse ring", "cursor", "cooldown", "out of range", "mouse trail", "lock cursor", "window", "second screen" },
     ["hud/group"] = { "co-tank", "healer mana", "drinking", "damage meter" },
     ["hud/health"] = { "low health", "healthstone", "campfire", "camp", "sleeping bag", "bonfire", "healing potion", "bandage", "Camp Benefits", "Well-Rested", "sit" },
+    ["raid/markers"] = { "raid markers", "target marker", "world marker", "skull", "raid icons", "ready check", "pull timer", "countdown", "raid leader", "assistant", "flare" },
     ["training/planner"] = { "trainer", "training cost", "next level", "level up", "new spells", "spellbook", "mini bar" },
     ["training/learned"] = { "trainer popup", "new abilities", "lower ranks", "replace" },
     ["training/skills"] = { "weapon skill", "weapon master", "defense", "grimoire", "demon book" },

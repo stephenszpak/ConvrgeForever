@@ -18,6 +18,8 @@ local MANY = 9          -- from this many options on, a feature has to be in her
 
 local TRACKING = "; Tracking: yield yieldRange"
 local GROUPS = {
+    ["raid/markerBar"] = "Show It In: world dungeons raids battlegrounds; What's On It: target ground split ready pull seconds; "
+        .. "Bar: direction perRow size gap opacity tips",
     ["gear/swapExclusions"] = "Wait While: windows mounted; Leave Alone: weapons ranged top bottom rings neck armor",
     ["qol/combatAlert"] = "Entering: enter enterColor enterSound; Leaving: leave leaveColor leaveSound; On Screen: size seconds float",
     ["ui/manaValue"] = "Numbers: perMana perSecond perBoth style decimals; Spells: healing damage mine; On the Tooltip: show hint",
