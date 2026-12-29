@@ -152,6 +152,12 @@ S.KEYWORDS = {
         "flag carriers", "Arathi Basin", "Alterac Valley", "AV bosses", "queue timer", "bars", "bar width",
         "bar height", "grow upward", "show icons", "colors", "style", "countdown" },
 
+    ["bg/battles"] = { "battleground", "pvp", "enemy team", "enemy players", "enemy classes", "scoreboard", "click to target", "results" },
+    ["bg/history"] = { "battleground", "pvp", "history", "results", "wins", "losses", "win rate", "honor", "killing blows", "damage", "healing",
+        "matches", "statistics", "clear history" },
+    ["bg/world"] = { "pvp flag", "world pvp", "flagged", "/pvp", "pvp timer", "enemy players", "nearby enemies", "enemy alert", "nameplates",
+        "kill on sight", "KOS", "class icons", "guild names", "ganked" },
+    ["bg/kos"] = { "kill on sight", "KOS", "kill list", "hit list", "enemy player", "note", "last seen", "alert" },
     ["turnin/turnin"] = { "turn in", "hand in", "repeatable quests", "auto turn in", "scourgestones", "Argent Dawn",
         "Alterac Valley", "storm crystals", "armor scraps", "supplies", "Timbermaw", "feathers", "coins", "Zandalar",
         "twilight texts", "Darkmoon Faire", "junkboxes", "reputation", "rep grind", "quest items" },

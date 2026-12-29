@@ -60,6 +60,10 @@ Modules\LFG\LFG.lua
 Modules\BG\Data.lua
 Modules\BG\Bars.lua
 Modules\BG\BG.lua
+Modules\BG\History.lua
+Modules\BG\Team.lua
+Modules\BG\Flag.lua
+Modules\BG\Enemies.lua
 
 Modules\TurnIn\Data.lua
 Modules\TurnIn\TurnIn.lua

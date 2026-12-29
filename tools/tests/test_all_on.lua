@@ -1,4 +1,4 @@
--- before: ConvrgeForeverDB = { modules = { qol = true, ui = true, progress = true, loot = true, hud = true, raid = true, bars = true, map = true, training = true, crafts = true, market = true, best = true, bags = true, journal = true, turnin = false, stash = false, gold = false, lfg = false, bg = false, gear = true, consumes = true, played = true, carrot = false, class = true } }
+-- before: ConvrgeForeverDB = { modules = { qol = true, ui = true, progress = true, loot = true, hud = true, raid = true, bars = true, map = true, training = true, crafts = true, market = true, best = true, bags = true, journal = true, turnin = false, stash = false, gold = false, lfg = false, bg = true, gear = true, consumes = true, played = true, carrot = false, class = true } }
 -- Every feature on at once: the usual events, with plain, missing and hidden values,
 -- in and out of combat, then all of them off again.
 local CF = CF_NS

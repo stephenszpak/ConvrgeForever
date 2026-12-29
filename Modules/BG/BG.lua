@@ -21,9 +21,9 @@ local T = D.TEXT
 local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
 local M = CF:NewModule("bg", {
-    title = "BG Timers",
-    short = "Timer bars and flag carriers in battlegrounds",
-    description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers.",
+    title = "PvP & BG Timers",
+    short = "Battlegrounds, enemies nearby and kill on sight",
+    description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers. Also your battleground results, the enemy team, enemies nearby and a kill on sight list.",
     settings = { point = "point", flagPoint = "point" },
     defaults = {
         style = "auto",   -- "auto" | "eui" | "plain"
@@ -780,7 +780,12 @@ function M:OnLogin()
     CheckZone()
 end
 
+-- For the other files here: CF.BG.commands[word] = fn(rest), CF.BG.usage[#CF.BG.usage + 1] = "word  - what it does"
+D.commands, D.usage = {}, {}
+
 function M:slash(msg)
+    local word, rest = strtrim(msg or ""):match("^(%S*)%s*(.*)$")
+    if D.commands[word:lower()] then return D.commands[word:lower()](rest) end
     msg = strtrim(msg or ""):lower()
     if msg == "unlock" or msg == "move" or msg == "test" then
         M.SetUnlocked(true)
@@ -794,6 +799,7 @@ function M:slash(msg)
         print("   /cf bg  - open the BG Timers page")
         print("   /cf bg unlock | lock  - show test bars and move them, or lock them again")
         print("   /cf bg reset  - put the bars back in the middle of the screen")
+        for _, line in ipairs(D.usage) do print("   /cf bg " .. line) end
     else
         CF.Open("bg")
     end

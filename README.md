@@ -269,7 +269,7 @@ The **Characters** page puts all of them side by side: level, rested, gold, mail
 ### LFG
 Find a group for your elite and dungeon quests. The LFG page lists your group quests; click one to search the Group Finder for its zone or dungeon. There's also an eye button next to group quests in the quest log. Open it with `/cf lfg`.
 
-### BG Timers
+### PvP & BG Timers
 Timer bars in battlegrounds, blue for Alliance and red for Horde:
 
 - **Node captures**: a bar for every graveyard, tower or base being assaulted, until it changes hands
@@ -279,6 +279,14 @@ Timer bars in battlegrounds, blue for Alliance and red for Horde:
 - **Queues**: a bar per battleground queue with the estimated wait (then how long you've waited once past it), the time left to enter when it pops, and the countdown before the gates open. The game's own start countdown can be hidden.
 
 The bars have ConvrgeForever's own flat style, or EllesmereUI's font and panel color. **Style** on the BG Timers page picks one (Auto uses the look our window has; EUI also takes its bar texture). How the bars are filled is **Bar style** under **Look**. Alliance and Horde colors always stay on top. Width, height, colors, icons and grow direction are on the same page. Click **Unlock to move** (or `/cf bg unlock`) to get test bars and drag them, then lock again. `/cf bg reset` puts them back in the middle.
+
+The rest starts off:
+
+- **Battleground history**: how each battleground went (won, lost or left early), how long it took, and your kills, deaths, honor, damage and objectives, with totals per battleground and character. Other players' names aren't kept.
+- **Enemy team**: in a battleground, the enemy players by class; click a name to target that player. The list changes only out of combat. The game hides health and roles in battlegrounds, so those aren't shown.
+- **PvP flag button**: shows if you're flagged and when that drops, and switches it with a click.
+- **Nearby enemies**: enemy players nearby with class and level, click to target, with an alert for new ones. It only notices who the game shows you, so enemy nameplates have to be on.
+- **Kill on sight**: your own list with notes, where each was last seen and a louder alert. Add someone on the page, with `/cf bg kos target`, or with the **+** on a nearby enemy. Nobody else is told.
 
 ### Turn-ins
 Hands in repeatable item quests when you talk to the NPC with the items in your bags: Argent Dawn scourgestones, Alterac Valley turn-ins (storm crystals, soldier's blood, armor scraps, mine supplies, harnesses, wing commander medals), Timbermaw feathers and beads, Encrypted Twilight Texts and Felwood salves, Thorium Brotherhood, Zandalar coins, Darkmoon Faire tickets, Ravenholdt junkboxes and more. When an NPC offers several, it picks the first one you have the items for. Each talk hands in once (opening an NPC takes a click, which addons can't do), so talk to them again for the next; the chat line says how many more you have.
