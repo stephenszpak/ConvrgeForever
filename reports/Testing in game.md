@@ -132,6 +132,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 | Redesign, step 4 (live preview) | **Restart the game first: a new picture and code file.** The nine previews beside (or above) their settings, on and off; each looks like the real thing; the real one doesn't move or show samples; moving ones (swings, sweeps, five seconds) run smoothly; the sweeps stay inside the panel |
 | Redesign, step 5 (Modules page) | Rows line up; opening one; a feature's switch in a module that's off; what waits for a reload named at the bottom, and its Reload UI button; EllesmereUI's box at the top; the welcome on a first install |
 | Redesign, step 6 (Dungeons & Raids) | Upgrades first and tinted; sorting by each column; a boss's loot and back to all; other enemies; the picture behind the top; a boss's star when pointed at; Find Loot opening the place at the item; the first look while things are still being worked out |
+| Recipes in the dungeon journal | **Restart the game first: a new file.** /cf dungeons, a dungeon, "Recipes" on the left; "can learn", "later", "known" for your own professions; Find Loot with Slot set to Recipes; a recipe a boss drops that wasn't listed is there afterwards |
 | Redesign, step 7 (widgets) | Experience joined to the top bar, the tooltip on the thin line, splitting them with /cf move; the blessing bar in and out of combat, with each state, aura and seal in a fight; the flight card with a stop on the way, landing early |
 | New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
 | Combat (Milestone 5) | Swing timer, threat and cast bars in a raid, where most values are hidden |
@@ -139,6 +140,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 ## Known gaps, not bugs
 
 - Quests (up to 2,900), dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
+- The database names one creature per recipe. Patterns and plans that drop at random from many dungeon bosses, mostly under 1%, are only partly listed (some "reported by players"); the rest are learned when a boss drops one for you.
 - Anything marked `*` or "Classic" comes from WoW Classic and may differ.
 - Market prices and charts need three or more days of scans. Prices are kept per ruleset and side.
 - Rankings are our own estimates. Effects such as trinket procs are named, not scored.

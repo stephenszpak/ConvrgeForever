@@ -16,6 +16,7 @@ local M = CF.modules.journal
 local GREEN, GREY, RED, GOLD, ORANGE = W.GREEN, W.GREY, W.RED, "ffd100", "ff9d45"
 local SOFT = ("%02x%02x%02x"):format(W.TEXT2[1] * 255, W.TEXT2[2] * 255, W.TEXT2[3] * 255)
 local BETTER, TINT = "86d391", { 0.525, 0.827, 0.569, 0.11 }       -- an upgrade, and what's behind its row
+local ONLY_RECIPES = "+"    -- win.boss for the recipes of all of them
 local OTHERS = "*"          -- win.boss for what isn't one of the bosses
 
 local feature
@@ -50,20 +51,43 @@ local function Star(kind, id) return Fav(kind, id) and STAR or "" end
 -- Items
 ---------------------------------------------------------------------------
 local function ItemText(id, size)
-    local it = X.Describe(id)
+    local it = X.Recipe(id) or X.Describe(id)
     local name = it and it.name or Text(C_Item.GetItemNameByID(id)) or "Item " .. id
     local c = it and it.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
     local icon = Plain(C_Item.GetItemIconByID(id)) or 134400
     return ("|T%s:%d:%d:0:0:64:64:5:59:5:59|t  %s"):format(icon, size or 16, size or 16, c and c.hex and c.hex .. name .. "|r" or name), name
 end
 local function SlotText(id)
+    local r = X.Recipe(id)
+    if r then return r.line and CF.Crafts.LineName(r.line) or "Recipe" end
     local it = X.Describe(id)
     return it and it.slot and (X.SlotName(it.slot):gsub(" %d$", "")) or ""       -- "Ring", whichever finger
 end
 
--- What an item is to you, once worked out: see `gains`.
+-- What an item is to you, once worked out: see `gains`. A recipe has `recipe` and `known` instead of `percent` and `want`.
 function J.LootWorth(id) return gains[id] end
+-- Do you know it already? The game says so on its tooltip, whichever profession it's for.
+local function Known(id)
+    local K = CF.Crafts
+    local r = K.OfRecipe(id)
+    if r and K.Known(r.id) then return true end
+    local data = ITEM_SPELL_KNOWN and C_TooltipInfo and C_TooltipInfo.GetItemByID and C_TooltipInfo.GetItemByID(id)
+    for _, l in ipairs(data and data.lines or {}) do if Plain(l.leftText) == ITEM_SPELL_KNOWN then return true end end
+    return false
+end
+local function JudgeRecipe(id, r)
+    local g = { recipe = true, known = Known(id) }
+    g.own = g.known or X.Have(id)
+    local rank = r.line and CF.Crafts.Rank(r.line)
+    if r.line and (not rank or rank < (r.skill or 0)) then
+        g.why = ("Requires %s%s."):format(CF.Crafts.LineName(r.line), r.skill and (" (%d)"):format(r.skill) or "")
+        g.late = rank ~= nil
+    end
+    gains[id] = g
+end
 local function Judge(id)
+    local recipe = X.Recipe(id)
+    if recipe then return JudgeRecipe(id, recipe) end
     local spec = X.Spec()
     local ok, why, kind = X.Usable(id, spec)
     local g = { own = X.Have(id) }
@@ -97,8 +121,9 @@ local function Better(g) return g and (g.want or (g.percent or 0) > 0.05) and no
 function J.WorthText(id)
     local g = gains[id]
     if not g then return "" end
-    if g.own then return W.C(GREY, "collected") end
+    if g.own then return W.C(GREY, g.known and "known" or "collected") end
     if g.why and not g.late then return W.C(GREY, "not for you") end
+    if g.recipe then return g.late and W.C(GREY, "later") or W.C(GREEN, "can learn") end
     local text = ""
     if g.want then text = PICK end
     if g.percent then
@@ -160,7 +185,7 @@ local function Rank(g)
     if g.own then return 5 end
     if g.why and not g.late then return 6 end
     if Better(g) then return 1 end
-    return g.late and 2 or 3
+    return (g.late or g.recipe) and 2 or 3
 end
 -- Sorts { row, name, from, order (of who has it), slot } by a column: "item", "from", "slot", "drops" or "you".
 local function Sort(list, by, up)
@@ -534,6 +559,13 @@ local function DrawBosses()
     end
     local all = J.Loot(at) and Count(loot)
     Add(nil, "All bosses", all and all > 0 and UpgradeText(all) or "", ALL):Star()
+    local recipes, seen = 0, {}
+    for _, list in pairs(loot) do
+        for _, row in ipairs(list) do
+            if not seen[row.id] and X.Recipe(row.id) then seen[row.id] = true; recipes = recipes + 1 end
+        end
+    end
+    if recipes > 0 then Add(ONLY_RECIPES, "Recipes", tostring(recipes), ALL):Star() end
     for _, b in ipairs(at.bosses) do
         local mine, kills = J.Kills(b.name)
         local up = loot[b.name] and Count({ loot[b.name] })
@@ -574,7 +606,7 @@ local function LootRows(i)
         order = order + 1
         for _, row in ipairs(loot and loot[who] or {}) do
             ids[#ids + 1] = row.id
-            if win.boss == nil or win.boss == pick then
+            if win.boss == nil or win.boss == pick or win.boss == ONLY_RECIPES and X.Recipe(row.id) then
                 if Shown(row.id) then
                     local _, item = ItemText(row.id)
                     found[#found + 1] = { row = row, name = item, from = name, order = order, slot = SlotText(row.id) }
@@ -605,6 +637,7 @@ end
 -- Finding loot
 ---------------------------------------------------------------------------
 local SLOTS, STATS
+local RECIPES = -1          -- picked in place of a slot
 local FIND_MOST = 200
 local function FindRows()
     local words, slot, stat = (win.what:GetText() or ""):lower(), win.slot, win.stat
@@ -613,9 +646,10 @@ local function FindRows()
     for _, i in ipairs(J.Instances()) do
         for who, list in pairs(J.Loot(i) or {}) do
             for _, row in ipairs(list) do
-                local it = X.Describe(row.id)
-                if it and it.name and (slot == 0 or it.slot == slot) and (#words < 2 or it.name:lower():find(words, 1, true))
-                    and (stat == "" or ((X.ItemStats(it) or {})[stat] or 0) > 0) and not seen[row.id .. i.key .. who] then
+                local recipe = X.Recipe(row.id)
+                local it = recipe or X.Describe(row.id)
+                if it and it.name and (slot == 0 or slot == RECIPES and recipe or it.slot == slot) and (#words < 2 or it.name:lower():find(words, 1, true))
+                    and (stat == "" or not recipe and ((X.ItemStats(it) or {})[stat] or 0) > 0) and not seen[row.id .. i.key .. who] then
                     seen[row.id .. i.key .. who] = true
                     ids[#ids + 1] = row.id
                     if Shown(row.id) then
@@ -641,7 +675,7 @@ end
 local function DrawFind()
     local rows, ids = FindRows()
     win.found:SetData(rows or {}, rows and (J.Loot(J.Instances()[1]) and "No results." or "One moment...")
-        or "Search by item name, slot or stat across every dungeon and raid.")
+        or "Search by item name, slot, recipe or stat across every dungeon and raid.")
     if not J.Loot(J.Instances()[1]) then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
     if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "find" then win.found:SetData(FindRows() or {}, "No "
         .. "results.") end end) end
@@ -960,6 +994,7 @@ local function Make()
     if not SLOTS then
         SLOTS, STATS = { { 0, "Any" } }, { { "", "Any" } }
         for _, slot in ipairs({ 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 13, 16, 17, 18 }) do SLOTS[#SLOTS + 1] = { slot, X.SlotName(slot) } end
+        SLOTS[#SLOTS + 1] = { RECIPES, "Recipes" }
         for _, stat in ipairs(X.STAT_ORDER) do STATS[#STATS + 1] = { stat, X.StatName(stat) } end
     end
     win.what = W.EditBox(win.finder, 260, "Item name", function() DrawSoon() end)
@@ -1074,7 +1109,7 @@ feature = CF:NewFeature("journal", {
         { kind = "note", label = "WoW Forever doesn't include the default Adventure Guide or its dungeon maps." },
     },
     Enable = function() J.LookAtBosses("journal", true) end,
-    events = { UPDATE_INSTANCE_INFO = Soon, BAG_UPDATE_DELAYED = Mine, PLAYER_LEVEL_UP = Mine, GET_ITEM_INFO_RECEIVED = Soon, PLAYER_REGEN_ENABLED = Soon },
+    events = { UPDATE_INSTANCE_INFO = Soon, BAG_UPDATE_DELAYED = Mine, PLAYER_LEVEL_UP = Mine, SKILL_LINES_CHANGED = Mine, NEW_RECIPE_LEARNED = Mine, GET_ITEM_INFO_RECEIVED = Soon, PLAYER_REGEN_ENABLED = Soon },
     Changed = function() DrawSoon() end,
     Disable = function() J.LookAtBosses("journal", false); if win then win:Hide() end end,
 })

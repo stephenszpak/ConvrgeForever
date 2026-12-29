@@ -19,7 +19,7 @@ function J.DropText(s)
     if s.kind ~= "boss" then return X.SourceText(s) end
     local where = s.where and s.where ~= "" and (" (%s)"):format(s.where) or ""
     return ("Drops from %s%s%s%s"):format(s.name, where, s.chance and (", %s%%"):format(s.chance) or s.seen and (", seen %d time%s"):format(s.seen, s.seen == 1 and "" or "s") or "",
-        s.classic and " *" or "")
+        s.reported and ", reported by players" or s.classic and " *" or "")
 end
 
 local drawn = setmetatable({}, { __mode = "k" })
@@ -27,7 +27,7 @@ local function OnItem(tt, data)
     local f = sources
     if not f.active or tt == ShoppingTooltip1 or tt == ShoppingTooltip2 or tt == ItemRefShoppingTooltip1 or tt == ItemRefShoppingTooltip2 then return end
     local id = Num(data.id)
-    if not id or drawn[tt] == id or not X.SlotsOf(id) then return end       -- some tooltips are run twice for one item
+    if not id or drawn[tt] == id or not (X.SlotsOf(id) or X.Recipe(id)) then return end       -- some tooltips are run twice for one item
     if drawn[tt] == nil then tt:HookScript("OnTooltipCleared", function(self) drawn[self] = 0 end) end
     drawn[tt] = id
     local list = {}
@@ -45,7 +45,7 @@ end
 local hooked
 sources = CF:NewFeature("journal", {
     key = "itemSources", label = "Drop source in tooltips", page = "dungeons", group = "Tooltips & Boss Loot",
-    tip = "Shows the boss, dungeon and drop chance on gear. * means WoW Classic data.",
+    tip = "Shows the boss, dungeon and drop chance on gear and recipes. * means WoW Classic data.",
     options = {
         { key = "show", label = "Show", kind = "choice", default = "ALWAYS", choices = CF.Tips.SHOW },
         { key = "hint", label = "Show the key in tooltips", default = false, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
@@ -152,7 +152,7 @@ local function Fill()
     local n = math.min(#list, feature:Opt("most"))
     for k = 1, n do
         local r, e = Row(k), list[k]
-        local it = X.Describe(e.id)
+        local it = X.Recipe(e.id) or X.Describe(e.id)
         local c = it and it.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[it.quality]
         local name = it and it.name or Text(C_Item.GetItemNameByID(e.id)) or "Item " .. e.id
         r.id = e.id
