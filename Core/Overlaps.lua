@@ -278,6 +278,18 @@ Pair("healerMana", "EllesmereUIRaidFrames", "Healer Mana Display", "hud", "heale
         HealerMana().mode = "none"
         if _G._ERF_RefreshAll then _G._ERF_RefreshAll() end
     end)
+-- Its raid tools (marker, ready check and pull timer buttons) have no switch either: when
+-- they show is a choice, and Never is off. That also lets go of the keys set for them.
+local function RaidTools()
+    local db = _G._EUI_RaidTools_DB and _G._EUI_RaidTools_DB()
+    return db and db.profile and db.profile.raidTools
+end
+Pair("raidTools", QOL, "Raid Tools", "raid", "markerBar", "You'd have two sets of marker, ready check and pull timer buttons.",
+    function() local s = RaidTools(); return s and s.mode ~= nil and s.mode ~= "never" or false end,
+    function()
+        RaidTools().mode = "never"
+        if _G._EUI_RaidTools_Apply then _G._EUI_RaidTools_Apply() end
+    end)
 -- Its damage meters have no switch: the whole part is on or off, and while it's on it turns the game's own meter off.
 local METERS = "EllesmereUIDamageMeters"
 local function MetersOn()

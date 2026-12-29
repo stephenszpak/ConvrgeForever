@@ -21,7 +21,7 @@ local NavLayout, BuildSearch, RefreshSearch, OnSearch   -- defined further down
 -- title is what the Modules page calls it, short what the rail does.
 local GROUPS = {
     { key = "character", title = "Character", icon = "profiles", modules = { "class", "best", "gear", "training", "bars", "progress", "played", "sixty" } },
-    { key = "combat",    title = "Combat & groups", short = "Combat", icon = "hud", modules = { "hud", "consumes", "lfg", "bg" } },
+    { key = "combat",    title = "Combat & groups", short = "Combat", icon = "hud", modules = { "hud", "raid", "consumes", "lfg", "bg" } },
     { key = "world",     title = "World", icon = "map", modules = { "journal", "map", "crafts", "fishing", "turnin", "carrot" } },
     { key = "account",   title = "Bags & gold", icon = "bags", modules = { "bags", "loot", "stash", "market", "gold" } },
     { key = "interface", title = "Interface", icon = "ui", modules = { "qol", "ui", "controller", "eui" } },

@@ -53,6 +53,21 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] Sell tab, new look: it opens on the most valuable item with all of it and 8 hours picked; the coins, "Your price" line and Up Next names fit; clicking a price box selects what is in it; Skip and Post go on to the next
 - [ ] Sell tab: pick a recipe (Pattern: Tough Scorpid ...), a stack of cloth and a green piece of gear: each lists what's on sale within a few seconds, with a price filled in
 
+## Milestone 9, Part 1 (29 Dec 2026), new and untried
+
+**Restart the game first (not /reload): there are new files.**
+
+Raid Tools > Marker Bar:
+
+- [ ] In a party, left-click a marker twice, with "act on key down" on and off in the game's settings: on, then off, once per click
+- [ ] Right-click a marker with no target: the ground circle appears, and the marker placed has the button's shape and color. No world markers at all means this client has them off
+- [ ] Clear world markers takes all of them away
+- [ ] As leader: ready check, pull timer, and right-click on the pull timer (does it stop the countdown?)
+- [ ] Target something marked, in and out of a dungeon: the clear button shows its marker, and nothing for an unmarked target
+- [ ] Lose assistant during a fight: the buttons dim at once and go after it
+- [ ] In a party without the lead: can you place a world marker?
+- [ ] With EllesmereUI's Raid Tools on, the card says both do the same job and offers a choice
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

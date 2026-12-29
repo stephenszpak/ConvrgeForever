@@ -38,7 +38,7 @@ for _, key in ipairs(CF.moduleOrder) do
         end
     end
 end
-assert(n == 9, n)
+assert(n == 10, n)
 
 -- On the page: beside the cards when there's room, of what was opened last
 local function Card(key) for _, c in ipairs(T.frames) do if c.feature and c.feature.key == key and c.head and c:IsVisible() then return c end end end
