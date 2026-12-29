@@ -103,7 +103,7 @@ local function Fish(id, caught)
 end
 local function Node(node, got)
     local N = T.Nodes
-    return { name = N.Title(node), icon = N.Icon(node), have = (got[node] or 0) > 0, count = got[node] or 0, skill = node.skill, where = N.Needs(node) or "", kind = node.kind }
+    return { key = node.name, name = N.Title(node), icon = N.Icon(node), have = (got[node] or 0) > 0, count = got[node] or 0, skill = node.skill, where = N.Needs(node) or "", kind = node.kind }
 end
 local function ByName(a, b) return a.name < b.name end
 
@@ -227,6 +227,7 @@ end
 ---------------------------------------------------------------------------
 -- Something you didn't have
 ---------------------------------------------------------------------------
+-- Remembered by ID, never by the name shown: names of items load late, and a fish caught long ago would be new again.
 local had
 local function Look(f, quiet)
     local now, first = {}, nil
@@ -234,8 +235,9 @@ local function Look(f, quiet)
         local list = J.Collected(kind)
         for _, e in ipairs(list) do
             if e.have then
-                now[kind .. e.name] = true
-                if had and not had[kind .. e.name] then first = { e, Count(list) } end
+                local key = kind .. (e.id or e.key)
+                now[key] = true
+                if had and not had[key] then first = { e, Count(list) } end
             end
         end
     end

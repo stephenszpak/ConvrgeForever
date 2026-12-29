@@ -14,7 +14,12 @@ T.map, T.pos = 1411, { 0.5, 0.5 }
 local calls = {}
 CF.Alerts.Show = function(a) calls[#calls + 1] = a end
 local f = CF:Feature("journal", "collections")
+local name = C_Item.GetItemNameByID
+C_Item.GetItemNameByID = function() end
 f:Set(true); T.run(6); assert(#calls == 0, "nothing new at first")
+C_Item.GetItemNameByID = function(id) return "Fish " .. id end
+T.fire("LOOT_CLOSED"); T.run(2); assert(#calls == 0, "a name that loads late isn't a new fish")
+C_Item.GetItemNameByID = name
 local copper = Map.Nodes.Get("Copper Vein")
 Map.Gather.Got("Copper Vein", "ore", copper)
 T.fire("LOOT_CLOSED"); T.run(2)
