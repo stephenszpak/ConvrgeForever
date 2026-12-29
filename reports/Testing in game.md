@@ -88,6 +88,23 @@ PvP & BG Timers:
 - [ ] Nearby enemies with enemy nameplates on: name, class and level are right and a click targets them; one who comes during a fight has a lock and can be clicked after it
 - [ ] Put your target on kill on sight, stay away for over 3 minutes, come back: the red alert with its own sound
 
+### The fight probe: how to run it
+
+Before the raid:
+
+1. `/cf` > Combat > Raid Tools: switch the module on and reload, then switch on **Fight Probe**.
+2. In its settings, switch on **Also test the group's addon channel** (nobody sees those messages). If somebody else in the raid runs ConvrgeForever with both on, we also learn whether messages arrive.
+3. Press **Try it for 20 seconds** while hitting something. A line in chat says it was saved.
+4. Leave DBM or BigWigs on if you use one. If the game's own options have boss warnings or a boss timeline, switch them on.
+
+Everywhere: wait 15 seconds after walking in before the first pull, then play as usual.
+
+- [ ] **Hyjal Summit, The Barrow Deeps, Onyxia's Lair:** target the boss for most of the fight, with a caster (or the boss) as focus and enemy nameplates on. Interrupt something yourself and have somebody else do it; taunt, and have the other tank taunt; have somebody use Power Infusion, Innervate or a big defensive cooldown; target an add while it's crowd controlled. Wipes help: two pulls of one boss show whether its timers repeat. On one easy boss, `/reload` in the middle, once.
+- [ ] **A dungeon:** the same on two or three bosses, and one or two ordinary pulls longer than 15 seconds with an interrupt in them.
+- [ ] **A battleground:** one whole match, until the result shows, targeting and focusing enemy players now and then with enemy nameplates on.
+
+Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Claude. If the box says there's more, press **Copy new** on the Recordings page until nothing is left. Do it after each evening. If the game stuttered or said "action blocked", say when and add `/cf report`. Then switch the probe off.
+
 ## Then, because the game decides
 
 | Section | What we can't know from here |

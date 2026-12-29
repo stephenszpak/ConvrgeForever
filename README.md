@@ -139,6 +139,7 @@ The game hides a lot from addons in a fight. Your health is always hidden, so th
 Each switch is off until you switch it on.
 
 - **Marker bar**: target and world markers on the same buttons (click for your target, right-click for the ground), ways to clear them, a ready check and a pull timer (right-click stops it). It only shows in a group, with what you're allowed to use, and every mark is your own click. The game hides which marker is in use inside dungeons, raids and battlegrounds, so the bar can't show that there.
+- **Fight probe**: a recorder for a raid night. It notes which parts of a fight the game lets addons see, and gives you the result as text to paste (`/cf raid probe copy`). It counts; it doesn't save chat or names of players.
 
 ### Bars & Macros
 Each switch is off until you switch it on. Nothing here changes in combat.

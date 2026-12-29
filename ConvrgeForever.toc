@@ -107,6 +107,8 @@ Modules\HUD\Health.lua
 
 Modules\Raid\Raid.lua
 Modules\Raid\Markers.lua
+Modules\Raid\Probe.lua
+Modules\Raid\ProbeText.lua
 
 Modules\Bars\Bars.lua
 Modules\Bars\Sets.lua
