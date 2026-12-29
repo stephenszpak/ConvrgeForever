@@ -14,16 +14,58 @@ assert(win:IsShown() and win.name:GetText() == "Molten Core" and win.boss == "Ra
 local function Row(list, text, col)
     for _, r in ipairs(list.data) do if (r.cols[col or 1] or ""):find(text, 1, true) then return r end end
 end
-assert(Row(win.loot, "Ragnaros") and Row(win.loot, "Lucifron"))
+assert(#win.loot.data > 5 and Row(win.loot, "Ragnaros", 2) and not Row(win.loot, "Lucifron", 2), "only of the boss that's picked")
 local item; for _, r in ipairs(win.loot.data) do if r.id == 18814 then item = r end end
-assert(item and item.cols[3]:find("%%") and J.LootWorth(18814), "judged")
-item.tip(GameTooltip); Row(win.loot, "Ragnaros").tip(GameTooltip)
+assert(item and item.cols[3] ~= "" and item.cols[4]:find("%%") and J.LootWorth(18814), "judged")
+item.tip(GameTooltip)
 -- The bosses on the left, with their faces; a click goes to what they drop
-assert(#win.bossRows == 10 and win.bossRows[1].name:GetText() == "Lucifron" and J.Face(win.bossRows[1].boss) and win.bossRows[10].back:IsShown())
-win.bossRows[1]:Click(); assert(win.boss == "Lucifron" and win.loot.offset == 0); win.bossRows[10]:Click(); assert(win.loot.offset > 0)
+local function Boss(name) for _, r in ipairs(win.bossRows) do if r:IsShown() and r.name:GetText() == name then return r end end end
+local all, luci, rag = Boss("All bosses"), Boss("Lucifron"), Boss("Ragnaros")
+assert(all == win.bossRows[1] and J.Face(luci.boss) and rag.back:IsShown() and not all.back:IsShown())
+luci:Click(); assert(win.boss == "Lucifron" and Row(win.loot, "Lucifron", 2) and not Row(win.loot, "Ragnaros", 2) and luci.back:IsShown())
+luci:GetScript("OnEnter")(luci); assert(luci.star:IsShown()); luci:GetScript("OnLeave")(luci); assert(not luci.star:IsShown())
+luci:Click(); assert(win.boss == nil and all.back:IsShown() and Row(win.loot, "Lucifron", 2) and Row(win.loot, "Ragnaros", 2), "a second click is all of them again")
+rag:Click(); all:Click(); assert(win.boss == nil); T.run(5, 0.05)
+
+-- All of it once for each who drops it, whoever that is
+local loot, n = J.Loot(J.Instance("moltencore")), 0
+for _, list in pairs(loot) do n = n + #list end
+assert(#win.loot.data == n, #win.loot.data .. " of " .. n)
+-- The best first: upgrades with a tint, then what's not, with losses in grey, then yours, then what isn't for you
+local function Tier(r)
+    local g = J.LootWorth(r.id)
+    if g.own then return 5 elseif g.why and not g.late then return 6 end
+    if not g.why and (g.want or (g.percent or 0) > 0.05) then return 1 end
+    return g.late and 2 or 3
+end
+local function Percent(r) return J.LootWorth(r.id).percent or -1000 end
+local function InOrder()
+    local up = 0
+    for i, r in ipairs(win.loot.data) do
+        local t, last = Tier(r), win.loot.data[i - 1]
+        if t == 1 then up = up + 1 end
+        assert((r.tint ~= nil) == (t == 1), "a tint for an upgrade, and only for that")
+        if last then assert(Tier(last) < t or Tier(last) == t and Percent(last) >= Percent(r), "out of order at " .. i) end
+        assert(not r.cols[5]:find("|cff" .. CF.W.RED), "no red")
+    end
+    return up
+end
+local up = InOrder()
+assert(up > 0 and all.sub:GetText():find(up == 1 and "1 upgrade" or "%d+ upgrades"), all.sub:GetText())
+-- By another column, and the other way round
+local head = win.sortHeads.loot
+head.buttons[1]:Click()
+for i = 2, n do local a, b = win.loot.data[i - 1].cols[1]:lower():match("|t%s*(.*)"), win.loot.data[i].cols[1]:lower():match("|t%s*(.*)"); assert(a and b) end
+assert(head.by == 1)
+head.buttons[4]:Click()
+local function Chance(r) return tonumber(r.cols[4]:match("^([%d%.]+)%%")) or -1 end
+for i = 2, n do assert(Chance(win.loot.data[i - 1]) >= Chance(win.loot.data[i])) end
+head.buttons[4]:Click(); assert(Chance(win.loot.data[1]) <= Chance(win.loot.data[n]))
+head.buttons[2]:Click(); assert(win.loot.data[1].cols[2]:find("Lucifron"), "in the order you meet them")
+head.buttons[5]:Click(); InOrder(); head.buttons[5]:Click(); assert(Tier(win.loot.data[1]) >= Tier(win.loot.data[n])); head.buttons[5]:Click(); InOrder()
 -- Favorites come first
 local function Section(name) for _, s in ipairs(win.sections) do if s[1] == name then return s[2] end end end
-item.onClick(); Row(win.loot, "Ragnaros").onClick(); win.fav._scripts.OnClick(win.fav)
+item.onClick(); rag.star:Click(); assert(rag.star:IsShown(), "a favorite keeps its star"); win.fav._scripts.OnClick(win.fav)
 assert(M.db.favorites.item[18814] and M.db.favorites.boss.Ragnaros and M.db.favorites.place.moltencore)
 win.back:Click(); T.run(3, 0.05); assert(win.view == "raids" and win.browse:IsShown() and not win.detail:IsShown())
 assert(win.sections[1][1] == "Favorites" and win.sections[1][2][1].name == "Molten Core")
@@ -32,8 +74,8 @@ for _, w in ipairs(want) do w.tip(GameTooltip) end
 want[2].onClick(); T.run(1); assert(win.view == "place" and win.name:GetText() == "Molten Core")
 win.back:Click(); win.cards[1]:GetScript("OnEnter")(win.cards[1]); win.cards[1]:Click(); assert(win.view == "place" and win.name:GetText() == "Molten Core")
 local function View(key) for _, b in ipairs(win.views.list) do if b.key == key then b:Click() end end T.run(1, 0.05) end
-View("dungeons"); T.run(20, 0.05); assert(Section("For your level") and Section("Below your level") and not Section("Coming up") and not Section("Raids"))
-local better; for _, i in ipairs(Section("For your level")) do better = better or i.right:find("better") end; assert(better, "what's in there for you")
+View("dungeons"); T.run(20, 0.05); assert(win.heads[1].text:GetText() == "Bosses and Items You Want"); assert(Section("For your level") and Section("Below your level") and not Section("Coming up") and not Section("Raids"))
+local better; for _, i in ipairs(Section("For your level")) do better = better or i.right:find("upgrade") end; assert(better, "what's in there for you")
 f:SetOpt("mine", false); T.run(1); assert(#Section("Dungeons") > 20); f:SetOpt("mine", true)
 -- Pictures only where they can be seen
 local held = 0; for _, c in ipairs(win.cards) do if c.painted then held = held + 1 end end; assert(held > 0)
@@ -64,6 +106,19 @@ win.what:SetText("choker of the fire"); win.what._scripts.OnTextChanged(win.what
 assert(#win.found.data >= 1 and win.found.data[1].id == 18814 and win.found.data[1].cols[2]:find("Ragnaros, Molten Core"))
 win.what:SetText(""); win.slot, win.stat = 1, "STR"; View("find"); T.run(5, 0.05)
 assert(#win.found.data > 10); win.found.data[1].onClick(); assert(win.view == "place" and win.tab == "loot")
+local marked; for _, r in ipairs(win.loot.data) do if r.mark then marked = r end end
+assert(marked and marked.id == win.item, "it opens at the item")
+-- What others in there drop has a line of its own on the left, and is in the table of all of it
+local place, who
+for _, i in ipairs(J.Instances()) do
+    local known = {}; for _, b in ipairs(i.bosses) do known[b.name] = true end
+    for name, list in pairs(J.Loot(i) or {}) do if not known[name] and #list > 0 and not place then place, who = i, name end end
+end
+J.OpenJournal(place.key); T.run(20, 0.05)
+local n = 0; for _, list in pairs(J.Loot(place)) do n = n + #list end; assert(#win.loot.data == n)
+Boss("Other enemies"):Click(); assert(win.boss == "*" and #win.loot.data > 0 and #win.loot.data < n)
+assert(Row(win.loot, who == "" and "Anybody in there" or who, 2))
+Boss("All bosses"):Click()
 -- By item, by part of a name, unknown; in the dungeon you're in
 assert(J.OpenJournal(18814) and win.boss == "Ragnaros"); assert(J.OpenJournal("mutanus") and win.name:GetText() == "Wailing Caverns")
 assert(J.OpenJournal("nothing like it") == false and J.OpenJournal(1) == false)

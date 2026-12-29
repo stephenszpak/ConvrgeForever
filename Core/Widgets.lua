@@ -1336,14 +1336,15 @@ end
 
 ---------------------------------------------------------------------------
 -- Scrolling list with columns. columns = { { width, justify, flex = bool }, ... }
--- Items: { cols = { ... }, r, g, b, mark = bool, onClick = fn, itemID = n, tip = fn(tooltip) }, or
+-- Items: { cols = { ... }, r, g, b, mark = bool, tint = { r, g, b, a } behind the row, onClick = fn, itemID = n,
+-- tip = fn(tooltip) }, or
 -- { cols = {}, rule = text } for a line across with a word in front
 -- Rows with itemID show the item tooltip on hover; rows with tip fill the tooltip themselves;
 -- other rows show the full text of any cell that's cut off.
 --
 -- One column stretches to take the width the others leave (the one marked flex,
 -- else the widest left-aligned one), so lists grow with the window. nRows is the
--- starting height: anchor the list's bottom too and it shows as many rows as fit.
+-- starting height: anchor the list's bottom too and it shows as many rows as fit. size: of the text, 12 unless said.
 ---------------------------------------------------------------------------
 local LIST_PAD, COL_GAP, ROW_INSET = 8, 6, 8
 
@@ -1390,6 +1391,9 @@ local function Lister(parent, rowH, nRows, make, fill, resize)
         local stripe = row:CreateTexture(nil, "BACKGROUND")
         stripe:SetAllPoints()
         stripe:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.025 or 0)
+        row.tint = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        row.tint:SetAllPoints()
+        row.tint:Hide()
         row.mark = W.AccentTexture(row, "BACKGROUND")
         row.mark:SetAllPoints()
         row.mark:SetAlpha(0.18)
@@ -1449,6 +1453,9 @@ local function Lister(parent, rowH, nRows, make, fill, resize)
             row.item = item or nil
             if item then
                 fill(row, item)
+                local tint = item.tint
+                row.tint:SetShown(tint ~= nil)
+                if tint then row.tint:SetColorTexture(tint[1], tint[2], tint[3], tint[4]) end
                 row.mark:SetShown(item.mark and true or false)
                 row.markBar:SetShown(item.mark and true or false)
                 row:Show()
@@ -1497,12 +1504,12 @@ local function Lister(parent, rowH, nRows, make, fill, resize)
     return f
 end
 
-function W.List(parent, columns, rowH, nRows)
+function W.List(parent, columns, rowH, nRows, size)
     local flex = FlexColumn(columns)
     return Lister(parent, rowH, nRows, function(row)
         row.cols = {}
         for c, col in ipairs(columns) do
-            local fs = W.Text(row, 12)
+            local fs = W.Text(row, size or 12)
             fs:SetJustifyH(col[2] or "LEFT")
             row.cols[c] = fs
         end
@@ -1612,16 +1619,41 @@ function W.Rows(parent, rowH, nRows)
 end
 
 -- Column titles for a W.List. Anchor it with the same left and right edges as the list.
-function W.ListHeader(parent, columns, labels)
+-- onSort(column) makes the names of the columns buttons; f:Sorted(column, up) then puts an arrow at one.
+function W.ListHeader(parent, columns, labels, onSort)
     local f = CreateFrame("Frame", nil, parent)
-    f:SetHeight(18)
+    f:SetHeight(onSort and 24 or 18)
     local flex = FlexColumn(columns)
     local cells = {}
     for c, col in ipairs(columns) do
-        local fs = W.Text(f, 11, 0.55, 0.55, 0.55)
+        local fs = onSort and W.Text(f, 12, unpack(W.TEXT2)) or W.Text(f, 11, 0.55, 0.55, 0.55)
         fs:SetJustifyH(col[2] or "LEFT")
         fs:SetText(W.Title(labels[c]))
         cells[c] = fs
+        if onSort then
+            local b = CreateFrame("Button", nil, f)
+            b:SetPoint("LEFT", fs)
+            b:SetPoint("RIGHT", fs)
+            b:SetHeight(24)
+            b:SetScript("OnEnter", function() fs:SetTextColor(unpack(W.TEXT)) end)
+            b:SetScript("OnLeave", function() fs:SetTextColor(unpack(f.by == c and W.TEXT or W.TEXT2)) end)
+            b:SetScript("OnClick", function() onSort(c) end)
+            f.buttons = f.buttons or {}
+            f.buttons[c] = b
+        end
+    end
+    if onSort then
+        local arrow = W.Icon(f, "down", 9, unpack(W.TEXT))
+        arrow:Hide()
+        function f:Sorted(by, up)
+            self.by = by
+            for c, fs in ipairs(cells) do fs:SetTextColor(unpack(c == by and W.TEXT or W.TEXT2)) end
+            W.SetIcon(arrow, up and "fold" or "down")
+            arrow:ClearAllPoints()
+            local fs, away = cells[by], math.ceil(cells[by]:GetUnboundedStringWidth()) + 5
+            if columns[by][2] == "RIGHT" then arrow:SetPoint("RIGHT", fs, "RIGHT", -away, 0) else arrow:SetPoint("LEFT", fs, "LEFT", away, 0) end
+            arrow:Show()
+        end
     end
     LayoutCells(cells, columns, flex, nil)
     f:SetScript("OnSizeChanged", function(_, w)
