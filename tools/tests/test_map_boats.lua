@@ -44,7 +44,7 @@ local function Ride(id, from, to)
 end
 local left = Ride(241, 14, 40)
 local t = Saved()[241]
-assert(t and t.how == "ride", "learned aboard")
+assert(t and t.how == "ride", "learned while riding")
 assert(math.abs(t.at - left) < 2.5, "when it left: " .. t.at - left)
 local docked, secs = M.BoatState(241, 2, left + 110)
 assert(docked and math.abs(secs - 57) < 3, "at Booty Bay: " .. tostring(secs))

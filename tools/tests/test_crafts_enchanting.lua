@@ -69,7 +69,7 @@ UnitCastingInfo = function() return "Disenchant" end; assert(not Press()); UnitC
 T.fire("BAG_UPDATE_DELAYED"); T.run(1)
 w.list.data[2].onClick(); assert(w.next.id == 102); T.run(1); assert(Press()[4] == 9, "the one picked")
 w.keep:Click(); assert(w.next.id == 100 and CF.db.crafts.disenchantIgnore[102])
-f:SetOpt("q3", true); T.run(1); assert(Ids() == "100", "blues sell for more than their shard"); assert(w.note:GetText():find("2 left out"))
+f:SetOpt("q3", true); T.run(1); assert(Ids() == "100", "blues sell for more than their shard"); assert(w.note:GetText():find("2 skipped"))
 f:SetOpt("worth", false); T.run(1); assert(Ids() == "100 101 101", Ids())
 f:SetOpt("bound", true); T.run(1); assert(Ids() == ""); f:SetOpt("bound", false); T.run(1)
 T.fire("PLAYER_REGEN_DISABLED"); assert(not w:IsShown()); T.combat = true
@@ -104,7 +104,7 @@ local panel, go = ConvrgeForeverTradeEnchant, ConvrgeForeverTradeEnchantButton
 assert(panel:IsShown() and #panel.list.data == 2 and panel.pick.r.id == 7418, "what can be made comes first")
 assert(panel.list.data[2].cols[2]:find("1/2"))
 go._scripts.PreClick(go); assert(opened == 333 and not crafted and not go:GetAttribute("type1")); go._scripts.PostClick(go)
-T.fire("TRADE_SKILL_SHOW"); T.run(1); assert(go.text:GetText() == "Enchant it")
+T.fire("TRADE_SKILL_SHOW"); T.run(1); assert(go.text:GetText() == "Apply enchant")
 go._scripts.PreClick(go)
 assert(crafted == 7418 and go:GetAttribute("type1") == "click" and go:GetAttribute("clickbutton") == TradeRecipientItem7ItemButton)
 go._scripts.PostClick(go); assert(not go:GetAttribute("type1"))

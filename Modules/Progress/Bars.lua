@@ -289,7 +289,7 @@ local function MakeBar(f, def, stage)
         GameTooltip:SetPoint(high and "TOP" or "BOTTOM", self, high and "BOTTOM" or "TOP", 0, high and -6 or 6)
         CF.Try(def.key .. " tooltip", def.tip, GameTooltip, self.data)
         GameTooltip:AddLine(" ")
-        Hint(GameTooltip, "With a chat box open, click to add this to it.")
+        Hint(GameTooltip, "Click with a chat box open to link this.")
         if def.hint then def.hint(GameTooltip, self.data) end
         GameTooltip:Show()
     end
@@ -377,22 +377,23 @@ local function Options(own, spots, texts)
     local list = {
         { key = "length", label = "Length", kind = "stepper", min = 80, max = 2000, step = 10, big = 100, default = 500 },
         { key = "thick", label = "Thickness", kind = "stepper", min = 4, max = 60, step = 1, big = 5, default = 16 },
-        { key = "vertical", label = "Stand it upright", default = false },
-        { key = "ticks", label = "A mark every", kind = "choice", default = 1,
-          choices = { { 4, "25%" }, { 5, "20%" }, { 10, "10%" }, { 20, "5%" }, { 1, "No marks" } } },
-        { key = "text", label = "Show the text", kind = "choice", choices = { { "ALWAYS", "Always" }, { "HOVER", "On hover" } }, default = "ALWAYS" },
+        { key = "vertical", label = "Vertical", default = false },
+        { key = "ticks", label = "Tick marks", kind = "choice", default = 1,
+          choices = { { 4, "25%" }, { 5, "20%" }, { 10, "10%" }, { 20, "5%" }, { 1, "None" } } },
+        { key = "text", label = "Show text", kind = "choice", choices = { { "ALWAYS", "Always" }, { "HOVER", "On hover" } }, default = "ALWAYS" },
         { key = "size", label = "Text size", kind = "stepper", min = 7, max = 30, step = 1, big = 4, default = 11 },
     }
     for i, spot in ipairs(SPOTS) do
-        list[#list + 1] = { key = spot, label = ({ "Text on the left", "Text in the middle", "Text on the right" })[i],
+        list[#list + 1] = { key = spot, label = ({ "Left text", "Center text", "Right text" })[i],
             kind = "choice", choices = texts, default = spots[i],
-            tip = "On an upright bar the three go from the bottom to the top, beside it." }
+            tip = "On a vertical bar these run from bottom to top." }
     end
     for _, o in ipairs(own) do list[#list + 1] = o end
-    list[#list + 1] = { key = "effects", label = "Light up what you gain", default = true, tip = "A short glow, and a longer one for a new level or standing." }
+    list[#list + 1] = { key = "effects", label = "Flash on gains", default = true, tip = "Longer flash for a new "
+        .. "level or standing." }
     list[#list + 1] = { key = "hideCombat", label = "Hide in combat", default = false }
-    list[#list + 1] = { key = "hideGame", label = "Hide the game's own experience and reputation bars", default = false,
-        tip = "Hides both of them, whichever of our bars you use. They come back when you switch this off." }
+    list[#list + 1] = { key = "hideGame", label = "Hide the default XP and reputation bars", default = false,
+        tip = "Hides both, even if you only use one of ours." }
     list[#list + 1] = { kind = "note", label = "Move it with /cf move." }
     return list
 end
@@ -445,16 +446,16 @@ end
 
 local XP_CHOICES, XP_TEXTS = Texts({
     { "LEVEL", "Level", function(d) return "Level " .. d.level end },
-    { "NOW", "Now and needed", function(d) return Comma(d.now) .. " / " .. Comma(d.need) end },
+    { "NOW", "Current / needed", function(d) return Comma(d.now) .. " / " .. Comma(d.need) end },
     { "PERCENT", "Percent", function(d) return Percent(d.now, d.need) end },
-    { "LEFT", "Still needed", function(d) return Comma(d.need - d.now) .. " to go" end },
+    { "LEFT", "Remaining", function(d) return Comma(d.need - d.now) .. " to go" end },
     { "RESTED", "Rested", function(d) return d.rested > 0 and "Rested " .. Comma(d.rested) or nil end },
-    { "QUESTS", "Waiting in quests", function(d)
+    { "QUESTS", "Completed quests", function(d)
         if d.ready + d.open <= 0 then return nil end
         return "Quests " .. Comma(d.ready + d.open) .. (d.levels and " (level up)" or "")
     end },
-    { "RATE", "Experience per hour", function(d) local r = d.rate or P.Rate(); return r and Comma(r) .. " per hour" or nil end },
-    { "TIME", "Time to the next level", function(d) local _, s = P.Rate(); s = d.time or s; return s and Duration(s) .. " to level" or nil end },
+    { "RATE", "XP per hour", function(d) local r = d.rate or P.Rate(); return r and Comma(r) .. " per hour" or nil end },
+    { "TIME", "Time to level", function(d) local _, s = P.Rate(); s = d.time or s; return s and Duration(s) .. " to level" or nil end },
 })
 
 local function XPData(f)
@@ -514,7 +515,7 @@ local function DrawPet(f)
             if not p then return end
             GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
             GameTooltip:SetText("Your pet, level " .. p.level, 1, 1, 1)
-            Line(GameTooltip, "Experience", ("%s / %s (%s)"):format(Comma(p.now), Comma(p.need), Percent(p.now, p.need)))
+            Line(GameTooltip, "XP", ("%s / %s (%s)"):format(Comma(p.now), Comma(p.need), Percent(p.now, p.need)))
             GameTooltip:Show()
         end)
         pet:SetScript("OnLeave", GameTooltip_Hide)
@@ -559,7 +560,7 @@ local function PaceTexts(f)
 end
 
 local XP_BAR = {
-    key = "progress.xp", label = "Experience bar", default = { "TOP", "TOP", 0, -24 },
+    key = "progress.xp", label = "XP bar", default = { "TOP", "TOP", 0, -24 },
     layers = { "fill", "ready", "open", "rested" }, texts = XP_TEXTS, redraw = DrawXP,
     -- The top bar, while both are at the same edge of the screen. Nothing changes while things are being moved.
     host = function(f)
@@ -580,18 +581,18 @@ local XP_BAR = {
     end,
     tip = function(tt, d)
         tt:SetText("Level " .. d.level, 1, 1, 1)
-        Line(tt, "Experience", ("%s / %s (%s)"):format(Comma(d.now), Comma(d.need), Percent(d.now, d.need)))
-        Line(tt, "Still needed", Comma(d.need - d.now))
+        Line(tt, "XP", ("%s / %s (%s)"):format(Comma(d.now), Comma(d.need), Percent(d.now, d.need)))
+        Line(tt, "Remaining", Comma(d.need - d.now))
         if d.rested > 0 then Line(tt, "Rested", ("%s (%s of a level)"):format(Comma(d.rested), Percent(d.rested, d.need)), 0.5, 0.7, 1) end
-        if d.ready > 0 then Line(tt, ("Quests to hand in (%d)"):format(d.readyCount), Comma(d.ready), 1, 0.82, 0.2) end
-        if d.open > 0 then Line(tt, ("Quests not finished (%d)"):format(d.openCount), Comma(d.open)) end
-        if d.levels then tt:AddLine("Handing in your finished quests gets you to level " .. (d.level + 1) .. ".", 0.4, 0.9, 0.4) end
+        if d.ready > 0 then Line(tt, ("Quests to turn in (%d)"):format(d.readyCount), Comma(d.ready), 1, 0.82, 0.2) end
+        if d.open > 0 then Line(tt, ("Quests in progress (%d)"):format(d.openCount), Comma(d.open)) end
+        if d.levels then tt:AddLine("Turning in your completed quests takes you to level " .. (d.level + 1) .. ".", 0.4, 0.9, 0.4) end
         local rate, left = P.Rate()
         if rate then Line(tt, "Per hour", Comma(rate)) end
         if left then Line(tt, "Next level in about", Duration(left)) end
     end,
     line = function(d)
-        return ("Level %d: %s of %s experience (%s), %s to go"):format(d.level, Comma(d.now), Comma(d.need), Percent(d.now, d.need), Comma(d.need - d.now))
+        return ("Level %d: %s of %s XP (%s), %s to go"):format(d.level, Comma(d.now), Comma(d.need), Percent(d.now, d.need), Comma(d.need - d.now))
     end,
 }
 
@@ -624,23 +625,25 @@ local function QuestsChanged(f)
 end
 
 CF:NewFeature("progress", {
-    key = "xpBar", label = "Experience bar", page = "bars", version = 3,
-    tip = "How far you are into your level, with what's waiting in your finished quests and your rested experience drawn past it. It's gone at the top level.",
+    key = "xpBar", label = "XP bar", page = "bars", version = 3,
+    tip = "Shows your XP, plus rested XP and XP from completed quests. Hidden at max level.",
     options = Options({
-        { key = "join", label = "Join it to the top bar", default = true, when = Flat,
-          tip = "While the top bar is on and at the same edge of the screen, this one is a thin line along it, as wide as it is, and the numbers show when you point at it. Its own length, thickness and texts are for when it stands by itself." },
-        { key = "joinMarks", label = "A mark every 10% on that line", default = true, when = function(f) return Flat(f) and f:Opt("join") end },
-        { key = "theme", label = "Experience in the accent color", default = false, was = true },
-        { key = "color", label = "Or in this color", kind = "color", default = { 0.27, 0.56, 0.93 }, was = { { 0.58, 0.38, 0.82 }, { 0.890, 0.710, 0.361 } }, when = function(f) return not f:Opt("theme") end },
-        { key = "quests", label = "Show experience waiting in quests", default = true, tip = "Quests you've finished and still have to hand in. A bright end means they'd get you to the next level." },
-        { key = "readyColor", label = "Color for finished quests", kind = "color", default = { 0.95, 0.75, 0.2 }, was = { 0.525, 0.827, 0.569 }, when = QuestsOn },
-        { key = "open", label = "Unfinished quests too", default = false, when = QuestsOn },
-        { key = "openColor", label = "Color for unfinished quests", kind = "color", default = { 0.5, 0.42, 0.22 }, was = { 0.27, 0.42, 0.30 },
+        { key = "join", label = "Attach to the info bar", default = true, when = Flat,
+          tip = "Becomes a thin line along the info bar when both are on the same screen edge. Hover for numbers." },
+        { key = "joinMarks", label = "Tick mark every 10% on it", default = true, when = function(f) return Flat(f) and f:Opt("join") end },
+        { key = "theme", label = "Use the accent color", default = false, was = true },
+        { key = "color", label = "Custom color", kind = "color", default = { 0.27, 0.56, 0.93 }, was = { { 0.58, 0.38, 0.82 }, { 0.890, 0.710, 0.361 } }, when = function(f) return not f:Opt("theme") end },
+        { key = "quests", label = "Show XP from completed quests", default = true, tip = "A bright end means turning "
+            .. "them in will level you up." },
+        { key = "readyColor", label = "Completed quests color", kind = "color", default = { 0.95, 0.75, 0.2 }, was = { 0.525, 0.827, 0.569 }, when = QuestsOn },
+        { key = "open", label = "Include quests in progress", default = false, when = QuestsOn },
+        { key = "openColor", label = "Quests in progress color", kind = "color", default = { 0.5, 0.42, 0.22 }, was = { 0.27, 0.42, 0.30 },
           when = function(f) return f:Opt("quests") and f:Opt("open") end },
-        { key = "rested", label = "Show rested experience", default = true },
-        { key = "restedColor", label = "Color for rested", kind = "color", default = { 0.16, 0.3, 0.52 }, when = function(f) return f:Opt("rested") end },
-        { key = "pet", label = "A thin bar for your pet", default = true, tip = "For hunters, while your pet is out and below your level." },
-        { key = "petColor", label = "Color for your pet", kind = "color", default = { 0.4, 0.75, 0.35 }, when = function(f) return f:Opt("pet") end },
+        { key = "rested", label = "Show rested XP", default = true },
+        { key = "restedColor", label = "Rested color", kind = "color", default = { 0.16, 0.3, 0.52 }, when = function(f) return f:Opt("rested") end },
+        { key = "pet", label = "Show pet XP bar", default = true, tip = "For hunters, while your pet is out and "
+            .. "below your level." },
+        { key = "petColor", label = "Pet color", kind = "color", default = { 0.4, 0.75, 0.35 }, when = function(f) return f:Opt("pet") end },
     }, { "LEVEL", "NOW", "PERCENT" }, XP_CHOICES),
     events = {
         PLAYER_ENTERING_WORLD = function(f) f.questsChanged = true; Soon(f) end,
@@ -776,9 +779,9 @@ local REP_CHOICES, REP_TEXTS = Texts({
     { "NAME", "Faction", function(d) return d.name end },
     { "STANDING", "Standing", function(d) return d.label end },
     { "BOTH", "Faction and standing", function(d) return d.name .. " (" .. d.label .. ")" end },
-    { "NOW", "Now and needed", function(d) return not d.full and Comma(d.value) .. " / " .. Comma(d.max) or nil end },
+    { "NOW", "Current / needed", function(d) return not d.full and Comma(d.value) .. " / " .. Comma(d.max) or nil end },
     { "PERCENT", "Percent", function(d) return not d.full and Percent(d.value, d.max) or nil end },
-    { "LEFT", "Still needed", function(d) return not d.full and Comma(d.max - d.value) .. " to go" or nil end },
+    { "LEFT", "Remaining", function(d) return not d.full and Comma(d.max - d.value) .. " to go" or nil end },
     { "SESSION", "Gained this session", function(d) return d.gained ~= 0 and Signed(d.gained) .. " this session" or nil end },
 })
 
@@ -789,7 +792,7 @@ local function RepData(f)
     r = r or watched
     if not r then
         if not f.bar.preview then return nil end
-        r = { id = 0, name = "A faction", label = StandingLabel(5), color = FRIEND, value = 2400, max = 6000, total = 2400 }
+        r = { id = 0, name = "Sample Faction", label = StandingLabel(5), color = FRIEND, value = 2400, max = 6000, total = 2400 }
     end
     r.gained = r.total - (began[r.id] or r.total)
     r.watched = watched ~= nil and watched.id == r.id
@@ -830,11 +833,11 @@ local REP_BAR = {
             Line(tt, "Still needed", Comma(d.max - d.value))
         end
         if d.gained ~= 0 then Line(tt, "This session", Signed(d.gained), d.gained > 0 and 0.4 or 1, d.gained > 0 and 0.9 or 0.4, 0.4) end
-        if d.reward then tt:AddLine("A reward is waiting for you.", 0.4, 0.9, 0.4) end
+        if d.reward then tt:AddLine("A reward is ready to collect.", 0.4, 0.9, 0.4) end
     end,
     hint = function(tt, d)
-        Hint(tt, "Otherwise a click opens your reputations.")
-        if not d.watched and d.id > 0 then Hint(tt, "Right-click to keep watching this faction.") end
+        Hint(tt, "Click to open the reputation window.")
+        if not d.watched and d.id > 0 then Hint(tt, "Right-click to track this faction.") end
     end,
     line = function(d)
         if d.full then return ("%s: %s"):format(d.name, d.label) end
@@ -851,14 +854,14 @@ local REP_BAR = {
 
 CF:NewFeature("progress", {
     key = "repBar", label = "Reputation bar", page = "bars",
-    tip = "Your standing with the faction you're watching, or the one you last gained with.",
+    tip = "Shows your standing with the faction you're tracking, or the last one you gained rep with.",
     options = Options({
-        { key = "follow", label = "Turn to the faction you gain with", default = true,
-          tip = "It goes back by itself. The faction you picked in the reputation window stays picked." },
-        { key = "back", label = "Seconds until it goes back", kind = "stepper", min = 10, max = 1800, step = 10, big = 60, default = 120,
+        { key = "follow", label = "Switch to the faction you gain rep with", default = true,
+          tip = "Switches back on its own." },
+        { key = "back", label = "Switch back after (sec)", kind = "stepper", min = 10, max = 1800, step = 10, big = 60, default = 120,
           when = function(f) return f:Opt("follow") end },
         { key = "standing", label = "Color by standing", default = true },
-        { key = "color", label = "Or in this color", kind = "color", default = { 0.2, 0.65, 0.6 }, when = function(f) return not f:Opt("standing") end },
+        { key = "color", label = "Custom color", kind = "color", default = { 0.2, 0.65, 0.6 }, when = function(f) return not f:Opt("standing") end },
     }, { "BOTH", "NONE", "NOW" }, REP_CHOICES),
     events = {
         PLAYER_ENTERING_WORLD = Soon, UPDATE_FACTION = Soon, MAJOR_FACTION_RENOWN_LEVEL_CHANGED = Soon,
@@ -884,7 +887,7 @@ CF:NewFeature("progress", {
         local b = MakeBar(f, REP_BAR, stage)
         function b:Draw()
             self:Restyle()
-            local d = { id = 0, name = "A faction", label = StandingLabel(5), color = FRIEND, value = 2400, max = 6000, total = 2400, gained = 350 }
+            local d = { id = 0, name = "Sample Faction", label = StandingLabel(5), color = FRIEND, value = 2400, max = 6000, total = 2400, gained = 350 }
             self:Fill(d, { fill = d.value / d.max })
             local c = f:Opt("standing") and d.color or f:Opt("color")
             self.fills.fill:SetStatusBarColor(c[1], c[2], c[3], 1)

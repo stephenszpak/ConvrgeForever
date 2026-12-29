@@ -248,7 +248,7 @@ end
 
 local KINDS = {
     { "ports", Ports, "Portals and summons" },
-    { "guilds", Guild, "Guild recruiting" },
+    { "guilds", Guild, "Guild recruitment" },
     { "boosts", GoldSeller, "Gold sellers" },
     { "boosts", Boost, "Boosts" },
 }
@@ -329,7 +329,7 @@ local function Judge(f, text, name, guid, line)
     if AlwaysShown(f, name, t.all) then return nil end
     local why
     local own = Match(t.all, f.hide)
-    if own then why = "Your word: " .. own end
+    if own then why = "Your keyword: " .. own end
     if not why then
         why = Chat.Spam(text, { ports = f:Opt("ports"), guilds = f:Opt("guilds"), boosts = f:Opt("boosts") })
     end
@@ -369,7 +369,7 @@ local function AlwaysShow(f, name)
         ReadWords(f)
         CF.RefreshCurrent()     -- the list may be on the page behind
     end
-    Say(name .. "'s messages are never hidden now.")
+    Say(name .. "'s messages will no longer be hidden.")
 end
 
 ---------------------------------------------------------------------------
@@ -397,7 +397,7 @@ local function MakeLog(f)
     title:SetText("Hidden Messages")
     w.hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(w.hint, w, 14, 34, nil, 14)
-    w.hint:SetText("Since you logged in or reloaded. Click a line to pick that person, point at it to read all of it.")
+    w.hint:SetText("Since your last login or reload. Click a line to select the sender, hover to read the full message.")
 
     local head = W.ListHeader(w, COLUMNS, { "Time", "Who", "Why", "Message" })
     head:SetPoint("TOPLEFT", 14, -56)
@@ -406,7 +406,7 @@ local function MakeLog(f)
     w.list:SetPoint("TOPLEFT", 14, -76)
     w.list:SetPoint("BOTTOMRIGHT", -14, 44)
 
-    w.show = W.Button(w, "Always show this person", 180, 22, function()
+    w.show = W.Button(w, "Always allow this player", 180, 22, function()
         if w.pick then AlwaysShow(f, w.pick.name) end
     end)
     w.show:SetPoint("BOTTOMLEFT", 14, 12)
@@ -454,21 +454,24 @@ end
 
 spam = Feature({
     key = "spamFilter", label = "Trade spam filter", group = "Filter",
-    tip = "Hides the kinds of messages you pick in Trade. Friends, guild, your group and anyone who wants to buy something are never hidden.",
+    tip = "Hides the spam you pick below. Never hides friends, guild, group members or anyone buying.",
     options = {
-        { key = "ports", label = "Portals and summons for sale", default = true },
-        { key = "guilds", label = "Guild recruiting", default = true },
+        { key = "ports", label = "Portal and summon sellers", default = true },
+        { key = "guilds", label = "Guild recruitment", default = true },
         { key = "boosts", label = "Boosts and gold sellers", default = true },
-        { key = "repeats", label = "Repeated messages", default = true, tip = "The first one stays, the same words from the same person don't." },
-        { key = "minutes", label = "Minutes until it may repeat", kind = "stepper", min = 1, max = 60, big = 5, default = 10,
+        { key = "repeats", label = "Repeated messages", default = true, tip = "Shows the first message and hides repeats "
+            .. "from the same player." },
+        { key = "minutes", label = "Allow repeats after (min)", kind = "stepper", min = 1, max = 60, big = 5, default = 10,
           when = function(f) return f:Opt("repeats") end },
-        { key = "general", label = "In General too", default = false },
-        { key = "lfg", label = "In Looking for Group too", default = false },
-        { key = "words", label = "Also hide", kind = "text", width = 300, default = "", placeholder = "words, separated by commas",
-          tip = "Whole words or phrases. End one with * to match the start of a word: boost* also hides \"boosting\"." },
-        { key = "never", label = "Never hide", kind = "text", width = 300, default = "", placeholder = "words or names, with commas",
-          tip = "Messages with these words, or from these people, always stay." },
-        { label = "See what was hidden", kind = "button", width = 160, click = OpenLog },
+        { key = "general", label = "Filter General too", default = false },
+        { key = "lfg", label = "Filter Looking for Group too", default = false },
+        { key = "words", label = "Also hide", kind = "text", width = 300, default = "", placeholder = "keywords, separated "
+            .. "by commas",
+          tip = "End a word with * to match its start: boost* also hides \"boosting\"." },
+        { key = "never", label = "Never hide", kind = "text", width = 300, default = "", placeholder = "keywords or names, "
+            .. "separated by commas",
+          tip = "Messages containing these, or from these players, always show." },
+        { label = "View hidden messages", kind = "button", width = 160, click = OpenLog },
     },
     Enable = function(f)
         f.seen, f.seenCount = {}, 0
@@ -704,7 +707,7 @@ local function LinkClicked(f, link)
     link = Text(link)
     if not f.active or not link or link:sub(1, #LINK) ~= LINK or not CanWho() then return end
     local name = link:sub(#LINK + 1)
-    if GetTime() - (f.whoAt or -5) < 5 then Say("One moment, the game allows one search every few seconds.") return end
+    if GetTime() - (f.whoAt or -5) < 5 then Say("One moment, /who searches are limited to one every few seconds.") return end
     f.whoAt, f.asked = GetTime(), name:gsub("%-", " ")
     local target = C_NameUtil and C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator
         and C_NameUtil.ReplaceSurnameSeparatorWithLinkSeparator(name) or name
@@ -734,18 +737,18 @@ local function ZonesStart(f)
 end
 
 zones = Feature({
-    key = "chatZones", label = "Zones in chat", group = "People",
-    tip = "Shows where people are next to their name, when the game has told us: guild, friends, your group, General chat and /who searches you did. Nobody else's zone can be known.",
+    key = "chatZones", label = "Player zones in chat", group = "People",
+    tip = "Shows a player's zone next to their name if known from guild, friends, group, General or /who.",
     options = {
-        { key = "level", label = "Show their level too", default = false },
+        { key = "level", label = "Show level too", default = false },
         { key = "minutes", label = "Forget after (minutes)", kind = "stepper", min = 1, max = 60, big = 5, default = 10 },
-        { key = "link", label = "A \"Where?\" link on whispers", default = false,
-          tip = "Shown when the zone isn't known. Click it to look that person up with one /who." },
-        { key = "finder", label = "Leaders' zones in the Group Finder", default = false },
-        { key = "ask", label = "Ask other players", default = false,
-          tip = "Asks ConvrgeForever users in your guild and group for their zone. Only those who share it answer." },
+        { key = "link", label = "\"Where?\" link on whispers", default = false,
+          tip = "Click it to /who the player when their zone is unknown." },
+        { key = "finder", label = "Show leaders' zones in the Group Finder", default = false },
+        { key = "ask", label = "Request zones from other users", default = false,
+          tip = "Asks ConvrgeForever users in your guild and group." },
         { key = "share", label = "Share my zone", default = false,
-          tip = "Tells ConvrgeForever users in your guild and group which zone you're in. Only the zone's name." },
+          tip = "Lets ConvrgeForever users in your guild and group see which zone you're in." },
     },
     events = {
         PLAYER_ENTERING_WORLD = ZonesStart,
@@ -862,19 +865,19 @@ end
 local function Refused(f, addon)
     if Plain(addon) ~= CF.name or not f.sending or GetTime() - f.sending > 1 or f.refused then return end
     f.refused = true
-    Say("The game didn't let us send that thank-you, so there won't be more until you switch this off and on.")
+    Say("The game blocked that thank-you. Toggle this off and on to try again.")
 end
 
 Feature({
-    key = "buffThanks", label = "Thank people for buffs", group = "People",
-    tip = "When someone passing by buffs you, says thanks. Not in combat, dungeons, raids or battlegrounds, or while you're away.",
+    key = "buffThanks", label = "Thank players for buffs", group = "People",
+    tip = "Thanks passersby who buff you. Never in combat, instances or while AFK.",
     options = {
-        { key = "how", label = "With", kind = "choice", default = "emote", choices = { { "emote", "/thank" }, { "whisper", "A whisper" } } },
+        { key = "how", label = "Respond with", kind = "choice", default = "emote", choices = { { "emote", "/thank" }, { "whisper", "A whisper" } } },
         { key = "text", label = "Whisper", kind = "text", width = 280, default = THANKS, tip = "%s is their first name.",
           when = function(f) return f:Opt("how") == "whisper" end },
-        { key = "minutes", label = "Minutes until the same person again", kind = "stepper", min = 1, max = 240, step = 1, big = 10, default = 30 },
-        { key = "group", label = "Thank people in my group too", default = false },
-        { key = "short", label = "Also for short ones", default = false, tip = "Buffs under a minute, like heals over time and shields." },
+        { key = "minutes", label = "Cooldown per player (min)", kind = "stepper", min = 1, max = 240, step = 1, big = 10, default = 30 },
+        { key = "group", label = "Include group members", default = false },
+        { key = "short", label = "Include short buffs", default = false, tip = "Buffs under a minute, like HoTs and shields." },
     },
     events = {
         UNIT_AURA = NewBuffs,
@@ -942,18 +945,18 @@ end
 
 local function NameOption(key, label)
     return { key = key, label = label, kind = "choice", default = "leave",
-        choices = { { "leave", "As it is" }, { "show", "Show" }, { "hide", "Hide" } } }
+        choices = { { "leave", "Unchanged" }, { "show", "Show" }, { "hide", "Hide" } } }
 end
 
 local names = Feature({
-    key = "overheadNames", label = "Names over heads", group = "Names",
-    tip = "The game's own settings for names, in one place. Your settings come back when you switch this off.",
+    key = "overheadNames", label = "Name display", group = "Names",
+    tip = "All the name settings in one place. Your own settings return when you turn this off.",
     options = {
         NameOption("own", "Your own name"),
         NameOption("friends", "Friendly players"),
         NameOption("enemies", "Enemy players"),
         { key = "npcs", label = "NPCs", kind = "choice", default = "leave",
-          choices = { { "leave", "As it is" }, { "none", "None" }, { "quest", "Quest" }, { "hostile", "Quest and hostile" }, { "all", "All" } } },
+          choices = { { "leave", "Unchanged" }, { "none", "None" }, { "quest", "Quest" }, { "hostile", "Quest and hostile" }, { "all", "All" } } },
         NameOption("pets", "Pets"),
         NameOption("titles", "Players' titles"),
         NameOption("guild", "Guild names"),

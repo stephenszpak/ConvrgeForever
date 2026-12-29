@@ -41,9 +41,9 @@
 
 local _, CF = ...
 local M = CF:NewModule("best", {
-    title = "Upgrades & Best In Slot",
-    short = "Upgrades, the best gear per slot and a gear score",
-    description = "Stat weights and upgrade marks, the best gear for each slot and where it's from, a gear score, and richer character and inspect windows.",
+    title = "Upgrades & BiS",
+    short = "Gear upgrades, BiS lists and gear score",
+    description = "Stat weights, upgrade arrows, BiS lists with sources, gear score, and better character and inspect windows.",
     group = "character",
     offByDefault = true,
     defaults = {},
@@ -54,11 +54,11 @@ CF.Best = X
 
 M.pages = {}
 for _, t in ipairs({
-    { "weights", "Stat weights" },
-    { "upgrades", "Upgrade marks" },
-    { "lists", "Best in slot" },
-    { "score", "Gear score" },
-    { "character", "Character & inspect" },
+    { "weights", "Stat Weights" },
+    { "upgrades", "Upgrade Arrows" },
+    { "lists", "Best in Slot" },
+    { "score", "Gear Score" },
+    { "character", "Character & Inspect" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("best", { key = t[1], label = t[2], note = t[3] })
 end

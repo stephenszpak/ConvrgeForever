@@ -44,7 +44,7 @@ local function Tip(b)
     if win.compare and win.mine then
         GameTooltip:AddLine(("You have %d."):format(win.mine[n.id] or 0), 0.4, 0.8, 1)
     end
-    GameTooltip:AddLine("Left-click adds a point, right-click takes one out.", 0.5, 0.5, 0.5, true)
+    GameTooltip:AddLine("Left-click adds a point, right-click removes one.", 0.5, 0.5, 0.5, true)
     GameTooltip:Show()
 end
 
@@ -61,7 +61,7 @@ local function Click(b, button)
         T.SetOrder(x, order)
     else
         local order, left, st = T.Repair(x and x.order or {})
-        if #left > 0 then win:Tell("Some of its points can't be had any more and are left out.") end
+        if #left > 0 then win:Tell("Points that are no longer possible were skipped.") end
         local why = T.Why(st, n)
         if why then win:Tell(why, true) return end
         if not x then
@@ -179,7 +179,7 @@ local function MakeWindow()
 
     function w:Tell(text, bad)
         self.hint:SetText(text and (bad and W.C(W.YELLOW, text) or text)
-            or not self.picked and "Pick a build, or click a talent to start one." or "")
+            or not self.picked and "Select a build, or click a talent to start one." or "")
     end
     local function Problem(why) w:Tell(why:sub(1, 1):upper() .. why:sub(2) .. (why:find("%.$") and "" or "."), true) end
     local function Typed()
@@ -194,20 +194,20 @@ local function MakeWindow()
     w.box:SetPoint("TOPLEFT", 14, -38)
     w.new = W.Button(w, "New", 56, 22, function() w:Pick(T.Add(Typed() or "New build")) end)
     w.new:SetPoint("TOPLEFT", 14, -68)
-    w.save = W.Button(w, "Save mine", 78, 22, function()
+    w.save = W.Button(w, "Save", 78, 22, function()
         local b, why = T.SaveMine(Typed())
         if not b then return Problem(why) end
         w:Pick(b)
-        w:Tell("The game doesn't say in what order you took them, so the order is ours: the biggest tree first.")
+        w:Tell("The game doesn't record your point order, so we used ours: the deepest tree first.")
     end)
     w.save:SetPoint("LEFT", w.new, "RIGHT", 4, 0)
-    W.Tooltip(w.save, "Keeps the talents you have now as a build.")
+    W.Tooltip(w.save, "Saves your current talents as a build.")
     w.import = W.Button(w, "Import", 58, 22, function()
-        W.TextBox("Import A Build", "Paste a build shared from here, or the game's own talent text.", "", function(text)
+        W.TextBox("Import A Build", "Paste a build shared from here, or a talent string from the game.", "", function(text)
             local b, why = T.Import(text)
             if not b then return why end
             w:Pick(b)
-            w:Tell(b.name .. " is kept. " .. (why or ""))
+            w:Tell(b.name .. " saved. " .. (why or ""))
         end)
     end)
     w.import:SetPoint("LEFT", w.save, "RIGHT", 4, 0)
@@ -228,25 +228,26 @@ local function MakeWindow()
         local group = T.Group()
         if T.Followed(group) == x then
             T.Follow(nil, group)
-            return w:Tell("You no longer follow a build with these talents.")
+            return w:Tell("You're no longer following a build with these talents.")
         end
         T.Follow(x, group)
         local on = CF:Feature("training", "followed").active or overlay.active
-        w:Tell(on and "You follow " .. x.name .. " with the talents you have active." or "Now switch on \"Follow a build\" in /cf > Training & Talents > Talents to be told what to take.", not on)
+        w:Tell(on and "Now following " .. x.name .. " with your active talents." or "Turn on \"Follow a build\" in "
+            .. "/cf > Training & Talents > Talents to see what to take next.", not on)
         local set = T.BarSet(x)
-        if set then W.Confirm(("Look at its bar set too, %s?"):format(set.name), "Look", function() T.BarSets().Open(set) end) end
+        if set then W.Confirm(("Preview its bar set %s too?"):format(set.name), "Look", function() T.BarSets().Open(set) end) end
     end)
     w.rename = Button("Rename", 80, 72, w.follow, function(x)
         local ok, why = T.Rename(x, w.box:GetText())
         if not ok then return Problem(why) end
         Typed()
-        w:Tell("It's called " .. x.name .. " now.")
-    end, "Uses the name typed in the box at the top.")
+        w:Tell("Renamed to " .. x.name .. " now.")
+    end, "Uses the name in the box at the top.")
     w.copy = Button("Copy", 64, 44, nil, function(x)
         w:Pick(T.Add(Typed() or x.name .. " copy", CF.DeepCopy(x.order), x.notes))
     end)
     w.notesButton = Button("Notes", 64, 44, w.copy, function(x)
-        local f = W.TextBox("Notes for " .. x.name, "Write what you like. They're shared along with the build.", x.notes or "", function(text) T.SetNotes(x, text) end)
+        local f = W.TextBox("Notes for " .. x.name, "Add any notes you like. They're shared with the build.", x.notes or "", function(text) T.SetNotes(x, text) end)
         f.ok.text:SetText("Keep")
     end)
     w.delete = Button("Delete", 64, 44, w.notesButton, function(x)
@@ -256,13 +257,13 @@ local function MakeWindow()
         end)
     end)
     w.share = Button("Share", 96, 16, nil, function(x)
-        W.TextBox("Share " .. x.name, "Press Ctrl-C to copy it.", T.Export(x))
-    end, "Text for another ConvrgeForever player, with the order and your notes.")
-    w.game = Button("Game's text", 100, 16, w.share, function(x)
+        W.TextBox("Share " .. x.name, "Press Ctrl-C to copy.", T.Export(x))
+    end, "Copies the build with its point order and notes, for other ConvrgeForever users.")
+    w.game = Button("Talent string", 100, 16, w.share, function(x)
         local text = T.GameText(x)
-        if not text then return Problem(#x.order == 0 and "there are no points in it" or "the game can't tell right now") end
-        W.TextBox(x.name .. ", as the game writes it", "Press Ctrl-C to copy it. It holds the points, not the order.", text)
-    end, "The game's own talent text, for sites and tools that read it. It holds the points, not the order.")
+        if not text then return Problem(#x.order == 0 and "it has no points" or "the game can't provide it right now") end
+        W.TextBox(x.name .. "as a talent string", "Press Ctrl-C to copy. Includes points, not their order.", text)
+    end, "The game's own talent string, for websites and other tools. Doesn't include point order.")
 
     -- Middle: the trees
     w.trees = {}
@@ -284,11 +285,11 @@ local function MakeWindow()
     end
     w.none = W.Text(w, 12, 0.6, 0.6, 0.6)
     w.none:SetPoint("TOPLEFT", 240, -80)
-    w.none:SetText("The game hasn't loaded your talents yet. Open its talent window once, then try again.")
+    w.none:SetText("Your talents haven't loaded yet. Open the talent window once, then try again.")
     w.total = W.Text(w, 12, 1, 1, 1)
     w.total:SetPoint("BOTTOMLEFT", 236, 72)
     w.check = W.Check(w, "Compare with my talents", function() return w.compare end, function(v) w.compare = v; w:Refresh() end,
-        "Your ranks at the top left of each talent: green when they match, yellow when the build has more, red when you have more.")
+        "Shows your ranks on each talent: green matches, yellow needs more points, red has too many.")
     w.check:SetPoint("BOTTOMLEFT", 236, 44)
     w.sets = { { 0, "None" } }
     w.bar = W.Pick(w, "Bar set", w.sets, function() return w.picked and T.BarSet(w.picked) and w.picked.barset or 0 end,
@@ -304,8 +305,8 @@ local function MakeWindow()
     w.earlier:SetPoint("TOPRIGHT", -70, -38)
     w.later = W.Button(w, "Later", 52, 20, function() w:Move(1) end)
     w.later:SetPoint("TOPRIGHT", -14, -38)
-    W.Tooltip(w.earlier, "Pick a point in the list first.")
-    W.Tooltip(w.later, "Pick a point in the list first.")
+    W.Tooltip(w.earlier, "Select a point in the list first.")
+    W.Tooltip(w.later, "Select a point in the list first.")
     w.order = W.List(w, { { 24, "RIGHT" }, { 130, "LEFT", flex = true } }, 18, 20)
     w.order:SetPoint("TOPLEFT", 796, -64)
     w.order:SetPoint("BOTTOMRIGHT", -10, 104)
@@ -323,7 +324,7 @@ local function MakeWindow()
     function w:Move(dir)
         local x = self.picked
         if not x then return end
-        if not self.step then return Problem("pick a point in the order first") end
+        if not self.step then return Problem("select a point in the order first") end
         local order, at = T.Move(x.order, self.step, dir)
         if not order then return Problem(at) end
         self.step = at
@@ -371,9 +372,9 @@ local function MakeWindow()
             steps[i] = { cols = { T.FIRST + i - 1, ("%s %d/%d"):format(T.Name(n), count[id], n.max) }, mark = i == self.step,
                 onClick = function() self.step = i; self:Refresh() end }
         end
-        self.order:SetData(steps, "Nothing taken yet.")
-        local text = ("%d of %d points"):format(st.total, T.POINTS) .. (st.total > 0 and (", done at level %d"):format(T.FIRST + st.total - 1) or "")
-        if #left > 0 then text = text .. W.C(W.YELLOW, ("  %s in it can't be had"):format(T.Count(#left, "point"))) end
+        self.order:SetData(steps, "No points spent yet.")
+        local text = ("%d of %d points"):format(st.total, T.POINTS) .. (st.total > 0 and (", complete at level %d"):format(T.FIRST + st.total - 1) or "")
+        if #left > 0 then text = text .. W.C(W.YELLOW, ("  %s in it aren't possible"):format(T.Count(#left, "point"))) end
         if x and self.compare then
             local s = T.Status(x)
             if s then text = text .. "   " .. T.Words(s) end
@@ -388,7 +389,7 @@ end
 
 function T.Open(b)
     if not (T.feature.active or overlay.active or CF:Feature("training", "followed").active) then
-        CF.Print("switch Talent builds on first, in /cf > Training & Talents.")
+        CF.Print("turn on Talent builds first, in /cf > Training & Talents.")
         return
     end
     if not win then MakeWindow() end
@@ -536,12 +537,12 @@ local function MakePanel()
     p.pick:SetPoint("TOPLEFT", 10, -4)
     p.text = W.Text(b, 11, 0.8, 0.8, 0.8)
     W.Span(p.text, b, 10, 32, nil, 10)
-    p.show = W.Check(b, "Show the whole build", function() return overlay:Opt("preview") end, function(v) overlay:SetOpt("preview", v) end,
-        "The build's ranks on every talent: green when you have them, yellow when there's more to take, red when you have more.")
+    p.show = W.Check(b, "Show full build", function() return overlay:Opt("preview") end, function(v) overlay:SetOpt("preview", v) end,
+        "Shows the build's ranks on every talent: green matches, yellow needs more points, red has too many.")
     p.plan = W.Button(b, "Planner", 74, 22, function() T.Open(p.group and T.Followed(p.group)) end)
     p.plan:SetPoint("BOTTOMLEFT", 10, 10)
     p.show:SetPoint("BOTTOMLEFT", 10, 38)
-    p.take = W.Button(b, "Put my points in", 130, 22, function()
+    p.take = W.Button(b, "Apply build", 130, 22, function()
         local x, group = T.Followed(p.group), p.group
         if not x then return end
         local list, why = T.CanStage(x, group)
@@ -554,11 +555,11 @@ local function MakePanel()
                 names[#names + 1] = ("%s to %d/%d"):format(T.Name(q.node), count[q.node.id], q.node.max)
             end
         end
-        W.Confirm(("Put %s in: %s?\n\nNothing is spent until you press the talent window's own Apply."):format(T.Count(#list, "point"), table.concat(names, ", ")),
-            "Put them in", function()
+        W.Confirm(("Add %s: %s?\n\nNothing is spent until you click Apply in the talent window."):format(T.Count(#list, "point"), table.concat(names, ", ")),
+            "Add points", function()
                 if not (overlay.active and host and host.stage and host.Area()) then return T.Say("open the talent window first.") end
                 local n, problem = T.Stage(x, group)
-                T.Say(n and ("%s waiting in the talent window. Press its Apply to keep them."):format(T.Count(n, "point")) or problem .. ".")
+                T.Say(n and ("%s staged in the talent window. Click Apply there to confirm."):format(T.Count(n, "point")) or problem .. ".")
             end)
     end)
     p.take:SetPoint("LEFT", p.plan, "RIGHT", 6, 0)
@@ -588,7 +589,8 @@ local function MakePanel()
         self.pick.Refresh()
         self.show.Refresh()
         local lines = {}
-        if not x then lines[1] = #self.choices > 1 and "Pick the build these talents should follow." or "Make a build in the planner first."
+        if not x then lines[1] = #self.choices > 1 and "Choose the build to follow with these talents." or "Create a build in "
+            .. "the planner first."
         elseif not s then lines[1] = "Your talents are still loading."
         else
             lines[1] = T.Words(s)
@@ -664,14 +666,13 @@ local function Watch(frame)
 end
 
 overlay = CF:NewFeature("training", {
-    key = "overlay", label = "Your build in the talent window", page = "talents", group = "Builds",
-    tip = "While the talent window is open: the next talent of the build you follow glows, a small panel beside the window lists what comes next, "
-        .. "and the whole build can be shown over your talents. Works on EllesmereUI's classic talent window too.",
+    key = "overlay", label = "Build overlay in the talent window", page = "talents", group = "Builds",
+    tip = "Highlights your build's next talent and lists what comes after, with an optional overlay of the whole build.",
     options = {
         { key = "glow", label = "Glow on the next talent", default = true },
-        { key = "preview", label = "Show the whole build", default = false, tip = "The build's rank on every talent." },
-        { key = "panel", label = "Panel beside the window", default = true, tip = "Drag it where you like. The - folds it away." },
-        { label = "Put the panel back", kind = "button", width = 140, click = function(f) M.db.talentPanel, M.db.talentFold = nil, nil; f.wait = 0 end },
+        { key = "preview", label = "Show full build", default = false, tip = "The build's rank on every talent." },
+        { key = "panel", label = "Show side panel", default = true, tip = "Drag it anywhere. Click - to collapse it." },
+        { label = "Reset position", kind = "button", width = 140, click = function(f) M.db.talentPanel, M.db.talentFold = nil, nil; f.wait = 0 end },
     },
     events = {
         ADDON_LOADED = function(_, name)
@@ -709,19 +710,21 @@ R.Command("builds", function(rest)
     if word == "" then return T.Open() end
     if word == "save" then
         local b, why = T.SaveMine(name ~= "" and name or nil)
-        return T.Say(b and b.name .. " is saved." or why .. ".")
+        return T.Say(b and b.name .. " saved." or why .. ".")
     elseif word == "follow" then
         local b = T.Named(name)
         if name ~= "" and not b then return T.Say("there's no build with that name.") end
         T.Follow(b)
-        return T.Say(b and "following " .. b.name .. " with these talents." or "no build is followed with these talents.")
+        return T.Say(b and "following " .. b.name .. " with these talents." or "you're not following a build with these "
+            .. "talents.")
     elseif word == "next" then
         local b = T.Followed()
         local s = b and T.Status(b)
-        if not s then return T.Say(b and "your talents haven't loaded yet." or "you don't follow a build with these talents.") end
+        if not s then return T.Say(b and "your talents haven't loaded yet." or "you're not following a build with these "
+            .. "talents.") end
         local out = {}
         for i, p in ipairs(s.next) do out[i] = ("%s (level %d)"):format(T.PointText(p), p.level) end
         return T.Say(b.name .. ": " .. (#out > 0 and "next " .. table.concat(out, ", ") .. "." or T.Words(s)))
     end
     T.Say("/cf builds, /cf builds save <name>, /cf builds follow <name>, /cf builds next")
-end, "/cf builds (the planner), /cf builds save <name>, /cf builds follow <name>, /cf builds next")
+end, "/cf builds (planner), /cf builds save <name>, /cf builds follow <name>, /cf builds next")

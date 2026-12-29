@@ -188,7 +188,7 @@ end
 
 local RESULT = {        -- label, color, and how it's said in a sentence
     won = { "Won", { 0.45, 0.85, 0.45 }, "won" }, lost = { "Lost", { 0.92, 0.42, 0.40 }, "lost" },
-    draw = { "Draw", { 0.85, 0.80, 0.55 }, "ended in a draw" }, left = { "Left early", { 0.60, 0.63, 0.67 }, "left early" },
+    draw = { "Draw", { 0.85, 0.80, 0.55 }, "was a draw" }, left = { "Left early", { 0.60, 0.63, 0.67 }, "left early" },
 }
 local UNKNOWN = { "Unknown", { 0.60, 0.63, 0.67 }, "ended" }
 
@@ -344,11 +344,10 @@ LISTEN = {
 
 history = CF:NewFeature("bg", {
     key = "bgHistory", label = "Battleground History", page = "battles",
-    tip = "Keeps how each battleground went: won or lost, how long it took, your kills, deaths, honor, damage, healing and what you did for the "
-        .. "objective. The game shows addons the numbers only after the match. The last 300 of each character are kept, without other players' names.",
+    tip = "Records your last 300 battlegrounds per character: result, duration, KBs, deaths, honor, damage and healing.",
     options = {
-        { key = "say", label = "Say the result in chat at the end", default = true, tip = "Only you see it." },
-        { label = "Open your history", kind = "button", click = function() CF.Open("bg", "history") end },
+        { key = "say", label = "Announce the result in chat", default = true, tip = "Only visible to you." },
+        { label = "Open match history", kind = "button", click = function() CF.Open("bg", "history") end },
     },
     events = {
         PLAYER_ENTERING_WORLD = function(f, login, reload) Place(f, Plain(login) == false and Plain(reload) == false) end,
@@ -407,12 +406,12 @@ local function Tip(tt, e)
     tt:SetText(r.name, 1, 1, 1)
     tt:AddLine(date("%b %d %Y, %H:%M", r.t) .. ", " .. e.who .. (r.level and (" (level %d)"):format(r.level) or ""), 0.8, 0.8, 0.8)
     tt:AddLine(how[1], how[2][1], how[2][2], how[2][3])
-    if r.late then tt:AddLine("You came in while it was running.", 0.6, 0.6, 0.6) end
+    if r.late then tt:AddLine("You joined in progress.", 0.6, 0.6, 0.6) end
     local function Line(label, v)
         if v then tt:AddDoubleLine(label, v, 0.7, 0.7, 0.7, 1, 1, 1) else tt:AddDoubleLine(label, "unknown", 0.7, 0.7, 0.7, 0.5, 0.5, 0.5) end
     end
     if r.score then
-        Line(r.score.last and "Last score seen, Alliance to Horde" or "Final score, Alliance to Horde", ("%d to %d"):format(r.score[1], r.score[2]))
+        Line(r.score.last and "Last known score, Alliance to Horde" or "Final score, Alliance to Horde", ("%d to %d"):format(r.score[1], r.score[2]))
     end
     if r.team then Line("Players, your team and theirs", ("%d and %d"):format(r.team[1], r.team[2])) end
     Line("Length", Clock(r.secs))
@@ -447,7 +446,7 @@ end
 local places = { { "all", "All" } }     -- what the battleground menu lists, filled at every refresh
 
 local function Build(p)
-    p.switch = W.Check(p, "Keep my battleground results", function() return history.db and history.db.on end,
+    p.switch = W.Check(p, "Record battleground results", function() return history.db and history.db.on end,
         function(v) history:Set(v) end, nil, function() CF.RefreshCurrent() end)
     p.switch:SetPoint("TOPLEFT", 0, -2)
     local function Again() CF.RefreshCurrent() end
@@ -490,8 +489,8 @@ local function Build(p)
         if #rows == 0 then return end
         local gone = {}
         for _, e in ipairs(rows) do gone[e.r] = true end
-        W.Confirm(#rows == 1 and "Delete the battleground result listed here? It can't be brought back."
-            or ("Delete the %d battleground results listed here? They can't be brought back."):format(#rows), "Delete", function()
+        W.Confirm(#rows == 1 and "Delete the battleground result shown here? This can't be undone."
+            or ("Delete the %d battleground results shown here? This can't be undone."):format(#rows), "Delete", function()
             for _, c in pairs(Matches()) do
                 for i = #(c.list or {}), 1, -1 do if gone[c.list[i]] then table.remove(c.list, i) end end
             end
@@ -500,7 +499,7 @@ local function Build(p)
         end)
     end)
     p.clear:SetPoint("BOTTOMRIGHT")
-    W.Tooltip(p.clear, "Deletes the results listed above, after asking. The menus at the top pick which those are.")
+    W.Tooltip(p.clear, "Deletes every result shown above. Use the filters to choose which.")
     p.note = W.Text(p, 11, unpack(W.TEXT2))
     p.note:SetPoint("BOTTOMLEFT", 0, 5)
     p.note:SetPoint("BOTTOMRIGHT", -122, 5)
@@ -541,8 +540,8 @@ local function Refresh(p)
         } }
     end
     p.head:Sorted(view.by, view.up)
-    p.list:SetData(data, history.active and "Nothing yet. Each battleground you play is added here when it ends."
-        or "Switched off. Switch on Keep my battleground results at the top, and each battleground you play is added here when it ends.")
+    p.list:SetData(data, history.active and "No matches yet. Battlegrounds are added when they end."
+        or "Recording is off. Turn on Record battleground results above.")
     p.clear:SetAlpha(#rows > 0 and 1 or 0.4)
     local note = {}
     if t.lost > 0 then note[#note + 1] = t.lost .. " lost" end
@@ -550,12 +549,12 @@ local function Refresh(p)
     if t.left > 0 then note[#note + 1] = t.left .. " left early" end
     if t.unknown > 0 then note[#note + 1] = t.unknown .. " unknown" end
     local text = table.concat(note, ", ")
-    if #rows > 0 then text = text .. (text ~= "" and ". " or "") .. "Hover over a match for the rest." end
+    if #rows > 0 then text = text .. (text ~= "" and ". " or "") .. "Hover a match for details." end
     p.note:SetText(text)
 end
 
-M.pages[#M.pages + 1] = CF.FeaturePage("bg", { key = "battles", label = "Battles" })
-M.pages[#M.pages + 1] = { key = "history", label = "History", build = Build, refresh = Refresh }
+M.pages[#M.pages + 1] = CF.FeaturePage("bg", { key = "battles", label = "Match History" })
+M.pages[#M.pages + 1] = { key = "history", label = "Match history", build = Build, refresh = Refresh }
 
 BG.commands.history = function() CF.Open("bg", "history") end
-BG.usage[#BG.usage + 1] = "history  - your battleground results"
+BG.usage[#BG.usage + 1] = "history  - your battleground match history"

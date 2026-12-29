@@ -39,7 +39,7 @@ local function Num(v)
     v = Plain(v)
     return type(v) == "number" and v or nil
 end
-local function Say(text) CF.Print(text, "Craft queue") end
+local function Say(text) CF.Print(text, "Craft Queue") end
 local function Hint(tt, text) tt:AddLine(text, 0.4, 0.8, 1, true) end
 
 ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ function Q.Add(id, n)
     if queue.active or InWindow() then return true end
     if told and GetTime() - told < 5 then return false end      -- a whole plan may be added at once
     told = GetTime()
-    Say(("%s is on the list. Switch on Craft queue in /cf > Professions > Profession Window to see it."):format(K.Get(id).name))
+    Say(("%s was added. Turn on Craft queue in /cf > Professions > Profession Window to see it."):format(K.Get(id).name))
     return false
 end
 function Q.Remove(id, n)
@@ -244,17 +244,17 @@ function G.Tip(tt, id)
     if not G.Node(id) then return end
     if not spots or waiting then
         G.Zones(id, function() end)
-        return tt:AddLine("Looking up where it grows, hover again in a moment", 0.7, 0.7, 0.7, true)
+        return tt:AddLine("Looking up locations, hover again in a moment", 0.7, 0.7, 0.7, true)
     end
     G.Zones(id, function(list)
         if #list == 0 then return end
-        tt:AddLine("Found most in", 1, 0.82, 0)
+        tt:AddLine("Most common in", 1, 0.82, 0)
         for i = 1, min(4, #list) do
             local lo, hi = CF.Map.Levels(list[i].map)
             tt:AddDoubleLine(CF.Map.MapName(list[i].map) .. (lo and (" (%s)"):format(CF.Map.LevelText(lo, hi)) or ""),
                 list[i].n .. (list[i].n == 1 and " spot" or " spots"), 0.9, 0.9, 0.9, 0.7, 0.7, 0.7)
         end
-        Hint(tt, "Click: open that map")
+        Hint(tt, "Click: show on map")
     end)
 end
 
@@ -284,11 +284,12 @@ end
 local function CraftNext()
     local U = C_TradeSkillUI
     if InCombatLockdown() then return Say("not in combat.") end
-    if Crafting() then return Say("still making the last one.") end
+    if Crafting() then return Say("still crafting the last one.") end
     steps = nil                     -- the bags as they are at the click
     local s = Q.Next()
     if not s then
-        return Say(#Saved() == 0 and "it's empty. Alt-click a recipe in the profession window to add it." or "there's nothing you have all the materials for.")
+        return Say(#Saved() == 0 and "it's empty. Alt-click a recipe in the profession window to add it." or "you don't "
+            .. "have all the materials for anything in it.")
     end
     if K.OpenLine() ~= s.r.line then
         -- One click opens the profession, the next one crafts.
@@ -297,10 +298,10 @@ local function CraftNext()
     end
     if not s.r.item then            -- an enchant wants something to put it on, which is picked in the window
         U.OpenRecipe(s.r.id)
-        return Say("pick what to enchant in the window. It's counted off when it's done.")
+        return Say("choose what to enchant in the window. It's removed from the queue when done.")
     end
     local wait = U.GetRecipeCooldown and Num(U.GetRecipeCooldown(s.r.id))
-    if wait and wait > 0 then return Say(("%s is ready again in %s."):format(s.r.name, SecondsToTime and SecondsToTime(wait) or K.Clock(wait))) end
+    if wait and wait > 0 then return Say(("%s is off cooldown in %s."):format(s.r.name, SecondsToTime and SecondsToTime(wait) or K.Clock(wait))) end
     started = { id = s.r.id, auto = s.auto }
     U.CraftRecipe(s.r.id, s.can)
 end
@@ -315,8 +316,8 @@ local function ToShopping()
         end
     end
     if n == 0 then return Say("nothing is missing.") end
-    Say(("%d %s on your shopping list%s"):format(n, n == 1 and "material is" or "materials are",
-        seen and "." or ". Switch on Task list in /cf > Loot & Bags > Tasks to see it."))
+    Say(("%d %s added to your shopping list%s"):format(n, n == 1 and "material is" or "materials are",
+        seen and "." or ". Turn on Task list in /cf > Loot & Bags > Tasks to see it."))
 end
 
 ---------------------------------------------------------------------------
@@ -340,8 +341,8 @@ local function StepRow(s)
                 tt:AddDoubleLine(K.ItemName(g[1]), ("%d / %d%s"):format(bags, g[2] * s.n, bank > 0 and not ok and (" (%d in the bank)"):format(bank) or ""),
                     0.9, 0.9, 0.9, ok and 0.4 or 1, ok and 1 or 0.5, 0.4)
             end
-            if s.auto then tt:AddLine("One of the materials, and you can make it yourself.", 0.7, 0.7, 0.7)
-            else Hint(tt, "Click: one more\nRight-click: one less\nShift + right-click: take it off") end
+            if s.auto then tt:AddLine("A material you can craft yourself.", 0.7, 0.7, 0.7)
+            else Hint(tt, "Click: add one\nRight-click: remove one\nShift-right-click: remove all") end
         end,
         click = not s.auto and function(button)
             if button ~= "RightButton" then Q.Add(r.id, 1) else Q.Remove(r.id, not IsShiftKeyDown() and 1 or nil) end
@@ -362,7 +363,8 @@ local function Rows()
     if #missing > 0 then rows[#rows + 1] = { label = W.C(W.YELLOW, "Missing") } end
     for _, x in ipairs(missing) do
         rows[#rows + 1] = { label = W.ItemName(x.item), icon = Plain(C_Item.GetItemIconByID(x.item)) or 134400,
-            value = (x.n > 0 and tostring(x.n) or "") .. (x.bank > 0 and W.C(W.GREY, (x.n > 0 and " + " or "") .. x.bank .. " in the bank") or ""),
+            value = (x.n > 0 and tostring(x.n) or "") .. (x.bank > 0 and W.C(W.GREY, (x.n > 0 and " + " or "") .. x.bank .. " "
+                .. "in bank") or ""),
             tip = K.ItemTip(x.item), click = function() K.ItemClick(x.item) end }
     end
     return rows
@@ -418,17 +420,17 @@ local function MakeWindow(f)
     f.craft = W.Button(frame, "", 100, 24, CraftNext)
     f.craft:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, -2)
     f.craft:SetPoint("TOPRIGHT", frame, "BOTTOMRIGHT", 0, -2)
-    W.Tooltip(f.craft, "Makes the next thing you have all the materials for. If its profession isn't open, the first click opens it.")
+    W.Tooltip(f.craft, "Crafts the next item you have materials for, opening its profession first if needed.")
     f.small = {
         W.Button(frame, "Add", 60, 20, function()
             local r = K.WindowOpen() and K.Selected()
-            if r then Q.Add(r.id, Q.Amount()) else Say("pick a recipe in the profession window first.") end
+            if r then Q.Add(r.id, Q.Amount()) else Say("select a recipe in the profession window first.") end
         end),
         W.Button(frame, "To list", 60, 20, ToShopping),
         W.Button(frame, "Clear", 60, 20, Q.Clear),
     }
-    W.Tooltip(f.small[1], "Adds the recipe that's picked in the profession window, as many as its box says.")
-    W.Tooltip(f.small[2], "Puts what's missing on the shopping list of Loot & Bags.")
+    W.Tooltip(f.small[1], "Adds the selected recipe, using the amount entered in the window.")
+    W.Tooltip(f.small[2], "Adds missing materials to the shopping list in Loot & Bags.")
     for i, b in ipairs(f.small) do
         if i == 1 then b:SetPoint("TOPLEFT", f.craft, "BOTTOMLEFT", 0, -2) else b:SetPoint("LEFT", f.small[i - 1], "RIGHT", 4, 0) end
     end
@@ -437,15 +439,17 @@ end
 
 queue = CF:NewFeature("crafts", {
     key = "queue", label = "Craft queue", page = "window",
-    tip = "A list of what you want to make. Alt-click a recipe in the profession window to add it. One button makes the next thing you have "
-        .. "the materials for, and what's missing can go on your shopping list. Herbs and ore show the zones they're found in.",
+    tip = "Alt-click recipes to queue them, then craft with one button. Tracks missing materials and where to farm them.",
     options = {
-        { key = "own", label = "Make materials myself when I can", default = true, tip = "Bars, cloth bolts and other materials you know how to make come first in the queue." },
-        { key = "bank", label = "Count on what's in the bank", default = true, tip = "It isn't missing then, but you still have to fetch it." },
-        { key = "show", label = "Show it", kind = "choice", default = "WINDOW",
-          choices = { { "WINDOW", "With the game's profession window" }, { "ALWAYS", "While something is on it" } } },
-        { key = "dock", label = "Put it beside the profession window", default = true, tip = "Elsewhere it stays where you drag it." },
-        { key = "lock", label = "Lock the window", default = false },
+        { key = "own", label = "Craft materials myself when possible", default = true, tip = "Queues bars, bolts of cloth and "
+            .. "other craftable materials first." },
+        { key = "bank", label = "Count materials in the bank", default = true, tip = "They won't count as missing, but "
+            .. "you'll need to fetch them." },
+        { key = "show", label = "Show", kind = "choice", default = "WINDOW",
+          choices = { { "WINDOW", "With the default profession window" }, { "ALWAYS", "While something is queued" } } },
+        { key = "dock", label = "Attach to the profession window", default = true, tip = "Otherwise it stays where you "
+            .. "drag it." },
+        { key = "lock", label = "Lock window", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 180, max = 400, step = 10, big = 50, default = 250 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },
@@ -478,11 +482,11 @@ queue = CF:NewFeature("crafts", {
 K.OnChange(function() steps = nil; if queue.active then Soon(queue) end end)
 
 K.Command("queue", function(rest)
-    if not queue.active then return Say("it's off. Switch it on in /cf > Professions > Profession Window.") end
+    if not queue.active then return Say("it's off. Turn it on in /cf > Professions > Profession Window.") end
     if rest:lower() == "clear" then return Q.Clear() end
     queue.asked = not queue.asked or nil
     Draw(queue)
-end, "/cf crafts queue (show or hide it), /cf crafts queue clear")
+end, "/cf crafts queue (show or hide), /cf crafts queue clear")
 
 ---------------------------------------------------------------------------
 -- Reagents at vendors
@@ -504,12 +508,12 @@ local DrawShop
 local function Buy(f)
     local V = CF.Loot.Vendor
     if not (f.active and f.open) or f.job or InCombatLockdown() then return end
-    if V.Busy() then return Say("something else is still being bought, one moment.") end
+    if V.Busy() then return Say("another purchase is still in progress.") end
     steps = nil
     local plan = V.Plan(Wanted())
     if not f.plan or not V.Same(plan, f.plan) then     -- never pay anything but the price on the button
         DrawShop(f)
-        return Say("what you need or what it costs has changed. Look at the button again.")
+        return Say("the price or amount changed. Check the button again.")
     end
     if #plan.buy == 0 then return end
     f.sheet:Hide()
@@ -533,13 +537,13 @@ function DrawShop(f)
         f.sheet.buy:SetPoint("BOTTOMRIGHT", -8, 8)
         W.ApplySkin()
     end
-    local rows = { { text = "Sold here", header = true } }
+    local rows = { { text = "Sold Here", header = true } }
     for _, b in ipairs(f.plan.buy) do
         rows[#rows + 1] = { text = b.n .. " " .. W.ItemName(b.o.id), value = K.Short(b.cost), tip = function(tt) tt:SetItemByID(b.o.id) end }
     end
     if f.plan.poor then
-        rows[#rows + 1] = { text = W.C(W.YELLOW, "Not all of it: money, bag space or stock"), tip = function(tt)
-            tt:SetText("Your money, your bag space or what the vendor has left stops you there.", 1, 1, 1, 1, true)
+        rows[#rows + 1] = { text = W.C(W.YELLOW, "Limited by gold, bag space or stock"), tip = function(tt)
+            tt:SetText("Your gold, bag space or the vendor's stock won't cover it all.", 1, 1, 1, 1, true)
         end }
     end
     f.sheet.buy.text:SetText("Buy for " .. K.Short(f.plan.cost))
@@ -557,13 +561,14 @@ local function ShopSoon(f)
 end
 
 shop = CF:NewFeature("crafts", {
-    key = "vendorBuy", label = "Materials at vendors", page = "window", says = "Materials",
-    tip = "At a vendor who sells what your craft queue or shopping list lacks, shows it with the price. One click buys what's listed.",
+    key = "vendorBuy", label = "Vendor materials", page = "window", says = "Materials",
+    tip = "Shows what a vendor sells for your craft queue or shopping list, and buys it with one click.",
     options = {
         { key = "queue", label = "For the craft queue", default = true },
-        { key = "list", label = "For the shopping list of Loot & Bags", default = true },
-        { key = "auto", label = "Buy it by itself", default = false, tip = "Only when all of it costs no more than the limit. Hold Shift as you open the vendor to skip it." },
-        { key = "limit", label = "Limit for that, in gold", kind = "stepper", min = 1, max = 100, step = 1, big = 10, default = 1, when = function(f) return f:Opt("auto") end },
+        { key = "list", label = "For the shopping list in Loot & Bags", default = true },
+        { key = "auto", label = "Buy automatically", default = false, tip = "Only when the total is within your limit. Hold "
+            .. "Shift when opening the vendor to skip." },
+        { key = "limit", label = "Limit (gold)", kind = "stepper", min = 1, max = 100, step = 1, big = 10, default = 1, when = function(f) return f:Opt("auto") end },
     },
     events = {
         MERCHANT_SHOW = function(f)
@@ -585,7 +590,7 @@ shop = CF:NewFeature("crafts", {
         BAG_UPDATE_DELAYED = function(f) steps = nil; ShopSoon(f) end,
         MERCHANT_CLOSED = function(f)
             f.open = nil
-            CF.Loot.Vendor.Stop(f, "the vendor closed")
+            CF.Loot.Vendor.Stop(f, "you left the vendor")
             DrawShop(f)
         end,
     },

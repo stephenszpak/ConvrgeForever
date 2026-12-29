@@ -221,12 +221,12 @@ local PIECES = {
         tip = function(_, tt)
             local list = Friends()
             Title(tt, "Friends online")
-            if #list == 0 then tt:AddLine("Nobody right now", 0.7, 0.7, 0.7) end
+            if #list == 0 then tt:AddLine("Nobody online", 0.7, 0.7, 0.7) end
             People(tt, list)
             Hint(tt, "Click: friends list")
         end,
         click = function() Window("ToggleFriendsFrame") end },
-    { key = "guild", label = "Guild online", side = "LEFT", icon = "guild", events = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE" },
+    { key = "guild", label = "Guild members online", side = "LEFT", icon = "guild", events = { "GUILD_ROSTER_UPDATE", "PLAYER_GUILD_UPDATE" },
         text = function()
             if not IsInGuild() then return nil end
             local _, online = Num(GetNumGuildMembers)
@@ -253,16 +253,16 @@ local PIECES = {
             for _, p in ipairs(Professions()) do
                 Line(tt, ("|T%s:0|t %s"):format(p.icon, p.name), ("%d / %d"):format(p.rank, p.max))
             end
-            Hint(tt, "Click: professions book")
+            Hint(tt, "Click: professions")
         end,
         click = function() Window("ToggleProfessionsBook") end },
     { key = "addons", label = "Addons", side = "LEFT", icon = "puzzle", events = { "ADDON_LOADED" },
-        tooltip = "Their memory is read only while you hover over it.",
+        tooltip = "Memory usage is only read while you hover.",
         text = function() return Label("Addons", CountAddOns()) end,
         tip = function(_, tt)
             Title(tt, "Addon memory")
             local list, total = Memory()
-            if not list then tt:AddLine("Not read in combat", 0.7, 0.7, 0.7) end
+            if not list then tt:AddLine("Not available in combat", 0.7, 0.7, 0.7) end
             for i, a in ipairs(list or {}) do
                 if i > 15 then break end
                 Line(tt, a[1], Size(a[2]))
@@ -277,13 +277,13 @@ local PIECES = {
         text = function(f) return Clock(f, f:Opt("time") == "SERVER") end,
         tip = function(f, tt)
             Title(tt, date("%A, %d %B"))
-            Line(tt, "Your time", Clock(f) or "?")
+            Line(tt, "Local time", Clock(f) or "?")
             Line(tt, "Server time", Clock(f, true) or "?")
             local C = C_DateAndTime
             local day, week = C and Num(C.GetSecondsUntilDailyReset), C and Num(C.GetSecondsUntilWeeklyReset)
             if day and day > 0 then Line(tt, "Daily reset in", Until(day)) end
             if week and week > 0 then Line(tt, "Weekly reset in", Until(week)) end
-            Hint(tt, "Click: stopwatch and alarm\nRight-click: switch between your time and server time")
+            Hint(tt, "Click: stopwatch and alarm\nRight-click: switch between local and server time")
         end,
         click = function(f, button)
             if button == "RightButton" then
@@ -300,9 +300,9 @@ local PIECES = {
         tip = function(_, tt)
             local down, up, home, world = Num(GetNetStats)
             Title(tt, "Speed")
-            Line(tt, "Frames a second", ("%d"):format(Num(GetFramerate) or 0))
-            Line(tt, "Latency, home (chat, auctions)", ("%d ms"):format(home or 0))
-            Line(tt, "Latency, world (combat, players)", ("%d ms"):format(world or 0))
+            Line(tt, "Frames per second", ("%d"):format(Num(GetFramerate) or 0))
+            Line(tt, "Home latency (chat, auctions)", ("%d ms"):format(home or 0))
+            Line(tt, "World latency (combat, players)", ("%d ms"):format(world or 0))
             Line(tt, "Download", ("%.1f KB/s"):format(down or 0))
             Line(tt, "Upload", ("%.1f KB/s"):format(up or 0))
         end },
@@ -316,7 +316,7 @@ local PIECES = {
             Title(tt, "Gold")
             if not (G and G.running) then
                 Line(tt, "This character", Money(Num(GetMoney) or 0))
-                Hint(tt, "Switch on our Gold module to see what you earn and what your other characters hold.")
+                Hint(tt, "Enable the Gold module to see your earnings and your alts' gold.")
                 return
             end
             local today = G.DayTotals(G.DayKey(), G.PlayerKey())
@@ -330,8 +330,8 @@ local PIECES = {
                 local r, g, b = ClassColor(c.class)
                 tt:AddDoubleLine(G.CharName(c.key), c.money and G.Money(c.money) or "?", r, g, b, 1, 1, 1)
             end
-            if #chars > 1 then Line(tt, "Together", G.Money(total)) end
-            Hint(tt, "Click: our Gold page")
+            if #chars > 1 then Line(tt, "Total", G.Money(total)) end
+            Hint(tt, "Click: gold details")
         end,
         click = function()
             local G = CF.modules.gold
@@ -363,12 +363,12 @@ local PIECES = {
                 local item = Plain(GetInventoryItemLink("player", e.slot)) or "Slot " .. e.slot
                 Line(tt, item, W.C(WearColor(e.pct), ("%d%%"):format(e.pct)))
             end
-            Hint(tt, "Click: character window")
+            Hint(tt, "Click: character info")
         end,
         click = function() Window("ToggleCharacter", "PaperDollFrame") end },
-    { key = "xp", label = "Experience", side = "RIGHT", icon = "progress",
+    { key = "xp", label = "XP", side = "RIGHT", icon = "progress",
         events = { "PLAYER_XP_UPDATE", "UPDATE_EXHAUSTION", "PLAYER_LEVEL_UP", "PLAYER_UPDATE_RESTING", "ENABLE_XP_GAIN", "DISABLE_XP_GAIN" },
-        tooltip = "Gone at the top level.",
+        tooltip = "Hidden at max level.",
         text = function()
             local now, max, rested = Experience()
             if not now then return nil end
@@ -381,11 +381,11 @@ local PIECES = {
             local now, max, rested = Experience()
             if not now then return end
             local function Big(n) return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
-            Title(tt, "Experience")
+            Title(tt, "XP")
             Line(tt, "This level", ("%s / %s"):format(Big(now), Big(max)))
-            Line(tt, "Still to go", Big(max - now))
+            Line(tt, "Remaining", Big(max - now))
             Line(tt, "Rested", rested > 0 and ("%s (%d%%)"):format(Big(rested), rested / max * 100) or "none", 0.4, 0.6, 1)
-            if IsResting() then tt:AddLine("Resting here", 0.4, 0.6, 1) end
+            if IsResting() then tt:AddLine("Resting", 0.4, 0.6, 1) end
         end },
 }
 
@@ -576,18 +576,18 @@ function Redraw(f)
 end
 
 local options = {
-    { key = "edge", label = "Edge of the screen", kind = "choice", choices = { { "TOP", "Top" }, { "BOTTOM", "Bottom" } }, default = "TOP" },
-    { key = "style", label = "Looks", kind = "choice", choices = { { "icons", "Icons and numbers" }, { "words", "Words" } }, default = "icons" },
+    { key = "edge", label = "Screen edge", kind = "choice", choices = { { "TOP", "Top" }, { "BOTTOM", "Bottom" } }, default = "TOP" },
+    { key = "style", label = "Style", kind = "choice", choices = { { "icons", "Icons and values" }, { "words", "Text and values" } }, default = "icons" },
     { key = "wide", label = "Width", kind = "stepper", min = 300, max = 2600, step = 10, big = 100, default = EXP_BAR,
-      tip = "804 is the game's experience bar.", when = function(f) return not f:Opt("full") end },
-    { key = "full", label = "As wide as the screen", default = false, tip = "Otherwise it can be moved with /cf move." },
+      tip = "804 matches the default experience bar.", when = function(f) return not f:Opt("full") end },
+    { key = "full", label = "Full screen width", default = false, tip = "When off, you can move it with /cf move." },
     { key = "height", label = "Height", kind = "stepper", min = 14, max = 48, step = 1, big = 5, default = 28, was = 20 },
     { key = "size", label = "Text size", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 12 },
-    { key = "opacity", label = "Background, %", kind = "stepper", min = 0, max = 100, step = 5, big = 25, default = 70 },
+    { key = "opacity", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 25, default = 70 },
     { key = "hideCombat", label = "Hide in combat", default = false },
-    { key = "group", label = "Line them up", kind = "choice", default = "SPREAD",
+    { key = "group", label = "Alignment", kind = "choice", default = "SPREAD",
       choices = { { "SPREAD", "Spread out" }, { "LEFT", "Left" }, { "MIDDLE", "Middle" }, { "RIGHT", "Right" } } },
-    { key = "time", label = "Clock shows", kind = "choice", choices = { { "LOCAL", "Your time" }, { "SERVER", "Server time" } }, default = "LOCAL" },
+    { key = "time", label = "Clock shows", kind = "choice", choices = { { "LOCAL", "Local time" }, { "SERVER", "Server time" } }, default = "LOCAL" },
     { key = "h24", label = "24-hour clock", default = true },
 }
 local events = {
@@ -608,9 +608,8 @@ for _, p in ipairs(PIECES) do
 end
 
 CF:NewFeature("ui", {
-    key = "topbar", label = "Top bar", page = "topbar",
-    tip = "A slim bar with what you like to keep an eye on. Hover for more, click to open the window it's about. "
-        .. "EllesmereUI's Data Bars does much the same: one of the two is enough.",
+    key = "topbar", label = "Info bar", page = "topbar",
+    tip = "A slim bar with gold, durability, latency and more. Hover for details, click to open the related window.",
     options = options, events = events, version = 2,
     Enable = function(f)
         f.dirty, f.soon = {}, nil
@@ -630,7 +629,7 @@ CF:NewFeature("ui", {
             end
             W.OnSkinChanged(function() if f.active then Redraw(f) end end)
             CF.Layout.Register(KEY, {
-                frame = bar, label = "Top bar", default = { "TOP", "TOP", 0, 0 }, fixedSize = true,
+                frame = bar, label = "Info Bar", default = { "TOP", "TOP", 0, 0 }, fixedSize = true,
                 active = function() return f.active and not Full(f) end,
                 changed = function() if f.active then Place(f); Tell() end end,
             })

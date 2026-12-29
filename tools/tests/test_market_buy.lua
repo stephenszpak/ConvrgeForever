@@ -42,15 +42,15 @@ T.run(0.5); assert(paid and paid[1] == 30 and paid[2] == 1600 and B.Bought(2589)
 T.run(5); assert(not win:IsShown())
 T.fire("MAIL_SHOW"); assert(B.Bought(2589) == 0)
 
--- The price went up between the look and the quote
+-- The price rose to between the look and the quote
 B.Look(2589, 30); T.run(1)
 ah.goods[2589] = { { 60, 120 } }
 win.yes:Click(); T.run(1)
-assert(not B.State() and Did("ConfirmCommoditiesPurchase") == 1 and win.note:GetText():find("went up"), win.note:GetText())
+assert(not B.State() and Did("ConfirmCommoditiesPurchase") == 1 and win.note:GetText():find("rose to"), win.note:GetText())
 -- Fewer are left than asked
 B.Look(2589, 100); T.run(1)
 ah.goods[2589] = { { 60, 10 } }
-win.yes:Click(); T.run(1); assert(not B.State() and win.note:GetText():find("faster"))
+win.yes:Click(); T.run(1); assert(not B.State() and win.note:GetText():find("beat you"))
 -- Closing the window takes it back
 B.Look(2589, 5); T.run(1); win.yes:Click(); T.run(0.5); assert(B.State() == "ready")
 c = Did("CancelCommoditiesPurchase"); win:Hide(); assert(not B.State() and Did("CancelCommoditiesPurchase") == c + 1)
@@ -65,7 +65,7 @@ T.run(1); assert(Did("ConfirmCommoditiesPurchase") == 1)
 B.Look(2589, 5); T.run(1); ah.busy = true; win.yes:Click(); assert(not B.State() and win.note:GetText():find("busy")); ah.busy = nil
 B.Look(2589, 5); T.run(1); win.yes:Click(); T.fire("COMMODITY_PRICE_UPDATED", SECRET, SECRET); assert(not B.State())
 -- A limit nobody sells under
-B.Look(2589, 5, 30); T.run(1); assert(win.note:GetText():find("The cheapest is")); win.yes:Click(); assert(not B.State())
+B.Look(2589, 5, 30); T.run(1); assert(win.note:GetText():find("The lowest price is")); win.yes:Click(); assert(not B.State())
 -- A purchase that failed
 B.Look(2589, 5); T.run(1); win.yes:Click(); T.run(1); win.yes:Click(); T.fire("COMMODITY_PURCHASE_FAILED"); assert(not B.State() and B.Bought(2589) == 0)
 T.run(1)
@@ -86,7 +86,7 @@ T.run(0.5); assert(B.Bought("14102:523") == 1 and win.yes.text:GetText():find("B
 T.run(0.5); win.yes:Click(); c, last = Did("PlaceBid"); assert(c == 2 and last[3] == 900); T.run(5)
 -- Its price isn't what was shown
 B.Look("14102:523", 1); T.run(1); ah.gear[14102][2][1] = 5000
-win.yes:Click(); assert(Did("PlaceBid") == 2 and win.note:GetText():find("isn't the one shown")); T.run(1)
+win.yes:Click(); assert(Did("PlaceBid") == 2 and win.note:GetText():find("price changed")); T.run(1)
 -- A dear one is asked about again
 ah.gear[14102] = { { 60 * 10000, 523 } }
 B.Look("14102:523", 1); T.run(1); win.yes:Click(); assert(B.State() == "sure" and Did("PlaceBid") == 2)

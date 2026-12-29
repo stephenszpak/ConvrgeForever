@@ -103,27 +103,27 @@ end
 local function NeedText(id, i)
     local need = J.Quest(id).needs[i]
     local have, count = J.Progress(id, i)
-    return (need.name or "Something to do") .. (have and ("  %d/%d"):format(have, count) or need.count > 1 and "  x" .. need.count or "")
+    return (need.name or "Objective") .. (have and ("  %d/%d"):format(have, count) or need.count > 1 and "  x" .. need.count or "")
 end
 local function PersonTip(row, tip)
-    tip:AddLine(row.name or "Somebody", 1, 1, 1)
-    for _, id in ipairs(row.ready) do tip:AddLine("Hand in: " .. J.QuestName(id), 1, 0.82, 0) end
+    tip:AddLine(row.name or "Unknown NPC", 1, 1, 1)
+    for _, id in ipairs(row.ready) do tip:AddLine("Turn in: " .. J.QuestName(id), 1, 0.82, 0) end
     for n, id in ipairs(row.open) do
         if n > 12 then tip:AddLine(("and %d more"):format(#row.open - 12), 0.6, 0.6, 0.6) break end
         local q = J.Quest(id)
         tip:AddLine((q.level and "[" .. q.level .. (q.group and "+" or "") .. "] " or "") .. q.name, 1, 1, 0.6)
     end
-    tip:AddLine("Click for a waypoint, right-click for the quest", 0.4, 0.8, 0.4)
+    tip:AddLine("Click for a waypoint, right-click for quest details", 0.4, 0.8, 0.4)
 end
 local function AreaTip(a, tip)
     tip:AddLine(J.QuestName(a.id), 1, 0.82, 0)
     tip:AddLine(NeedText(a.id, a.i), 1, 1, 1)
-    if a.name then tip:AddLine("Around here: " .. a.name .. " (from Classic)", 0.7, 0.7, 0.7) end
-    tip:AddLine("Click for a waypoint, right-click for the quest", 0.4, 0.8, 0.4)
+    if a.name then tip:AddLine("Objective area: " .. a.name .. " (from Classic)", 0.7, 0.7, 0.7) end
+    tip:AddLine("Click for a waypoint, right-click for quest details", 0.4, 0.8, 0.4)
 end
 local function Press(map, x, y, name, id, button)
     if button == "RightButton" then if J.OpenQuests then J.OpenQuests(id) end return end
-    if T.Go(map, x, y, name) == false then CF.Print("The game takes no waypoint on that map.", M.title) end
+    if T.Go(map, x, y, name) == false then CF.Print("Can't set a waypoint on that map.", M.title) end
 end
 local function PersonPress(row, button) Press(row.map, row.x, row.y, row.name, row.ready[1] or row.open[1], button) end
 local function AreaPress(a, button) Press(a.p.map, a.p.x, a.p.y, a.name, a.id, button) end
@@ -186,19 +186,19 @@ local function Redraw(f)
 end
 
 CF:NewFeature("journal", {
-    key = "questPins", label = "Quests on the map", page = PAGE, group = "Where you play",
-    tip = "Pins on the world map for who has a quest you can take, who takes one you've finished, and where to look for what a quest still wants. "
-        .. "What the game's own map already shows is left to it. Click a pin for a waypoint, right-click for the quest. Places are WoW Classic's until you've talked to somebody.",
+    key = "questPins", label = "Quest pins on the map", page = PAGE, group = "In the World",
+    tip = "Pins quest givers, turn-ins and objectives the default map doesn't show. Click for a waypoint, right-click for "
+        .. "details.",
     options = {
-        { key = "givers", label = "Quests you can take", default = true },
-        { key = "enders", label = "Quests to hand in", default = true },
-        { key = "areas", label = "Where to look for what they want", default = true },
-        { key = "hideGrey", label = "Not the low-level ones", default = true },
-        { key = "hideRepeat", label = "Not the repeatable ones", default = true },
+        { key = "givers", label = "Available quests", default = true },
+        { key = "enders", label = "Quests to turn in", default = true },
+        { key = "areas", label = "Objective areas", default = true },
+        { key = "hideGrey", label = "Hide low-level quests", default = true },
+        { key = "hideRepeat", label = "Hide repeatable quests", default = true },
         { key = "size", label = "Size", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 18 },
-        { key = "mini", label = "On the minimap too, when you're near", default = false,
-          tip = "The game marks people close to you by itself, so some would be there twice." },
-        { key = "miniSize", label = "Size on the minimap", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 14, when = function(f) return f:Opt("mini") end },
+        { key = "mini", label = "Show nearby pins on the minimap", default = false,
+          tip = "May overlap the game's own minimap icons." },
+        { key = "miniSize", label = "Minimap pin size", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 14, when = function(f) return f:Opt("mini") end },
     },
     events = { ZONE_CHANGED_NEW_AREA = function(f) Around(f) end, ZONE_CHANGED = function(f) Around(f) end, ZONE_CHANGED_INDOORS = function(f) Around(f) end,
         PLAYER_ENTERING_WORLD = function(f) Redraw(f) end },
@@ -331,15 +331,16 @@ function J.PartyProgress(id)
             for i, h in ipairs(q.have) do parts[i] = h[1] .. "/" .. h[2] end
             local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
             out[#out + 1] = { name = c and c.colorStr and "|c" .. c.colorStr .. m.name .. "|r" or m.name, ready = q.ready, have = q.have,
-                text = q.ready and W.C(W.GREEN, "ready to hand in") or #parts > 0 and table.concat(parts, ", ") or "on it" }
+                text = q.ready and W.C(W.GREEN, "ready to turn in") or #parts > 0 and table.concat(parts, ", ") or "in "
+                    .. "progress" }
         end
     end
     return out
 end
 
 share = CF:NewFeature("journal", {
-    key = "shareProgress", label = "Share quest progress with your group", page = PAGE, group = "Where you play",
-    tip = "Tells the others in your party how far you are with your quests, and shows theirs in the quest list and on tooltips. They need ConvrgeForever with this on too. Not in raids.",
+    key = "shareProgress", label = "Share quest progress with party", page = PAGE, group = "In the World",
+    tip = "Shares quest progress with party members who also have this on. Not used in raids.",
     events = { GROUP_ROSTER_UPDATE = CheckGroup, PLAYER_ENTERING_WORLD = CheckGroup },
     Enable = function(f)
         f.sending, f.sent, f.sentAt, f.count = nil, nil, nil, nil
@@ -417,7 +418,7 @@ local function UnitTip(f, tt, data)
         if not told(id) and J.QuestState(id) == "open" then
             n = n + 1
             local q = J.Quest(id)
-            if n <= 5 then tt:AddLine(("Gives: %s%s"):format(q.name, q.level and " (" .. q.level .. ")" or ""), 1, 1, 0.6) end
+            if n <= 5 then tt:AddLine(("Offers: %s%s"):format(q.name, q.level and " (" .. q.level .. ")" or ""), 1, 1, 0.6) end
         end
     end
     if n > 5 then tt:AddLine(("and %d more"):format(n - 5), 0.6, 0.6, 0.6) end
@@ -437,19 +438,19 @@ local function ItemTip(f, tt, data)
             n = n + 1
             local count = 1
             for _, need in ipairs(q.needs) do if need.kind == "item" and need.id == item then count = need.count end end
-            tt:AddLine(("Wanted for %s%s%s"):format(q.name, q.level and " (" .. q.level .. ")" or "", count > 1 and ": " .. count or ""), 0.7, 0.7, 0.5)
+            tt:AddLine(("Needed for %s%s%s"):format(q.name, q.level and " (" .. q.level .. ")" or "", count > 1 and ": " .. count or ""), 0.7, 0.7, 0.5)
         end
     end
 end
 
 CF:NewFeature("journal", {
-    key = "questTooltips", label = "Quests on tooltips", page = PAGE, group = "Where you play",
-    tip = "Says on creatures and items which of your quests want them and how far you are, on people which quests they have for you, and on items which later quest will ask for them. "
-        .. "What the game writes there itself isn't repeated.",
+    key = "questTooltips", label = "Quest info in tooltips", page = PAGE, group = "In the World",
+    tip = "Shows which quests need a mob or item, your progress, and the quests an NPC has for you.",
     options = {
-        { key = "people", label = "What people give and take", default = true },
-        { key = "ahead", label = "Items a later quest wants", default = true },
-        { key = "group", label = "Your group's progress", default = true, tip = "Needs \"Share quest progress with your group\", for you and for them." },
+        { key = "people", label = "Quests NPCs offer and accept", default = true },
+        { key = "ahead", label = "Items needed for later quests", default = true },
+        { key = "group", label = "Party members' progress", default = true, tip = "Requires \"Share quest progress with "
+            .. "party\" for everyone." },
     },
     Enable = function(f)
         if f.ready then return end
@@ -543,11 +544,11 @@ local function Removed(_, unit)
 end
 
 CF:NewFeature("journal", {
-    key = "questNameplates", label = "Quest mark on nameplates", page = PAGE, group = "Where you play",
-    tip = "A mark on the nameplate of what one of your quests still wants, with how many are left.",
+    key = "questNameplates", label = "Quest icon on nameplates", page = PAGE, group = "In the World",
+    tip = "Marks mobs you need for a quest, with how many are left.",
     options = {
-        { key = "count", label = "How many are left", default = true },
-        { key = "side", label = "Where", kind = "choice", choices = { { "left", "Left" }, { "right", "Right" }, { "top", "Above" } }, default = "right" },
+        { key = "count", label = "Show remaining count", default = true },
+        { key = "side", label = "Position", kind = "choice", choices = { { "left", "Left" }, { "right", "Right" }, { "top", "Above" } }, default = "right" },
         { key = "size", label = "Size", kind = "stepper", min = 8, max = 40, step = 1, big = 4, default = 18 },
     },
     events = { NAME_PLATE_UNIT_ADDED = Added, NAME_PLATE_UNIT_REMOVED = Removed },

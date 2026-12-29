@@ -24,7 +24,7 @@ table.insert(ah.replica, late)
 table.insert(ah.replica, { 14104, 1, 700, false })
 S.Start(); T.run(0.5); assert(S.Running() and Asked("ReplicateItems") == 1 and S.Wait() == 900)
 T.run(2); late[4] = "|Hitem:14103|h[y]|h"; T.run(30)
-assert(not S.Running() and Said("prices of 12 items") and Said("1 auctions left out"))
+assert(not S.Running() and Said("prices for 12 items") and Said("skipped 1 unidentified"))
 assert(A.Price(2001) == 100 and select(3, A.Price(2001)) == "scan" and A.Price("14102:523") == 900 and A.Price("14102:524") == nil and A.Price(14103) == 700 and A.Price(14104) == nil)
 assert(A.ScannedAt() == clock and A.History(2001)[1][4] == 3000)
 
@@ -37,7 +37,7 @@ assert(not S.Running() and A.Price(500) == 33 and A.Price("14200:7") == 44 and A
 -- Page by page only
 clock = clock + 1000; assert(S.Wait() == 0)
 scan:SetOpt("pages", true); S.Start(); T.run(0.5); assert(Asked("ReplicateItems") == 1 and S.Running())
-S.Stop(); assert(not S.Running() and Said("was stopped")); T.run(5)
+S.Stop(); assert(not S.Running() and Said("scan stopped")); T.run(5)
 scan:SetOpt("pages", false)
 
 -- Another addon's full scan is read along, once
@@ -51,7 +51,7 @@ C_AuctionHouse.ReplicateItems(); T.run(3); assert(A.Price(2001) == 77)
 -- Shut in the middle of it
 clock = clock + 1000; T.ah.delay = 2; S.Start(); T.run(1); T.ShutAH(); T.run(5); assert(not S.Running() and A.Price(2001) == 77); T.ah.delay = 0.1
 -- No answer: page by page after a while
-clock = clock + 1000; T.OpenAH(); ah.noReplica = true; S.Start(); T.run(91.5); assert(Said("didn't answer a full scan") and S.Running()); T.run(40); assert(not S.Running())
+clock = clock + 1000; T.OpenAH(); ah.noReplica = true; S.Start(); T.run(91.5); assert(Said("the full scan got no response") and S.Running()); T.run(40); assert(not S.Running())
 T.ShutAH()
 
 -- By itself, only when it's switched on and the last one is old

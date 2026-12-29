@@ -93,7 +93,7 @@ function B.Why(copper)
     local have = Num(GetMoney()) or 0
     if copper > have then return "You don't have enough gold for that." end
     local keep = (feature and feature:Opt("reserve") or 0) * GOLD
-    if have - copper < keep then return ("That would leave less than the %s you keep."):format(Coins(keep)) end
+    if have - copper < keep then return ("That would leave you below your %s minimum."):format(Coins(keep)) end
 end
 
 function B.Bought(key) return bought[A.Key(key)] or 0 end
@@ -148,38 +148,39 @@ local function Set(state, wait, why)
     end
     Draw()
 end
-local NO_ANSWER = "The auction house didn't answer. Look in your mailbox before you try again: it may have gone through."
+local NO_ANSWER = "No response from the auction house. Check your mailbox before retrying: it may have gone through."
 
 function EVENTS.COMMODITY_PRICE_UPDATED(unit, total)
     if not (now and now.stacks and now.state == "quote") then return end
     unit, total = Num(unit), Num(total)
-    if not total or total <= 0 then return Drop("The auction house gave no price.") end
+    if not total or total <= 0 then return Drop("The auction house returned no price.") end
     if total > now.def.total then
-        return Drop(("The price went up to %s for %d, so nothing was bought."):format(Coins(total), now.def.n))
+        return Drop(("The price rose to %s for %d, so nothing was bought."):format(Coins(total), now.def.n))
     end
     now.total = total
     local left = C_AuctionHouse.GetQuoteDurationRemaining and Num(C_AuctionHouse.GetQuoteDurationRemaining())
-    Set("ready", max(1, min(left and left > 0 and left or 30, 60)), "The price ran out: look again for a new one.")
+    Set("ready", max(1, min(left and left > 0 and left or 30, 60)), "The price expired: refresh for a new one.")
 end
 function EVENTS.COMMODITY_PRICE_UNAVAILABLE()
-    if now and now.stacks and now.state == "quote" then Drop("Somebody was faster: there aren't that many at this price any more.") end
+    if now and now.stacks and now.state == "quote" then Drop("Someone beat you to it: there aren't that many at this price "
+        .. "anymore.") end
 end
 function EVENTS.COMMODITY_PURCHASE_SUCCEEDED()
     if now and now.stacks and now.state == "paying" then Paid(now.total) end
 end
 function EVENTS.COMMODITY_PURCHASE_FAILED()
-    if now and now.stacks and now.state == "paying" then Finish("failed", "The purchase didn't go through: somebody was faster.") end
+    if now and now.stacks and now.state == "paying" then Finish("failed", "The purchase failed: someone beat you to it.") end
 end
 function EVENTS.AUCTION_HOUSE_PURCHASE_COMPLETED(id)
     if now and not now.stacks and now.state == "paying" and Num(id) == now.def.row.id then Paid(now.total) end
 end
 function EVENTS.AUCTION_HOUSE_SHOW_ERROR()
     if now and not now.stacks and now.state == "paying" then
-        Finish("failed", "The auction house said no: that auction may be gone.")
+        Finish("failed", "The purchase was rejected: that auction may be gone.")
     end
 end
 function EVENTS.AUCTION_HOUSE_CLOSED()
-    if now then Drop("The auction house was closed.") end     -- one that's paid for waits for its answer
+    if now then Drop("The auction house closed.") end     -- one that's paid for waits for its answer
 end
 
 -- Only one price can be asked at a time in the whole game: if the game's window or another addon
@@ -190,7 +191,7 @@ local function Watch()
     watching = true
     local function Theirs()
         if now and now.stacks and not now.ending and not now.calling and (now.state == "quote" or now.state == "ready") then
-            Finish("failed", "Another purchase was started, so this one was dropped.")
+            Finish("failed", "Canceled: another purchase was started.")
         end
     end
     for _, name in ipairs({ "StartCommoditiesPurchase", "CancelCommoditiesPurchase" }) do
@@ -200,20 +201,20 @@ end
 
 local function Busy()
     local ready = C_AuctionHouse.IsThrottledMessageSystemReady
-    if ready and not Plain(ready()) then return "The auction house is busy for a moment: click again." end
+    if ready and not Plain(ready()) then return "The auction house is busy: click again." end
     local theirs = AuctionHouseFrame and AuctionHouseFrame.BuyDialog
-    if type(theirs) == "table" and theirs:IsShown() then return "Finish or close the game's own purchase first." end
+    if type(theirs) == "table" and theirs:IsShown() then return "Finish or close the default purchase window first." end
 end
 
 -- One auction: is it still there, and at that price?
 local function RowWhy(d)
     local r = d.row
-    if not (r and r.id) then return "That auction has no number: look again." end
+    if not (r and r.id) then return "That auction has no ID: refresh the list." end
     if r.mine then return "That's your own auction." end
     local fn = C_AuctionHouse.GetAuctionInfoByID
     local info = fn and fn(r.id)
     local buyout = type(info) == "table" and Num(info.buyoutAmount)
-    if buyout and buyout ~= d.total then return "That auction's price isn't the one shown: look again." end
+    if buyout and buyout ~= d.total then return "That auction's price changed: refresh the list." end
 end
 
 local function Bid()
@@ -225,9 +226,9 @@ local function Bid()
 end
 
 function B.Start(d)
-    if now and now.state == "paying" then return false, "The last purchase isn't through yet." end
+    if now and now.state == "paying" then return false, "The last purchase is still processing." end
     if now then Drop("stopped") end
-    if not A.Open() then return false, "Go to the auction house first." end
+    if not A.Open() then return false, "Visit the auction house first." end
     if not (d.n and d.n >= 1 and d.total and d.total > 0) then return false, "Nothing to buy." end
     local stacks = not d.row
     local why = Busy() or B.Why(d.total) or not stacks and RowWhy(d)
@@ -239,9 +240,9 @@ function B.Start(d)
         A.Hold(3)
         now.state, now.calling = "quote", true
         C_AuctionHouse.StartCommoditiesPurchase(A.ItemID(d.key), d.n)
-        if not now then return false, "The auction house gave no price." end
+        if not now then return false, "The auction house returned no price." end
         now.calling = nil
-        Set("quote", QUOTE_WAIT, "The auction house didn't answer. Nothing was bought.")
+        Set("quote", QUOTE_WAIT, "The auction house didn't respond. Nothing was bought.")
     elseif (feature:Opt("askOver") or 0) > 0 and d.total > feature:Opt("askOver") * GOLD then Set("sure", 60, "stopped")
     else Bid() end
     return true
@@ -251,10 +252,10 @@ end
 function B.Confirm()
     if not now or (now.state ~= "ready" and now.state ~= "sure") or GetTime() - now.at < SETTLE then return false end
     local d = now.def
-    local why = not A.Open() and "The auction house was closed." or Busy() or B.Why(now.total) or not now.stacks and RowWhy(d)
+    local why = not A.Open() and "The auction house closed." or Busy() or B.Why(now.total) or not now.stacks and RowWhy(d)
     if not why and now.stacks and C_AuctionHouse.GetQuoteDurationRemaining then
         local left = Num(C_AuctionHouse.GetQuoteDurationRemaining())
-        if left and left <= 0 then why = "The price ran out: look again for a new one." end
+        if left and left <= 0 then why = "The price expired: refresh for a new one." end
     end
     if why then Drop(why) return false, why end
     if not now.stacks then Bid() return true end
@@ -280,8 +281,9 @@ local function Ask(l)
         end,
         failed = function(why)
             if look ~= l then return end
-            l.why = why == "closed" and "The auction house was closed." or why == "stopped" and "Stopped."
-                or why == "unknown" and "The game doesn't know that item yet: try again." or "The auction house didn't answer: try again."
+            l.why = why == "closed" and "The auction house closed." or why == "stopped" and "Stopped."
+                or why == "unknown" and "That item hasn't loaded yet: try again." or "The auction house didn't "
+                    .. "respond: try again."
             Draw()
         end })
     Draw()
@@ -351,7 +353,7 @@ local function MakeWindow()
     win.price = W.Text(win, 12)
     win.price:SetPoint("TOPLEFT", 52, -30)
     win.price:SetPoint("TOPRIGHT", -12, -30)
-    win.many = W.Stepper(win, "How many", 1, MOST, 1, 10, function() return look and look.n or 1 end, function(v)
+    win.many = W.Stepper(win, "Quantity", 1, MOST, 1, 10, function() return look and look.n or 1 end, function(v)
         if look and not now then look.n = v end
     end, function() Draw() end, 70)
     win.many:SetPoint("TOPLEFT", 12, -52)
@@ -385,28 +387,30 @@ function Draw()
     if l then win.many.Refresh() end
     local price, note, label = "", "", ""
     if now then
-        price = ("%s in all, %s each"):format(Coins(now.total), Coins(floor(now.total / d.n + 0.5)))
-        if now.state == "quote" then note, label = "Asking for the real price...", "..."
-        elseif now.state == "ready" then note, label = "This is the auction house's price. Click to pay it.", "Pay " .. Coins(now.total)
-        elseif now.state == "sure" then note, label = "This is over the amount you want to be asked about.", "Pay " .. Coins(now.total)
+        price = ("%s total, %s each"):format(Coins(now.total), Coins(floor(now.total / d.n + 0.5)))
+        if now.state == "quote" then note, label = "Getting the final price...", "..."
+        elseif now.state == "ready" then note, label = "This is the final price. Click to buy.", "Pay " .. Coins(now.total)
+        elseif now.state == "sure" then note, label = "This is above your confirmation limit.", "Pay " .. Coins(now.total)
         else note, label = "Buying...", "..." end
-    elseif l.why then note, label = l.why, "Look again"
+    elseif l.why then note, label = l.why, "Refresh"
     elseif l.n <= 0 then note, label = l.last or "", "Done"
-    elseif not l.rows then price, note, label = "", (l.last and l.last .. " " or "") .. "Asking the auction house...", "..."
+    elseif not l.rows then price, note, label = "", (l.last and l.last .. " " or "") .. "Loading listings...", "..."
     else
         local n, sum = Offer(l)
         if n == 0 then
             local r = l.rows[1]
-            note = (l.last and l.last .. " " or "") .. (r and l.max and r.price > l.max and ("The cheapest is %s, over your %s."):format(Coins(r.price), Coins(l.max))
-                or r and "Only your own." or "None on sale.")
-            label = "Look again"
+            note = (l.last and l.last .. " " or "") .. (r and l.max and r.price > l.max and ("The lowest price is %s, "
+                .. "above your %s limit."):format(Coins(r.price), Coins(l.max))
+                or r and "Only your own listings." or "None listed.")
+            label = "Refresh"
         else
-            price = ("%s in all, %s each"):format(Coins(sum), Coins(floor(sum / n + 0.5)))
+            price = ("%s total, %s each"):format(Coins(sum), Coins(floor(sum / n + 0.5)))
             local parts = { l.last }
-            if l.stacks and n < l.n then parts[#parts + 1] = ("Only %d%s."):format(n, l.max and " at or under " .. Coins(l.max) or " on sale") end
+            if l.stacks and n < l.n then parts[#parts + 1] = ("Only %d%s."):format(n, l.max and " at or below " .. Coins(l.max) or " "
+                .. "listed") end
             if not l.stacks and l.n > n then parts[#parts + 1] = "These are bought one auction at a time." end
             local usual = A.Average(l.key)
-            if usual then parts[#parts + 1] = ("Usual price %s each."):format(Coins(usual)) end
+            if usual then parts[#parts + 1] = ("Market price %s each."):format(Coins(usual)) end
             local why = B.Why(sum)
             if why then parts[#parts + 1] = W.C(W.YELLOW, why) end
             note, label = table.concat(parts, " "), ("Buy %d for %s"):format(n, Coins(sum))
@@ -432,8 +436,8 @@ end
 function B.Look(key, n, most, done)
     key = A.Key(key)
     if not key then return false, "That's not an item." end
-    if not A.Open() then return false, "Go to the auction house first." end
-    if now and now.state == "paying" then return false, "The last purchase isn't through yet." end
+    if not A.Open() then return false, "Visit the auction house first." end
+    if now and now.state == "paying" then return false, "The last purchase is still processing." end
     if now then Drop("stopped") end
     if look and look.asked then local old = look.asked; look = nil; A.Stop(old) end
     look = { key = key, n = max(1, min(MOST, floor(n or 1))), max = most, done = done }
@@ -450,17 +454,17 @@ local finding
 function B.Find(text, fn)
     text = strtrim(text or "")
     if finding then A.Stop(finding); finding = nil end
-    if text == "" then return fn(nil, "Type an item's name, or shift-click one while the box is active.") end
+    if text == "" then return fn(nil, "Type an item name, or Shift-click an item while the box is active.") end
     if text:find("item:%d") or tonumber(text) then
         local key = A.Key(text)
         if key and C_Item.DoesItemExistByID and Plain(C_Item.DoesItemExistByID(A.ItemID(key))) == false then key = nil end
         if key then return fn(key, Name(key)) end
-        return fn(nil, "There's no item with that ID.")
+        return fn(nil, "No item has that ID.")
     end
     text = text:match("%[(.-)%]") or text
     local id = Num((C_Item.GetItemInfoInstant(text)))
     if id then return fn(id, text) end
-    if not A.Open() then return fn(nil, "The game doesn't know that name yet. Shift-click the item, use its ID, or search at the auction house.") end
+    if not A.Open() then return fn(nil, "Unknown item name. Shift-click it, use its ID, or search at the auction house.") end
     -- The auction house searches parts of names: only the exact one counts, then the only one.
     local hits, only, only2 = {}, nil, nil
     local def
@@ -480,11 +484,11 @@ function B.Find(text, fn)
             finding = nil
             local key = hits[1] or (not only2 and only) or nil
             if key then return fn(key, Name(key)) end
-            fn(nil, only and "Several items have that in their name: type all of it." or "Nothing by that name is on sale.")
+            fn(nil, only and "Several items match: type the full name." or "No listings match that name.")
         end,
         failed = function(why)
             finding = nil
-            if why ~= "stopped" then fn(nil, "The auction house didn't answer: try again.") end
+            if why ~= "stopped" then fn(nil, "The auction house didn't respond: try again.") end
         end })
     finding = def
 end
@@ -533,32 +537,33 @@ function SOURCES.shopping()
     local out = {}
     for _, x in ipairs(CF.Loot.ShoppingMissing()) do out[#out + 1] = { x[1], x[2] } end
     local tasks = CF:Feature("loot", "taskList")
-    return out, tasks and tasks.active and "Nothing is missing from your shopping list."
-        or "Your shopping list is off. It's the Task list in Loot & Bags > Tasks."
+    return out, tasks and tasks.active and "Your shopping list is complete."
+        or "Your shopping list is off. Turn on Task list in Loot & Bags > Tasks."
 end
 function SOURCES.reagents()
     local out, crafts, Q = {}, CF.modules.crafts, CF.Crafts and CF.Crafts.Queue
-    if not (crafts and crafts.running and Q and Q.Missing) then return out, "This lists what your craft queue is missing. Professions is off." end
+    if not (crafts and crafts.running and Q and Q.Missing) then return out, "Shows missing craft queue materials. The "
+        .. "Professions module is off." end
     local ok, missing = CF.Try("craft queue", Q.Missing)
     for _, x in ipairs(ok and missing or {}) do if x.n and x.n > 0 then out[#out + 1] = { x.item, x.n } end end
-    return out, "Your craft queue isn't missing anything."
+    return out, "Your craft queue has everything it needs."
 end
 function SOURCES.watched()
     local out = {}
     for _, x in ipairs(A.Watch and A.Watch.All() or {}) do out[#out + 1] = { x.key, nil, x.max } end
-    return out, "Nothing is on your watch list."
+    return out, "Your watch list is empty."
 end
 function SOURCES.recent()
     local out = {}
     for _, key in ipairs(Recent()) do out[#out + 1] = { key } end
-    return out, "Nothing looked up yet."
+    return out, "No recent searches."
 end
 
 local function Look(p)
     if pick and pick.asked then A.Stop(pick.asked) end
     p.rows, p.row, p.why, p.asked = nil, nil, nil, nil
     pick = p
-    if not A.Open() then p.why = "Go to the auction house to see what's on sale." return TabDraw() end
+    if not A.Open() then p.why = "Visit the auction house to see listings." return TabDraw() end
     p.asked = A.Ask({ key = p.key, first = true,
         done = function(rows)
             p.asked = nil
@@ -570,7 +575,8 @@ local function Look(p)
         failed = function(why)
             p.asked = nil
             if pick ~= p or why == "stopped" then return end
-            p.why = why == "unknown" and "The game doesn't know that item yet: try again." or "The auction house didn't answer: try again."
+            p.why = why == "unknown" and "That item hasn't loaded yet: try again." or "The auction house didn't "
+                .. "respond: try again."
             TabDraw()
         end })
     TabDraw()
@@ -736,7 +742,7 @@ local function OfferRows()
             r = color[1], g = color[2], b = color[3], mark = p.row and p.row == r or not p.row and taken[r] or false,
             tip = function(tt)
                 if r.link and tt.SetHyperlink then tt:SetHyperlink(r.link) else tt:SetItemByID(A.ItemID(p.key)) end
-                tt:AddLine(p.stacks and "Click: as many as there are up to this price" or "Click: this auction", 0.4, 0.8, 1)
+                tt:AddLine(p.stacks and "Click: buy all up to this price" or "Click: select this auction", 0.4, 0.8, 1)
             end,
             onClick = function()
                 if p.stacks then
@@ -782,18 +788,19 @@ function TabDraw()
     local p = pick
     tab.right:SetShown(p ~= nil)
     tab.hint:SetShown(p == nil)
-    tab.hint:SetText(found and W.C(W.YELLOW, found) or "Search for an item above, or click one in the list.")
+    tab.hint:SetText(found and W.C(W.YELLOW, found) or "Search for an item above, or select one from the list.")
     if not p then drawn = nil return end
     tab.icon:SetTexture(Icon(p.key))
     tab.name:SetText(Name(p.key) .. (need and need > 1 and " x" .. need or "") .. Better(p.key))
     local usual, days = A.Average(p.key)
-    tab.usual:SetText(usual and ("Usual price: %s each, over %d days"):format(Coins(usual), days) or "No usual price yet: that takes 3 days")
+    tab.usual:SetText(usual and ("Market price: %s each (%d days)"):format(Coins(usual), days) or "No market price yet: "
+        .. "needs 3 days of data")
     local listed = 0
     for _, o in ipairs(p.rows or {}) do listed = listed + (o.quantity or 1) end
     tab.listed:SetText(p.rows and listed .. " listed" or "")
     tab.star:Update()
     tab.offersTitle:SetText(p.rows and #p.rows > 0 and ("Listings (%d)"):format(#p.rows) or "Listings")
-    tab.offers:SetData(p.rows and OfferRows() or {}, p.why or p.rows and "None on sale." or "Asking the auction house...")
+    tab.offers:SetData(p.rows and OfferRows() or {}, p.why or p.rows and "None listed." or "Loading listings...")
     local _, there = B.Cheapest(p.rows or {}, math.huge, p.max, not p.stacks)
     tab.of:SetText(p.rows and "of " .. there or "")
     tab.needed:SetShown(need ~= nil and need > 0)
@@ -802,18 +809,19 @@ function TabDraw()
     local n, sum, row, used, all, whole = Chosen()
     local text, label = p.note and p.note .. " " or "", "Buy"
     local after = ""
-    if p.why then label = "Look again"
-    elseif not p.rows then text = text .. "Asking what's on sale..."
-    elseif n == 0 then text = text .. (p.rows[1] and p.n > 0 and "Nothing you could buy at that price." or "")
+    if p.why then label = "Refresh"
+    elseif not p.rows then text = text .. "Loading listings..."
+    elseif n == 0 then text = text .. (p.rows[1] and p.n > 0 and "Nothing available at that price." or "")
     else
         label = ("Buy %d for %s"):format(n, Coins(sum))
         if p.stacks then
-            text = text .. ("%s each%s."):format(Coins(floor(sum / n + 0.5)), #used > 1 and " on average, the cheapest first" or ", the cheapest listing")
+            text = text .. ("%s each%s."):format(Coins(floor(sum / n + 0.5)), #used > 1 and " on average, lowest first" or ", "
+                .. "the lowest listing")
             if n < p.n then text = text .. (" Only %d of the %d you want."):format(n, p.n) end
-        elseif all > n and not p.row then text = text .. ("One auction at a time: %d for %s in all."):format(all, Coins(whole))
-        else text = text .. (p.row and "The one you picked." or "The cheapest listing.") end
+        elseif all > n and not p.row then text = text .. ("One auction at a time: %d for %s total."):format(all, Coins(whole))
+        else text = text .. (p.row and "Your selected listing." or "The lowest listing.") end
         local why, have = B.Why(sum), Num(GetMoney())
-        after = why and W.C(W.YELLOW, why) or have and ("You have %s left after this."):format(Coins(have - sum)) or ""
+        after = why and W.C(W.YELLOW, why) or have and ("You'll have %s left."):format(Coins(have - sum)) or ""
     end
     tab.sum:SetText(found and W.C(W.YELLOW, found) or text)
     tab.info:SetShown((tab.sum:GetText() or "") ~= "")
@@ -841,7 +849,7 @@ local function Build(p)
 
     -- The item
     p.form = CreateFrame("Frame", nil, p)
-    p.box = W.EditBox(p.form, 200, "Search an item: name, ID or link")
+    p.box = W.EditBox(p.form, 200, "Search by name, ID or link")
     p.box:ClearAllPoints()
     p.box:SetPoint("TOPLEFT")
     p.box:SetPoint("TOPRIGHT", -72, 0)
@@ -888,7 +896,7 @@ local function Build(p)
         l:SetPoint("TOPLEFT", x, -113)
         l:SetText(text)
     end
-    Label("Pay up to, each", 0)
+    Label("Max unit price", 0)
     p.most = W.MoneyBox(r, function(text)
         if p.filling or not pick then return end
         pick.max, pick.row = B.Parse(text), nil
@@ -897,7 +905,7 @@ local function Build(p)
         TabDraw()
     end)
     p.most:SetPoint("TOPLEFT", 0, -128)
-    for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "The most to pay for one. Empty: any price.") end
+    for _, b in ipairs(p.most.boxes) do W.Tooltip(b, "The most you'll pay per unit. Leave empty for no limit.") end
     Label("Quantity", 156)
     p.many = W.EditBox(r, 46, "", function(text)
         if p.filling or not pick then return end
@@ -921,7 +929,7 @@ local function Build(p)
     p.needed:SetPoint("TOPRIGHT", 0, -110)
     p.twenty:SetPoint("TOPRIGHT", 0, -110)
     p.one:SetPoint("RIGHT", p.twenty, "LEFT", -2, 0)
-    W.Tooltip(p.needed, "As many as the list still says you need")
+    W.Tooltip(p.needed, "The amount your list still needs")
     p.skip = W.Button(r, "Skip", 66, 28, function()
         if now or not pick then return end
         local key, n, most = Next(pick.key)
@@ -931,7 +939,7 @@ local function Build(p)
         TabDraw()
     end)
     p.skip:SetPoint("TOPLEFT", 0, -161)
-    W.Tooltip(p.skip, "On to the next one in the list, without buying this")
+    W.Tooltip(p.skip, "Skip to the next item without buying")
     p.buy = W.Primary(W.Button(r, "Buy", 190, 28, Buy))
     p.buy:SetPoint("TOPLEFT", 74, -161)
     p.buy:SetPoint("TOPRIGHT", 0, -161)
@@ -942,7 +950,7 @@ local function Build(p)
         if pick then return pick.key, pick.max and pick.max > 0 and pick.max or nil end
     end, function()
         if pick and not now then pick.note = nil; Look(pick) end
-    end, "Looks again what's on sale")
+    end, "Refresh listings")
 
     local function Layout()
         local top = A.Split(p, FORM_H)
@@ -955,12 +963,13 @@ end
 
 feature = CF:NewFeature("market", {
     key = "buy", page = "buying", label = "Buy tab",
-    tip = "Search an item, or pick one from your shopping list, the materials your craft queue still needs or your watch list, and buy the cheapest up to a number and a price you set. What stacks takes two clicks: the first asks for the real price, the second pays it, and it's never more than the button said. The two amounts below count for every purchase made through Market, also while this is off.",
+    tip = "Buys the cheapest listings from a search, shopping list, craft queue or watch list. Stackables need a second "
+        .. "click to confirm.",
     options = {
-        { key = "reserve", label = "Never go below (gold)", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 0,
-            tip = "No purchase here may leave you with less." },
-        { key = "askOver", label = "Ask again over (gold)", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 50,
-            tip = "One more click for a single auction that costs more than this. 0: never." },
+        { key = "reserve", label = "Minimum gold to keep", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 0,
+            tip = "Purchases can't take you below this." },
+        { key = "askOver", label = "Confirm purchases above (gold)", kind = "stepper", min = 0, max = 100000, step = 5, big = 100, default = 50,
+            tip = "Asks for an extra click on single auctions above this price. 0 = never." },
     },
     Enable = function() A.PanelChanged() end,
     Disable = function() pick = nil; A.PanelChanged() end,
@@ -970,7 +979,7 @@ feature = CF:NewFeature("market", {
 A.Tab({ key = "buy", label = "Search", order = 10, group = "buy", wide = 690, when = function() return feature.active end,
     build = Build,
     show = function() Fresh(); TabDraw() end,
-    hide = function() if pick and pick.asked then A.Stop(pick.asked); pick.asked = nil; pick.why = "Look again to see what's on sale." end end,
+    hide = function() if pick and pick.asked then A.Stop(pick.asked); pick.asked = nil; pick.why = "Refresh to see listings." end end,
 })
 A.OnOpen(function() if feature.active and A.TabShown("buy") then Fresh() end end)
 A.OnClose(function() pick, found, spent = nil, nil, 0; TabDraw() end)     -- what was on sale then says nothing about the next visit
@@ -996,7 +1005,7 @@ local function ShopDraw()
         if price then sum = sum + price * need else unknown = unknown + 1 end
         rows[#rows + 1] = { title = Name(key), icon = Icon(key), itemID = A.ItemID(key), sub = ("Need %d%s"):format(need, price and ", " .. Coins(price) .. " each" or ""),
             value = price and Coins(price * need) or W.C(W.GREY, "no price"), tag = x[3] == "reagents" and { "Craft queue", 0.55, 0.75, 1 } or nil,
-            button = { "Buy", function() B.Show(key, need) end, "Shows what's on sale, under Buy. Nothing is bought yet." }, onClick = function() B.Show(key, need) end }
+            button = { "Buy", function() B.Show(key, need) end, "Shows listings in the Buy tab. Nothing is bought yet." }, onClick = function() B.Show(key, need) end }
     end
     local _, why = SOURCES.shopping()
     shop.list:SetData(rows, why)
@@ -1024,7 +1033,7 @@ A.Tab({ key = "shopping", label = "Shopping list", order = 40, when = function()
         B.ItemBox(p.box, AddWanted)
         p.many = W.EditBox(p, 44, "1")
         p.many:SetPoint("TOPRIGHT", -62, 0)
-        W.Tooltip(p.many, "How many")
+        W.Tooltip(p.many, "Quantity")
         p.add = W.Button(p, "Add", 56, 24, function() p.box:ClearFocus(); AddWanted(p.box:GetText()) end)
         p.add:SetPoint("TOPRIGHT")
         p.found = W.Text(p, 11, 1, 0.8, 0.2)
@@ -1043,7 +1052,7 @@ A.OnPrices(function() TabDraw(); ShopDraw() end)
 CF.On("BAG_UPDATE_DELAYED", function() if feature.active then TabDraw(); ShopDraw() end end)
 
 A.Command("buy", function(text)
-    if not feature.active then return Say("the Buy tab is off: switch it on in /cf > Market > Buying.") end
+    if not feature.active then return Say("the Buy tab is off: turn it on in /cf > Market > Buying.") end
     if not A.OpenTab("buy") then return end
     if text ~= "" then tab.box:SetText(text); Search(text) end
 end, "/cf buy <item>")

@@ -26,7 +26,7 @@ local _, CF = ...
 local M = CF:NewModule("map", {
     title = "Map & Travel",
     short = "World map, waypoints, flights and gathering",
-    description = "The world map, places and waypoints, flight and boat timers, and herbs, ore and chests around you.",
+    description = "World map upgrades, waypoints, flight and boat timers, and herb, ore and chest locations.",
     group = "world",
     offByDefault = true,
     defaults = {},
@@ -38,12 +38,12 @@ local Plain = CF.Plain
 
 M.pages = {}
 for _, t in ipairs({
-    { "world", "World map" },
+    { "world", "World Map" },
     { "places", "Places" },
-    { "zone", "Zone info" },
+    { "zone", "Zone Info" },
     { "waypoint", "Waypoint" },
-    { "travel", "Flights & boats" },
-    { "objects", "Herbs, ore & chests" },
+    { "travel", "Flights & Boats" },
+    { "objects", "Herbs, Ore & Chests" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("map", { key = t[1], label = t[2], note = t[3] })
 end

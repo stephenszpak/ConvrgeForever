@@ -39,7 +39,7 @@ assert(page and page.key == 2589 and page.chart:IsShown())
 local text = {}
 for _, r in ipairs(page.list.data) do text[#text + 1] = r.cols[1] .. "=" .. r.cols[2] end
 text = table.concat(text, "\n")
-assert(text:find("20%% higher") and text:find("Usual price, over 5 days") and text:find("2 h ago"), text)
+assert(text:find("20%% higher") and text:find("Market price %(5 days") and text:find("2 h ago"), text)
 for _, r in ipairs(page.list.data) do if r.tip then T.try("tip", r.tip, GameTooltip) end end
 page.search:SetText("cop"); assert(#page.items.data > 0 and page.items.data[1].title:lower():find("cop"))
 page.items.data[1].onClick(); assert(page.key ~= 2589 and page.right:IsShown()); page.search:SetText("")

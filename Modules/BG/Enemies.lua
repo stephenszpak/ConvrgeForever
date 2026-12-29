@@ -143,7 +143,7 @@ function K.Add(name, unit)
     local list, key = Store(), name:lower()
     if key == (CF.PlayerName() or ""):lower() then return nil, "That's you." end
     if list[key] then return nil, list[key].name .. " is already on the list." end
-    if K.Count() >= KOS_MOST then return nil, ("The list is full (%d names)."):format(KOS_MOST) end
+    if K.Count() >= KOS_MOST then return nil, ("The KoS list is full (%d names)."):format(KOS_MOST) end
     local e = { name = name, note = "", added = time() }
     list[key] = e
     if unit then
@@ -159,7 +159,7 @@ function K.AddTarget()
     if not Ask(UnitExists, "target") then return nil, "Target a player first." end
     if not Ask(UnitIsPlayer, "target") then return nil, "Your target isn't a player." end
     local name = E.FullName("target")
-    if not name then return nil, "The game hides that player's name right now." end
+    if not name then return nil, "That player's name is hidden right now." end
     return K.Add(name, "target")
 end
 
@@ -368,7 +368,8 @@ local function Use(f, on)
     -- Nothing tells you why the list stays empty, so say it, once
     if on and not E.told and E.PlatesOff() then
         E.told = true
-        Say("enemy nameplates are off, so only players you target or point at are noticed. The game's own key for nameplates switches them on.")
+        Say("enemy nameplates are off, so only players you target or mouse over are detected. Turn them on with the "
+            .. "nameplate keybind.")
     end
 end
 
@@ -428,7 +429,7 @@ NewKos = function(p, e)
     local what = What(p.level, p.class)
     local who = p.name .. (what ~= "" and ", " .. what or "")
     CF.Alerts.Show({ key = "bg.kos." .. p.key, icon = SKULL, color = { 1, 0.25, 0.2 }, seconds = kos:Opt("seconds"),
-        text = "Kill on sight: " .. who, sound = kos:Opt("sound") and (SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) or nil })
+        text = "KoS: " .. who, sound = kos:Opt("sound") and (SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959) or nil })
     -- An alert has room for one line: the note goes to your own chat window
     Say("kill on sight: " .. who .. (e.zone and " in " .. e.zone or "") .. (e.note ~= "" and ". " .. e.note or ""))
 end
@@ -581,12 +582,12 @@ local function Tip(owner, p, locked)
     if p.guild then t:AddLine("<" .. p.guild .. ">", 0.65, 0.65, 0.65) end
     if p.kos then
         local e = Store()[p.key]
-        t:AddLine("On your kill on sight list" .. (e and e.note ~= "" and ": " .. e.note or ""), 1, 0.35, 0.3, true)
+        t:AddLine("On your KoS list" .. (e and e.note ~= "" and ": " .. e.note or ""), 1, 0.35, 0.3, true)
     end
-    if p.n <= 0 then t:AddLine("Out of sight for " .. Ago(GetTime() - p.seen), 0.75, 0.75, 0.75) end
-    if locked then t:AddLine("Came during the fight: can be clicked once it's over.", 1, 0.8, 0.4, true)
-    else t:AddLine("Click to target, if close enough", 0.4, 0.9, 0.4) end
-    if E.PlatesOff() then t:AddLine("Enemy nameplates are off, so this list misses almost everyone.", 1, 0.8, 0.4, true) end
+    if p.n <= 0 then t:AddLine("Not seen for " .. Ago(GetTime() - p.seen), 0.75, 0.75, 0.75) end
+    if locked then t:AddLine("Spotted in combat: clickable once it ends.", 1, 0.8, 0.4, true)
+    else t:AddLine("Click to target if in range", 0.4, 0.9, 0.4) end
+    if E.PlatesOff() then t:AddLine("Enemy nameplates are off, so most enemies won't be detected.", 1, 0.8, 0.4, true) end
     t:Show()
 end
 
@@ -637,8 +638,8 @@ local function MakeView(f)
                         Learn(e, p.key, p.guid, p.class, p.level)
                         Seen(e)
                     end
-                    Say(e and e.name .. " is on your kill on sight list now." or why)
-                end, "Put this player on your kill on sight list")
+                    Say(e and e.name .. " added to your KoS list." or why)
+                end, "Add this player to your KoS list")
                 plus:SetFrameLevel(holder:GetFrameLevel() + 30)
                 plus:SetPoint("RIGHT", r, "RIGHT", -1, 0)
                 self.plus[i] = plus
@@ -707,7 +708,7 @@ local function MakeView(f)
     end
 
     CF.Layout.Register(KEY, {
-        frame = holder, label = "Nearby enemies", default = { "RIGHT", "RIGHT", -260, 60 }, place = true, fixedSize = true, edge = "TOP",
+        frame = holder, label = "Nearby Enemies", default = { "RIGHT", "RIGHT", -260, 60 }, place = true, fixedSize = true, edge = "TOP",
         active = function() return f.active end,
         preview = function(show)
             f.preview = show and f.active or false
@@ -722,31 +723,30 @@ end
 -- The features
 ---------------------------------------------------------------------------
 local function Has(key) return function(f) return f:Opt(key) end end
-local PLACES = "Only while enemy nameplates are on does this notice who comes near, and only as far as nameplates reach. "
+local PLACES = "Requires enemy nameplates. "
 
 nearby = CF:NewFeature("bg", {
     key = "nearbyEnemies", label = "Nearby Enemies", page = "world",
-    tip = "A list of enemy players seen lately, with their class and level, and an alert for new ones. Click one to target them. "
-        .. PLACES .. "Your target, focus and mouse and your group's targets count too. "
-        .. "Someone in stealth isn't noticed. In a fight, newcomers stand below the others with a lock until it's over.",
+    tip = "Lists nearby enemy players with class and level, with alerts. Click to target. "
+        .. PLACES .. "Can't detect stealth.",
     options = {
-        { key = "title", label = "How many, above the list", default = true },
+        { key = "title", label = "Show enemy count", default = true },
         { key = "icons", label = "Class icons", default = true },
         { key = "guild", label = "Guild names", default = false },
-        { key = "forget", label = "Forget after, seconds", kind = "stepper", min = 10, max = 300, step = 10, big = 60, default = 60 },
-        { key = "rows", label = "Rows at most", kind = "stepper", min = 1, max = 20, step = 1, big = 5, default = 8 },
+        { key = "forget", label = "Forget after (sec)", kind = "stepper", min = 10, max = 300, step = 10, big = 60, default = 60 },
+        { key = "rows", label = "Max rows", kind = "stepper", min = 1, max = 20, step = 1, big = 5, default = 8 },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 400, step = 10, big = 50, default = 200 },
         { key = "height", label = "Row height", kind = "stepper", min = 14, max = 32, step = 1, big = 4, default = 18 },
-        { key = "opacity", label = "Background, %", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 50 },
-        { key = "alert", label = "Tell me about new ones", default = true },
-        { key = "sound", label = "With a sound", default = true, when = Has("alert") },
-        { key = "who", label = "About", kind = "choice", default = "any", when = Has("alert"),
-            choices = { { "any", "Anyone" }, { "level", "From a level up" }, { "skull", "Skull level (??) only" } } },
-        { key = "least", label = "From level", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 50,
+        { key = "opacity", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 50 },
+        { key = "alert", label = "Alert me to new enemies", default = true },
+        { key = "sound", label = "Play a sound", default = true, when = Has("alert") },
+        { key = "who", label = "Alert for", kind = "choice", default = "any", when = Has("alert"),
+            choices = { { "any", "Anyone" }, { "level", "Minimum level" }, { "skull", "Skull level (??) only" } } },
+        { key = "least", label = "Minimum level", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 50,
             when = function(f) return f:Opt("alert") and f:Opt("who") == "level" end },
-        { key = "again", label = "The same one again after, minutes", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 5, when = Has("alert") },
-        { key = "quiet", label = "Not in inns, cities and sanctuaries", default = true },
-        { key = "battlegrounds", label = "Also in battlegrounds", default = false },
+        { key = "again", label = "Repeat alert after (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 5, when = Has("alert") },
+        { key = "quiet", label = "Disable in inns, cities and sanctuaries", default = true },
+        { key = "battlegrounds", label = "Enable in battlegrounds", default = false },
     },
     Enable = function(f)
         CF.AfterCombat("bg.nearby", function()
@@ -776,15 +776,15 @@ nearby = CF:NewFeature("bg", {
 
 kos = CF:NewFeature("bg", {
     key = "killOnSight", label = "Kill on Sight", page = "world",
-    tip = "An alert, louder than the one for other enemies, when a player on your own list is seen. The list is on the Kill on Sight page. "
-        .. PLACES .. "It's only for you: nobody is told who's on it.",
+    tip = "Plays a loud alert when a player on your KoS list is spotted. "
+        .. PLACES .. "Your list is private.",
     options = {
-        { key = "sound", label = "With a sound", default = true },
-        { key = "seconds", label = "Show it for, seconds", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 8 },
-        { key = "again", label = "The same one again after, minutes", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 3 },
-        { key = "quiet", label = "Not in inns, cities and sanctuaries", default = false },
-        { key = "battlegrounds", label = "Also in battlegrounds", default = true },
-        { label = "Open the list", kind = "button", click = function() CF.Open("bg", "kos") end },
+        { key = "sound", label = "Play a sound", default = true },
+        { key = "seconds", label = "Alert duration (sec)", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 8 },
+        { key = "again", label = "Repeat alert after (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 10, default = 3 },
+        { key = "quiet", label = "Disable in inns, cities and sanctuaries", default = false },
+        { key = "battlegrounds", label = "Enable in battlegrounds", default = true },
+        { label = "Open KoS list", kind = "button", click = function() CF.Open("bg", "kos") end },
     },
     Enable = function(f) Use(f, true); Changed() end,
     Disable = function(f) Use(f, false); Changed() end,
@@ -811,7 +811,8 @@ local function Told(p, e, why)
         p.name:ClearFocus()
         -- Two people can share a first name, and only the whole one is unique
         local short = Ask(RegionalUniqueNamesEnabled) and not e.name:find(" ", 1, true)
-        p.said, p.bad = e.name .. (short and " added. That's a first name only: write the surname too, or it matches nobody who has one." or " added."), short
+        p.said, p.bad = e.name .. (short and " added by first name only. Add the surname too, or players who have one "
+            .. "won't match." or " added."), short
         picked = e.name:lower()
     else
         p.said, p.bad = why, true
@@ -820,18 +821,18 @@ local function Told(p, e, why)
 end
 
 local function BuildPage(p)
-    p.on = W.Check(p, "Tell me when one of them is seen", function() return kos.db and kos.db.on end,
-        function(v) kos:Set(v) end, "The Kill on Sight feature on the World PvP page. More settings for it are there.", function() CF.RefreshCurrent() end)
+    p.on = W.Check(p, "Alert me when one is spotted", function() return kos.db and kos.db.on end,
+        function(v) kos:Set(v) end, "More options under Kill on Sight on the World PvP page.", function() CF.RefreshCurrent() end)
     p.on:SetPoint("TOPLEFT")
 
-    p.name = W.EditBox(p, 200, "Name and surname")
+    p.name = W.EditBox(p, 200, "First name and surname")
     p.name:SetPoint("TOPLEFT", 0, -32)
     p.name:SetMaxLetters(64)
     local function Add() Told(p, K.Add(p.name:GetText())) end
     p.name:SetScript("OnEnterPressed", Add)
     p.add = W.Primary(W.Button(p, "Add", 70, 24, Add))
     p.add:SetPoint("LEFT", p.name, "RIGHT", 8, 0)
-    p.target = W.Button(p, "Add my target", 120, 24, function() Told(p, K.AddTarget()) end)
+    p.target = W.Button(p, "Add target", 120, 24, function() Told(p, K.AddTarget()) end)
     p.target:SetPoint("LEFT", p.add, "RIGHT", 8, 0)
     p.status = W.Text(p, 12, 0.6, 0.63, 0.67)
     W.Span(p.status, p, 0, 64, nil, 6)
@@ -860,9 +861,10 @@ local function RefreshPage(p)
     p.on.Refresh()
     local text, warn = p.said, p.bad
     if not text then
-        if not (kos.db and kos.db.on) then text = "It's switched off: the list is kept, but nobody is looked for."
-        elseif E.PlatesOff() then text, warn = "Enemy nameplates are off, so only players you target or point at are noticed.", true
-        else text = "Seen by their nameplate, or when you or your group target them. Click a name to write a note." end
+        if not (kos.db and kos.db.on) then text = "Alerts are off. Your list is kept, but nobody is tracked."
+        elseif E.PlatesOff() then text, warn = "Enemy nameplates are off, so only players you target or mouse over are "
+            .. "detected.", true
+        else text = "Spotted by nameplate, or when you or your group target them. Click a name to add a note." end
     end
     p.said, p.bad = nil, nil
     p.status:SetText(text)
@@ -876,7 +878,7 @@ local function RefreshPage(p)
         rows[i] = {
             title = e.name .. (e.level and "|cff9aa0a8  " .. What(e.level) .. "|r" or ""), r = r, g = g, b = b,
             sub = (e.was and "Was " .. e.was .. ". " or "") .. note,
-            value = e.seen and (e.zone or "Seen") or "Never seen", below = e.seen and When(e.seen) or "Added " .. When(e.added),
+            value = e.seen and (e.zone or "Seen") or "Never spotted", below = e.seen and When(e.seen) or "Added " .. When(e.added),
             mark = key == picked,
             onClick = function() picked = key; p.note:SetText(e.note or ""); CF.RefreshCurrent() end,
             tip = function(t)
@@ -891,12 +893,12 @@ local function RefreshPage(p)
             end },
         }
     end
-    p.list:SetData(rows, "Nobody is on your list. Write a name above, or target a player and press Add my target.")
+    p.list:SetData(rows, "Your KoS list is empty. Type a name above, or target a player and click Add target.")
     local e = picked and Store()[picked]
     if not e then picked = nil end
     p.note:SetShown(e ~= nil)
     p.save:SetShown(e ~= nil)
-    if e then p.note.placeholder:SetText("A note about " .. e.name) end
+    if e then p.note.placeholder:SetText("Note for " .. e.name) end
     if e and p.noted ~= picked then p.note:SetText(e.note or "") end
     p.noted = picked
 end
@@ -908,6 +910,7 @@ BG.commands.kos = function(rest)
     if rest == "" then return CF.Open("bg", "kos") end
     local e, why
     if rest:lower() == "target" or rest == "%t" then e, why = K.AddTarget() else e, why = K.Add(rest) end
-    Say(e and e.name .. " is on your kill on sight list now." .. (kos.active and "" or " The feature is off, so you aren't told when they're seen.") or why)
+    Say(e and e.name .. " added to your KoS list." .. (kos.active and "" or " Alerts are off, so you won't be "
+        .. "told when they're spotted.") or why)
 end
-BG.usage[#BG.usage + 1] = "kos [name | target]  - the kill on sight list, or put someone on it"
+BG.usage[#BG.usage + 1] = "kos [name | target]  - open the KoS list, or add someone to it"

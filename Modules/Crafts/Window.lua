@@ -284,7 +284,8 @@ function K.SearchAH(id)
     local ok, typed = CF.Try("auction house search", frame.SetSearchText, frame, name)
     if not ok then return false end
     if not typed then Say("open the Buy tab first.") return true end
-    if not (frame.BrowseResultsFrame and frame.BrowseResultsFrame:IsVisible()) then Say("its name is in the search box: press Search.") return true end
+    if not (frame.BrowseResultsFrame and frame.BrowseResultsFrame:IsVisible()) then Say("the name is in the search box: "
+        .. "click Search.") return true end
     if A.IsThrottledMessageSystemReady and not A.IsThrottledMessageSystemReady() then Say("the auction house is still busy, click again in a moment.") return true end
     local order = Enum.AuctionHouseSortOrder
     A.SendBrowseQuery({ searchString = name, filters = {},
@@ -304,7 +305,7 @@ local function ItemTip(id)
         tt:SetItemByID(id)
         if K.Gather then K.Gather.Tip(tt, id) end
         local f = CF:Feature("crafts", "ahSearch")
-        Hint(tt, f.active and atAH and "Shift-click: search for it" or "Shift-click: put it in the chat line")
+        Hint(tt, f.active and atAH and "Shift-click: search for it" or "Shift-click: link in chat")
     end
 end
 K.ItemTip = ItemTip
@@ -312,12 +313,13 @@ K.ItemTip = ItemTip
 ---------------------------------------------------------------------------
 -- The recipe that's picked
 ---------------------------------------------------------------------------
-local WHERE = { trainer = "Trainer", vendor = "Vendor", drop = "Drop", quest = "Quest", item = "A recipe item", start = "Known from the start" }
+local WHERE = { trainer = "Trainer", vendor = "Vendor", drop = "Drop", quest = "Quest", item = "Recipe item", start = "Known "
+    .. "by default" }
 
 function K.SourceRow(s)
     local who, more = s.from, 0
     if s.who and s.who[1] then who, more = s.who[1].name, #s.who - 1 end
-    if s.kind == "drop" and not who then who = "all over the world" end
+    if s.kind == "drop" and not who then who = "world drop" end
     local p = s.who and s.who[1]
     return {
         text = (WHERE[s.kind] or s.kind) .. (who and ": " .. who or "") .. (more > 0 and " and " .. more .. " more" or ""),
@@ -329,16 +331,16 @@ function K.SourceRow(s)
                 tt:AddDoubleLine(x.name, x.map and CF.Map.MapName(x.map) or "", 0.9, 0.9, 0.9, 0.7, 0.7, 0.7)
             end
             if s.from then tt:AddLine(s.from, 0.9, 0.9, 0.9, true) end
-            if s.old then tt:AddLine("Known from Classic; it may differ here.", 0.7, 0.7, 0.7, true) end
-            if p and p.map and p.x then Hint(tt, "Click: show the way") end
+            if s.old then tt:AddLine("Classic data; may differ here.", 0.7, 0.7, 0.7, true) end
+            if p and p.map and p.x then Hint(tt, "Click: set a waypoint") end
         end,
         click = p and p.map and p.x and function() CF.Map.Go(p.map, p.x, p.y, p.name) end or nil,
     }
 end
 
 function K.ColorTip(tt)
-    tt:SetText("The skill at which its color changes", 1, 1, 1)
-    tt:AddLine("Orange: always a skill point. Yellow: often. Green: seldom. Grey: none any more.", 0.8, 0.8, 0.8, true)
+    tt:SetText("Skill-Up Colors", 1, 1, 1)
+    tt:AddLine("Orange: guaranteed skill-up. Yellow: likely. Green: unlikely. Gray: none.", 0.8, 0.8, 0.8, true)
 end
 
 local function InfoRows(f, r)
@@ -352,10 +354,10 @@ local function InfoRows(f, r)
     if f:Opt("skill") then
         local rank = K.Rank(r.line)
         Head("Skill", rank and tostring(rank) or "")
-        Row("Orange, yellow, green, grey at", ("%s %s %s %s"):format(Colored("orange", r.guess and "?" or r.learn or "?"),
+        Row("Orange, yellow, green, gray at", ("%s %s %s %s"):format(Colored("orange", r.guess and "?" or r.learn or "?"),
             Colored("yellow", r.yellow or "?"), Colored("green", r.green or "?"), Colored("grey", r.grey or "?")), K.ColorTip)
         local chance = rank and K.Chance(r, rank)
-        Row("Chance of a skill point", chance and Colored(K.Color(r, rank), ("%s%d%%"):format(chance > 0 and chance < 1 and "about " or "", chance * 100 + 0.5)) or "?")
+        Row("Skill-up chance", chance and Colored(K.Color(r, rank), ("%s%d%%"):format(chance > 0 and chance < 1 and "about " or "", chance * 100 + 0.5)) or "?")
     end
     if f:Opt("reagents") then
         Head("Materials", "bags, bank, alts")
@@ -365,22 +367,22 @@ local function InfoRows(f, r)
                 ItemTip(g[1]), function() K.ItemClick(g[1]) end)
         end
         local n, all = K.Makes(r), K.Makes(r, true)
-        Row("You can make", all > n and ("%d, %d with the bank"):format(n, all) or tostring(n))
+        Row("Can make", all > n and ("%d, %d with the bank"):format(n, all) or tostring(n))
     end
     if f:Opt("money") then
         local p = K.Profit(r)
-        Head("Money")
-        Row("Materials cost", #p.unknown == #r.reagents and W.C(W.GREY, "not known") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost), function(tt)
+        Head("Cost and profit")
+        Row("Materials cost", #p.unknown == #r.reagents and W.C(W.GREY, "unknown") or (#p.unknown > 0 and "over " or "") .. K.Short(p.cost), function(tt)
             tt:SetText("Materials cost", 1, 1, 1)
             for _, g in ipairs(r.reagents) do
                 local unit, from = K.Unit(g[1])
-                tt:AddDoubleLine(g[2] .. " " .. K.ItemName(g[1]), unit and ("%s (%s)"):format(K.Short(unit * g[2]), from) or "not known", 0.9, 0.9, 0.9, 1, 1, 1)
+                tt:AddDoubleLine(g[2] .. " " .. K.ItemName(g[1]), unit and ("%s (%s)"):format(K.Short(unit * g[2]), from) or "unknown", 0.9, 0.9, 0.9, 1, 1, 1)
             end
         end)
         if r.item then
-            Row("Sells for, after the auction cut", p.sale and K.Short(p.sale) or W.C(W.GREY, "not known"))
-            if p.vendor and p.vendor > 0 then Row("A vendor pays", K.Short(p.vendor)) end
-            Row(p.profit and p.profit < 0 and "Loss" or "Profit", p.profit and K.Tint(p, K.Short(p.profit) .. (p.percent and (" (%d%%)"):format(floor(p.percent + 0.5)) or "")) or W.C(W.GREY, "not known"))
+            Row("Sells for (after auction cut)", p.sale and K.Short(p.sale) or W.C(W.GREY, "unknown"))
+            if p.vendor and p.vendor > 0 then Row("Vendor price", K.Short(p.vendor)) end
+            Row(p.profit and p.profit < 0 and "Loss" or "Profit", p.profit and K.Tint(p, K.Short(p.profit) .. (p.percent and (" (%d%%)"):format(floor(p.percent + 0.5)) or "")) or W.C(W.GREY, "unknown"))
         end
     end
     local list = f:Opt("history") and r.item and K.History(r.item) or {}
@@ -389,15 +391,15 @@ local function InfoRows(f, r)
         for _, x in ipairs(list) do lo, hi = min(lo, x[2]), max(hi, x[2]) end
         Head("Price, last 30 days", lo < hi and K.Short(lo) .. " to " .. K.Short(hi) or K.Short(lo))
         rows[#rows + 1] = { spark = Points(list), tip = function(tt)
-            tt:SetText("Prices seen", 1, 1, 1)
+            tt:SetText("Prices recorded", 1, 1, 1)
             for i = #list, max(1, #list - 9), -1 do tt:AddDoubleLine(date("%b %d", list[i][1] * DAY + DAY / 2), K.Short(list[i][2]), 0.7, 0.7, 0.7, 1, 1, 1) end
         end }
     end
     if f:Opt("sources") then
-        Head("Comes from")
+        Head("Source")
         local from = K.Reachable(r)
         for i = 1, min(4, #from) do rows[#rows + 1] = K.SourceRow(from[i]) end
-        if #from == 0 then Row(W.C(W.GREY, "Not known")) end
+        if #from == 0 then Row(W.C(W.GREY, "Unknown")) end
     end
     return rows
 end
@@ -410,7 +412,7 @@ local function DrawInfo(f)
     if not r then return end
     for _, g in ipairs(r.reagents) do K.Notice(g[1]) end
     if r.item then K.Notice(r.item) end
-    panel.star.text:SetText(K.IsFavorite(r.id) and "Not a favorite" or "Favorite")
+    panel.star.text:SetText(K.IsFavorite(r.id) and "Remove favorite" or "Favorite")
     panel:Fill(InfoRows(f, r))
 end
 
@@ -435,7 +437,7 @@ local function InfoOn(f, page)
             if r and K.Queue then K.Queue.Add(r.id, K.Queue.Amount()) end
         end)
         panel.queue:SetPoint("BOTTOMLEFT", PAD, PAD)
-        W.Tooltip(panel.queue, "Adds as many as the window's own box says.")
+        W.Tooltip(panel.queue, "Adds the amount entered in the window.")
         panel.star = W.Button(panel, "Favorite", 100, 20, function()
             local r = K.Selected()
             if r then K.SetFavorite(r.id, not K.IsFavorite(r.id)); DrawInfo(f) end
@@ -450,21 +452,21 @@ local function InfoOn(f, page)
 end
 
 info = CF:NewFeature("crafts", {
-    key = "recipeInfo", label = "Facts about the recipe", page = "window",
-    tip = "A panel beside the profession window: when the recipe turns yellow, green and grey, what you have of the materials, cost and profit, "
-        .. "prices seen lately and where the recipe comes from. Prices are those Auctionator or our Consumables know: nothing is searched for. With Crafting window on it only stands beside the game's own window.",
+    key = "recipeInfo", label = "Recipe details", page = "window",
+    tip = "Shows skill-up levels, materials, cost, profit, price history and source beside the default profession window.",
     options = {
-        { key = "skill", label = "Skill levels and the chance of a point", default = true },
-        { key = "reagents", label = "Materials you have, and how many you can make", default = true },
+        { key = "skill", label = "Skill-up levels and chance", default = true },
+        { key = "reagents", label = "Materials owned and how many you can make", default = true },
         { key = "money", label = "Cost, price and profit", default = true },
-        { key = "history", label = "Prices of the last 30 days", default = true, tip = "Remembers the prices we happen to see, one a day." },
-        { key = "sources", label = "Where the recipe comes from", default = true },
-        { key = "cut", label = "The auction house keeps, in percent", kind = "stepper", min = 0, max = 15, step = 1, big = 5, default = 5 },
-        { key = "low", label = "Grey below a profit of, percent of the cost", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
-        { key = "good", label = "Green from a profit of, percent of the cost", kind = "stepper", min = 0, max = 300, step = 5, big = 50, default = 30 },
-        { key = "side", label = "Side of the window", kind = "choice", choices = { { "RIGHT", "Right" }, { "LEFT", "Left" } }, default = "RIGHT" },
-        { key = "gap", label = "Space for what's already on the right", kind = "stepper", min = 0, max = 400, step = 4, big = 40, default = 48,
-          tip = "The game has its tabs there, and EllesmereUI's profession window can show lists there.", when = function(f) return f:Opt("side") == "RIGHT" end },
+        { key = "history", label = "30-day price history", default = true, tip = "Records one price per day from the "
+            .. "prices you see." },
+        { key = "sources", label = "Recipe source", default = true },
+        { key = "cut", label = "Auction house cut (%)", kind = "stepper", min = 0, max = 15, step = 1, big = 5, default = 5 },
+        { key = "low", label = "Gray below this profit (% of cost)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
+        { key = "good", label = "Green above this profit (% of cost)", kind = "stepper", min = 0, max = 300, step = 5, big = 50, default = 30 },
+        { key = "side", label = "Window side", kind = "choice", choices = { { "RIGHT", "Right" }, { "LEFT", "Left" } }, default = "RIGHT" },
+        { key = "gap", label = "Gap for other panels on the right", kind = "stepper", min = 0, max = 400, step = 4, big = 40, default = 48,
+          tip = "Leaves room for the default tabs or EllesmereUI's lists.", when = function(f) return f:Opt("side") == "RIGHT" end },
         { key = "width", label = "Width", kind = "stepper", min = 200, max = 400, step = 10, big = 50, default = 250 },
     },
     events = {
@@ -579,14 +581,13 @@ local function MarksOn(f, page)
 end
 
 list = CF:NewFeature("crafts", {
-    key = "listMarks", label = "Marks on the recipe list", page = "window",
-    tip = "Profit or cost, how many you can make, and a star for favorites, at the end of each recipe in the game's list. "
-        .. "What counts as a good profit is set under Facts about the recipe. Crafting window has a list of its own.",
+    key = "listMarks", label = "Recipe list extras", page = "window",
+    tip = "Adds profit or cost, how many you can make and a favorite star to each recipe in the default list.",
     options = {
-        { key = "what", label = "Money", kind = "choice", default = "PROFIT",
-          choices = { { "PROFIT", "Profit" }, { "PERCENT", "In percent" }, { "COST", "Cost" }, { "NONE", "None" } } },
-        { key = "count", label = "How many you can make, bank included", default = false },
-        { key = "star", label = "A star to click for favorites", default = true },
+        { key = "what", label = "Show value as", kind = "choice", default = "PROFIT",
+          choices = { { "PROFIT", "Profit" }, { "PERCENT", "As a percentage" }, { "COST", "Cost" }, { "NONE", "None" } } },
+        { key = "count", label = "How many you can make (including bank)", default = false },
+        { key = "star", label = "Favorite star", default = true },
     },
     events = {
         TRADE_SKILL_SHOW = function(f) Attach(f, MarksOn) end,
@@ -679,11 +680,11 @@ local function CastEnded(f, unit)
 end
 
 CF:NewFeature("crafts", {
-    key = "craftTimer", label = "Time left while crafting", page = "window",
-    tip = "A bar with how many are left to make and how long that takes. Move it with /cf move.",
+    key = "craftTimer", label = "Crafting time left", page = "window",
+    tip = "Shows how many crafts are left and how long they'll take. Move it with /cf move.",
     options = {
-        { key = "single", label = "For a single craft too", default = false },
-        { key = "hideGame", label = "Make the game's cast bar see-through meanwhile", default = false },
+        { key = "single", label = "Show for single crafts too", default = false },
+        { key = "hideGame", label = "Hide the default cast bar while crafting", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 500, step = 10, big = 50, default = 260 },
         { key = "height", label = "Height", kind = "stepper", min = 14, max = 40, step = 1, big = 5, default = 20 },
     },
@@ -729,7 +730,7 @@ local function DrawAH(f)
     if atAH and f:Opt("missing") and K.Queue then
         for _, x in ipairs(K.Queue.Missing()) do
             if x.n > 0 then
-                if #rows == 0 then rows[1] = { label = W.C(W.YELLOW, "For your craft queue") } end
+                if #rows == 0 then rows[1] = { label = W.C(W.YELLOW, "For Your Craft Queue") } end
                 rows[#rows + 1] = LookUp(x.item, tostring(x.n))
                 seen[x.item] = true
             end
@@ -754,13 +755,12 @@ local function DrawAH(f)
 end
 
 local ah = CF:NewFeature("crafts", {
-    key = "ahSearch", label = "Search the auction house for materials", page = "window",
-    tip = "At the auction house, a small list of what your craft queue lacks and what your favorite recipes make: a click searches for it. "
-        .. "Shift-clicking a material in the profession window or in our lists does too. It never buys anything.",
+    key = "ahSearch", label = "Auction house material search", page = "window",
+    tip = "Lists missing materials for your craft queue, plus what your favorites make. Click one to search. Never buys.",
     options = {
-        { key = "missing", label = "What the craft queue lacks", default = true },
-        { key = "favorites", label = "What favorite recipes make", default = true },
-        { key = "lock", label = "Lock the list", default = false },
+        { key = "missing", label = "Missing craft queue materials", default = true },
+        { key = "favorites", label = "What your favorites make", default = true },
+        { key = "lock", label = "Lock list", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 140, max = 400, step = 10, big = 50, default = 210 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },
@@ -774,7 +774,7 @@ local ah = CF:NewFeature("crafts", {
         atAH = AuctionHouseFrame and AuctionHouseFrame:IsShown() or false
         f.list = f.list or CF.Progress.ListWindow(f, "crafts.auction", {
             label = "Materials at the auction house", default = { "TOPRIGHT", "TOPRIGHT", -260, -200 },
-            sample = function() return { { label = W.C(W.YELLOW, "For your craft queue") }, { label = "A material", value = "12", icon = 134400 } } end,
+            sample = function() return { { label = W.C(W.YELLOW, "For Your Craft Queue") }, { label = "Sample Material", value = "12", icon = 134400 } } end,
         })
         f.list:Style()
         f:Hook(nil, "HandleModifiedItemClick", function(_, link)

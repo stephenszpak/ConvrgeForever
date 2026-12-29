@@ -308,7 +308,7 @@ end
 local asking
 local function Prices()
     if asking then return end
-    if not A.Open() then note = "Go to the auction house first." return Draw() end
+    if not A.Open() then note = "Visit the auction house first." return Draw() end
     local keys, seen = {}, {}
     for _, x in ipairs(Shown()) do
         for _, b in ipairs(x.o.bundles) do
@@ -318,21 +318,21 @@ local function Prices()
         end
     end
     if #keys == 0 then return end
-    note = ("Asking for %d prices..."):format(#keys)
+    note = ("Checking %d prices..."):format(#keys)
     asking = A.AskMany(keys, function(found)
         asking = nil
         local n = 0
         for _ in pairs(found) do n = n + 1 end
-        note = ("%d of %d are on sale. For the others an older price is used where there is one."):format(n, #keys)
+        note = ("%d of %d are listed. The rest use older prices where available."):format(n, #keys)
         Draw()
-    end, function(why) asking = nil; note = why ~= "stopped" and "The auction house didn't answer: try again." or nil; Draw() end)
+    end, function(why) asking = nil; note = why ~= "stopped" and "The auction house didn't respond: try again." or nil; Draw() end)
     Draw()
 end
 
 local function ToList(b)
     local seen
     for _, x in ipairs(b.missing) do seen = select(2, CF.Loot.AddToShopping(x[1], x[2], Plain(C_Item.GetItemNameByID(x[1])))) end
-    note = ("On your shopping list%s"):format(seen and "." or ". Switch on Task list in /cf > Loot & Bags > Tasks to see it.")
+    note = ("Added to your shopping list%s"):format(seen and "." or ". Turn on Task list in /cf > Loot & Bags > Tasks to see it.")
     Draw()
 end
 
@@ -351,10 +351,10 @@ local NO_PRICE = W.C(W.GREY, "no price")
 local function HaveText(x) return x.have > 0 and W.C(x.have >= x.n and W.GREEN or W.YELLOW, x.have) or "" end
 
 local ABOUT = {
-    crates = "Each with its cheapest bundle. Click one to compare them all.",
-    writs = "What the item each writ asks for goes for.",
-    handins = "What the goods for each quest go for.",
-    mine = "Crates and writs you have, and quests you can hand in now.",
+    crates = "Shows the cheapest bundle for each. Click one to compare them all.",
+    writs = "The price of the item each writ asks for.",
+    handins = "The price of the goods for each quest.",
+    mine = "Crates and writs you have, plus quests you can turn in now.",
 }
 
 -- Under the list: a line for each bundle of a crate, or for each thing a writ or quest asks for.
@@ -363,38 +363,42 @@ local function DrawPick(p, x)
     for _, b in ipairs(x.options) do if b.i == way then best = b end end
     p.name:SetText(Label(o))
     p.age:SetText(x.at and "Prices from " .. A.Age(x.at) .. " ago" or "")
-    p.head.first:SetText(crate and "Fill it with one of these" or "It asks for")
+    p.head.first:SetText(crate and "Fill it with one of these" or "Requires")
     local rows = {}
     local function Row(b, n)
         rows[#rows + 1] = { cols = { ("%d %s"):format(n.n, n.name), HaveText(n), b.cheapest and W.C(W.GREEN, "cheapest") or "", n.price and Coins(n.price * n.n) or NO_PRICE },
             mark = crate and b == best, onClick = crate and function() way = b.i; Draw() end or nil,
             tip = function(tt)
                 tt:SetItemByID(n.item)
-                tt:AddLine(n.price and ("%s each, %s for %d"):format(Coins(n.price), Coins(n.price * n.n), n.n) or "No price yet", 1, 1, 1)
+                tt:AddLine(n.price and ("%s each, %s for %d"):format(Coins(n.price), Coins(n.price * n.n), n.n) or "No "
+                    .. "price yet", 1, 1, 1)
                 if crate then tt:AddLine("Click: buy this one instead", 0.4, 0.8, 1) end
             end }
     end
     for _, b in ipairs(x.options) do for _, n in ipairs(b.needs) do Row(b, n) end end
-    if not crate and #best.needs > 1 then rows[#rows + 1] = { cols = { "All of it", "", "", best.whole and Coins(best.whole) or NO_PRICE } } end
+    if not crate and #best.needs > 1 then rows[#rows + 1] = { cols = { "Full bundle", "", "", best.whole and Coins(best.whole) or NO_PRICE } } end
     p.ways:SetData(rows, "")
     -- Only as high as it has to be
     local high = 98 + 17 * min(#rows, 5)
     p.pick:SetHeight(high)
     p.list:SetPoint("BOTTOMRIGHT", 0, high + 8)
 
-    local text = #best.missing == 0 and "You have all of it. " or best.cost and best.whole and best.cost < best.whole and ("%s still to buy. "):format(Coins(best.cost)) or ""
+    local text = #best.missing == 0 and "You have everything. " or best.cost and best.whole and best.cost < best.whole and ("%s "
+        .. "left to buy. "):format(Coins(best.cost)) or ""
     local gives, classic = RewardLines(o)
-    text = text .. (gives[1] and (classic and "Gave in Classic: " or "Gives ") .. table.concat(gives, ", ") or "What it gives isn't known until you hand one in")
+    text = text .. (gives[1] and (classic and "Classic reward: " or "Gives ") .. table.concat(gives, ", ") or "The reward "
+        .. "is recorded when you turn one in")
     if o.item and x.mine == 0 then
         local price = CF.Items.Price(o.item)
-        text = text .. (crate and ". You don't have this crate" or ". You don't have this writ") .. (price and (", one sells for %s"):format(Coins(price)) or "")
+        text = text .. (crate and ". You don't have this crate" or ". You don't have this writ") .. (price and (", sells "
+            .. "for %s"):format(Coins(price)) or "")
     end
     p.gives:SetText(text .. ".")
     p.shop:SetShown(#best.missing > 0)
     local m = best.missing[1]
     p.buy:SetShown(m ~= nil and CanBuy(m[1]))
     p.buy.next = m
-    if m then p.buy.text:SetText(("Buy %d %s"):format(m[2], Plain(C_Item.GetItemNameByID(m[1])) or "of the next")) end
+    if m then p.buy.text:SetText(("Buy %d %s"):format(m[2], Plain(C_Item.GetItemNameByID(m[1])) or "of the next item")) end
     p.shop.missing = best
 end
 
@@ -422,15 +426,15 @@ function Draw()
                 end
                 local gives, classic = RewardLines(o)
                 if gives[1] then
-                    tt:AddLine(classic and "Gave in Classic:" or "Gives:", 0.6, 0.6, 0.6)
+                    tt:AddLine(classic and "Classic reward:" or "Reward:", 0.6, 0.6, 0.6)
                     for _, g in ipairs(gives) do tt:AddLine("  " .. g, 0.9, 0.9, 0.9) end
-                else tt:AddLine("What it gives isn't known until you hand one in.", 0.6, 0.6, 0.6, true) end
+                else tt:AddLine("The reward is recorded when you turn one in.", 0.6, 0.6, 0.6, true) end
                 if x.ready then tt:AddLine("Ready: you have everything for " .. (#x.options > 1 and "one of these." or "it."), 0.45, 0.85, 0.45) end
             end,
             onClick = function() pick, way, note = pick ~= o.id and o.id or nil, nil, nil; Draw() end,
         }
     end
-    p.list:SetData(rows, view == "mine" and "No crates or writs with you, and nothing you could hand in now." or "Nothing here.")
+    p.list:SetData(rows, view == "mine" and "You have no crates or writs, and nothing to turn in right now." or "Nothing here.")
     p.prices.text:SetText(asking and "..." or "Get prices")
     p.note:SetText(note and W.C(W.YELLOW, note) or ABOUT[view])
     p.pick:SetShown(chosen ~= nil)
@@ -441,12 +445,13 @@ local WAYS = { { 120, "LEFT", flex = true }, { 34, "RIGHT" }, { 54, "RIGHT" }, {
 A.Tab({ key = "orders", label = "Crates", order = 14, group = "buy", wide = 380, when = function() return feature.active end,
     build = function(p)
         page = p
-        p.views = W.Choice(p, "", { { "crates", "Crates" }, { "writs", "Writs" }, { "handins", "Hand-ins" }, { "mine", "I have" } },
+        p.views = W.Choice(p, "", { { "crates", "Crates" }, { "writs", "Writs" }, { "handins", "Turn-ins" }, { "mine", "In "
+            .. "my bags" } },
             function() return view end, function(v) view, pick, way, note = v, nil, nil, nil; Draw() end)
         p.views:SetPoint("TOPLEFT", -10, 0)
         p.prices = W.Button(p, "Get prices", 80, 20, Prices)
         p.prices:SetPoint("TOPRIGHT", 0, 0)
-        W.Tooltip(p.prices, "Asks the auction house for the price of everything in this list")
+        W.Tooltip(p.prices, "Checks the auction price of everything in this list")
         p.note = W.Text(p, 11, 0.6, 0.63, 0.67)
         p.note:SetPoint("TOPLEFT", 0, -26)
         p.note:SetPoint("TOPRIGHT", 0, -26)
@@ -474,10 +479,10 @@ A.Tab({ key = "orders", label = "Crates", order = 14, group = "buy", wide = 380,
         p.gives:SetHeight(28)
         p.buy = W.Primary(W.Button(d, "Buy", 200, 24, function(self) if self.next then BuyNext(self.next) end end))
         p.buy:SetPoint("BOTTOMLEFT")
-        W.Tooltip(p.buy, "Opens our window with the cheapest ones. You see the price and click again to buy; then the next item.")
+        W.Tooltip(p.buy, "Shows the lowest listings and the price. Click again to buy, then on to the next item.")
         p.shop = W.Button(d, "Shopping list", 100, 24, function(self) if self.missing then ToList(self.missing) end end)
         p.shop:SetPoint("BOTTOMRIGHT")
-        W.Tooltip(p.shop, "Puts what you still need on your shopping list")
+        W.Tooltip(p.shop, "Adds what's missing to your shopping list")
     end,
     show = function() Draw() end,
     hide = function() if asking then A.Stop(asking); asking = nil end end,
@@ -490,8 +495,8 @@ local function Soon(f)
 end
 
 feature = CF:NewFeature("market", {
-    key = "crates", page = "buying", label = "Crates, writs and hand-ins",
-    tip = "A tab with WoW Forever's waylaid crates and craftsman's writs, and repeatable quests that take crafted or gathered goods: every way to fill each and what it goes for, the cheapest marked, what you have of it, and what it gives. What crates and new writs give is learned when you hand one in.",
+    key = "crates", page = "buying", label = "Crates, writs and turn-ins",
+    tip = "Finds the cheapest way to fill waylaid crates, craftsman's writs and repeatable turn-ins, and shows the rewards.",
     events = {
         QUEST_PROGRESS = OnProgress, QUEST_COMPLETE = OnComplete, QUEST_TURNED_IN = OnTurnedIn, CHAT_MSG_COMBAT_FACTION_CHANGE = OnRep,
         BAG_UPDATE_DELAYED = Soon, GET_ITEM_INFO_RECEIVED = Soon,
@@ -502,6 +507,6 @@ feature = CF:NewFeature("market", {
 A.OnPrices(function() if feature.active then Soon(feature) end end)
 
 A.Command("orders", function()
-    if not feature.active then return Say("this is off: switch it on in /cf > Market > Buying.") end
+    if not feature.active then return Say("this is off: turn it on in /cf > Market > Buying.") end
     A.OpenTab("orders")
-end, "/cf orders (crates, writs and hand-ins)")
+end, "/cf orders (crates, writs and turn-ins)")

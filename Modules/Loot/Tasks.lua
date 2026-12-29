@@ -256,10 +256,11 @@ local function FindItem(text)
     if id then return id, text:match("|h%[(.-)%]|h"), tonumber(text:match("|r%s*x?(%d+)$")) end
     id = tonumber(text:match("^%d+$"))
     if id then
-        if id < 1 or id > 9999999 or (C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(id)) then return nil, nil, "There's no item with that ID." end
+        if id < 1 or id > 9999999 or (C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(id)) then return nil, nil, "No "
+            .. "item has that ID." end
         return id, Plain(C_Item.GetItemNameByID(id))
     end
-    if text == "" then return nil, nil, "Type an item's name or ID first." end
+    if text == "" then return nil, nil, "Enter an item name or ID first." end
     local function ByName(name)
         -- The game only knows the names of items it has seen.
         local known = C_Item.GetItemInfoInstant and Plain((C_Item.GetItemInfoInstant(name)))
@@ -279,7 +280,7 @@ local function FindItem(text)
         found, name = ByName(rest)
         if found then return found, name, tonumber(n) end
     end
-    return nil, nil, "The game doesn't know that name yet. Shift-click the item, drop it here or use its ID."
+    return nil, nil, "Unknown item name. Shift-click the item, drop it here or use its ID."
 end
 
 local function ActiveChat()
@@ -311,12 +312,12 @@ local function TaskRow(e)
         tip = function(tt)
             tt:SetText(e.text, 1, 1, 1, 1, true)
             if e.reset ~= "NONE" then
-                tt:AddLine(("%s: starts over in %s"):format(e.reset == "DAY" and "Daily" or "Weekly",
+                tt:AddLine(("%s: resets in %s"):format(e.reset == "DAY" and "Daily" or "Weekly",
                     SecondsToTime and SecondsToTime(NextReset(e.reset) - GetServerTime()) or "a while"), 0.7, 0.7, 0.7)
             end
-            if e.who == "ONCE" then tt:AddLine("One tick counts for all your characters", 0.7, 0.7, 0.7)
-            elseif e.who == "EACH" then tt:AddLine("Every character ticks this off alone", 0.7, 0.7, 0.7) end
-            Hint(tt, "Click: done or not\nRight-click: change the list")
+            if e.who == "ONCE" then tt:AddLine("Shared by all your characters", 0.7, 0.7, 0.7)
+            elseif e.who == "EACH" then tt:AddLine("Tracked separately on each character", 0.7, 0.7, 0.7) end
+            Hint(tt, "Click: complete or uncomplete\nRight-click: edit the list")
         end,
         click = function(button)
             if button == "RightButton" then return L.OpenTasks(Key(e)) end
@@ -328,7 +329,7 @@ end
 
 local function LinkInChat(id)
     local chat, link = ActiveChat(), Plain((select(2, C_Item.GetItemInfo(id))))
-    if chat and link then chat:Insert(link) else Say("open the chat line first, then Shift-click.") end
+    if chat and link then chat:Insert(link) else Say("open a chat box first, then Shift-click.") end
 end
 
 local function ItemRow(e)
@@ -341,7 +342,7 @@ local function ItemRow(e)
         fraction = have and not done and have / e.want or nil,
         tip = function(tt)
             tt:SetItemByID(e.item)
-            Hint(tt, "Shift-click: put it in the chat line\nRight-click: change the list")
+            Hint(tt, "Shift-click: link in chat\nRight-click: edit the list")
         end,
         click = function(button)
             if button == "RightButton" then return L.OpenTasks(Key(e)) end
@@ -352,13 +353,13 @@ end
 
 local function Title(text, done, all)
     return { label = W.C(W.YELLOW, text), value = ("%d / %d"):format(done, all), click = function() L.OpenTasks() end,
-        tip = function(tt) tt:SetText(text, 1, 1, 1); Hint(tt, "Click: change the list") end }
+        tip = function(tt) tt:SetText(text, 1, 1, 1); Hint(tt, "Click: edit the list") end }
 end
 
 local function Rows(f)
     local rows = {}
     local entries = Entries()
-    for _, part in ipairs({ { "To do", false }, { "Shopping list", true } }) do
+    for _, part in ipairs({ { "To-Do", false }, { "Shopping list", true } }) do
         local own, done, all = {}, 0, 0
         for _, e in ipairs(entries) do
             if (e.item ~= nil) == part[2] then
@@ -407,7 +408,8 @@ local function MissingRows()
         label = W.C(W.YELLOW, "Shopping list"),
         value = here > 0 and W.C(W.GREEN, here .. " sold here") or ("%d missing"):format(#list),
         click = function() spread = not spread; Redraw(feature) end,
-        tip = function(tt) tt:SetText(("%d missing"):format(#list), 1, 1, 1); Hint(tt, spread and "Click: fold it in" or "Click: show them") end,
+        tip = function(tt) tt:SetText(("%d missing"):format(#list), 1, 1, 1); Hint(tt, spread and "Click: collapse" or "Click: "
+            .. "expand") end,
     } }
     for _, x in ipairs(spread and list or {}) do
         rows[#rows + 1] = {
@@ -415,7 +417,7 @@ local function MissingRows()
             value = sold[x.e.item] and W.C(W.GREEN, x.need .. ", sold here") or x.need .. " to get",
             tip = function(tt)
                 tt:SetItemByID(x.e.item)
-                if at == "ah" then Hint(tt, "Click: type its name in the search box") end
+                if at == "ah" then Hint(tt, "Click: search for it") end
             end,
             click = function()
                 if IsShiftKeyDown() then LinkInChat(x.e.item) elseif at == "ah" then TypeSearch(x.e) end
@@ -447,10 +449,10 @@ end
 ---------------------------------------------------------------------------
 -- The window to change the list
 ---------------------------------------------------------------------------
-local WHOS = { { "MINE", "This character" }, { "EACH", "Every character" }, { "ONCE", "Once for all" } }
-local WHO_ITEM = { { "MINE", "This character" }, { "EACH", "Every character" } }
-local WHO_SHORT = { MINE = "this one", EACH = "every one", ONCE = "once for all" }
-local RESETS = { { "NONE", "Never" }, { "DAY", "Every day" }, { "WEEK", "Every week" } }
+local WHOS = { { "MINE", "This character" }, { "EACH", "All characters" }, { "ONCE", "Account-wide" } }
+local WHO_ITEM = { { "MINE", "This character" }, { "EACH", "All characters" } }
+local WHO_SHORT = { MINE = "this one", EACH = "all characters", ONCE = "account-wide" }
+local RESETS = { { "NONE", "Never" }, { "DAY", "Daily" }, { "WEEK", "Weekly" } }
 
 local function MakeManage()
     local w = CreateFrame("Frame", "ConvrgeForeverTasks", UIParent, "BackdropTemplate")
@@ -475,7 +477,7 @@ local function MakeManage()
     w.close:SetPoint("TOPRIGHT", -8, -8)
 
     -- Adding
-    w.pickKind = W.Choice(w, "Add to", { { "task", "To do" }, { "item", "Shopping list" } }, function() return w.kind end,
+    w.pickKind = W.Choice(w, "Add to", { { "task", "To-Do" }, { "item", "Shopping list" } }, function() return w.kind end,
         function(v) w.kind = v; w.picked = nil; w:Refresh() end)
     w.pickKind:SetPoint("TOPLEFT", 14, -38)
     local function Add()
@@ -521,13 +523,13 @@ local function MakeManage()
     w.up = Button("Up", 50, function(k) Move(k, -1) end)
     w.down = Button("Down", 50, function(k) Move(k, 1) end, w.up)
     w.remove = Button("Remove", 74, Remove, w.down)
-    w.tidy = W.Button(edit, "Remove what's done", 150, 22, function()
+    w.tidy = W.Button(edit, "Clear completed", 150, 22, function()
         for _, e in ipairs(Entries()) do
             if not e.item and e.reset == "NONE" and e.who ~= "EACH" and IsDone(e) then Remove(Key(e)) end
         end
     end)
     w.tidy:SetPoint("TOPRIGHT")
-    W.Tooltip(w.tidy, "Takes ticked to-dos off the list, but not those that start over or are for every character.")
+    W.Tooltip(w.tidy, "Clears completed to-dos, except repeating and shared ones.")
 
     local function Picked() return w.picked and Entry(w.picked) end
     local function Who() local e = Picked(); return e and e.who end
@@ -536,7 +538,7 @@ local function MakeManage()
     w.whoTask:SetPoint("TOPLEFT", 0, -30)
     w.whoItem = W.Choice(edit, "For", WHO_ITEM, Who, PickWho)
     w.whoItem:SetPoint("TOPLEFT", 0, -30)
-    w.reset = W.Choice(edit, "Starts over", RESETS, function() local e = Picked(); return e and e.reset end,
+    w.reset = W.Choice(edit, "Resets", RESETS, function() local e = Picked(); return e and e.reset end,
         function(v) if w.picked then SetReset(w.picked, v) end end)
     w.reset:SetPoint("TOPLEFT", 0, -58)
     w.line = CreateFrame("Frame", nil, edit)
@@ -579,15 +581,16 @@ local function MakeManage()
             self.picked = nil
             if #rows > 0 then return self:RefreshList() end
         end
-        self.list:SetData(rows, "Nothing yet.")
+        self.list:SetData(rows, "Nothing here yet.")
     end
 
     function w:Refresh()
         if self.picked and Entry(self.picked) then self.kind = self.picked:sub(1, 1) == "i" and "item" or "task" end
         self:RefreshList()
         self.pickKind.Refresh()
-        self.hint:SetText(self.kind == "item" and "A name or ID, with a number if you like: 20 Runecloth. Shift-clicking or dropping an item works too."
-            or "Set below who it's for and when it starts over.")
+        self.hint:SetText(self.kind == "item" and "Enter a name or ID, with an amount if you like: 20 Runecloth. You can "
+            .. "also Shift-click or drop an item."
+            or "Choose who it's for and when it resets below.")
         local e = Picked()
         self.edit:SetShown(e and true or false)
         if not e then return end
@@ -614,7 +617,7 @@ end
 
 -- Opens the window to change the list, with an entry picked if you give its key.
 function L.OpenTasks(key)
-    if not feature.active then CF.Print("switch Task list on first, in /cf > Loot & Bags > Tasks.") return end
+    if not feature.active then CF.Print("turn on Task list first, in /cf > Loot & Bags > Tasks.") return end
     manage = manage or MakeManage()
     if key then manage.picked = key end
     if manage:IsShown() then manage:Refresh() else manage:Show() end
@@ -637,21 +640,21 @@ end
 
 feature = CF:NewFeature("loot", {
     key = "taskList", label = "Task list", page = "tasks",
-    tip = "A small window with your to-dos, which can start over every day or week, and a shopping list that ticks itself off as you get things. "
-        .. "Right-click it to change what's on it, or drop an item on it.",
+    tip = "To-dos with daily or weekly resets, plus a shopping list that tracks itself. Right-click to edit, or drop an "
+        .. "item on it.",
     options = {
-        { label = "Change the list", kind = "button", width = 130, click = function() L.OpenTasks() end, when = function(f) return f.active end },
-        { key = "stop", label = "At the auction house and vendors, show what's still missing", default = true,
-          tip = "A small bar you can open. It never searches or buys: a click on an item at the auction house only types its name for you." },
+        { label = "Edit list", kind = "button", width = 130, click = function() L.OpenTasks() end, when = function(f) return f.active end },
+        { key = "stop", label = "Show missing items at the auction house and vendors", default = true,
+          tip = "Clicking an item at the auction house only fills in the search. Never buys for you." },
         { key = "where", label = "Count items in", kind = "choice", default = "BAGS",
-          choices = { { "BAGS", "Bags" }, { "BANK", "Bags and bank" }, { "ALL", "Every character" } },
-          tip = "Every character needs our Stash module, and counts their banks too." },
-        { key = "hideDone", label = "Hide what's done", default = false },
-        { key = "showEmpty", label = "Show the window when there's nothing on it", default = true },
+          choices = { { "BAGS", "Bags" }, { "BANK", "Bags and bank" }, { "ALL", "All characters" } },
+          tip = "All characters requires the Stash module and includes their banks." },
+        { key = "hideDone", label = "Hide completed", default = false },
+        { key = "showEmpty", label = "Show when empty", default = true },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { key = "lock", label = "Lock the window", default = false, tip = "Unlocked, drag it where you want it. /cf move works too." },
-        { key = "bars", label = "Progress bars for items", default = true },
-        { key = "solid", label = "Faint background until you hover over it", default = false },
+        { key = "lock", label = "Lock window", default = false, tip = "While unlocked, drag to move or use /cf move." },
+        { key = "bars", label = "Item progress bars", default = true },
+        { key = "solid", label = "Fade the background until hovered", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 140, max = 500, step = 10, big = 50, default = 240 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
     },
@@ -677,11 +680,11 @@ feature = CF:NewFeature("loot", {
                 label = "Task list", default = { "TOPLEFT", "TOPLEFT", 20, -420 }, drop = Drop,
                 sample = function()
                     return {
-                        { label = W.C(W.YELLOW, "To do"), value = "1 / 2" },
+                        { label = W.C(W.YELLOW, "To-Do"), value = "1 / 2" },
                         { label = "Cloth cooldown", value = "daily", icon = BOX },
                         { label = W.C(W.GREY, "Visit the bank"), icon = TICK },
                         { label = W.C(W.YELLOW, "Shopping list"), value = "0 / 1" },
-                        { label = "An item", value = "12 / 20", fraction = 0.6, icon = 134400 },
+                        { label = "Sample Item", value = "12 / 20", fraction = 0.6, icon = 134400 },
                     }
                 end,
             })

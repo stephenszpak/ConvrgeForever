@@ -281,7 +281,7 @@ local function BuildSet(mob)
         end
     end
     if n == 0 then
-        M.Say("no " .. mob .. " items on this character.")
+        M.Say("items on this character. " .. mob .. " items on this character.")
         return
     end
     local s = SlayerSetFor(mob)
@@ -422,12 +422,12 @@ function M.Teach(mob)
     -- Saved by mob ID; when the game won't tell addons the ID, by the mob's name.
     local name = TargetName()
     local key = NpcID("target") or (name and ("name:" .. name:lower()))
-    if not key then M.Say("target a mob first (some targets can't be read by addons, e.g. in combat).") return end
+    if not key then M.Say("target a mob first (some targets are hidden from addons, e.g. in combat).") return end
     name = name or "your target"
     if not mob or mob == "" then
         db.mobs[key] = nil
         if name ~= "your target" then db.mobs["name:" .. name:lower()] = nil end
-        M.Say("forgot what " .. name .. " is.")
+        M.Say("cleared the saved mob type for " .. name .. " is.")
     else
         mob = Normalize(Capitalize(mob))
         db.mobs[key] = mob
@@ -512,10 +512,10 @@ end
 local HOW = { taught = "taught", type = "creature type", name = "name" }
 
 local function BuildSlayer(p)
-    W.Header(p, "Slayer sets"):SetPoint("TOPLEFT", 0, 0)
+    W.Header(p, "Slayer Sets"):SetPoint("TOPLEFT", 0, 0)
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(hint, p, 0, 18, nil, 10)
-    hint:SetText("Items with extra damage against a mob type, read from their tooltips. Pick a type, then Build set.")
+    hint:SetText("Finds gear with bonus damage against a mob type. Pick a type, then click Build set.")
 
     -- Laid out from the bottom up: options, your target, buttons, then the
     -- selected type's items under the list. The list takes what's left.
@@ -537,31 +537,31 @@ local function BuildSlayer(p)
         if selType then BuildSet(selType) end
     end)
     p.build:SetPoint("BOTTOMLEFT", 0, 78)
-    W.Tooltip(p.build, "Makes (or remakes) the slayer set from the items on this character, biggest bonus first per slot.")
+    W.Tooltip(p.build, "Builds the set from this character's items, using the biggest bonus for each slot.")
 
-    p.wear = W.Button(p, "Put on", 90, 22, function()
+    p.wear = W.Button(p, "Equip", 90, 22, function()
         local s = selType and SlayerSetFor(selType)
         if s then M.Toggle(s) end
     end)
     p.wear:SetPoint("LEFT", p.build, "RIGHT", 4, 0)
 
-    p.teach = W.Button(p, "Teach target", 160, 22, function()
+    p.teach = W.Button(p, "Set type", 160, 22, function()
         if selType then M.Teach(selType) end
     end)
     p.teach:SetPoint("LEFT", p.wear, "RIGHT", 4, 0)
 
-    p.forget = W.Button(p, "Forget target", 100, 22, function() M.Teach(nil) end)
+    p.forget = W.Button(p, "Clear type", 100, 22, function() M.Teach(nil) end)
     p.forget:SetPoint("LEFT", p.teach, "RIGHT", 4, 0)
-    W.Tooltip(p.forget, "Forgets what you taught your target is.")
+    W.Tooltip(p.forget, "Clears the mob type you saved for your target.")
 
     p.target = W.Text(p, 12)
     p.target:SetPoint("BOTTOMLEFT", 0, 56)
     p.target:SetPoint("BOTTOMRIGHT", -10, 56)
 
     p.opts = {
-        W.Check(p, "Chat message when you loot a new slayer item", function() return db.slayerLootAlert end,
+        W.Check(p, "Announce new slayer items in chat", function() return db.slayerLootAlert end,
             function(v) db.slayerLootAlert = v end),
-        W.Check(p, "Bar glows when your target matches a slayer set", function() return db.slayerGlow end,
+        W.Check(p, "Glow the bar when your target matches a slayer set", function() return db.slayerGlow end,
             function(v) db.slayerGlow = v end, nil, function() if M.RefreshBar then M.RefreshBar() end end),
     }
     p.opts[1]:SetPoint("BOTTOMLEFT", 0, 24)
@@ -602,7 +602,7 @@ local function RefreshSlayer(p)
                 .. C(GREY, ("  x%s  · %s"):format(e.mult, label))
         end
     elseif selType then
-        lines[1] = C(GREY, "No " .. selType .. " items seen yet. Items are read from your bags, bank and (with Stash) other characters.")
+        lines[1] = C(GREY, "No " .. selType .. " items found so far, from your bags, bank and (with Stash) your alts.")
     end
     p.detail:SetText(table.concat(lines, "\n"))
 
@@ -610,9 +610,9 @@ local function RefreshSlayer(p)
     p.build.text:SetText(s and "Rebuild set" or "Build set")
     p.build:SetEnabled(list ~= nil)
     p.wear:SetShown(s ~= nil)
-    if s then p.wear.text:SetText((M.IsWorn(s) or M.IsActive(s)) and "Take off" or "Put on") end
+    if s then p.wear.text:SetText((M.IsWorn(s) or M.IsActive(s)) and "Unequip" or "Equip") end
     p.teach.text:SetText(selType and ("Target is " .. (selType:find("^[AEIOUaeiou]") and "an " or "a ") .. selType)
-        or "Teach target")
+        or "Set type")
 
     -- Your target
     local exists, isPlayer = Plain(UnitExists("target")), Plain(UnitIsPlayer("target"))
@@ -623,7 +623,7 @@ local function RefreshSlayer(p)
         p.target:SetText("Target: " .. (TargetName() or "?") .. "  "
             .. (#parts > 0 and table.concat(parts, ", ") or C(GREY, "no type recognized")))
     else
-        p.target:SetText(C(GREY, "Target a mob to see what it's recognized as, or to teach it."))
+        p.target:SetText(C(GREY, "Target a mob to see its type or set it yourself."))
     end
     local tName = TargetName()
     local npc = NpcID("target")

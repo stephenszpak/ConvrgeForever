@@ -53,11 +53,12 @@ local function End(j, why)
         Say(why)
     else
         A.ScannedAt(time())
-        if scan:Opt("say") then Say(("prices of %d items read%s."):format(j.items or 0, (j.left or 0) > 0 and (", %d auctions left out because the game didn't say what they were"):format(j.left) or "")) end
+        if scan:Opt("say") then Say(("scanned prices for %d items%s."):format(j.items or 0, (j.left or 0) > 0 and (", skipped "
+            .. "%d unidentified auctions"):format(j.left) or "")) end
     end
     Draw()
 end
-function S.Stop() if job then End(job, "the scan was stopped. Nothing it hadn't finished was kept.") end end
+function S.Stop() if job then End(job, "scan stopped. Partial results were discarded.") end end
 
 ---------------------------------------------------------------------------
 -- A full scan
@@ -69,7 +70,7 @@ local function Spread(j, fn, done)
         local stop = debugprofilestop and debugprofilestop() + 8
         for i = 1, 100000 do
             local ok, finished = CF.Try("scan", fn)
-            if not ok then return End(j, "the scan stopped at an error, see /cf report.") end
+            if not ok then return End(j, "the scan hit an error, see /cf report.") end
             if finished then return done() end
             if stop and debugprofilestop() > stop or not stop and i >= 500 then break end
         end
@@ -82,7 +83,7 @@ local function Save(j)
     local keys, at = {}, 0
     for key in pairs(j.found) do keys[#keys + 1] = key end
     j.items = #keys
-    if #keys == 0 then return End(j, "the auction house sent nothing. Try again later.") end
+    if #keys == 0 then return End(j, "the auction house returned nothing. Try again later.") end
     local now = time()
     Spread(j, function()
         at = at + 1
@@ -144,7 +145,7 @@ local function Read(j)
     local n, at, late = Num(C_AuctionHouse.GetNumReplicateItems()) or 0, 0, {}
     j.reading, j.step, j.found = true, "Reading auctions", {}
     wipe(AskAgain)
-    if n == 0 then return End(j, "the auction house sent nothing. Try again later.") end
+    if n == 0 then return End(j, "the auction house returned nothing. Try again later.") end
     Spread(j, function()
         if at >= n then return true end
         if not Take(j, at) then late[#late + 1] = at end
@@ -170,7 +171,7 @@ local function Full()
         C_AuctionHouse.ReplicateItems()
         C_Timer.After(ANSWER, function()
             if j.over or j.reading then return end
-            End(j, "the auction house didn't answer a full scan. Reading it page by page instead.")
+            End(j, "the full scan got no response. Scanning page by page instead.")
             if A.Open() and scan.active then Pages() end
         end)
     end
@@ -188,7 +189,7 @@ function Pages()
     local function Class(n)
         if j.over then return end
         if n > #CLASSES then
-            if j.items == 0 then return End(j, "the auction house sent nothing. Try again later.") end
+            if j.items == 0 then return End(j, "the auction house returned nothing. Try again later.") end
             return End(j)
         end
         j.part = (n - 1) / #CLASSES
@@ -207,9 +208,9 @@ function Pages()
             failed = function(why)
                 j.ask = nil
                 if why == "stopped" or j.over then return end
-                if why == "closed" then return End(j, "the scan stopped when the auction house closed. What it had read is kept.") end
+                if why == "closed" then return End(j, "the auction house closed. Results so far were saved.") end
                 j.failed = (j.failed or 0) + 1
-                if j.failed > 3 then return End(j, "the auction house stopped answering. What the scan had read is kept.") end
+                if j.failed > 3 then return End(j, "the auction house stopped responding. Results so far were saved.") end
                 Class(n + 1)
             end,
         })
@@ -222,7 +223,7 @@ end
 ---------------------------------------------------------------------------
 function S.Start()
     if job then return end
-    if not scan.active then return Say("switch on Scan the auction house first, in /cf > Market.") end
+    if not scan.active then return Say("turn on Auction house scan first, in /cf > Market.") end
     if not A.Open() then return Say("open the auction house first.") end
     if scan:Opt("pages") or S.Wait() > 0 or not C_AuctionHouse.ReplicateItems then Pages() else Full() end
 end
@@ -242,9 +243,9 @@ local function MakeBox()
     box.go:SetPoint("LEFT", 4, 0)
     box.go:HookScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-        GameTooltip:AddLine(job and "Stop the scan" or "Read every price here", 1, 1, 1)
-        GameTooltip:AddLine("A full scan takes a minute and is allowed every 15 minutes, for all your addons and characters together. "
-            .. "Until then the pages are read one by one, which takes longer and uses the game's Browse list.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine(job and "Stop scan" or "Scan all prices", 1, 1, 1)
+        GameTooltip:AddLine("Full scans are limited to one every 15 minutes across all addons. Until then, scans page by "
+            .. "page, which is slower.", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
     box.go:HookScript("OnLeave", GameTooltip_Hide)
@@ -262,7 +263,7 @@ local function MakeBox()
             self.text:SetText(("%s, %d%%"):format(job.step, job.part * 100))
         else
             self.text:SetText((at and "Last scan " .. A.Age(at) .. " ago." or "No scan yet.")
-                .. (wait > 0 and not scan:Opt("pages") and " Full scan again in " .. Clock(wait) or ""))
+                .. (wait > 0 and not scan:Opt("pages") and " Full scan available in " .. Clock(wait) or ""))
         end
     end
     local since = 0
@@ -299,27 +300,26 @@ end
 A.OnOpen(Opened)
 A.OnClose(function()
     if job and not (job.kind == "full" and job.found and job.part >= 0.9) then
-        End(job, "the scan stopped when the auction house closed." .. (job.kind == "pages" and " What it had read is kept." or ""))
+        End(job, "the auction house closed." .. (job.kind == "pages" and " Results so far were saved." or ""))
     end
     if box then box:Hide() end
 end)
 
 local hooked
 scan = CF:NewFeature("market", {
-    key = "scan", label = "Scan the auction house", page = PAGE, group = "Your prices",
-    tip = "A button under the auction house that reads every price. They're kept for three weeks, for each ruleset and side, and used "
-        .. "all over: tooltips, bags, professions, selling. Searches you make with our tools keep them fresh too.",
+    key = "scan", label = "Auction house scan", page = PAGE, group = "Your Prices",
+    tip = "Scans every price and keeps three weeks of history per ruleset and faction, used by tooltips, bags and professions.",
     options = {
-        { key = "pages", label = "Page by page only", default = false,
-          tip = "Never asks for a full scan, which some computers stutter on. Slower, and it uses the game's Browse list." },
-        { key = "auto", label = "Scan by itself when I open the auction house", default = false },
-        { key = "hours", label = "When the last one is older than (hours)", kind = "stepper", min = 1, max = 72, step = 1, big = 6, default = 12,
+        { key = "pages", label = "Always scan page by page", default = false,
+          tip = "Slower, but avoids the stutter a full scan can cause." },
+        { key = "auto", label = "Scan automatically at the auction house", default = false },
+        { key = "hours", label = "If the last scan is older than (hours)", kind = "stepper", min = 1, max = 72, step = 1, big = 6, default = 12,
           when = function(f) return f:Opt("auto") end },
-        { key = "capture", label = "Read along when another addon does a full scan", default = true },
-        { key = "say", label = "Say in chat when it's done", default = true },
-        { key = "first", label = "If other addons know a price too", kind = "choice", default = "OURS",
-          choices = { { "OURS", "Ours first" }, { "THEIRS", "Theirs first" } },
-          tip = "Auctionator and TSM are asked for prices we don't have, or for all of them first. This counts with the switch off too." },
+        { key = "capture", label = "Use full scans from other addons", default = true },
+        { key = "say", label = "Announce when a scan finishes", default = true },
+        { key = "first", label = "Price source priority", kind = "choice", default = "OURS",
+          choices = { { "OURS", "Ours first" }, { "THEIRS", "Other addons first" } },
+          tip = "Auctionator and TSM fill in missing prices, or take priority if you prefer. Applies even with scanning off." },
     },
     events = {
         REPLICATE_ITEM_LIST_UPDATE = function(f)
@@ -445,9 +445,8 @@ end
 
 local listening
 CF:NewFeature("market", {
-    key = "guildPrices", label = "Share prices with your guild", page = PAGE, group = "Your prices",
-    tip = "Sends what you read at the auction house to guild members who have this on too, a few items at a time, and takes theirs when it's "
-        .. "newer. Prices far from what you know are thrown away, and theirs are marked on tooltips.",
+    key = "guildPrices", label = "Share prices with guild", page = PAGE, group = "Your Prices",
+    tip = "Trades scan prices with guild members who also have this on. Outliers are ignored and guild prices are labeled.",
     events = { PLAYER_GUILD_UPDATE = function(f) if IsInGuild() and not said then f:After(5, Hello) end end },
     Enable = function(f)
         if not listening then

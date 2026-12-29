@@ -38,8 +38,8 @@ local function ColorOf(f)
 end
 local function ColorOptions(options)
     options[#options + 1] = { key = "colorBy", label = "Color", kind = "choice", default = "accent",
-        choices = { { "accent", "Accent" }, { "class", "Class" }, { "own", "My own" } } }
-    options[#options + 1] = { key = "color", label = "My own color", kind = "color", default = { 1, 1, 1 },
+        choices = { { "accent", "Accent" }, { "class", "Class" }, { "own", "Custom" } } }
+    options[#options + 1] = { key = "color", label = "Custom color", kind = "color", default = { 1, 1, 1 },
         when = function(f) return f:Opt("colorBy") == "own" end }
 end
 
@@ -129,14 +129,14 @@ local function Pressed(f, unit, _, spell)
 end
 
 local options = {
-    { key = "seconds", label = "Shown for (seconds)", kind = "stepper", min = 0.5, max = 5, step = 0.5, big = 1, default = 1.5 },
+    { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 0.5, max = 5, step = 0.5, big = 1, default = 1.5 },
     { key = "size", label = "Size", kind = "stepper", min = 10, max = 40, step = 1, big = 4, default = 18 },
-    { key = "icon", label = "Show the spell's icon", default = true },
+    { key = "icon", label = "Show spell icon", default = true },
 }
 ColorOptions(options)
 CF:NewFeature("hud", {
-    key = "cooldownCursor", label = "Cooldown at cursor", page = "cursor", group = "At the cursor",
-    tip = "Press a spell that isn't ready and the time left shows at your mouse for a moment.",
+    key = "cooldownCursor", label = "Cooldown at cursor", page = "cursor", group = "Cursor",
+    tip = "Shows the time left at your cursor when you press a spell that's on cooldown.",
     options = options,
     events = { UNIT_SPELLCAST_FAILED = Pressed, UNIT_SPELLCAST_FAILED_QUIET = Pressed },
     Changed = function(f) StyleCooldown(f) end,
@@ -330,11 +330,12 @@ local function SampleRing(f, stage)
 end
 
 options = {
-    { key = "ring", label = "Show the ring", default = true, tip = "Off, only the sweeps, dot and trail you pick show." },
-    { key = "point", label = "Dot in the middle", default = false },
-    { key = "gcd", label = "Sweep for the global cooldown", default = true },
-    { key = "cast", label = "Sweep for casts and channels", default = true },
-    { key = "trail", label = "Trail behind the mouse", default = false },
+    { key = "ring", label = "Show ring", default = true, tip = "When off, only the swipes, dot and trail you enable "
+        .. "are shown." },
+    { key = "point", label = "Center dot", default = false },
+    { key = "gcd", label = "GCD swipe", default = true },
+    { key = "cast", label = "Cast and channel swipe", default = true },
+    { key = "trail", label = "Cursor trail", default = false },
     { key = "thick", label = "Thick ring", default = false },
     { key = "size", label = "Size", kind = "stepper", min = 20, max = 120, step = 2, big = 10, default = 44 },
     { key = "opacity", label = "Opacity", kind = "stepper", min = 10, max = 100, step = 5, big = 10, default = 80 },
@@ -342,8 +343,8 @@ options = {
 ColorOptions(options)
 options[#options + 1] = { key = "combat", label = "Only in combat", default = false }
 ringFeature = CF:NewFeature("hud", {
-    key = "mouseRing", label = "Mouse ring", page = "cursor", group = "At the cursor",
-    tip = "A ring around your mouse so you don't lose it, with your global cooldown and casts running around it.",
+    key = "mouseRing", label = "Cursor ring", page = "cursor", group = "Cursor",
+    tip = "A ring around your cursor that tracks your GCD and casts.",
     options = H.WhereOptions(options),
     events = {
         SPELL_UPDATE_COOLDOWN = Gcd,
@@ -487,7 +488,7 @@ options = {
     { key = "thickness", label = "Thickness", kind = "stepper", min = 1, max = 12, step = 1, big = 2, default = 2 },
     { key = "gap", label = "Gap", kind = "stepper", min = 0, max = 100, step = 1, big = 5, default = 6 },
     { key = "outline", label = "Outline", kind = "stepper", min = 0, max = 4, step = 1, big = 1, default = 1 },
-    { key = "dot", label = "Dot in the middle", default = false },
+    { key = "dot", label = "Center dot", default = false },
     { key = "dotSize", label = "Dot size", kind = "stepper", min = 1, max = 20, step = 1, big = 2, default = 3, when = function(f) return f:Opt("dot") end },
     { key = "circle", label = "Circle", default = false },
     { key = "circleSize", label = "Circle size", kind = "stepper", min = 10, max = 300, step = 2, big = 10, default = 50, when = function(f) return f:Opt("circle") end },
@@ -495,17 +496,17 @@ options = {
 }
 ColorOptions(options)
 for _, o in ipairs({
-    { key = "recolor", label = "Another color when your target is out of reach", default = false },
-    { key = "farColor", label = "Out of reach color", kind = "color", default = { 1, 0.2, 0.2 }, when = function(f) return f:Opt("recolor") end },
-    { key = "onlyFar", label = "Only show it when your target is out of reach", default = false },
-    { key = "spell", label = "Measure with this spell", kind = "text", width = 150, default = "",
-        tip = "A spell you know, by name or ID. Empty: a melee attack of yours. Paladins, priests, mages and warlocks have to fill this in." },
+    { key = "recolor", label = "Change color when your target is out of range", default = false },
+    { key = "farColor", label = "Out of range color", kind = "color", default = { 1, 0.2, 0.2 }, when = function(f) return f:Opt("recolor") end },
+    { key = "onlyFar", label = "Only show when your target is out of range", default = false },
+    { key = "spell", label = "Range check spell", kind = "text", width = 150, default = "",
+        tip = "Spell name or ID. Defaults to a melee attack; paladins, priests, mages and warlocks must enter one." },
     { key = "combat", label = "Only in combat", default = false },
     { key = "hideMounted", label = "Hide while mounted", default = true },
 }) do options[#options + 1] = o end
 crossFeature = CF:NewFeature("hud", {
-    key = "crosshair", label = "Crosshair", page = "cursor", group = "On your character",
-    tip = "A mark in the middle of the screen, so you can find yourself in a crowd. Move it with /cf move.",
+    key = "crosshair", label = "Crosshair", page = "cursor", group = "Your Character",
+    tip = "Marks the center of the screen so you can find yourself in a crowd. Move it with /cf move.",
     options = H.WhereOptions(options),
     events = {
         PLAYER_REGEN_DISABLED = ShowCross, PLAYER_REGEN_ENABLED = ShowCross, PLAYER_ENTERING_WORLD = ShowCross,
@@ -565,9 +566,8 @@ local function Hold(f)
 end
 
 local keep = CF:NewFeature("hud", {
-    key = "keepCursor", label = "Keep the cursor in the window", page = "cursor", group = "Game setting",
-    tip = "So a click never lands on your other screen mid-fight. It's the game's own Lock Cursor to Window, switched on when a fight starts "
-        .. "and put back when it ends. Does nothing if you keep that setting on all the time.",
+    key = "keepCursor", label = "Lock cursor to window in combat", page = "cursor", group = "Game Setting",
+    tip = "Keeps clicks off your other monitor mid-fight. Your own setting returns after combat.",
     options = H.WhereOptions({}),
     events = { PLAYER_REGEN_DISABLED = Hold, PLAYER_REGEN_ENABLED = Release },
     Enable = function(f) if Fighting() then Hold(f) end end,

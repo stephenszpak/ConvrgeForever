@@ -4,9 +4,9 @@
 
 local _, CF = ...
 local M = CF:NewModule("qol", {
-    title = "Everyday",
-    short = "Small helpers for vendors, quests and groups",
-    description = "Small switches: vendors, loot, quests, group requests, screen clutter, muted sounds and on-screen reminders.",
+    title = "QoL Tweaks",
+    short = "Vendor, quest, group and screen conveniences",
+    description = "Quality of life features for vendors, loot, quests, groups, screen clutter and reminders.",
     offByDefault = true,
     defaults = {},
     charDefaults = {},
@@ -17,12 +17,12 @@ CF.QoL = Q
 M.pages = {}
 -- The page is made after every feature file has loaded and only then knows its cards.
 for _, t in ipairs({
-    { "vendors", "Vendors", "Each switch works at once, no reload needed." },
+    { "vendors", "Vendors", "Changes apply instantly, no reload needed." },
     { "loot", "Loot" },
     { "quests", "Quests" },
     { "group", "Group" },
     { "interface", "Clutter" },
-    { "alerts", "On screen", "Move these with /cf move." },
+    { "alerts", "On-Screen", "Move these with /cf move." },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("qol", { key = t[1], label = t[2], note = t[3] })
 end
@@ -39,7 +39,7 @@ end
 
 Q.SKIP_KEYS = { { "SHIFT", "Shift" }, { "CTRL", "Ctrl" }, { "ALT", "Alt" }, { "NONE", "None" } }
 
-function Q.Say(msg) CF.Print(msg, "Everyday") end
+function Q.Say(msg) CF.Print(msg, "QoL") end
 
 -- Someone you know: a friend, a guild member or someone in your group.
 function Q.Known(name, guid)

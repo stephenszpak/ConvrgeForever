@@ -98,10 +98,10 @@ Button("Log"):Click(); T.run(1)
 assert(asked.log == 3 and #list.data == 2 and list.data[2].cols[1] == "2 days ago" and list.data[2].cols[2] == "Anna Reed")
 assert(list.data[1].cols[4]:find("Herbs to Gems", 1, true) and list.data[1].cols[1] == "just now")
 win.search:SetText("anna"); T.run(1); assert(#list.data == 1); win.search:SetText("")
-Button("Money log"):Click(); T.run(1)
+Button("Gold log"):Click(); T.run(1)
 assert(asked.log == 9 and #list.data == 1 and list.data[1].cols[1] == "1 month ago")
 Button("Info"):Click(); T.run(1)
-assert(asked.text == 3 and Button("Change it"))
+assert(asked.text == 3 and Button("Edit"))
 
 -- Money through the game's own questions
 win.take:Click(); assert(T.popups[#T.popups].which == "GUILDBANK_WITHDRAW")

@@ -27,7 +27,7 @@ have[2449] = 10; T.fire("BAG_UPDATE_DELAYED"); T.run(1); assert(Row("248682").ta
 -- Every bundle under the list, the cheapest marked, and another can be picked
 Row("248682").onClick(); local w = p.ways.data
 assert(#w == 5 and Bare(w[1].cols[1]) == "20 Item 765" and w[1].cols[3]:find("cheapest") and w[1].mark and not w[2].cols[3]:find("cheapest") and w[4].cols[4]:find("no price"))
-w[3].onClick(); w = p.ways.data; assert(w[3].mark and not w[1].mark and Bare(w[3].cols[1]) == "10 Item 2449" and not p.buy:IsShown() and p.gives:GetText():find("You have all of it"))
+w[3].onClick(); w = p.ways.data; assert(w[3].mark and not w[1].mark and Bare(w[3].cols[1]) == "10 Item 2449" and not p.buy:IsShown() and p.gives:GetText():find("You have everything"))
 Row("248682").onClick(); assert(not p.pick:IsShown())
 have[2449] = nil; T.fire("BAG_UPDATE_DELAYED"); T.run(1)
 -- What's missing: to the list, or bought in our window
@@ -41,7 +41,7 @@ View("mine"); assert(#p.list.data == 2 and p.list.data[1].title:find("you have")
 View("writs"); assert(#p.list.data == 172 or #p.list.data == 174, #p.list.data)
 View("handins"); assert(#p.list.data > 20 and Row("Additional Runecloth"))
 local cloth = 0; for _, r in ipairs(p.list.data) do if r.title == "Additional Runecloth" then cloth = cloth + 1 end end; assert(cloth == 4, cloth)
-Row("Heavy Grinding Stone").onClick(); assert(p.gives:GetText():find("Gave in Classic") and p.gives:GetText():find("250"))
+Row("Heavy Grinding Stone").onClick(); assert(p.gives:GetText():find("Classic reward") and p.gives:GetText():find("250"))
 
 -- What a crate gives is learned from the hand-in
 GetQuestID, GetTitleText = function() return 777 end, function() return "A crate" end

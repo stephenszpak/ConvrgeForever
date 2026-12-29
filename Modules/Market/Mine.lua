@@ -137,7 +137,7 @@ function Mine.Check()
         local key = keys[mine.at]
         if not key then
             run = nil
-            if mine.failed > 0 then Say(("%d of your items couldn't be looked up."):format(mine.failed)) end
+            if mine.failed > 0 then Say(("couldn't check %d of your items."):format(mine.failed)) end
             Mine.Read()
             return Draw()
         end
@@ -198,7 +198,7 @@ function Mine.Cancel()
     Mine.Read()
     local a = Mine.Next()
     if not a or a.id ~= want.id or a.qty ~= want.qty or a.each ~= want.each or Cost(a) ~= want.cost then
-        Mine.trouble = "Something changed: look again before you click."
+        Mine.trouble = "Something changed: check again before you click."
         return Draw()
     end
     if not Ready() then
@@ -212,14 +212,15 @@ function Mine.Cancel()
         C_AuctionHouse.CancelAuction(a.id)
         feature:After(WAIT, function()
             if going ~= mine then return end
-            going, Mine.trouble = nil, a.name .. " wasn't cancelled: the auction house didn't answer."
+            going, Mine.trouble = nil, a.name .. " wasn't canceled: the auction house didn't respond."
             Refresh()
             Draw()
         end)
         Draw()
     end
     if want.cost > 0 then
-        W.Confirm(("Somebody bid on %s x%d. Cancelling it costs %s and the deposit."):format(a.name, a.qty, Coins(want.cost)), "Cancel it", Go)
+        W.Confirm(("%s x%d has a bid. Canceling costs %s plus the deposit."):format(a.name, a.qty, Coins(want.cost)), "Cancel "
+            .. "auction", Go)
     else
         Go()
     end
@@ -235,18 +236,20 @@ local function Left(seconds)
     return math.floor(seconds / 86400 + 0.5) .. "d"
 end
 
-local TAGS = { undercut = { "Undercut", 1, 0.42, 0.36 }, close = { "Nearly lowest", 1, 0.76, 0.3 }, matched = { "Same price", 1, 0.62, 0.25 }, lowest = { "Lowest", 0.45, 0.85, 0.45 },
+local TAGS = { undercut = { "Undercut", 1, 0.42, 0.36 }, close = { "Near the lowest", 1, 0.76, 0.3 }, matched = { "Tied for "
+    .. "lowest", 1, 0.62, 0.25 }, lowest = { "Lowest", 0.45, 0.85, 0.45 },
     sold = { "Sold", 0.45, 0.85, 0.45 } }
 
 -- "You ask 10s, lowest 9s" and "26 cheaper"
 local function Lines(a)
-    if a.sold then return a.each and Coins(a.each * a.qty) .. " on its way" or "", a.left and "in " .. Left(a.left) or "" end
+    if a.sold then return a.each and Coins(a.each * a.qty) .. " incoming" or "", a.left and "in " .. Left(a.left) or "" end
     local seen = Mine.seen[a.key]
     local low = seen and seen.offers and seen.offers[1]
-    local first = a.each and "You ask " .. Coins(a.each) .. (low and ", lowest " .. Coins(low.price) or "") or a.bid and "Bids from " .. Coins(a.bid) or "?"
+    local first = a.each and "Your price " .. Coins(a.each) .. (low and ", lowest " .. Coins(low.price) or "") or a.bid and "Starting "
+        .. "bid " .. Coins(a.bid) or "?"
     local rest = {}
     if a.ahead and a.ahead > 0 then rest[1] = a.ahead .. " cheaper" end
-    if not a.state then rest[#rest + 1] = a.each and "price not checked" or "bids only" end
+    if not a.state then rest[#rest + 1] = a.each and "price not checked" or "bid only" end
     return first, table.concat(rest, ", ")
 end
 
@@ -268,8 +271,10 @@ function Draw()
         if want == "" or a.name:lower():find(want, 1, true) then rows[#rows + 1] = { title = a.name .. (a.qty > 1 and C(W.GREY, " x" .. a.qty) or "") .. (a.left and not a.sold and C(W.GREY, "  " .. Left(a.left) .. " left") or ""),
             icon = Plain(C_Item.GetItemIconByID(A.ItemID(a.key))) or 134400, sub = first .. (rest ~= "" and C(W.GREY, "  ·  ") .. rest or ""),
             tag = TAGS[a.sold and "sold" or a.state or ""], dim = a.sold,
-            button = not a.sold and not going and May(a) and { "Cancel", function() Mine.CancelOne(a) end, "Takes back this one. "
-                .. (A.Sell.Deposit(a.id) and "You lose the deposit, " .. Coins(A.Sell.Deposit(a.id)) .. "." or "You lose its deposit.") } or nil,
+            button = not a.sold and not going and May(a) and { "Cancel", function() Mine.CancelOne(a) end, "Cancels this "
+                .. "auction. "
+                .. (A.Sell.Deposit(a.id) and "You'll lose the deposit, " .. Coins(A.Sell.Deposit(a.id)) .. "." or "You'll "
+                    .. "lose the deposit.") } or nil,
             mark = Mine.picked[a.id],
             onClick = function()
                 if a.sold or going then return end
@@ -279,26 +284,29 @@ function Draw()
             end,
             tip = function(tt)
                 if a.link and tt.SetHyperlink then tt:SetHyperlink(a.link) else tt:SetItemByID(A.ItemID(a.key)) end
-                if a.sold then tt:AddLine("Sold: the money comes by mail" .. (a.left and " in " .. Left(a.left) or ""), 0.4, 0.87, 0.4) return end
-                if a.qty > 1 and a.each then tt:AddLine(("You ask %s each, %s for all %d"):format(Coins(a.each), Coins(a.each * a.qty), a.qty), 1, 1, 1) end
-                if a.ahead and a.ahead > 0 then tt:AddLine(("%d for sale at a lower price"):format(a.ahead), 1, 0.8, 0.2) end
-                if a.same and a.same > 0 then tt:AddLine(("%d from others at the same price"):format(a.same), 1, 1, 1) end
-                if a.bidder then tt:AddLine("Somebody bid on it", 1, 0.8, 0.2) end
-                tt:AddLine(Mine.picked[a.id] and "Click: don't cancel it" or "Click: pick it for the button above", 0.6, 0.6, 0.6)
+                if a.sold then tt:AddLine("Sold: gold arrives by mail" .. (a.left and " in " .. Left(a.left) or ""), 0.4, 0.87, 0.4) return end
+                if a.qty > 1 and a.each then tt:AddLine(("Your price: %s each, %s for all %d"):format(Coins(a.each), Coins(a.each * a.qty), a.qty), 1, 1, 1) end
+                if a.ahead and a.ahead > 0 then tt:AddLine(("%d listed for less"):format(a.ahead), 1, 0.8, 0.2) end
+                if a.same and a.same > 0 then tt:AddLine(("%d from other sellers at the same price"):format(a.same), 1, 1, 1) end
+                if a.bidder then tt:AddLine("Has a bid", 1, 0.8, 0.2) end
+                tt:AddLine(Mine.picked[a.id] and "Click: deselect" or "Click: select for the button above", 0.6, 0.6, 0.6)
             end } end
     end
-    page.list:SetData(rows, want ~= "" and "None of your auctions is called that." or Mine.known and "You have nothing up for sale." or A.Open() and "Asking the auction house..."
-        or "You see your auctions here at the auction house.")
+    page.list:SetData(rows, want ~= "" and "No matching auctions." or Mine.known and "You have no active "
+        .. "auctions." or A.Open() and "Loading "
+        .. "your auctions..."
+        or "Visit the auction house to see your auctions.")
     local n, value, sold, coming = Mine.Totals()
-    page.totals:SetText(("%d for sale, %s in all"):format(n, Coins(value)) .. (sold > 0 and ("   %d sold, about %s on its way"):format(sold, Coins(coming)) or ""))
+    page.totals:SetText(("%d active, %s total"):format(n, Coins(value)) .. (sold > 0 and ("   %d sold, about %s incoming"):format(sold, Coins(coming)) or ""))
     page.check.text:SetText(run and ("Checking %d of %d, click to stop"):format(run.at, #run.keys) or "Check prices")
 
     -- Cancelled ones that are back, or still in the mail
     local back, mail = 0, 0
     for _, b in pairs(A.Sell.Waiting()) do if b.back then back = back + 1 else mail = mail + 1 end end
     page.repost:SetShown(back > 0 and CF:Feature("market", "sell").active or false)
-    page.repost.text:SetText(("Post again (%d)"):format(back))
-    page.note:SetText(Mine.trouble and C(W.YELLOW, Mine.trouble) or mail > 0 and ("%d cancelled %s in the mail. Fetch %s to post again."):format(
+    page.repost.text:SetText(("Repost (%d)"):format(back))
+    page.note:SetText(Mine.trouble and C(W.YELLOW, Mine.trouble) or mail > 0 and ("%d canceled %s in the mail. Collect %s "
+        .. "to repost."):format(
         mail, mail == 1 and "item is" or "items are", mail == 1 and "it" or "them") or "")
 
     local a = not going and Mine.Next() or nil
@@ -308,10 +316,11 @@ function Draw()
     if a then
         local deposit = A.Sell.Deposit(a.id)
         page.cancel.text:SetText(("Cancel %s%s%s\n%s"):format(a.name, a.qty > 1 and " x" .. a.qty or "", a.each and " at " .. Coins(a.each) or "",
-            (deposit and ("You lose the deposit, %s"):format(Coins(deposit)) or "You lose its deposit")
+            (deposit and ("You'll lose the deposit, %s"):format(Coins(deposit)) or "You'll lose the deposit")
             .. (shown.cost > 0 and " and pay " .. Coins(shown.cost) or "")))
     else
-        page.cancel.text:SetText(going and ("Cancelling %s..."):format(going.name) or "Nothing to cancel: check prices, or click one to pick it")
+        page.cancel.text:SetText(going and ("Canceling %s..."):format(going.name) or "Nothing to cancel: check prices, or "
+            .. "click an auction to select it")
     end
     page.cancel:SetAlpha(a and 1 or 0.5)
 end
@@ -344,13 +353,13 @@ local function Build(p)
     p.search:SetPoint("TOPRIGHT", -170, -64)
     p.check = W.Button(p, "Check prices", 162, 24, function() if run then StopCheck(); Draw() else Mine.Check() end end)
     p.check:SetPoint("TOPRIGHT", 0, -64)
-    W.Tooltip(p.check, "Looks up what others ask for each of your items, one after another")
+    W.Tooltip(p.check, "Checks current listings for each of your items")
     p.list = W.Rows(p, 44, 7)
     p.list:SetPoint("TOPLEFT", 0, -96)
     p.list:SetPoint("BOTTOMRIGHT", 0, 32)
-    p.repost = W.Button(p, "Post again", 110, 24, function() A.Sell.Open() end)
+    p.repost = W.Button(p, "Repost", 110, 24, function() A.Sell.Open() end)
     p.repost:SetPoint("BOTTOMRIGHT")
-    W.Tooltip(p.repost, "What you cancelled is back in your bags. It's at the top of the Sell tab.")
+    W.Tooltip(p.repost, "Your canceled items are back in your bags, at the top of the Sell tab.")
     p.note = W.Text(p, 11, 0.6, 0.63, 0.67)
     p.note:SetPoint("BOTTOMLEFT", 0, 0)
     p.note:SetPoint("BOTTOMRIGHT", -118, 0)
@@ -381,12 +390,12 @@ A.Tab({ key = "mine", label = "My auctions", order = 30, build = Build,
 ---------------------------------------------------------------------------
 feature = CF:NewFeature("market", {
     key = "myAuctions", page = "selling", label = "My auctions tab",
-    tip = "What you have up for sale, what sold, and where somebody asks less than you. One click cancels one auction, and what comes back waits at the top of the Sell tab. Needs the panel.",
+    tip = "Shows your active and sold auctions and flags undercuts. One click cancels one auction. Requires the panel.",
     options = {
         { key = "autoCheck", label = "Check prices when the tab opens", kind = "check", default = false },
-        { key = "allowed", label = "Cheaper ones allowed ahead of yours", kind = "stepper", min = 0, max = 1000, step = 1, big = 20, default = 0,
-            tip = "Up to so many for sale at a lower price, yours doesn't count as undercut." },
-        { kind = "note", label = "A key can press the Cancel button: Options, Keybindings, AddOns." },
+        { key = "allowed", label = "Cheaper units allowed ahead of yours", kind = "stepper", min = 0, max = 1000, step = 1, big = 20, default = 0,
+            tip = "You only count as undercut if more than this many are listed for less." },
+        { kind = "note", label = "Set a Cancel keybind in Options > Keybindings > AddOns." },
     },
     events = {
         OWNED_AUCTIONS_UPDATED = function()
@@ -425,4 +434,4 @@ local key = CreateFrame("Button", "ConvrgeForeverMarketCancel", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", function() if feature.active and A.TabShown("mine") then Click() end end)
-_G["BINDING_NAME_CLICK ConvrgeForeverMarketCancel:LeftButton"] = "Market: cancel the auction shown under My auctions"
+_G["BINDING_NAME_CLICK ConvrgeForeverMarketCancel:LeftButton"] = "Market: cancel the auction shown in My auctions"

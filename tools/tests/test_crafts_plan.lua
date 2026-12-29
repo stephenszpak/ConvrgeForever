@@ -82,7 +82,7 @@ for _, list in ipairs({ w.steps, w.need }) do for _, row in ipairs(list.rows) do
 M.char.planTo = { [197] = 100 }
 f:SetOpt("vendor", true)
 local cut
-for _, d in ipairs(w.steps.data) do cut = cut or d.cols[2]:find("Get the next rank") and d end
+for _, d in ipairs(w.steps.data) do cut = cut or d.cols[2]:find("Train the next rank") and d end
 assert(cut and cut.who[1].name == "Hana", "the cap isn't named")
 CF:Feature("loot", "taskList"):Set(true)
 C_Item.GetItemCount = function(id) return id == 30 and 9999 or 4 end
@@ -109,7 +109,7 @@ n:Set(true); T.run(6)
 is(#CF.Alerts.Up(), 0)
 rank = 31
 T.fire("SKILL_LINES_CHANGED"); T.run(2)
-is(#CF.Alerts.Up(), 1); assert(CF.Alerts.Up()[1].text:find("Your trainer has"), CF.Alerts.Up()[1].text)
+is(#CF.Alerts.Up(), 1); assert(CF.Alerts.Up()[1].text:find("New at your trainer:"), CF.Alerts.Up()[1].text)
 T.run(10)
 rank = 66
 T.fire("SKILL_LINES_CHANGED"); T.run(2)

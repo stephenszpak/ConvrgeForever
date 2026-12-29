@@ -24,7 +24,7 @@ C_QuestLog.GetNumQuestLogEntries = function() return 1 end
 C_QuestLog.GetInfo = function() return { questID = 5 } end
 C_QuestLog.GetQuestObjectives = function() return { { type = "item", text = "3/10 Wool Cloth" } } end
 T.fire("QUEST_LOG_UPDATE")
-assert(P.Why(101) == "wanted by a quest" and not P.Why(100))
+assert(P.Why(101) == "needed for a quest" and not P.Why(100))
 C_QuestLog.GetNumQuestLogEntries = function() return 0 end
 T.fire("QUEST_LOG_UPDATE")
 assert(not P.Why(101))

@@ -89,7 +89,7 @@ Press("Gear you can't use"); T.run(3)
 assert(Attached() == 3 and form[3] == 5, "plate only for a shaman")
 refuse[102] = true
 Clear(); Press("Consumables"); T.run(3)
-assert(Attached() == 3 and not cursor and Said("wouldn't take it"))
+assert(Attached() == 3 and not cursor and Said("rejected it"))
 refuse = {}
 assert(#sent == 0, "attaching never sends")
 Hide()
@@ -133,8 +133,8 @@ Show(); Fresh(); Go(); T.run(10)
 assert(#sent == 2 and sent[1].to == "Bank Alt" and #sent[1].items == 2 and sent[2].to == "Herb Alt" and sent[2].items[1] == 100)
 assert(Said("Sent 3 stacks in 2 mails.") and bags[3] and bags[5], table.concat(T.printed, "\n"))
 
--- Nothing on a mail that's half written.
-Fresh(); body = "Hello"; Go(); T.run(5); assert(#sent == 0 and Said("half written")); body = ""
+-- Nothing on a mail that's unsent mail.
+Fresh(); body = "Hello"; Go(); T.run(5); assert(#sent == 0 and Said("unsent mail")); body = ""
 
 -- An item protected after the list was shown stays; the rest goes.
 Fresh(); L.Mail.Send(); CF.Protect.Keep(101, true); Press("Send"); T.run(10)
@@ -149,11 +149,11 @@ Fresh(); answer = "fail"; Go(); T.run(10)
 assert(#sent == 1 and Attached() == 0 and Said("refused the mail") and Said("Nothing was sent"))
 -- No answer: stops, and says it might have gone.
 Fresh(); answer = nil; Go(); T.run(30)
-assert(#sent == 1 and Said("didn't answer") and Said("may still"))
+assert(#sent == 1 and Said("didn't respond") and Said("may still"))
 answer = true
 -- Closed halfway: no second mail.
 Fresh(); Go(); T.run(0.3); assert(#sent == 1); Hide(); T.run(20)
-assert(#sent == 1 and Said("the mailbox closed"))
+assert(#sent == 1 and Said("you left the mailbox"))
 -- Something else on the mail right before it goes.
 Show(); Fresh()
 local click = ClickSendMailItemButton
@@ -162,11 +162,11 @@ Go(); T.run(10); assert(#sent == 0 and Said("attachments changed") and not form[
 ClickSendMailItemButton = click
 -- More postage than shown: stops, and shows the right sum the next time.
 Fresh(); L.Mail.Send(); price = 50; Press("Send"); T.run(10)
-assert(#sent == 0 and Said("postage is higher") and Attached() == 0 and L.Mail.Plan({}).price == 150)
+assert(#sent == 0 and Said("postage went up") and Attached() == 0 and L.Mail.Plan({}).price == 150)
 Go(); T.run(10); assert(#sent == 2)
 -- Money that can't be taken off the mail.
 Fresh(); local set = SetSendMailMoney; SetSendMailMoney = function() money = 5 end
-Go(); T.run(10); assert(#sent == 0 and Said("money was set")); SetSendMailMoney, money = set, 0
+Go(); T.run(10); assert(#sent == 0 and Said("gold was attached")); SetSendMailMoney, money = set, 0
 -- Combat, and switching it off.
 Fresh(); T.combat = true; Go(); T.run(2); assert(#sent == 0); T.combat = false
 Fresh(); Go(); T.run(0.1); F("mailSend"):Set(false); T.run(10); assert(#sent <= 1 and not Button("Send to alts..."))
@@ -193,9 +193,9 @@ local keep = inbox; inbox = {}
 Show(); T.fire("MAIL_INBOX_UPDATE"); assert(#CF.db.loot.mail.box["Tester Main-#70"].mails == 3); Hide(); T.run(5)
 assert(#CF.db.loot.mail.box["Tester Main-#70"].mails == 3)
 Clear(); e:Set(false); e:Set(true); T.run(10)
-assert(Said("1 mail about to run out, the first in 1 day"), table.concat(T.printed, "\n"))
+assert(Said("1 mail expiring soon, the first in 1 day"), table.concat(T.printed, "\n"))
 box.mails[2].ends = os.time() - 5
-Clear(); e:Set(false); e:Set(true); T.run(10); assert(Said("may have run out"))
-Clear(); e:Set(false); e:Set(true); T.run(10); assert(not Said("may have run out"), "said once")
+Clear(); e:Set(false); e:Set(true); T.run(10); assert(Said("may have expired"))
+Clear(); e:Set(false); e:Set(true); T.run(10); assert(not Said("may have expired"), "said once")
 L.Mail.Waiting()
 Show(); T.run(3); T.fire("MAIL_INBOX_UPDATE"); assert(#CF.db.loot.mail.box["Tester Main-#70"].mails == 0)

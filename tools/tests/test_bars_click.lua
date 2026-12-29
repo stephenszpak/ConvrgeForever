@@ -19,7 +19,7 @@ T.macros.account = { { "Nap", 1, "/sit" } }
 SLASH_CLICKCASTING1 = "/clickcast"
 local list = B.ClickBindings()
 assert(list[1].button == "Shift + Left click" and list[1].what == "Spell 7")
-assert(list[2].button == "Mouse button 4" and list[2].what == "Nap" and list[3].what == "Open the menu")
+assert(list[2].button == "Mouse button 4" and list[2].what == "Nap" and list[3].what == "Open menu")
 f.options[2].click(f)
 assert(#ConvrgeForeverGearClickCast.list.data == 3)
 

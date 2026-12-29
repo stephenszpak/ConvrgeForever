@@ -51,7 +51,7 @@ Row("Weekly"):Click("LeftButton"); assert(not db.tasks.list[1].done)
 -- Order stays within its part
 w.kind, w.picked = "item", nil; w:Refresh()
 Add("20 Runecloth"); Add("iron"); Add("nothing like it")
-assert(w.hint:GetText():find("doesn't know") and w.box:GetText() == "nothing like it")
+assert(w.hint:GetText():find("Unknown item") and w.box:GetText() == "nothing like it")
 Add("203"); GetCursorInfo = function() return "item", 204, "|h[Ore]|h" end; list._scripts.OnReceiveDrag()
 T.shift = true; HandleModifiedItemClick("|Hitem:205:0|h[Gem]|h"); T.shift = false
 local order = function() return table.concat(char.tasks.order, " ") end

@@ -86,7 +86,7 @@ f:Set(false); T.ShutMap()
 
 -- The window and the commands
 local function said(what) return T.printed[#T.printed]:find(what, 1, true) end
-SlashCmdList.CONVRGEFOREVER("find bank"); assert(said("switch Find a place") and not ConvrgeForeverFind)
+SlashCmdList.CONVRGEFOREVER("find bank"); assert(said("turn on Find an NPC") and not ConvrgeForeverFind)
 f = CF:Feature("map", "find")
 f:Set(true)
 SlashCmdList.CONVRGEFOREVER("find innkeeper grosk")
@@ -100,11 +100,11 @@ opened, T.combat = nil, true
 w.list.data[1].onClick(); assert(not opened, "not in combat")
 T.combat = false
 w.box:SetText("Durotar"); assert(w.list.data[1].cols[2]:find("open its map")); w.list.data[1].onClick(); assert(opened == 1411)
-w.box:SetText("nobody at all"); assert(#w.list.data == 0 and w.list.empty:GetText():find("Nothing called"))
+w.box:SetText("nobody at all"); assert(#w.list.data == 0 and w.list.empty:GetText():find("No results for"))
 w.box:SetText("alliance auctioneer"); w.box:SetText("trainer"); assert(#w.list.data == 300)
-T.went = nil; w.quick.mail:Click(); assert(T.went[4] == "Mailbox" and said("straight line"))
+T.went = nil; w.quick.mail:Click(); assert(T.went[4] == "Mailbox" and said("away"))
 T.went = nil; SlashCmdList.CONVRGEFOREVER("find nearest inn"); assert(T.went[4] == "Innkeeper Grosk")
-SlashCmdList.CONVRGEFOREVER("find nearest xyzzy"); assert(said("nothing called"))
-T.map = nil; SlashCmdList.CONVRGEFOREVER("find nearest bank"); assert(said("doesn't say where you are"))
+SlashCmdList.CONVRGEFOREVER("find nearest xyzzy"); assert(said("no results for"))
+T.map = nil; SlashCmdList.CONVRGEFOREVER("find nearest bank"); assert(said("location isn't available"))
 SlashCmdList.CONVRGEFOREVER("map find bank"); assert(#w.list.data > 10)
 f:Set(false); assert(not w:IsShown())

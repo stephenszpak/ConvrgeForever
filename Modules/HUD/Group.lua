@@ -244,26 +244,25 @@ local function Has(key) return function(f) return f:Opt(key) end end
 
 CF:NewFeature("hud", {
     key = "coTank", label = "Co-Tank Frame", page = "group",
-    tip = "The other tank's health and debuffs. Click it to target them. Who it shows is picked by role or main tank, out of combat, "
-        .. "so someone who becomes a tank mid-fight shows after it. A question mark means the game hides their debuffs.",
+    tip = "Shows the other tank's health and debuffs; click to target. Updates out of combat. A ? means debuffs are hidden.",
     options = H.WhereOptions({
-        { key = "onlyTank", label = "Only when you're a tank too", default = true, when = function(f) return (f:Opt("name") or "") == "" end },
-        { key = "name", label = "Always this player", kind = "text", default = "", placeholder = "leave empty for the other tank" },
-        { key = "showName", label = "Show the name", default = true },
-        { key = "classBar", label = "Health in class color", default = true },
-        { key = "classText", label = "Name in class color", default = false },
+        { key = "onlyTank", label = "Only while you're tanking", default = true, when = function(f) return (f:Opt("name") or "") == "" end },
+        { key = "name", label = "Always track this player", kind = "text", default = "", placeholder = "leave blank to auto-detect" },
+        { key = "showName", label = "Show name", default = true },
+        { key = "classBar", label = "Class-colored health", default = true },
+        { key = "classText", label = "Class-colored name", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 80, max = 400, step = 10, big = 50, default = 170 },
         { key = "height", label = "Height", kind = "stepper", min = 14, max = 60, step = 2, big = 10, default = 26 },
         { key = "debuffs", label = "Show debuffs", default = true },
-        { key = "filter", label = "Which debuffs", kind = "choice", default = "all", when = Has("debuffs"),
-            choices = { { "all", "All" }, { "remove", "Ones your group can remove" } } },
-        { key = "maxIcons", label = "Debuffs at most", kind = "stepper", min = 1, max = ICONS, step = 1, big = 3, default = 5, when = Has("debuffs") },
+        { key = "filter", label = "Debuff filter", kind = "choice", default = "all", when = Has("debuffs"),
+            choices = { { "all", "All" }, { "remove", "Dispellable by your group" } } },
+        { key = "maxIcons", label = "Max debuffs", kind = "stepper", min = 1, max = ICONS, step = 1, big = 3, default = 5, when = Has("debuffs") },
         { key = "iconSize", label = "Debuff size", kind = "stepper", min = 14, max = 48, step = 2, big = 8, default = 24, when = Has("debuffs") },
-        { key = "side", label = "Debuffs go", kind = "choice", default = "below", when = Has("debuffs"),
+        { key = "side", label = "Debuff direction", kind = "choice", default = "below", when = Has("debuffs"),
             choices = { { "below", "Below" }, { "above", "Above" } } },
         { key = "stacks", label = "Show stacks", default = true, when = Has("debuffs") },
         { key = "time", label = "Show time left", default = true, when = Has("debuffs") },
-        { key = "tips", label = "Tooltips on debuffs", default = true, when = Has("debuffs") },
+        { key = "tips", label = "Debuff tooltips", default = true, when = Has("debuffs") },
     }),
     events = {
         GROUP_ROSTER_UPDATE = TankSoon,
@@ -383,14 +382,13 @@ end
 
 CF:NewFeature("hud", {
     key = "healerMana", label = "Healer Mana", page = "group",
-    tip = "Your healers' mana in a small list. A cup marks who is drinking, when the game lets us see it: in some fights it doesn't, so no cup doesn't always mean "
-        .. "they're not. When nobody in the group has a role, everyone whose class can heal is listed.",
+    tip = "Lists your healers' mana. A cup means they're drinking, when the game shows it.",
     options = H.StackOptions({
-        { key = "who", label = "List", kind = "choice", default = "roles",
-            choices = { { "roles", "Healers" }, { "classes", "Every class that can heal" } } },
-        { key = "self", label = "Show yourself", default = false },
+        { key = "who", label = "Show", kind = "choice", default = "roles",
+            choices = { { "roles", "Healers" }, { "classes", "All healing classes" } } },
+        { key = "self", label = "Include yourself", default = false },
         { key = "icons", label = "Mark who's drinking", default = true },
-        { key = "classText", label = "Names in class color", default = true },
+        { key = "classText", label = "Class-colored names", default = true },
     }, { max = 6, width = 150 }),
     events = {
         GROUP_ROSTER_UPDATE = Healers,
@@ -570,9 +568,8 @@ local function DressMeter(f)
 end
 
 CF:NewFeature("hud", {
-    key = "damageMeter", label = "Default Damage Meter", page = "group",
-    tip = "The game's own damage meter in this addon's look. Size, rows and numbers stay as you set them in Edit Mode. "
-        .. "It needs the damage meter switched on in the game's options.",
+    key = "damageMeter", label = "Restyle the Damage Meter", page = "group",
+    tip = "Applies our look to the default damage meter. Enable the meter in the game's options and adjust it in Edit Mode.",
     events = {
         PLAYER_ENTERING_WORLD = DressMeter,
         ADDON_LOADED = function(f, name) if Plain(name) == "Blizzard_DamageMeter" then DressMeter(f) end end,

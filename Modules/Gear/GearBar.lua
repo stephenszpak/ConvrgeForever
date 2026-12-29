@@ -245,7 +245,8 @@ imbue:HookScript("OnEnter", function(self)
     local want = M.WantedImbue and M.WantedImbue()
     GameTooltip:SetOwner(self, db.bar.up and "ANCHOR_BOTTOM" or "ANCHOR_TOP")
     GameTooltip:SetText(want or "Weapon imbue", 1, 1, 1)
-    GameTooltip:AddLine(M.ImbueMissing() and "Not on your weapon. Click to cast it." or "On your weapon. Click to refresh it.",
+    GameTooltip:AddLine(M.ImbueMissing() and "Missing from your weapon. Click to cast." or "Active on your weapon. Click to "
+        .. "refresh.",
         0.8, 0.8, 0.8, true)
     GameTooltip:Show()
 end)
@@ -313,10 +314,10 @@ local function EntriesFor(cat)
             local set = s
             local lines = SetLines(s)
             lines[#lines + 1] = " "
-            lines[#lines + 1] = (cat == "onuse") and "Click to put it on; then use it from the bar."
-                or (M.IsWorn(s) and "Click to take it off." or "Click to put it on.")
+            lines[#lines + 1] = (cat == "onuse") and "Click to equip, then use it from the bar."
+                or (M.IsWorn(s) and "Click to unequip." or "Click to equip.")
             if cat == "slayer" and set.mob then
-                lines[#lines + 1] = C(GREY, "Alt-click: your target is a " .. set.mob .. ".")
+                lines[#lines + 1] = C(GREY, "Alt-click: set your target's type to " .. set.mob .. ".")
             end
             list[#list + 1] = { icon = M.SetIcon(s), title = s.name, on = M.IsWorn(s), lines = lines,
                 onClick = function()
@@ -333,8 +334,8 @@ local function EntriesFor(cat)
                 end }
         end
     end
-    list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Gear_01", title = "Gear page",
-        lines = { "Make and edit sets." }, onClick = function() CF.Open("gear", "sets") end }
+    list[#list + 1] = { icon = "Interface\\Icons\\INV_Misc_Gear_01", title = "Gear settings",
+        lines = { "Create and edit sets." }, onClick = function() CF.Open("gear", "sets") end }
     return list
 end
 
@@ -370,10 +371,10 @@ fly:SetScript("OnUpdate", function(self, dt)
 end)
 
 local TIPS = {
-    main = { "Main set", "Click: equip it. Hover: pick another." },
-    onuse = { "On-use", "Click: put it on, then click again to use it.\nRight-click: take it off. Hover: pick another." },
-    slayer = { "Slayer", "Click: put it on or take it off.\nRight-click: take it off. Hover: pick another.\nGlows when your target matches one of your slayer sets." },
-    custom = { "Set", "Click: put it on or take it off.\nRight-click: take it off. Hover: pick another." },
+    main = { "Main set", "Click: equip. Hover: pick another." },
+    onuse = { "On-use", "Click: equip, then click again to use.\nRight-click: unequip. Hover: pick another." },
+    slayer = { "Slayer", "Click: equip or unequip. Hover: pick another.\nGlows when your target matches a slayer set." },
+    custom = { "Set", "Click: equip or unequip.\nHover: pick another." },
 }
 
 for _, b in ipairs(buttons) do

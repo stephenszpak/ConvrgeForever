@@ -24,9 +24,9 @@ local function Has(s, box) return (box or panel).text:GetText():find(s, 1, true)
 assert(panel:IsShown() and panel.title:GetText() == "Durotar")
 assert(Has("1-10") and Has("Zeppelin") and Has("Undercity, Tirisfal Glades") and Has("Grom'gol, Stranglethorn Vale"), panel.text:GetText())
 assert(not Has("Herbs") and not Has("Ore") and not Has("Fishing"), "no professions")
-assert(not Has("Next to"), "still counting")
+assert(not Has("Borders"), "still counting")
 T.run(3, 0.05)
-assert(Has("Next to|r  The Barrens"), panel.text:GetText())
+assert(Has("Borders|r  The Barrens"), panel.text:GetText())
 
 skills[1] = { 186, 30 }
 T.fire("SKILL_LINES_CHANGED")
@@ -36,7 +36,7 @@ assert(not Has("Chest") and Has("Peacebloom |cff9999991|r") and Has("Fishing"), 
 T.map = 1413; T.fire("ZONE_CHANGED_NEW_AREA")
 assert(Has("Tin |cffff666665|r") and Has("Wailing Caverns") and Has("Boat|r  Ratchet to Booty Bay, Stranglethorn Vale"), panel.text:GetText())
 T.map = 2652; T.fire("ZONE_CHANGED_NEW_AREA")
-assert(Has("Level  not known") and Has("Fishing  not known") and Has("Herbs  not known") and Has("Ore  not known"), panel.text:GetText())
+assert(Has("Level  unknown") and Has("Fishing  unknown") and Has("Herbs  unknown") and Has("Ore  unknown"), panel.text:GetText())
 
 -- Combat, instances, no zone
 T.combat = true; T.fire("PLAYER_REGEN_DISABLED"); assert(not panel:IsShown())

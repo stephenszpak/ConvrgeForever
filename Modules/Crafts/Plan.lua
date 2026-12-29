@@ -54,9 +54,9 @@ local function GoTo(who)
     local p = K.Nearest(who)
     if not p then return false end
     if not p.map or CF.Map.Go(p.map, p.x, p.y, p.name) == false then
-        Say("the game takes no waypoint there.")
+        Say("can't set a waypoint there.")
     else
-        Say(("the waypoint is on %s%s."):format(p.name, Zone(p) and " in " .. Zone(p) or ""))
+        Say(("waypoint set in %s%s."):format(p.name, Zone(p) and " in " .. Zone(p) or ""))
     end
     return true
 end
@@ -79,30 +79,30 @@ local function Ranked(r)
 end
 
 local function Short(s)
-    if not s then return "not known" end
-    if s.kind == "start" then return "Comes with it" end
+    if not s then return "unknown" end
+    if s.kind == "start" then return "Known by default" end
     if s.kind == "trainer" then return "Trainer" .. (s.cost and s.cost > 0 and ", " .. Money(s.cost) or "") end
     if s.kind == "vendor" then
         local p = K.Nearest(s.who)
         return p and "Sold by " .. p.name or "Vendor"
     end
     if s.kind == "quest" then return "Quest: " .. (s.from or "?") end
-    if s.kind == "drop" then return s.from and "Drops: " .. s.from or "Drops in the world" end
-    return "A recipe item"
+    if s.kind == "drop" then return s.from and "Drops: " .. s.from or "World drop" end
+    return "Recipe item"
 end
 
 local MANY = 5
 local function SourceLines(tt, r)
     local list, ok = Ranked(r)
     if #list == 0 then
-        tt:AddLine("Where it's learned isn't known yet. A trainer or vendor that has it is remembered once you've opened their window.", 0.7, 0.7, 0.7, true)
+        tt:AddLine("Source unknown. It's saved when you visit a trainer or vendor who has it.", 0.7, 0.7, 0.7, true)
         return
     end
     local classic
     for _, s in ipairs(list) do
         classic = classic or s.old
         local text = Short(s)
-        if s.kind == "vendor" and s.cost then text = "Sold for " .. Money(s.cost) .. (s.rep and ", with enough reputation" or "") end
+        if s.kind == "vendor" and s.cost then text = "Sold for " .. Money(s.cost) .. (s.rep and "(requires reputation)" or "") end
         if s.side then text = text .. (s.side == "A" and " (Alliance)" or " (Horde)") end
         tt:AddLine(text .. (s.old and " *" or ""), ok[s] and 1 or 0.6, ok[s] and 0.82 or 0.6, ok[s] and 0 or 0.6, true)
         if s.item and s.kind ~= "vendor" then tt:AddLine("   " .. W.ItemName(s.item), 1, 1, 1) end
@@ -117,11 +117,11 @@ local function SourceLines(tt, r)
         end
         if more > 0 then tt:AddLine(("   and %d more"):format(more), 0.6, 0.6, 0.6) end
     end
-    if classic then tt:AddLine("* Known from Classic, not checked for WoW Forever.", 0.6, 0.6, 0.6, true) end
+    if classic then tt:AddLine("* Classic data, not confirmed for WoW Forever.", 0.6, 0.6, 0.6, true) end
 end
 
 local function ReagentLines(tt, r)
-    tt:AddLine("Materials (you have / it takes)", 1, 0.82, 0)
+    tt:AddLine("Materials (owned / needed)", 1, 0.82, 0)
     for _, g in ipairs(r.reagents) do
         local bags, bank, others = K.Have(g[1])
         local mine, more = bags + bank, others > 0 and (" (+%d elsewhere)"):format(others) or ""
@@ -129,7 +129,7 @@ local function ReagentLines(tt, r)
     end
     local cost, unknown = K.Cost(r)
     if #unknown == 0 then tt:AddDoubleLine("Materials cost", Money(cost), 0.7, 0.7, 0.7, 1, 1, 1)
-    elseif #unknown < #r.reagents then tt:AddDoubleLine("Materials cost", ("%s and %d with no known price"):format(Money(cost), #unknown), 0.7, 0.7, 0.7, 1, 1, 1) end
+    elseif #unknown < #r.reagents then tt:AddDoubleLine("Materials cost", ("%s and %d without a price"):format(Money(cost), #unknown), 0.7, 0.7, 0.7, 1, 1, 1) end
 end
 
 ---------------------------------------------------------------------------
@@ -139,7 +139,7 @@ local recipeWindow, skillPlan, nextRank
 local win
 local view = { line = nil, text = "", show = "all" }
 local ALL = 0
-local SHOW = { { "all", "All" }, { "known", "Known" }, { "unknown", "Not known" }, { "now", "Can learn now" }, { "later", "Can learn later" }, { "fav", "Favorites" } }
+local SHOW = { { "all", "All" }, { "known", "Known" }, { "unknown", "Unknown" }, { "now", "Can learn now" }, { "later", "Can learn later" }, { "fav", "Favorites" } }
 
 local function Points(r)
     if r.guess and not r.yellow then return Colored("grey", r.grey and r.grey or "?") end
@@ -186,17 +186,17 @@ local function RowTip(r)
     return function(tt)
         if r.item then tt:SetItemByID(r.item) elseif tt.SetSpellByID then tt:SetSpellByID(r.id) else tt:SetText(r.name, 1, 1, 1) end
         tt:AddLine(" ")
-        tt:AddLine(K.LineName(r.line) .. (r.guess and ", the skill to learn it isn't known" or (" %d"):format(r.learn)) .. (r.makes ~= 1 and (", makes %s"):format(r.makes) or ""), 1, 1, 1)
+        tt:AddLine(K.LineName(r.line) .. (r.guess and ", unknown required skill" or (" %d"):format(r.learn)) .. (r.makes ~= 1 and (", makes %s"):format(r.makes) or ""), 1, 1, 1)
         local rank = K.Rank(r.line)
         local chance = rank and K.Chance(r, rank)
         if chance and chance > 0 and rank >= r.learn then
-            tt:AddLine(chance >= 1 and "Always a skill point" or ("About %d%% chance of a skill point (an estimate)"):format(chance * 100 + 0.5), 0.7, 0.9, 0.7, true)
+            tt:AddLine(chance >= 1 and "Guaranteed skill-up" or ("About %d%% skill-up chance (estimated)"):format(chance * 100 + 0.5), 0.7, 0.9, 0.7, true)
         end
-        if r.cooldown then tt:AddLine(("Once every %d hours"):format(r.cooldown / 3600 + 0.5), 0.8, 0.8, 0.8) end
+        if r.cooldown then tt:AddLine(("%d hour cooldown"):format(r.cooldown / 3600 + 0.5), 0.8, 0.8, 0.8) end
         ReagentLines(tt, r)
         tt:AddLine(" ")
         SourceLines(tt, r)
-        tt:AddLine("Click: waypoint to who has it. Right-click: " .. (K.IsFavorite(r.id) and "not a favorite any more" or "favorite"), 0.5, 0.8, 1, true)
+        tt:AddLine("Click: waypoint to the source. Right-click: " .. (K.IsFavorite(r.id) and "remove favorite" or "favorite"), 0.5, 0.8, 1, true)
     end
 end
 
@@ -204,7 +204,7 @@ local function GoToSource(r)
     for _, s in ipairs((Ranked(r))) do
         if s.who and #s.who > 0 and GoTo(s.who) then return end
     end
-    Say(("nobody is known to have %s to teach or sell on your side."):format(r.name))
+    Say(("no known trainer or vendor for %s on your faction."):format(r.name))
 end
 
 local function MyLine()
@@ -225,12 +225,13 @@ local function DrawRecipes()
             recipe = r, tip = RowTip(r),
         }
     end
-    local empty = "No recipe matches."
-    if view.show ~= "all" and view.line ~= ALL and not K.Seen(view.line) and K.Rank(view.line) then empty = "Open the profession's own window once: that's where your recipes are read." end
+    local empty = "No matching recipes."
+    if view.show ~= "all" and view.line ~= ALL and not K.Seen(view.line) and K.Rank(view.line) then empty = "Open this "
+        .. "profession once to scan your recipes." end
     win.list:SetData(rows, empty)
     local rank, cap = K.Rank(view.line)
     win.count:SetText(("%d recipes, %d known.%s"):format(#rows, known, rank and (" Your skill: %d / %d."):format(rank, cap) or "")
-        .. (view.line ~= ALL and rank and not K.Seen(view.line) and C(YELLOW, " Open the profession once so your recipes are known.") or ""))
+        .. (view.line ~= ALL and rank and not K.Seen(view.line) and C(YELLOW, " Open the profession once to scan your recipes.") or ""))
     win.pick.Refresh()
     win.filter.Refresh()
 end
@@ -267,11 +268,11 @@ end
 local function MakeRecipes()
     local w = MakeFrame("ConvrgeForeverRecipes", "Recipes", 700, 560)
     win = w
-    w.pick = W.Pick(w, "Profession", LineChoices({ ALL, "Every profession" }), function() return view.line end, function(v) view.line = v; w.list.offset = 0 end, DrawRecipes)
+    w.pick = W.Pick(w, "Profession", LineChoices({ ALL, "All professions" }), function() return view.line end, function(v) view.line = v; w.list.offset = 0 end, DrawRecipes)
     w.pick:SetPoint("TOPLEFT", 14, -38)
     w.filter = W.Pick(w, "Show", SHOW, function() return view.show end, function(v) view.show = v; w.list.offset = 0 end, DrawRecipes)
     w.filter:SetPoint("TOPLEFT", 290, -38)
-    w.search = W.EditBox(w, 190, "Search a name", function(text)
+    w.search = W.EditBox(w, 190, "Search recipes", function(text)
         view.text = text
         w.list.offset = 0
         DrawRecipes()
@@ -524,13 +525,13 @@ local function PlanRows(plan, line)
     local function Caps(from)
         while from >= cap and cap < TOP do
             local rank = NextRankAt(line, cap)
-            rows[#rows + 1] = { cols = { C(YELLOW, cap), C(YELLOW, "Get the next rank first"), "", rank and rank.cost > 0 and Money(rank.cost) or "" }, who = rank and rank.who,
+            rows[#rows + 1] = { cols = { C(YELLOW, cap), C(YELLOW, "Train the next rank first"), "", rank and rank.cost > 0 and Money(rank.cost) or "" }, who = rank and rank.who,
                 tip = function(tt)
-                    tt:SetText("The next rank", 1, 1, 1)
+                    tt:SetText("Next Rank", 1, 1, 1)
                     if rank then
                         tt:AddLine(Short(rank.source), 1, 0.82, 0, true)
-                        tt:AddLine(("From skill %d%s. Known from Classic."):format(rank.skill, rank.level > 0 and (" and level %d"):format(rank.level) or ""), 0.8, 0.8, 0.8, true)
-                    else tt:AddLine("Where it comes from isn't known.", 0.8, 0.8, 0.8, true) end
+                        tt:AddLine(("From skill %d%s. Classic data."):format(rank.skill, rank.level > 0 and (" and level %d"):format(rank.level) or ""), 0.8, 0.8, 0.8, true)
+                    else tt:AddLine("Source unknown.", 0.8, 0.8, 0.8, true) end
                 end }
             cap = cap + 75
         end
@@ -538,13 +539,14 @@ local function PlanRows(plan, line)
     for _, s in ipairs(plan.steps) do
         Caps(s.from)
         if s.gap then
-            rows[#rows + 1] = { cols = { ("%d-%d"):format(s.from, s.to), C(RED, "Nothing known gives points here"), "", "" }, tip = function(tt)
-                tt:SetText("No recipe for these points", 1, 1, 1)
-                tt:AddLine("Let it use more: recipes trainers teach or vendors sell. Those that drop, or whose source isn't known, are only used once you know them.", 0.8, 0.8, 0.8, true)
+            rows[#rows + 1] = { cols = { ("%d-%d"):format(s.from, s.to), C(RED, "No known recipe gives skill-ups here"), "", "" }, tip = function(tt)
+                tt:SetText("No recipe covers these points", 1, 1, 1)
+                tt:AddLine("Allow recipes from trainers or vendors. Drops and unknown sources are only used once you know "
+                    .. "them.", 0.8, 0.8, 0.8, true)
             end }
         else
             local r, from = s.r, s.learn
-            local note = s.pre and C(GREY, "made first") or from and C(YELLOW, from.kind == "vendor" and "buy it" or "learn it") or C(GREY, "known")
+            local note = s.pre and C(GREY, "craft first") or from and C(YELLOW, from.kind == "vendor" and "buy" or "learn") or C(GREY, "known")
             rows[#rows + 1] = { cols = { s.pre and "" or ("%d-%d"):format(s.from, s.to), Icon(r) .. Colored(s.pre and "grey" or K.Color(r, s.from), r.name), "x " .. s.crafts, note },
                 recipe = r, who = from and from.who, tip = RowTip(r) }
         end
@@ -596,19 +598,21 @@ local function DrawPlan(bags)
     local to = Target(planLine)
     local f = skillPlan
     local from = table.concat({ planLine, rank, to }, " ")
-    if bags == true and plan and from == drawn then w.need:SetData(NeedRows(plan), "Nothing to get.") return end
+    if bags == true and plan and from == drawn then w.need:SetData(NeedRows(plan), "Nothing needed.") return end
     drawn = from
     plan = Work(planLine, rank, to)
-    w.steps:SetData(PlanRows(plan, planLine), rank >= TOP and "You're at the top." or "Nothing to do.")
-    w.need:SetData(NeedRows(plan), "Nothing to get.")
-    local text = ("From %d (of %d) to %d, about %s for materials"):format(rank, cap, to, C(YELLOW, Money(plan.cost)))
-    if plan.learnCost > 0 then text = text .. (" and %s to learn recipes"):format(Money(plan.learnCost)) end
-    if f:Opt("sell") and plan.sales > 0 then text = text .. ("; what you make sells for about %s"):format(Money(plan.sales)) end
+    w.steps:SetData(PlanRows(plan, planLine), rank >= TOP and "You're at max skill." or "Nothing to do.")
+    w.need:SetData(NeedRows(plan), "Nothing needed.")
+    local text = ("From %d (of %d) to %d, about %s in materials"):format(rank, cap, to, C(YELLOW, Money(plan.cost)))
+    if plan.learnCost > 0 then text = text .. (" plus %s to learn recipes"):format(Money(plan.learnCost)) end
+    if f:Opt("sell") and plan.sales > 0 then text = text .. ("; crafts sell for about %s"):format(Money(plan.sales)) end
     text = text .. "."
     if #plan.unknown > 0 then
-        text = text .. " " .. C(RED, ("Not counted, no price known: %s."):format(Names(plan.unknown, 4))) .. " These were compared by what vendors pay for them."
+        text = text .. " " .. C(RED, ("Not included, no known price: %s."):format(Names(plan.unknown, 4))) .. " Vendor "
+            .. "values were used to compare these."
     end
-    if not K.Seen(planLine) then text = text .. " " .. C(YELLOW, "Open the profession's window once, so the recipes you know are used.") end
+    if not K.Seen(planLine) then text = text .. " " .. C(YELLOW, "Open this profession once so your known recipes are "
+        .. "included.") end
     w.sum:SetText(text)
 end
 
@@ -623,8 +627,9 @@ local function ToList(plan)
             n, seen = n + 1, shown ~= false and seen
         end
     end
-    if n == 0 then return Say("you have everything it needs.") end
-    Say(("%d kinds of materials are on the shopping list."):format(n) .. (seen and "" or " Switch on Task list in Loot & Bags to see it."))
+    if n == 0 then return Say("you have all the materials.") end
+    Say(("%d materials added to the shopping list."):format(n) .. (seen and "" or " Turn on Task list in Loot & "
+        .. "Bags to see it."))
 end
 
 local function ToQueue(plan)
@@ -636,7 +641,7 @@ local function ToQueue(plan)
             if K.Known(s.r.id) then K.Queue.Add(s.r.id, s.crafts); n = n + 1 else skipped = skipped + 1 end
         end
     end
-    Say(("%d steps are in the craft queue."):format(n) .. (skipped > 0 and (" %d more need a recipe you don't know yet."):format(skipped) or ""))
+    Say(("%d steps added to the craft queue."):format(n) .. (skipped > 0 and (" %d more need a recipe you don't know yet."):format(skipped) or ""))
 end
 
 -- The same plan for the crafting window: see the top.
@@ -648,19 +653,20 @@ K.Skillup = {
 }
 
 local function MakePlan()
-    local w = MakeFrame("ConvrgeForeverSkillPlan", "Skill plan", 620, 620)
+    local w = MakeFrame("ConvrgeForeverSkillPlan", "Skill-Up Plan", 620, 620)
     pwin = w
     local f = skillPlan
     w.pick = W.Pick(w, "Profession", LineChoices(), function() return planLine end, function(v) planLine = v end, DrawPlan)
     w.pick:SetPoint("TOPLEFT", 14, -38)
-    w.target = W.Stepper(w, "Up to", 1, TOP, 5, 25, function() return Target(planLine) end, function(v)
+    w.target = W.Stepper(w, "Target skill", 1, TOP, 5, 25, function() return Target(planLine) end, function(v)
         M.char.planTo = M.char.planTo or {}
         M.char.planTo[planLine] = v
     end, DrawPlan, 50)
     w.target:SetPoint("TOPLEFT", 330, -38)
     w.checks = {}
     local x = 14
-    for _, o in ipairs({ { "trainer", "Learn from trainers" }, { "vendor", "Buy recipes" }, { "sell", "Count what crafts sell for" } }) do
+    for _, o in ipairs({ { "trainer", "Include trainer recipes" }, { "vendor", "Include vendor recipes" }, { "sell", "Subtract the value "
+        .. "of crafts" } }) do
         local c = W.Check(w, o[2], function() return f:Opt(o[1]) end, function(v) f:SetOpt(o[1], v) end, nil, DrawPlan)
         c:SetPoint("TOPLEFT", x, -64)
         x = x + 190
@@ -685,15 +691,15 @@ local function MakePlan()
         end)
     end
     local cols = { { 240, "LEFT", flex = true }, { 90, "RIGHT" }, { 100, "RIGHT" }, { 110, "RIGHT" } }
-    local below = W.ListHeader(w, cols, { "Materials", "Have / need", "", "Cost" })
+    local below = W.ListHeader(w, cols, { "Materials", "Owned / needed", "", "Cost" })
     below:SetPoint("TOPLEFT", 14, -384)
     below:SetPoint("TOPRIGHT", -14, -384)
     w.need = W.List(w, cols, 20, 8)
     w.need:SetPoint("TOPLEFT", 14, -404)
     w.need:SetPoint("TOPRIGHT", -14, -404)
-    w.shop = W.Button(w, "Put what's missing on the shopping list", 250, 22, function() ToList(plan) end)
+    w.shop = W.Button(w, "Add missing to shopping list", 250, 22, function() ToList(plan) end)
     w.shop:SetPoint("BOTTOMLEFT", 14, 12)
-    w.queue = W.Button(w, "Add the steps to the craft queue", 220, 22, function() ToQueue(plan) end)
+    w.queue = W.Button(w, "Add steps to the craft queue", 220, 22, function() ToQueue(plan) end)
     w.queue:SetPoint("LEFT", w.shop, "RIGHT", 8, 0)
     w:SetScript("OnShow", function(self)
         self.queue:SetShown(K.Queue and K.Queue.Add and true or false)
@@ -732,10 +738,11 @@ end
 
 local function RankText(e)
     local text, n = ("%s is at %d of %d."):format(K.LineName(e.line), e.rank, e.cap), e.next
-    if not n then return text .. " Where the next rank comes from isn't known." end
+    if not n then return text .. " The next rank's source is unknown." end
     local p = K.Nearest(n.who)
     local level = tonumber(Plain(UnitLevel("player"))) or TOP
-    local how = n.source.kind == "quest" and "comes from the quest " .. (n.source.from or "?") or n.source.kind == "vendor" and "comes from a book for " .. Money(n.cost)
+    local how = n.source.kind == "quest" and "comes from the quest " .. (n.source.from or "?") or n.source.kind == "vendor" and "requires "
+        .. "a book: " .. Money(n.cost)
         or "costs about " .. Money(n.cost)
     return text .. (" The next rank %s%s%s."):format(how, n.level > level and (", from level %d"):format(n.level) or "",
         p and (": %s%s"):format(p.name, Zone(p) and " in " .. Zone(p) or "") or "")
@@ -748,7 +755,7 @@ local function Look(f)
     for _, e in ipairs(NearCap(f:Opt("within"))) do
         if told[e.line] ~= e.cap then
             told[e.line] = e.cap
-            CF.Alerts.Show({ key = "crafts.rank" .. e.line, text = ("%s %d / %d: time for the next rank"):format(K.LineName(e.line), e.rank, e.cap),
+            CF.Alerts.Show({ key = "crafts.rank" .. e.line, text = ("%s %d / %d: train the next rank"):format(K.LineName(e.line), e.rank, e.cap),
                 icon = rankIcon, color = { 1, 0.82, 0.2 }, seconds = 8 })
             Say(RankText(e))
         end
@@ -765,7 +772,8 @@ local function Look(f)
                 end
             end
             if #names > 0 then
-                CF.Alerts.Show({ key = "crafts.learn" .. line, text = #names == 1 and "Your trainer has " .. names[1] or ("Your %s trainer has %d new recipes"):format(K.LineName(line), #names),
+                CF.Alerts.Show({ key = "crafts.learn" .. line, text = #names == 1 and "New at your trainer: " .. names[1] or ("Your "
+                    .. "%s trainer has %d new recipes"):format(K.LineName(line), #names),
                     icon = rankIcon, seconds = 6 })
                 if #names > 1 then Say(("%s, new at your trainer: %s."):format(K.LineName(line), table.concat(names, ", "))) end
             end
@@ -777,40 +785,41 @@ end
 -- The features
 ---------------------------------------------------------------------------
 recipeWindow = CF:NewFeature("crafts", {
-    key = "recipeWindow", page = "recipes", label = "Recipe window",
-    tip = "Every recipe of every profession: what you know, what you could learn, from which skill it still gives points, what it needs and who has it. "
-        .. "Open it with /cf recipes, with a name after it to search. A click on a recipe leads to its trainer or vendor.",
+    key = "recipeWindow", page = "recipes", label = "Recipe finder",
+    tip = "Lists every recipe with its materials, skill-up range and source. Click one for a waypoint. Opens with /cf "
+        .. "recipes [name].",
     options = {
-        { kind = "button", label = "Open the recipes", width = 150, click = function() K.OpenRecipes() end, when = function(f) return f.active end },
-        { kind = "note", label = "Your own recipes are read when you open a profession's window." },
+        { kind = "button", label = "Open recipes", width = 150, click = function() K.OpenRecipes() end, when = function(f) return f.active end },
+        { kind = "note", label = "Open each profession once to scan your known recipes." },
     },
     Disable = function() if win then win:Hide() end end,
 })
 
 skillPlan = CF:NewFeature("crafts", {
-    key = "skillPlan", page = "recipes", label = "Skill plan",
-    tip = "The cheapest way to the skill you choose, about how many of each to make, and all the materials for it. The chance of a point is worked out as in Classic, so the numbers are estimates. "
-        .. "Prices come from the auction house addons and lists you have. Open it with /cf skillplan.",
+    key = "skillPlan", page = "recipes", label = "Skill-up plan",
+    tip = "Finds the cheapest path to your target skill, with estimated crafts and materials. Opens with /cf skillplan.",
     options = {
-        { key = "trainer", label = "Use recipes a trainer will teach me", default = true },
-        { key = "vendor", label = "Use recipes vendors sell", default = false },
-        { key = "sell", label = "Count what the crafts sell for", default = false, tip = "At auction, less the house's 5%, or to a vendor, whichever is more." },
-        { kind = "button", label = "Open the plan", width = 150, click = function() K.OpenPlan() end, when = function(f) return f.active end },
+        { key = "trainer", label = "Include trainer recipes", default = true },
+        { key = "vendor", label = "Include vendor recipes", default = false },
+        { key = "sell", label = "Subtract the value of crafts", default = false, tip = "Uses auction price minus the 5% "
+            .. "cut, or vendor price if higher." },
+        { kind = "button", label = "Open plan", width = 150, click = function() K.OpenPlan() end, when = function(f) return f.active end },
     },
     Changed = function() DrawPlan() end,
     Disable = function() if pwin then pwin:Hide() end end,
 })
 
 nextRank = CF:NewFeature("crafts", {
-    key = "nextRank", page = "recipes", label = "Next rank and new recipes",
-    tip = "Tells you when a profession nears its cap and where the next rank is trained, and when a skill point opened up recipes at your trainer.",
+    key = "nextRank", page = "recipes", label = "Rank and recipe alerts",
+    tip = "Alerts you when a profession nears its cap, or when your trainer has new recipes.",
     options = {
         { key = "within", label = "Points before the cap", kind = "stepper", min = 0, max = 25, step = 1, big = 5, default = 10 },
         { key = "recipes", label = "New recipes at your trainer", default = true },
-        { kind = "button", label = "Waypoint to the next rank", width = 170, tip = "For the profession that's closest to its cap: its trainer, or whoever sells the book.", click = function()
+        { kind = "button", label = "Waypoint to the next rank", width = 170, tip = "For the profession closest to its cap: "
+            .. "its trainer, or whoever sells the book.", click = function()
             local best
             for _, e in ipairs(NearCap(TOP)) do if e.next and (not best or e.cap - e.rank < best.cap - best.rank) then best = e end end
-            if not (best and GoTo(best.next.who)) then Say("nobody who has a next rank for you is known.") end
+            if not (best and GoTo(best.next.who)) then Say("no known source for your next rank.") end
         end },
     },
     Enable = function(f)
@@ -831,16 +840,16 @@ K.OnChange(function(bags)
 end)
 
 local function Off(what)
-    Say("switch " .. what .. " on first: it's on this page.")
+    Say("switch " .. what .. " on first, on this page.")
     CF.Open("crafts", "recipes")
 end
 K.Command("recipes", function(text)
-    if not recipeWindow.active then return Off("Recipe window") end
+    if not recipeWindow.active then return Off("Recipe finder") end
     text = strtrim(text or "")
     if text ~= "" then return K.OpenRecipes(ALL, text) end
     if win and win:IsShown() then win:Hide() else K.OpenRecipes(nil, "") end
 end, "/cf recipes [name]")
 K.Command("skillplan", function()
-    if not skillPlan.active then return Off("Skill plan") end
+    if not skillPlan.active then return Off("Skill-up plan") end
     if pwin and pwin:IsShown() then pwin:Hide() else K.OpenPlan() end
 end, "/cf skillplan")

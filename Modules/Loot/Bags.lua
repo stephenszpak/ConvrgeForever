@@ -103,12 +103,12 @@ end
 
 -- Why a stack must not be offered at all, whatever the options say.
 local function OffLimits(s)
-    if s.loot then return "something is inside" end
-    if Ignored()[s.id] then return "you told us to leave it out" end
+    if s.loot then return "it isn't empty" end
+    if Ignored()[s.id] then return "you excluded it" end
     for _, kind in ipairs({ "bank", "mail" }) do
         if L.Marks.Get(kind, s.id) then return "marked for the " .. kind end
     end
-    if L.Refundable(s.bag, s.slot) then return "a vendor would still take it back" end
+    if L.Refundable(s.bag, s.slot) then return "still refundable" end
     return (CF.Protect.Why(s.id, s.bag, s.slot))
 end
 
@@ -187,7 +187,7 @@ function L.ItemWindow(key, def)
     local hint = W.Text(f, 11, 0.6, 0.6, 0.6)
     W.Span(hint, f, 14, 12, "BOTTOM", 14)
     hint:SetText((def.hint and def.hint .. " " or "")
-        .. (def.add and "Drop an item here or Shift-click one to add it. " or "") .. "Click a line to take it off.")
+        .. (def.add and "Drop an item here or Shift-click one to add it. " or "") .. "Click a row to remove it.")
 
     function f.Add(id)
         if def.add and type(Plain(id)) == "number" then def.add(id); f:Refresh() end
@@ -207,7 +207,7 @@ function L.ItemWindow(key, def)
         for id in pairs(def.items()) do
             local row = Plain((C_Item.GetItemInfo(id)))
             if not row and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
-            rows[#rows + 1] = { sort = row or "~" .. id, id = id, itemID = id, cols = { W.ItemName(id), W.C(W.GREY, "take off") },
+            rows[#rows + 1] = { sort = row or "~" .. id, id = id, itemID = id, cols = { W.ItemName(id), W.C(W.GREY, "remove") },
                 onClick = function()
                     if CursorHasItem() then Drop() return end
                     def.remove(id)
@@ -215,7 +215,7 @@ function L.ItemWindow(key, def)
                 end }
         end
         table.sort(rows, function(a, b) if a.sort ~= b.sort then return a.sort < b.sort end return a.id < b.id end)
-        self.list:SetData(rows, "Nothing on it yet.")
+        self.list:SetData(rows, "Nothing here yet.")
     end
     function f:Open()
         self:Refresh()
@@ -241,11 +241,11 @@ local destroy, dialog
 
 -- Why this stack can't be destroyed with these options.
 local function Unfit(f, s)
-    if s.quality > 3 or not f:Opt("q" .. s.quality) then return "you didn't tick its quality" end
+    if s.quality > 3 or not f:Opt("q" .. s.quality) then return "quality not selected" end
     if s.noValue and not f:Opt("noValue") then return "vendors don't buy it" end
     local known, _, _, equip, _, class = C_Item.GetItemInfoInstant(s.id)
-    if not known then return "not known to the game yet" end
-    if class == CONSUMABLE and not f:Opt("consumables") then return "you can still use it" end
+    if not known then return "not loaded yet" end
+    if class == CONSUMABLE and not f:Opt("consumables") then return "still useful to you" end
     if (class == WEAPON or class == ARMOR or (equip and equip ~= "" and equip ~= "INVTYPE_NON_EQUIP_IGNORE")) and s.bound
         and not f:Opt("boundGear") then return "soulbound gear" end
 end
@@ -257,15 +257,15 @@ end
 
 -- Asked twice: worth more than the player's limit, no price to go by, or a good item.
 local function AskTwice(f, s)
-    if s.quality >= 2 then return "It's better than common." end
-    if s.value > f:Opt("limit") * 100 then return ("That's more than %s."):format(L.Money(f:Opt("limit") * 100)) end
-    if s.value == 0 and s.quality > 0 then return "There's no price to go by." end
+    if s.quality >= 2 then return "Better than common quality." end
+    if s.value > f:Opt("limit") * 100 then return ("Worth more than %s."):format(L.Money(f:Opt("limit") * 100)) end
+    if s.value == 0 and s.quality > 0 then return "No known price." end
 end
 
 local function WorthText(s)
     if s.value == 0 then return "Vendors don't buy it." end
     if s.market and s.market > s.vendor then
-        return ("Worth %s at the auction house, %s at a vendor."):format(L.Money(s.market), L.Money(s.vendor))
+        return ("Worth %s at auction, %s at a vendor."):format(L.Money(s.market), L.Money(s.vendor))
     end
     return ("Worth %s at a vendor."):format(L.Money(s.vendor))
 end
@@ -296,8 +296,8 @@ local function FillDialog(f, note)
     dialog.icon:SetTexture(s.icon or 134400)
     dialog.title:SetText("Destroy " .. Many(s) .. "?")
     dialog.worth:SetText(WorthText(s))
-    dialog.next:SetText(list[2] and ("After that comes %s, %s."):format(Many(list[2]),
-        list[2].value > 0 and L.Money(list[2].value) or "no price") or "Nothing else can go.")
+    dialog.next:SetText(list[2] and ("Next: %s, %s."):format(Many(list[2]),
+        list[2].value > 0 and L.Money(list[2].value) or "no price") or "Nothing else to destroy.")
     dialog.note:SetText(note and W.C(W.YELLOW, note) or "")
     dialog.go.text:SetText("Destroy")
     dialog.ready = Now() + 0.4      -- a click meant for the last item doesn't hit this one
@@ -310,27 +310,27 @@ local function DestroyClick(f)
     if not (f.active and s and dialog:IsShown()) or Now() < dialog.ready then return end
     if InCombatLockdown() then dialog:Hide() return end
     if HoldingSomething() then
-        dialog.note:SetText(W.C(W.YELLOW, "Put down what you're holding first."))
+        dialog.note:SetText(W.C(W.YELLOW, "Put down the item on your cursor first."))
         return
     end
     local now = L.Still(s.bag, s.slot, s.id, s.n) and L.Stack(s.bag, s.slot)
     if now then now.value, now.vendor, now.market = L.Worth(now) end
     if not now or not now.value or now.quality ~= s.quality or Unfit(f, now) or OffLimits(now) then
-        FillDialog(f, "Your bags changed. This is the cheapest now.")
+        FillDialog(f, "Your bags changed. This is now the cheapest item.")
         return
     end
     local why = AskTwice(f, now)
     if why and not dialog.armed then
         dialog.armed = true
         dialog.ready = Now() + 0.6
-        dialog.note:SetText(W.C(W.YELLOW, why .. " Click again to destroy it for good."))
-        dialog.go.text:SetText("Really destroy")
+        dialog.note:SetText(W.C(W.YELLOW, why .. " Click again to destroy it permanently."))
+        dialog.go.text:SetText("Confirm destroy")
         return
     end
     C_Container.PickupContainerItem(s.bag, s.slot)
     if not OnCursor(s) then
         ClearCursor()
-        FillDialog(f, "That didn't pick up the right item, so nothing was destroyed.")
+        FillDialog(f, "Picked up the wrong item, so nothing was destroyed.")
         return
     end
     DeleteCursorItem()
@@ -339,7 +339,7 @@ local function DestroyClick(f)
         local info = C_Container.GetContainerItemInfo(s.bag, s.slot)
         if info and Plain(info.itemID) == s.id and Plain(info.stackCount or 1) == s.n then
             if OnCursor(s) then ClearCursor() end
-            Say("The game kept " .. Many(s) .. ".")
+            Say("The game wouldn't destroy " .. Many(s) .. ".")
         else
             Say("Destroyed " .. Many(s) .. ".")
         end
@@ -384,7 +384,7 @@ local function MakeDialog(f)
     end
     w.go = W.Button(w, "Destroy", 120, 24, function() DestroyClick(f) end)
     w.go:SetPoint("BOTTOMLEFT", 12, 12)
-    w.keep = W.Button(w, "Always keep it", 120, 24, function()
+    w.keep = W.Button(w, "Always keep", 120, 24, function()
         if w.s then CF.Protect.Keep(w.s.id, true); FillDialog(f) end
     end)
     w.keep:SetPoint("LEFT", w.go, "RIGHT", 8, 0)
@@ -403,8 +403,8 @@ local function Offer(f)
 end
 
 local function AskedFor(f)
-    if InCombatLockdown() then Say("Not in combat.")
-    elseif not Offer(f) then Say("There's nothing in your bags you'd allow to be destroyed.") end
+    if InCombatLockdown() then Say("Can't do that in combat.")
+    elseif not Offer(f) then Say("Nothing in your bags matches what you allow to be destroyed.") end
 end
 
 -- Where there's a better way to get rid of things.
@@ -436,7 +436,7 @@ local function LootButton(f)
     if on and not f.lootButton then
         f.lootButton = W.Button(UIParent, "Make room", 100, 22, function() AskedFor(f) end)
         f.lootButton:SetFrameStrata("DIALOG")
-        W.Tooltip(f.lootButton, "Offers the cheapest item in your bags to destroy. It asks first.")
+        W.Tooltip(f.lootButton, "Offers to destroy the cheapest item in your bags. Asks first.")
         W.ApplySkin()
     end
     if not f.lootButton then return end
@@ -514,7 +514,7 @@ local function StackStep(f)
 end
 
 local function RowFit(f, s)
-    if s.quality > f:Opt("quality") then return "too good" end
+    if s.quality > f:Opt("quality") then return "quality too high" end
     if s.value == 0 then return "no price" end
 end
 local function RowOrder(f, s)
@@ -537,7 +537,7 @@ local function MakeIcon(f)
         if button == "RightButton" then
             Ignored()[s.id] = true
             GameTooltip:Hide()
-            Say(L.Name(s.id, s.link) .. " won't be shown here any more.")
+            Say(L.Name(s.id, s.link) .. " won't show here anymore.")
             Redraw(f)
         elseif not HoldingSomething() and L.Still(s.bag, s.slot, s.id, s.n) then
             C_Container.PickupContainerItem(s.bag, s.slot)
@@ -551,7 +551,7 @@ local function MakeIcon(f)
         GameTooltip:AddLine(" ")
         GameTooltip:AddDoubleLine("Vendor", L.Money(s.vendor), 0.7, 0.7, 0.7, 1, 1, 1)
         if s.market then GameTooltip:AddDoubleLine("Auction house", L.Money(s.market), 0.7, 0.7, 0.7, 1, 1, 1) end
-        GameTooltip:AddLine("Click: pick it up\nRight-click: don't show it here again", 0.4, 0.8, 1)
+        GameTooltip:AddLine("Click: pick up\nRight-click: never show here", 0.4, 0.8, 1)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
@@ -583,9 +583,9 @@ local function MakeRow(f)
         f.stacking = { moves = 0, tries = 0 }
         StackStep(f)
     end)
-    W.Tooltip(row.stack, "Puts split stacks of the same thing together.")
+    W.Tooltip(row.stack, "Combines partial stacks of the same item.")
     row.destroy = W.Button(row, "Destroy", 64, 22, function() AskedFor(destroy) end)
-    W.Tooltip(row.destroy, "Offers the cheapest item in your bags to destroy. It asks first.")
+    W.Tooltip(row.destroy, "Offers to destroy the cheapest item in your bags. Asks first.")
     W.OnSkinChanged(function() if f.active then Redraw(f) end end)
     row.place = CF.Layout.Register("loot.bagspace", {
         frame = row, label = "Bag space", default = { "BOTTOMRIGHT", "BOTTOMRIGHT", -60, 160 }, place = true,
@@ -691,30 +691,29 @@ end
 
 space = CF:NewFeature("loot", {
     key = "bagSpace", label = "Bag space", page = "bags",
-    tip = "A small row on the screen with your free slots and the cheapest things in your bags. Click one to pick it up, "
-        .. "right-click it to leave it out. Move the row with /cf move.",
+    tip = "Shows your free slots and cheapest items. Click one to pick it up, right-click to exclude it.",
     options = {
-        { key = "text", label = "Show", kind = "choice", choices = { { "FREE", "Free slots" }, { "USED", "Used / all" } }, default = "FREE" },
-        { key = "items", label = "Cheapest items shown", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 3 },
+        { key = "text", label = "Show", kind = "choice", choices = { { "FREE", "Free slots" }, { "USED", "Used / total" } }, default = "FREE" },
+        { key = "items", label = "Number of cheap items", kind = "stepper", min = 0, max = 10, step = 1, big = 5, default = 3 },
         { key = "when", label = "Show items", kind = "choice", default = "BELOW",
-          choices = { { "ALWAYS", "Always" }, { "BELOW", "When space is short" }, { "FULL", "When your bags are full" } } },
-        { key = "below", label = "Short means fewer than", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 8,
+          choices = { { "ALWAYS", "Always" }, { "BELOW", "When space is low" }, { "FULL", "When your bags are full" } } },
+        { key = "below", label = "Low means fewer than", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 8,
           when = function(f) return f:Opt("when") == "BELOW" end },
-        { key = "quality", label = "Nothing better than", kind = "choice", default = 1,
+        { key = "quality", label = "Maximum quality", kind = "choice", default = 1,
           choices = { { 0, QUALITY[0] }, { 1, QUALITY[1] }, { 2, QUALITY[2] }, { 3, QUALITY[3] } } },
-        { key = "greyFirst", label = "Grey items first", default = true },
-        { key = "foodFirst", label = "Then food and potions you've outgrown", default = true },
-        { key = "auction", label = "Count auction prices", default = true,
-          tip = "Prices that Auctionator or our shopping list already know. An item is worth the better of the two." },
-        { key = "stacks", label = "Offer to put split stacks together", default = true },
-        { key = "dir", label = "Goes to the", kind = "choice", default = "RIGHT",
+        { key = "greyFirst", label = "Gray items first", default = true },
+        { key = "foodFirst", label = "Then outleveled food and potions", default = true },
+        { key = "auction", label = "Use auction prices", default = true,
+          tip = "Values items at the higher of auction and vendor price." },
+        { key = "stacks", label = "Offer to combine partial stacks", default = true },
+        { key = "dir", label = "Growth direction", kind = "choice", default = "RIGHT",
           choices = { { "RIGHT", "Right" }, { "LEFT", "Left" }, { "DOWN", "Down" }, { "UP", "Up" } } },
         { key = "size", label = "Icon size", kind = "stepper", min = 18, max = 60, step = 1, big = 6, default = 30 },
-        { key = "big", label = "Make the cheapest one larger", default = true },
+        { key = "big", label = "Enlarge the cheapest item", default = true },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { label = "Items left out", kind = "button", width = 130, click = function(f)
+        { label = "Excluded items", kind = "button", width = 130, click = function(f)
             L.ItemWindow("Ignored", {
-                title = "Left out of the bag row", hint = "These aren't offered for destroying either.", items = Ignored,
+                title = "Excluded From the Bag Row", hint = "These are also never offered for destroying.", items = Ignored,
                 add = function(id) Ignored()[id] = true; if f.active then Soon(f) end end,
                 remove = function(id) Ignored()[id] = nil; if f.active then Soon(f) end end,
             }):Open()
@@ -739,23 +738,22 @@ local function SpaceChanged() if space.active then Soon(space) end end
 CF.Protect.OnChange(SpaceChanged)
 
 destroy = CF:NewFeature("loot", {
-    key = "destroyItem", label = "Make room by destroying the cheapest item", page = "bags",
-    tip = "When your bags are full, a small window names the cheapest item, what it's worth and what would come next. "
-        .. "Nothing is ever destroyed without your click, and only one stack per click.",
+    key = "destroyItem", label = "Destroy the cheapest item to make room", page = "bags",
+    tip = "Offers to destroy your cheapest item when your bags are full. One stack per click, never automatic.",
     options = {
-        { key = "auto", label = "Offer it when your bags fill up", default = true },
-        { key = "loot", label = "Button beside the loot window when your bags are full", default = true },
-        { key = "row", label = "Button on the bag space row when your bags are full", default = true },
+        { key = "auto", label = "Offer when your bags fill up", default = true },
+        { key = "loot", label = "Button by the loot window when bags are full", default = true },
+        { key = "row", label = "Button on the bag space row when bags are full", default = true },
         { key = "q0", label = "Poor items", default = true },
         { key = "q1", label = "Common items", default = false },
         { key = "q2", label = "Uncommon items", default = false },
         { key = "q3", label = "Rare items", default = false },
-        { key = "consumables", label = "Food, potions and the like", default = false },
-        { key = "noValue", label = "Items vendors don't buy", default = false },
+        { key = "consumables", label = "Food, potions and consumables", default = false },
+        { key = "noValue", label = "Items with no vendor value", default = false },
         { key = "boundGear", label = "Soulbound gear", default = false },
-        { key = "rank", label = "Cheapest by", kind = "choice", choices = { { "BEST", "Best price" }, { "VENDOR", "Vendor price" } }, default = "BEST" },
-        { key = "limit", label = "Ask twice above (silver)", kind = "stepper", min = 0, max = 10000, step = 1, big = 50, default = 10 },
-        { label = "Offer something now", kind = "button", width = 150, click = function(f) AskedFor(f) end, when = function(f) return f.active end },
+        { key = "rank", label = "Compare by", kind = "choice", choices = { { "BEST", "Best price" }, { "VENDOR", "Vendor price" } }, default = "BEST" },
+        { key = "limit", label = "Confirm twice above (silver)", kind = "stepper", min = 0, max = 10000, step = 1, big = 50, default = 10 },
+        { label = "Open now", kind = "button", width = 150, click = function(f) AskedFor(f) end, when = function(f) return f.active end },
     },
     events = {
         BAG_UPDATE_DELAYED = function(f) DestroyCheck(f); LootButton(f) end,
@@ -789,7 +787,7 @@ CF.Protect.OnChange(function() if destroy.active and dialog and dialog:IsShown()
 ---------------------------------------------------------------------------
 local function KeepWindow()
     return L.ItemWindow("Keep", {
-        title = "Keep list", hint = "Never sold, mailed, banked or destroyed by us, on any character.",
+        title = "Keep list", hint = "Never sold, mailed, banked or destroyed by this addon, on any character.",
         items = CF.Protect.List,
         add = function(id) CF.Protect.Keep(id, true) end,
         remove = function(id) CF.Protect.Keep(id, false) end,
@@ -799,13 +797,12 @@ CF.Protect.OnChange(function() if windows.Keep and windows.Keep:IsShown() then w
 
 CF:NewFeature("loot", {
     key = "keepList", label = "Keep list", page = "bags",
-    tip = "Your own list of items that we never sell, mail, put in the bank or destroy. The list counts even while this is off; "
-        .. "this adds the line in tooltips.",
+    tip = "Items here are never sold, mailed, banked or destroyed by this addon, even with this off. This adds a tooltip line.",
     options = {
-        { label = "Open the list", kind = "button", width = 130, click = function() KeepWindow():Open() end },
-        { key = "tooltip", label = "Say so in tooltips for", kind = "choice", default = "LIST",
-          choices = { { "NONE", "Nothing" }, { "LIST", "Your list" }, { "ALL", "Everything we leave alone" } },
-          tip = "The last one also names gear in your sets, quest items, tools and so on." },
+        { label = "Open list", kind = "button", width = 130, click = function() KeepWindow():Open() end },
+        { key = "tooltip", label = "Show in tooltips for", kind = "choice", default = "LIST",
+          choices = { { "NONE", "Nothing" }, { "LIST", "Your keep list" }, { "ALL", "All protected items" } },
+          tip = "All protected items also covers gear sets, quest items and tools." },
     },
     Enable = function(f)
         if f.tips or not CF.Tips then return end

@@ -219,10 +219,10 @@ local function Yardstick(r, guid)
         for key, c in pairs(M.db.scores or {}) do
             if key ~= CharKey() and type(c.score) == "number" then sum, n = sum + c.score, n + 1 end
         end
-        if n > 0 then return sum / n, n == 1 and "your other character" or "your other characters" end
+        if n > 0 then return sum / n, n == 1 and "your alt" or "your alts" end
     elseif how == "BEST" then
         local top = BestFor(r.class, r.level)
-        if top and top > 0 then return top, "the best we know at that level" end
+        if top and top > 0 then return top, "the best available at that level" end
     end
 end
 
@@ -504,8 +504,8 @@ local function Rows()
                 tip = function(tt)
                     tt:SetText(m.name, c and c.r or 1, c and c.g or 1, c and c.b or 1)
                     Lines(tt, r, m.guid)
-                    if r.from == "told" then tt:AddLine("What their own ConvrgeForever says", 0.6, 0.6, 0.6)
-                    elseif r.part then tt:AddLine("Some of it couldn't be read", 0.6, 0.6, 0.6) end
+                    if r.from == "told" then tt:AddLine("Reported by their ConvrgeForever", 0.6, 0.6, 0.6)
+                    elseif r.part then tt:AddLine("Some items couldn't be read", 0.6, 0.6, 0.6) end
                 end }
         else
             rows[#rows + 1] = { cols = { name, "?", "", "", "", asked and m.guid == asked.guid and "asking" or "" }, r = 0.6, g = 0.6, b = 0.6 }
@@ -533,7 +533,7 @@ local function MakeWindow()
     title:SetText("Gear Scores")
     w.close = W.Button(w, "x", 22, 20, function() w:Hide() end)
     w.close:SetPoint("TOPRIGHT", -8, -8)
-    w.again = W.Button(w, "Read again", 90, 20, function()
+    w.again = W.Button(w, "Refresh", 90, 20, function()
         for _, m in ipairs(Members()) do if m.guid then seen[m.guid], tries[m.guid] = nil, nil end end
         mine, wanted = nil, true
         if IsInGroup() then TellSoon(feature, true) end
@@ -541,7 +541,7 @@ local function MakeWindow()
         Draw()
     end)
     w.again:SetPoint("TOPRIGHT", -36, -8)
-    W.Tooltip(w.again, "Reads everyone's gear once more, one after another. They have to be close by, and nobody is read in combat.")
+    W.Tooltip(w.again, "Inspects everyone again, one at a time. They must be nearby and out of combat.")
     w.head = W.ListHeader(w, COLS, { "Name", "Score", "Item level", "No enchant", "Compared", "Read" })
     w.head:SetPoint("TOPLEFT", 14, -40)
     w.head:SetPoint("TOPRIGHT", -14, -40)
@@ -566,13 +566,13 @@ function Draw()
         local rows, score, level, unknown = Rows()
         win.list:SetData(rows)
         local text = score and ("Average: %d, item level %.1f."):format(floor(score + 0.5), level) or ""
-        if unknown > 0 then text = text .. (" %d not read yet: come closer, out of combat."):format(unknown) end
+        if unknown > 0 then text = text .. (" %d not inspected yet: they need to be closer and out of combat."):format(unknown) end
         win.sum:SetText(text)
     end)
 end
 
 X.Command("score", function()
-    if not feature.active then return CF.Print("Gear score is off: switch it on in /cf > Upgrades & Best In Slot > Gear Score.", M.title) end
+    if not feature.active then return CF.Print("Gear score is off: turn it on in /cf > Upgrades & BiS > Gear Score.", M.title) end
     win = win or MakeWindow()
     win:SetShown(not win:IsShown())
     if win:IsShown() then
@@ -605,24 +605,24 @@ end
 local hooked
 feature = CF:NewFeature("best", {
     key = "gearScore", page = "score", label = "Gear score",
-    tip = "One number for a character's gear, on players' tooltips and for your whole group in /cf score. It only adds up item level and quality: "
-        .. "it says nothing about how well someone plays, or whether their stats suit them.",
+    tip = "Rates gear by item level and quality in player tooltips and /cf score. Doesn't measure skill or stat choices.",
     options = {
-        { label = "10 x item level x quality (rare 1, epic 1.15), averaged over all slots.", kind = "note" },
-        { label = "Head, chest, legs and each hand count most, ranged least; empty is 0.", kind = "note" },
-        { label = "Two-handed weapons count for both hands. All rare of level 60 is 600.", kind = "note" },
-        { key = "tooltip", label = "On players' tooltips", default = true },
-        { key = "itemLevel", label = "With their average item level", default = true, when = function(f) return f:Opt("tooltip") end },
-        { key = "enchants", label = "Say how many pieces have no enchant", default = true, when = function(f) return f:Opt("tooltip") end },
-        { key = "against", label = "Compare with", kind = "choice", default = "GROUP",
-            choices = { { "GROUP", "My group's average" }, { "OWN", "My other characters" }, { "BEST", "The best for that level" }, { "NONE", "Nothing" } } },
-        { key = "group", label = "Read my group's gear by itself", default = true,
-            tip = "Inspects one member at a time, seconds apart, when they're close and nobody is fighting. Never while you're inspecting someone yourself." },
-        { key = "nearby", label = "Read players I point at, target or see a nameplate of", default = false,
-            tip = "The same way. Without it, the score of someone outside your group shows once you've inspected them." },
-        { key = "tellGroup", label = "Share mine with my group", default = true, tip = "Only other ConvrgeForever users get it, and you see theirs from any distance." },
-        { key = "tellGuild", label = "Share mine with my guild", default = false },
-        { label = "Show my group", kind = "button", width = 130, click = function() X.commands.score("") end, when = function(f) return f.active end },
+        { label = "10 x item level x quality (rare 1, epic 1.15), averaged across all slots.", kind = "note" },
+        { label = "Head, chest, legs and hands count most, ranged least. Empty slots are 0.", kind = "note" },
+        { label = "Two-handers count for both hands. Full level 60 rares score 600.", kind = "note" },
+        { key = "tooltip", label = "Show in player tooltips", default = true },
+        { key = "itemLevel", label = "Include average item level", default = true, when = function(f) return f:Opt("tooltip") end },
+        { key = "enchants", label = "Show number of missing enchants", default = true, when = function(f) return f:Opt("tooltip") end },
+        { key = "against", label = "Compare to", kind = "choice", default = "GROUP",
+            choices = { { "GROUP", "Group average" }, { "OWN", "My alts" }, { "BEST", "Best for that level" }, { "NONE", "Nothing" } } },
+        { key = "group", label = "Auto-inspect group members", default = true,
+            tip = "Inspects nearby members one at a time, out of combat." },
+        { key = "nearby", label = "Auto-inspect targets, mouseovers and nameplates", default = false,
+            tip = "When off, players outside your group only show a score once you inspect them." },
+        { key = "tellGroup", label = "Share my score with my group", default = true, tip = "Lets ConvrgeForever users in your "
+            .. "group see your score from any distance." },
+        { key = "tellGuild", label = "Share my score with my guild", default = false },
+        { label = "View group scores", kind = "button", width = 130, click = function() X.commands.score("") end, when = function(f) return f.active end },
     },
     events = {
         INSPECT_READY = Ready,

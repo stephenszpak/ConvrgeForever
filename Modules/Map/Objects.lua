@@ -117,7 +117,7 @@ end
 -- "Herbalism 70", or nil for what needs none.
 function N.Needs(node)
     if node.skill == 0 then return nil end
-    if node.kind == "chest" then return "locked, Lockpicking " .. node.skill end
+    if node.kind == "chest" then return "locked, requires Lockpicking " .. node.skill end
     return CRAFT[node.kind] .. " " .. node.skill
 end
 
@@ -333,7 +333,7 @@ local function Make()
         t:SetWordWrap(false)
         card.lines[i] = t
     end
-    CF.Layout.Register("map.objects", { frame = holder, label = "Herbs, ore & chests: what's near", default = { "CENTER", "CENTER", 0, 160 }, place = true,
+    CF.Layout.Register("map.objects", { frame = holder, label = "Nearby objects", default = { "CENTER", "CENTER", 0, 160 }, place = true,
         active = function() return highlight.active end,
         preview = function(on) previewing = on; O.Check(true) end })
 end
@@ -394,29 +394,30 @@ local function Again(f)
 end
 
 highlight = CF:NewFeature("map", {
-    key = "highlight", label = "Point out what's near", page = "objects", group = "Around you",
-    tip = "Herbs, ore, chests and quest objects near you get a label with the skill they need, in the color of your chance to "
-        .. "raise it (red: yours is too low). It's the one the game's Interact key would use, so there's one at a time.",
+    key = "highlight", label = "Nearby objects", page = "objects", group = "Around You",
+    tip = "Labels nearby herbs, ore, chests and quest objects with the required skill, colored by your skill-up chance.",
     options = {
         { key = "herb", label = "Herbs", default = true },
         { key = "ore", label = "Ore", default = true },
         { key = "chest", label = "Chests", default = true },
         { key = "quest", label = "Quest objects", default = true },
-        { key = "crate", label = "Crates and barrels of food", default = false },
-        { key = "other", label = "Everything else you can use", default = false },
-        { key = "low", label = "Not what I haven't the skill for", default = false },
-        { key = "instances", label = "Not in dungeons, raids and battlegrounds", default = true },
-        { key = "where", label = "Show it", kind = "choice", default = "near", choices = { { "near", "On the object" }, { "card", "In one place" } },
-          tip = "On the object only works where the game gives it a nameplate. Otherwise it's shown in one place, which you can move with /cf move." },
+        { key = "crate", label = "Food crates and barrels", default = false },
+        { key = "other", label = "Other interactable objects", default = false },
+        { key = "low", label = "Hide what my skill is too low for", default = false },
+        { key = "instances", label = "Disable in dungeons, raids and battlegrounds", default = true },
+        { key = "where", label = "Position", kind = "choice", default = "near", choices = { { "near", "On the object" }, { "card", "Fixed "
+            .. "position" } },
+          tip = "Objects without a nameplate always use the fixed position, which you can move with /cf move." },
         { key = "size", label = "Text size", kind = "stepper", min = 9, max = 24, step = 1, big = 3, default = 13 },
-        { key = "sound", label = "Sound when there's a new one", default = false },
-        { key = "game", label = "Let the game look further", default = true,
-          tip = "Switches on the game's Interact key and its icons, with the range below. Off gives back the settings you had." },
+        { key = "sound", label = "Play a sound for new objects", default = false },
+        { key = "game", label = "Extend interact range", default = true,
+          tip = "Turns on the game's Interact Key and icons, using the range below. Your own settings return when you turn "
+              .. "this off." },
         { key = "range", label = "Range (yards)", kind = "stepper", min = 5, max = 60, step = 5, big = 10, default = 30,
           when = function(f) return f:Opt("game") end },
-        { key = "around", label = "Also what's behind me", default = true, when = function(f) return f:Opt("game") end },
-        { key = "outline", label = "Outline what I point at and quest objects", default = false, when = function(f) return f:Opt("game") end,
-          tip = "The game's own outlines. They need Outline Mode on in its graphics settings." },
+        { key = "around", label = "Include objects behind me", default = true, when = function(f) return f:Opt("game") end },
+        { key = "outline", label = "Outline mouseover and quest objects", default = false, when = function(f) return f:Opt("game") end,
+          tip = "Requires Outline Mode in the game's graphics settings." },
     },
     events = {
         PLAYER_ENTERING_WORLD = function() O.Check(true) end,       -- the settings are looked at then too

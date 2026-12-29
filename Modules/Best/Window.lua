@@ -45,8 +45,8 @@ local function Sources(tt, id, list)
         tt:AddLine(X.SourceText(s), 1, 0.82, 0, true)
         classic = classic or s.classic
     end
-    if #list == 0 then tt:AddLine("Nobody has told us where it's from yet.", 0.6, 0.6, 0.6, true) end
-    if classic then tt:AddLine("* known from WoW Classic; WoW Forever may differ", 0.6, 0.6, 0.6, true) end
+    if #list == 0 then tt:AddLine("Source not known yet.", 0.6, 0.6, 0.6, true) end
+    if classic then tt:AddLine("* WoW Classic data; may differ in WoW Forever", 0.6, 0.6, 0.6, true) end
 end
 local function ItemTip(tt, id)
     tt:SetItemByID(id)
@@ -114,11 +114,11 @@ local function DrawCells()
         b.icon:SetTexture(Icon(id or worn) or 134400)
         b.icon:SetDesaturated(not id)
         local place = worn and X.Place(worn, spec)
-        b.top:SetText(X.SlotName(slot) .. (mine and mine.target and ", your list" or "") .. (id and worn == id and ": " .. W.C(GREEN, "you wear it")
-            or worn and (place and (": you wear number %d"):format(place) or ": you wear another") or ": empty"))
+        b.top:SetText(X.SlotName(slot) .. (mine and mine.target and ", your wishlist" or "") .. (id and worn == id and ": " .. W.C(GREEN, "equipped")
+            or worn and (place and (": yours is #%d"):format(place) or ": yours is unranked") or ": empty"))
         local two = slot == 17 and not id and picks and picks[16] and picks[16].hand == "two"
-        b.name:SetText(id and Name(id) or two and W.C(GREY, "Two-handed weapon") or W.C(GREY, picks and "Nothing known" or "Working it out..."))
-        b.under:SetText(id and (X.SourceLine(id) or "Not known where from") or "")
+        b.name:SetText(id and Name(id) or two and W.C(GREY, "Two-Hander") or W.C(GREY, picks and "No data" or "Calculating..."))
+        b.under:SetText(id and (X.SourceLine(id) or "Unknown source") or "")
     end
 end
 
@@ -146,8 +146,9 @@ local function RankRows(slot, spec)
             tip = function(tt)
                 ItemTip(tt, id)
                 local c = gains[id] and X.Compare(id, spec)
-                if c and c.unknown then tt:AddLine("It has an effect we can't weigh.", 0.6, 0.6, 0.6, true) end
-                if onList[id] then tt:AddLine(onList[id] == "target" and "It's your target for this slot." or "An alternative on your list.", 0.4, 0.87, 0.4) end
+                if c and c.unknown then tt:AddLine("Has an effect we can't score.", 0.6, 0.6, 0.6, true) end
+                if onList[id] then tt:AddLine(onList[id] == "target" and "Your target for this slot." or "An "
+                    .. "alternative on your wishlist.", 0.4, 0.87, 0.4) end
             end,
             onClick = function()
                 if Linked(id) then return end
@@ -169,7 +170,7 @@ local function DrawRank()
     X.Spread("bis.rank", function() return X.Rank(slot, spec) end, function()
         if not win:IsShown() or win.slot ~= slot then return end
         local rows = RankRows(slot, spec)
-        win.rank:SetData(rows, "Nothing we know of for these settings.")
+        win.rank:SetData(rows, "No items match these settings.")
         -- How much each would give takes longer: a few at a time
         local missing
         for _, r in ipairs(rows) do if gains[r.id] == nil then missing = true end end
@@ -195,8 +196,8 @@ local function DrawRank()
     for _, b in ipairs(win.acts) do b:SetAlpha(on and 1 or 0.4) end
     win.target:SetShown(BIS.mine.active)
     win.alt:SetShown(BIS.mine.active)
-    win.target.text:SetText(mine and mine.target == chosen and "Take off" or "My target")
-    win.alt.text:SetText(has and "Take off" or "Alternative")
+    win.target.text:SetText(mine and mine.target == chosen and "Remove" or "Set target")
+    win.alt.text:SetText(has and "Remove" or "Alternative")
 end
 
 local function Act(what)
@@ -212,10 +213,10 @@ local function Act(what)
     elseif what == "hide" then
         chosen = nil
         X.Hide(id, true)
-        Say(("%s isn't listed any more. The page Best in slot has a button that brings hidden ones back."):format(Name(id)))
+        Say(("%s is now hidden. Restore hidden items from the Best in Slot page."):format(Name(id)))
     elseif what == "way" then
         for _, s in ipairs(X.Sources(id)) do if s.map or s.place then X.GoTo(s) return end end
-        Say(("Nobody has told us where %s is from yet."):format(Name(id)))
+        Say(("The source of %s isn't known yet."):format(Name(id)))
     end
 end
 
@@ -225,7 +226,7 @@ end
 local ROUTE = { { 250, "LEFT", flex = true }, { 60, "RIGHT" }, { 250, "LEFT" }, { 90, "RIGHT" } }
 
 local function DrawRoute()
-    if not route.active then return win.route:SetData({}, "Switch on \"What to do next\" on the page Best in slot.") end
+    if not route.active then return win.route:SetData({}, "Turn on \"Upgrade route\" on the Best in Slot page.") end
     X.Route(function(groups)
         if not win:IsShown() then return end
         local rows = {}
@@ -238,27 +239,29 @@ local function DrawRoute()
                     tt:AddLine(g.name, 1, 0.82, 0)
                     if p then
                         tt:AddLine(table.concat(p.bosses, ", "), 0.8, 0.8, 0.8, true)
-                        tt:AddLine("Click for the way to the entrance.", 0.6, 0.6, 0.6)
+                        tt:AddLine("Click for a waypoint to the entrance.", 0.6, 0.6, 0.6)
                     end
                 end,
                 onClick = function() if p then X.GoToPlace(p) end end,
             }
             for _, r in ipairs(g.rows) do
                 rows[#rows + 1] = {
-                    cols = { "    " .. Name(r.id) .. W.C(GREY, " (" .. X.SlotName(r.slot) .. ")"), Gain(r.gain), r.source and X.SourceText(r.source, true) or "Not known where",
+                    cols = { "    " .. Name(r.id) .. W.C(GREY, " (" .. X.SlotName(r.slot) .. ")"), Gain(r.gain), r.source and X.SourceText(r.source, true) or "Unknown "
+                        .. "source",
                         r.runs and ("about %d run%s"):format(math.ceil(r.runs - 0.01), r.runs > 1.01 and "s" or "") or "" },
                     tip = function(tt)
                         ItemTip(tt, r.id)
-                        if r.runs then tt:AddLine("One in " .. math.ceil(r.runs - 0.01) .. " on average: it can take many more, and others may want it too.", 0.6, 0.6, 0.6, true) end
+                        if r.runs then tt:AddLine("1 in " .. math.ceil(r.runs - 0.01) .. " on average. It can take many "
+                            .. "more, and others may roll on it.", 0.6, 0.6, 0.6, true) end
                     end,
                     onClick = function()
                         if Linked(r.id) then return end
-                        if r.source then X.GoTo(r.source) else Say("Nobody has told us where that is yet.") end
+                        if r.source then X.GoTo(r.source) else Say("That location isn't known yet.") end
                     end,
                 }
             end
         end
-        win.route:SetData(rows, "You have all of it, or nothing is known for these settings.")
+        win.route:SetData(rows, "You have everything, or there's no data for these settings.")
     end)
 end
 
@@ -283,26 +286,26 @@ local function EnchantTip(tt, r)
         for _, m in ipairs(how.recipe.reagents or {}) do
             local have = Num(C_Item.GetItemCount(m[1], true)) or 0
             local price = CF.Items.Price(m[1])
-            tt:AddDoubleLine(("%dx %s"):format(m[2], W.ItemName(m[1])), ("%d there%s"):format(have, price and ", " .. CF.Loot.Money(price * m[2]) or ""),
+            tt:AddDoubleLine(("%dx %s"):format(m[2], W.ItemName(m[1])), ("owned: %d%s"):format(have, price and ", " .. CF.Loot.Money(price * m[2]) or ""),
                 0.9, 0.9, 0.9, have >= m[2] and 0.4 or 0.9, have >= m[2] and 0.87 or 0.6, 0.4)
         end
-        if how.known then tt:AddLine("You can do it yourself (" .. K.LineName(how.recipe.line) .. ").", 0.4, 0.87, 0.4)
-        elseif #how.who > 0 then tt:AddLine("Can do it: " .. table.concat(how.who, ", ", 1, math.min(5, #how.who)), 0.4, 0.87, 0.4, true)
-        else tt:AddLine("Nobody you know of can do it yet.", 0.6, 0.6, 0.6) end
+        if how.known then tt:AddLine("You can apply it (" .. K.LineName(how.recipe.line) .. ").", 0.4, 0.87, 0.4)
+        elseif #how.who > 0 then tt:AddLine("Known crafters: " .. table.concat(how.who, ", ", 1, math.min(5, #how.who)), 0.4, 0.87, 0.4, true)
+        else tt:AddLine("You don't know anyone who can apply it yet.", 0.6, 0.6, 0.6) end
     end
-    if r.blind then tt:AddLine("What's on it now also does something we can't weigh.", 0.6, 0.6, 0.6, true) end
-    tt:AddLine("Not weighed: chances on hit, less threat, run speed.", 0.6, 0.6, 0.6, true)
+    if r.blind then tt:AddLine("Your current enchant has an effect we can't score.", 0.6, 0.6, 0.6, true) end
+    tt:AddLine("Not scored: procs, threat reduction and run speed.", 0.6, 0.6, 0.6, true)
 end
 
 local function DrawEnchants()
-    if not enchants.active then return win.enchants:SetData({}, "Switch on \"Planned enchants\" on the page Best in slot.") end
+    if not enchants.active then return win.enchants:SetData({}, "Turn on \"Enchant planner\" on the Best in Slot page.") end
     local rows = {}
     for _, r in ipairs(X.EnchantPlan(Spec())) do
         local done = r.have == r.best.id or r.gain and r.gain <= 0.001
         if not (done and enchants:Opt("missing")) then
             local how = not done and X.EnchantSpell(r.best)
             rows[#rows + 1] = {
-                cols = { X.SlotName(r.slot), r.name or W.C(RED, "None"), done and W.C(GREEN, "Good as it is") or r.best.name,
+                cols = { X.SlotName(r.slot), r.name or W.C(RED, "None"), done and W.C(GREEN, "Already best") or r.best.name,
                     not done and (r.blind and "?" or r.best.item and "an item" or "enchanting") or "", how and (how.known and W.C(GREEN, "you") or how.who[1]) or "" },
                 tip = function(tt) EnchantTip(tt, r) end,
                 onClick = function()
@@ -312,13 +315,13 @@ local function DrawEnchants()
             }
         end
     end
-    win.enchants:SetData(rows, "Nothing to add: everything you wear has the best we know, or there's nothing for your level.")
+    win.enchants:SetData(rows, "Nothing to add: your gear has the best known enchants, or none suit your level.")
 end
 
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local PHASES = { { -1, "Raids open now" }, { 0, "Before raids" } }
+local PHASES = { { -1, "Raids open now" }, { 0, "Pre-raid" } }
 do
     local raids = {}
     for _, p in ipairs(X.Places()) do if p.raid then raids[#raids + 1] = p end end
@@ -326,15 +329,15 @@ do
     for i, p in ipairs(raids) do if i < #raids then PHASES[#PHASES + 1] = { p.order, "Up to " .. p.name } end end
     PHASES[#PHASES + 1] = { 99, "Everything" }
 end
-local AHEAD = { { 0, "My level" }, { 2, "+2" }, { 5, "+5" }, { 10, "+10" }, { 60, "At 60" } }
+local AHEAD = { { 0, "Current level" }, { 2, "+2" }, { 5, "+5" }, { 10, "+10" }, { 60, "At 60" } }
 
-local TABS = { { "slots", "Best in slot" }, { "route", "What to do next" }, { "enchants", "Enchants" } }
+local TABS = { { "slots", "BiS List" }, { "route", "Upgrade Route" }, { "enchants", "Enchants" } }
 
 local waiting
 function Draw()
     if not (win and win:IsShown()) then return end
     if InCombatLockdown() then
-        win.note:SetText("This waits until combat is over.")
+        win.note:SetText("Available after combat.")
         waiting = true
         return
     end
@@ -345,10 +348,10 @@ function Draw()
     win.enchants:SetShown(win.tab == "enchants"); win.enchantHead:SetShown(win.tab == "enchants")
     for _, w in ipairs(win.controls) do w.Refresh() end
     if not spec then
-        win.note:SetText("Your spec isn't known yet. Pick one on the page Stat weights.")
+        win.note:SetText("Your spec is unknown. Choose one on the Stat Weights page.")
         return
     end
-    win.note:SetText(("%s. Our own estimates, from the stat weights on the page Stat weights. * known from WoW Classic only."):format(X.SpecLabel(spec)))
+    win.note:SetText(("%s. Estimated from your stat weights. * = WoW Classic data."):format(X.SpecLabel(spec)))
     if win.tab == "slots" then
         DrawCells()
         DrawRank()
@@ -363,7 +366,7 @@ local function DrawSoon()
 end
 
 local function Make()
-    win = CF.Crafts.NewWindow("ConvrgeForeverBestInSlot", "Best in slot", 900, 580)
+    win = CF.Crafts.NewWindow("ConvrgeForeverBestInSlot", "BiS List", 900, 580)
     win.tab, win.slot, win.tabs, win.controls, win.cells, win.acts = "slots", 1, {}, {}, {}, {}
     local prev
     for _, t in ipairs(TABS) do
@@ -392,7 +395,7 @@ local function Make()
     ahead:SetPoint("TOPLEFT", 250, -64)
     local pvp = W.Check(win, "PvP gear", Get("pvp"), Set("pvp"))
     pvp:SetPoint("TOPLEFT", 440, -64)
-    local solo = W.Check(win, "Only what I can get alone", Get("solo"), Set("solo"))
+    local solo = W.Check(win, "Solo only", Get("solo"), Set("solo"))
     solo:SetPoint("TOPLEFT", 550, -64)
     win.controls = { spec, phase, ahead, pvp, solo }
 
@@ -422,13 +425,13 @@ local function Make()
         win.acts[#win.acts + 1] = b
         return b
     end
-    win.way = Button("The way there", 104, "way", "Points the way to whoever has it, or to the entrance.")
+    win.way = Button("Waypoint", 104, "way", "Sets a waypoint to the vendor, NPC or entrance.")
     win.way:SetPoint("BOTTOMLEFT", x, 0)
-    win.hide = Button("Hide", 60, "hide", "Never list this item again.")
+    win.hide = Button("Hide", 60, "hide", "Hide this item.")
     win.hide:SetPoint("LEFT", win.way, "RIGHT", 4, 0)
-    win.target = Button("My target", 90, "target", "Put it on your own list as the one you want here, or take it off.")
+    win.target = Button("Set target", 90, "target", "Adds it to your wishlist as your target for this slot, or removes it.")
     win.target:SetPoint("LEFT", win.hide, "RIGHT", 4, 0)
-    win.alt = Button("Alternative", 90, "alt", "Put it on your own list as good enough until then, or take it off.")
+    win.alt = Button("Alternative", 90, "alt", "Adds it to your wishlist as an alternative, or removes it.")
     win.alt:SetPoint("LEFT", win.target, "RIGHT", 4, 0)
 
     local function Full(columns, labels)
@@ -440,8 +443,8 @@ local function Make()
         list:SetPoint("BOTTOMRIGHT", -14, 34)
         return list, head
     end
-    win.route, win.routeHead = Full(ROUTE, { "Place and item", "Gain", "From", "" })
-    win.enchants, win.enchantHead = Full(ENCHANT, { "Slot", "Now", "Best we know", "Who", "Can do it" })
+    win.route, win.routeHead = Full(ROUTE, { "Location and Item", "Gain", "From", "" })
+    win.enchants, win.enchantHead = Full(ENCHANT, { "Slot", "Now", "Best Known", "Who", "Crafters" })
     win.note = W.Text(win, 10, 0.6, 0.6, 0.6)
     win.note:SetPoint("BOTTOMLEFT", 14, 12)
     win.note:SetPoint("BOTTOMRIGHT", -14, 12)
@@ -480,32 +483,34 @@ local WORDS = { route = "route", next = "route", enchants = "enchants", enchant 
 X.Command("bis", function(rest)
     local tab = WORDS[strtrim(rest or ""):lower()]
     if win and win:IsShown() and not tab then win:Hide() else Open(tab) end
-end, "/cf bis (best in slot), /cf bis route, /cf bis enchants")
+end, "/cf bis (BiS list), /cf bis route, /cf bis enchants")
 
 local key = CreateFrame("Button", "ConvrgeForeverBis", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", function() if win and win:IsShown() then win:Hide() else Open() end end)
-_G["BINDING_NAME_CLICK ConvrgeForeverBis:LeftButton"] = "Open best in slot"
+_G["BINDING_NAME_CLICK ConvrgeForeverBis:LeftButton"] = "Open BiS list"
 
 ---------------------------------------------------------------------------
 -- The features
 ---------------------------------------------------------------------------
 local D = X.FILTERS
 BIS.list = CF:NewFeature("best", {
-    key = "bisList", label = "Best in slot", page = PAGE, group = "Lists",
-    tip = "A window (/cf bis, and a key binding) with the best we know for every slot, what you wear and where to get the rest. The order is our own estimate "
-        .. "from your stat weights, not somebody's list. Where things come from is what WoW Forever's own data says where it does, and WoW Classic's (marked *) where it doesn't.",
+    key = "bisList", label = "BiS list", page = PAGE, group = "Lists",
+    tip = "Ranks the best gear for every slot by your stat weights and shows where to get it. Opens with /cf bis.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() Open() end, when = function(f) return f.active end },
         { key = "phase", label = "Show", kind = "choice", choices = PHASES, default = D.phase,
-          tip = "Open now: Onyxia's Lair, Hyjal Summit and The Barrow Deeps, and any other raid you've been in. The rest are in the order of the item level of what drops there." },
-        { key = "ahead", label = "Gear for", kind = "choice", choices = AHEAD, default = D.ahead, tip = "Also list what you can wear some levels from now." },
-        { key = "pvp", label = "PvP gear, and what battleground reputations sell", default = D.pvp },
-        { key = "solo", label = "Only what I can get alone", default = D.solo, tip = "Leaves out dungeons, raids and quests for a group." },
-        { key = "crafts", label = "Also what needs a profession I don't have", default = D.crafts },
-        { key = "unknown", label = "Also what nobody knows the source of", default = D.unknown, tip = "Much of WoW Forever's new gear. Some of it may not be in the game." },
-        { label = "Bring hidden items back", kind = "button", width = 170, click = function()
+          tip = "Open now: Onyxia's Lair, Hyjal Summit, The Barrow Deeps and any raid you've entered." },
+        { key = "ahead", label = "Levels ahead", kind = "choice", choices = AHEAD, default = D.ahead, tip = "Includes gear you "
+            .. "can wear a few levels from now." },
+        { key = "pvp", label = "Include PvP gear and battleground rep rewards", default = D.pvp },
+        { key = "solo", label = "Solo only", default = D.solo, tip = "Hides dungeon, raid and group quest "
+            .. "gear." },
+        { key = "crafts", label = "Include gear from professions I don't have", default = D.crafts },
+        { key = "unknown", label = "Include items with no known source", default = D.unknown, tip = "Mostly new WoW "
+            .. "Forever gear. Some may not be obtainable." },
+        { label = "Restore hidden items", kind = "button", width = 170, click = function()
             if M.char then M.char.hiddenItems = nil end
             X.ForgetLists()
         end },
@@ -516,25 +521,24 @@ BIS.list = CF:NewFeature("best", {
 })
 
 local function Import()
-    W.TextBox("Import A Gear List", "Paste the text of a list. It takes the place of your list for that spec.", "", function(text)
+    W.TextBox("Import A Gear List", "Paste a gear list here. This replaces your wishlist for that spec.", "", function(text)
         local n, spec = X.Mine.Import(text)
         if not n then return spec end
-        Say(("%d items are on your list for %s now."):format(n, X.SpecLabel(spec)))
+        Say(("%d items on your wishlist for %s."):format(n, X.SpecLabel(spec)))
     end)
 end
 BIS.mine = CF:NewFeature("best", {
-    key = "myList", label = "My own list", page = PAGE, group = "Lists",
-    tip = "Pick what you want yourself, a target and alternatives per slot, for each spec. Do it in the window of /cf bis: click an item, then My target or Alternative. "
-        .. "What's on it goes before our picks everywhere.",
+    key = "myList", label = "Wishlist", page = PAGE, group = "Lists",
+    tip = "Set a target and alternatives per slot for each spec in the /cf bis window. Your picks rank above ours.",
     options = {
         { label = "Share", kind = "button", width = 80, when = function(f) return f.active and X.Mine.Any() end, click = function()
-            W.TextBox("Your Gear List", "Press Ctrl+C to copy it.", X.Mine.Export())
+            W.TextBox("Your Gear List", "Press Ctrl-C to copy.", X.Mine.Export())
         end },
         { label = "Import", kind = "button", width = 80, when = function(f) return f.active end, click = Import },
-        { label = "Take over my old wishlist", kind = "button", width = 190, when = function(f) return f.active and X.Mine.Old() ~= nil end,
-          tip = "The one from before this section was there, looked up by name.", click = function()
+        { label = "Import old wishlist", kind = "button", width = 190, when = function(f) return f.active and X.Mine.Old() ~= nil end,
+          tip = "Imports your wishlist from earlier versions, matched by item name.", click = function()
             local n, lost = X.Mine.ImportOld()
-            Say(("%d items taken over%s."):format(n, #lost > 0 and ("; not found: " .. table.concat(lost, ", ")) or ""))
+            Say(("%d items imported%s."):format(n, #lost > 0 and ("; not found: " .. table.concat(lost, ", ")) or ""))
         end },
     },
     Enable = function() DrawSoon() end,
@@ -542,20 +546,18 @@ BIS.mine = CF:NewFeature("best", {
 })
 
 route = CF:NewFeature("best", {
-    key = "route", label = "What to do next", page = PAGE, group = "Lists",
-    tip = "What you still want, by dungeon, raid, quest or vendor, the place with the most to gain first, and about how many runs a drop takes. A click points the way. "
-        .. "It's a page of the window of Best in slot.",
+    key = "route", label = "Upgrade route", page = PAGE, group = "Lists",
+    tip = "Lists the best dungeons, raids, quests and vendors for your upgrades, with the average number of runs per drop.",
     options = { { label = "Open", kind = "button", width = 100, when = function(f) return f.active and BIS.list.active end, click = function() Open("route") end } },
     Enable = function() DrawSoon() end,
     Disable = function() DrawSoon() end,
 })
 enchants = CF:NewFeature("best", {
-    key = "plannedEnchants", label = "Planned enchants", page = PAGE, group = "Lists",
-    tip = "The best enchant, armor kit or arcanum for each piece you wear, by your stat weights, with what it takes and who you know that can do it. "
-        .. "It's a page of the window of Best in slot.",
+    key = "plannedEnchants", label = "Enchant planner", page = PAGE, group = "Lists",
+    tip = "Finds the best enchant, armor kit or arcanum for each item you wear, its materials, and who can apply it.",
     options = {
         { label = "Open", kind = "button", width = 100, when = function(f) return f.active and BIS.list.active end, click = function() Open("enchants") end },
-        { key = "missing", label = "Only where there's something to gain", default = false },
+        { key = "missing", label = "Only show slots I can improve", default = false },
     },
     Enable = function() DrawSoon() end,
     Changed = function() DrawSoon() end,

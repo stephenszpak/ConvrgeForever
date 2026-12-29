@@ -30,7 +30,8 @@ T.Gather = A
 local SAME = 15             -- yards: gathered again, not another one
 local KINDS = {
     { key = "herb", label = "Herbs" }, { key = "ore", label = "Ore" }, { key = "pool", label = "Fishing pools" },
-    { key = "chest", label = "Chests" }, { key = "crate", label = "Crates and barrels of food" }, { key = "other", label = "Everything else I open" },
+    { key = "chest", label = "Chests" }, { key = "crate", label = "Food crates and barrels" }, { key = "other", label = "Other "
+        .. "objects" },
 }
 local MOST = 500            -- pins on the world map
 local NEAR = 100            -- yards: how far the game's tracking is taken to reach. Not in its tables; unchecked in game.
@@ -214,7 +215,7 @@ local function Tip(g, tip, forget)
             tip:AddLine(node and N.Title(node) or s.name, r, gr, b)
             tip:AddLine(("Gathered %s, last %s"):format(s.count == 1 and "once" or s.count .. " times", Ago(s.last)), 0.7, 0.7, 0.7)
             local back = A.Back(s.name)
-            if back then tip:AddLine("Quickest it was back: " .. Clock(back), 0.7, 0.7, 0.7) end
+            if back then tip:AddLine("Fastest respawn seen: " .. Clock(back), 0.7, 0.7, 0.7) end
         elseif s.by then
             local r, gr, b = N.Color(s.node)
             tip:AddLine(N.Title(s.node), r, gr, b)
@@ -232,9 +233,9 @@ local function Tip(g, tip, forget)
         end
     end
     if known then
-        tip:AddLine(seen and "Known from WoW Forever" or "Known from WoW Classic: may differ here", 0.5, 0.5, 0.5)
+        tip:AddLine(seen and "Confirmed in WoW Forever" or "WoW Classic data: may differ", 0.5, 0.5, 0.5)
     end
-    tip:AddLine(forget and "Click: waypoint. Right-click: forget this spot" or "Click: waypoint", 0.5, 0.5, 0.5)
+    tip:AddLine(forget and "Click: waypoint. Right-click: remove this spot" or "Click: waypoint", 0.5, 0.5, 0.5)
 end
 
 local function GoTo(g, map)
@@ -260,9 +261,9 @@ local function Yield(f)
     end
 end
 local function YieldOptions(options)
-    options[#options + 1] = { key = "yield", label = "Hide where tracking shows it", default = true,
-        tip = "Close to you the minimap shows only the game's own dots, so you see whether it's really there. Works for herbs with Find "
-            .. "Herbs on, ore with Find Minerals, pools with Find Fish and chests with Find Treasure. Without them the pin stays." }
+    options[#options + 1] = { key = "yield", label = "Hide pins covered by tracking", default = true,
+        tip = "Hides nearby minimap pins while Find Herbs, Find Minerals, Find Fish or Find Treasure is showing the real "
+            .. "thing." }
     options[#options + 1] = { key = "yieldRange", label = "Tracking range (yards)", kind = "stepper", min = 20, max = 300, step = 5, big = 25,
         default = NEAR, when = function(f) return f:Opt("yield") end }
     return options
@@ -343,10 +344,10 @@ end
 
 local function PinOptions(options, size)
     for _, o in ipairs({
-        { key = "world", label = "On the zone's map", default = true },
-        { key = "mini", label = "On the minimap", default = true },
-        { key = "size", label = "Size on the world map", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
-        { key = "miniSize", label = "Size on the minimap", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
+        { key = "world", label = "Show on the zone map", default = true },
+        { key = "mini", label = "Show on the minimap", default = true },
+        { key = "size", label = "World map pin size", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
+        { key = "miniSize", label = "Minimap pin size", kind = "stepper", min = 6, max = 30, step = 1, big = 4, default = size },
     }) do options[#options + 1] = o end
     return YieldOptions(options)
 end
@@ -379,24 +380,23 @@ end
 
 local options = {}
 for _, k in ipairs(KINDS) do options[#options + 1] = { key = k.key, label = k.label, default = k.key ~= "crate" and k.key ~= "other" } end
-options[#options + 1] = { key = "mine", label = "Show only my professions", default = false,
-    tip = "What your other characters gathered stays in the log, it's just not shown." }
-options[#options + 1] = { key = "shared", label = "Also what others shared", default = true,
-    tip = "Spots you got from guild or group members, or took in as text. Their tooltip says who shared them." }
+options[#options + 1] = { key = "mine", label = "Only my professions", default = false,
+    tip = "Hides spots from your alts' professions. They stay in the log." }
+options[#options + 1] = { key = "shared", label = "Include shared spots", default = true,
+    tip = "Spots from guild and group members, or imported. Tooltips show who shared them." }
 PinOptions(options, 14)
-options[#options + 1] = { label = "Share or take in", kind = "button", width = 120, click = function() A.Share.Open() end,
-    tip = "Your spots as text for others, and theirs for you. Or type /cf gather." }
-options[#options + 1] = { label = "Remove what others shared", kind = "button", width = 180, click = function() A.Share.AskClear() end }
-options[#options + 1] = { label = "Clear the log", kind = "button", width = 120, click = function()
-    W.Confirm(("Forget all %d spots you've gathered, on every map? What others shared stays."):format(#A.Own()), "Forget them", function()
+options[#options + 1] = { label = "Share or import", kind = "button", width = 120, click = function() A.Share.Open() end,
+    tip = "Export your spots or import someone else's. Also opens with /cf gather." }
+options[#options + 1] = { label = "Remove shared spots", kind = "button", width = 180, click = function() A.Share.AskClear() end }
+options[#options + 1] = { label = "Clear log", kind = "button", width = 120, click = function()
+    W.Confirm(("Clear all %d spots you've gathered, on every map? Shared spots stay."):format(#A.Own()), "Clear", function()
         M.db.gathered, M.db.respawn, own = nil, nil, nil
         Redraw()
     end)
 end }
 logFeature = CF:NewFeature("map", {
-    key = "gatherLog", label = "Gathered on the map", page = "objects", group = "Spots",
-    tip = "Remembers where you gather, open chests and fish in pools, and shows it on the zone's map and the minimap. "
-        .. "Point at a spot for how often and when. It's shown pale until it can be back. One log for all your characters.",
+    key = "gatherLog", label = "Gathering log", page = "objects", group = "Spots",
+    tip = "Remembers where you gather, loot chests and fish pools, and pins it on your maps. Faded pins haven't respawned yet.",
     options = options,
     events = { SKILL_LINES_CHANGED = function() logPins:Draw() end },
     Enable = function(f)
@@ -429,14 +429,13 @@ end
 local nodePins
 local nodeSpots = CF:NewFeature("map", {
     key = "nodeSpots", label = "Known herbs and ore", page = "objects", group = "Spots",
-    tip = "Where herbs and ore can be, from public databases, on the zone's map and the minimap. Only some are up at a time. "
-        .. "The paler ones are from WoW Classic, where nobody has reported one in WoW Forever yet.",
+    tip = "Shows known herb and ore spawns from public databases. Faded pins are Classic data, not confirmed in WoW Forever.",
     options = PinOptions({
         { key = "herb", label = "Herbs", default = true },
         { key = "ore", label = "Ore", default = true },
         { key = "mine", label = "Only my professions", default = true },
-        { key = "skilled", label = "Only what I have the skill for", default = false },
-        { key = "classic", label = "Also spots from WoW Classic", default = true },
+        { key = "skilled", label = "Only what my skill allows", default = false },
+        { key = "classic", label = "Include WoW Classic spawns", default = true },
     }, 10),
     events = { SKILL_LINES_CHANGED = function() nodePins:Draw() end },
     Enable = function(f) nodePins:Draw(); f:Every(1, function() nodePins:Near() end) end,
@@ -467,21 +466,21 @@ local function NearChest(f)
     for _, g in ipairs(chestPins.mini.list) do
         local c, n, w = T.WorldPos()
         if c == g[1] and (g[2] - n) ^ 2 + (g[3] - w) ^ 2 < 60 * 60 then
-            Alert(f, ("%d:%d"):format(g[2], g[3]), "There can be a chest here: " .. Title(g), 600)
+            Alert(f, ("%d:%d"):format(g[2], g[3]), "Possible chest here: " .. Title(g), 600)
         end
     end
 end
 local chestSpots
 chestSpots = CF:NewFeature("map", {
     key = "chestSpots", label = "Known chests", page = "objects", group = "Spots",
-    tip = "Where chests, footlockers and clams can be, from public databases, and an alert when one is there.",
+    tip = "Shows known chest, footlocker and clam locations, and alerts you when one is nearby.",
     options = PinOptions({
-        { key = "crate", label = "Also crates and barrels of food", default = false },
-        { key = "alert", label = "Tell me", kind = "choice", default = "seen",
-          choices = { { "never", "Never" }, { "seen", "When there's one" }, { "spot", "Near a known spot" }, { "both", "Both" } },
-          tip = "When there's one: it's within reach of the game's Interact key, which is switched on for it with a range of 30 yards. "
-              .. "Near a known spot needs them on the minimap, and there may not be one." },
-        { key = "sound", label = "With a sound", default = true, when = function(f) return f:Opt("alert") ~= "never" end },
+        { key = "crate", label = "Include food crates and barrels", default = false },
+        { key = "alert", label = "Alert me", kind = "choice", default = "seen",
+          choices = { { "never", "Never" }, { "seen", "When one is detected" }, { "spot", "Near a known location" }, { "both", "Both" } },
+          tip = "Detection uses the Interact Key at 30 yards. Near a known location requires minimap pins, and the chest "
+              .. "may not be up." },
+        { key = "sound", label = "Play a sound", default = true, when = function(f) return f:Opt("alert") ~= "never" end },
     }, 14),
     Enable = function(f)
         O.Hold()
@@ -495,7 +494,7 @@ chestPins = Pins(chestSpots, function(f, map) return KnownSpots(map, function(no
 O.On("chestSpots", chestSpots, function(what)
     if not what or not ChestKind(chestSpots, what.kind) then return end
     local alert = chestSpots:Opt("alert")
-    if alert == "seen" or alert == "both" then Alert(chestSpots, what.guid or what.name, what.name .. " near you", 120) end
+    if alert == "seen" or alert == "both" then Alert(chestSpots, what.guid or what.name, what.name .. " nearby", 120) end
 end)
 O.Need("chestSpots", function()
     local f = chestSpots
@@ -646,7 +645,7 @@ local function Tick()
     local g = run.stops[run.at]
     local due = Due(farm, g)
     local text = g[1] ~= c and "Next: another continent"
-        or ("Next: %s, %d yd%s"):format(Title(g), sqrt((g[2] - n) ^ 2 + (g[3] - w) ^ 2), due > 0 and ", back in " .. Clock(due) or "")
+        or ("Next: %s, %d yd%s"):format(Title(g), sqrt((g[2] - n) ^ 2 + (g[3] - w) ^ 2), due > 0 and ", respawns in " .. Clock(due) or "")
     if text ~= lastText then lastText = text; farmText:Say(text) end
 end
 
@@ -694,21 +693,21 @@ function F.Stop(quiet)
     if farmText then farmText:Clear() end
     farmMini:Clear()
     farmLayer:Refresh()
-    if not quiet then Say("gathering loop stopped.") end
+    if not quiet then Say("gathering route stopped.") end
 end
 
 function F.Start()
-    if not farm.active then return Say("switch Gathering loop on first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
+    if not farm.active then return Say("turn on Gathering route first, in /cf > Map & Travel > Herbs, Ore & Chests.") end
     local map = T.Where()
     local c, n, w = T.WorldPos()
-    if not c then return Say("the game doesn't say where you are here.") end
+    if not c then return Say("your location isn't available here.") end
     F.Stop(true)
     local stops, mine, theirs = Candidates(farm, map, c, n, w)
     if #stops == 0 then
-        return Say(("nothing to gather within %d yards that you have the skill for. Look at the loop's settings."):format(farm:Opt("reach")))
+        return Say(("nothing to gather within %d yards at your skill. Check the route's settings."):format(farm:Opt("reach")))
     end
     if not farmText then
-        farmText = D.Text("map.farm", { label = "Gathering loop", point = { "TOP", "TOP", 0, -140 }, size = 16, width = 320,
+        farmText = D.Text("map.farm", { label = "Gathering route", point = { "TOP", "TOP", 0, -140 }, size = 16, width = 320,
             active = function() return farm.active end })
     end
     farmText:SetSizeOf(farm:Opt("size"))
@@ -726,7 +725,7 @@ function F.Start()
         end)) do sorted[i] = stops[k] end
         run.stops = sorted
         Advance(0)
-        Say(("gathering loop: %d stops, %s. /cf farm stops it."):format(#sorted, mine > 0 and "your own spots first" or theirs > 0 and "shared spots first" or "from public databases"))
+        Say(("gathering route: %d stops, %s. Type /cf farm to stop."):format(#sorted, mine > 0 and "your own spots first" or theirs > 0 and "shared spots first" or "from public databases"))
         Tick()
     end)
     worker:SetScript("OnUpdate", function(self)
@@ -741,9 +740,8 @@ end
 function F.Toggle() if F.run then F.Stop() else F.Start() end end
 
 farm = CF:NewFeature("map", {
-    key = "farm", label = "Gathering loop", page = "objects", group = "Gathering loop",
-    tip = "Press Start and it makes a round trip of the spots near you: the next stop is kept at the edge of the minimap, "
-        .. "the loop is drawn on the zone's map, and stops you've just gathered are left out until they can be back. You do the walking.",
+    key = "farm", label = "Gathering route", page = "objects", group = "Gathering Route",
+    tip = "Plots a loop through nearby spawns, points you to the next stop and skips nodes that haven't respawned.",
     options = YieldOptions({
         { label = "Start or stop", kind = "button", width = 110, click = function() F.Toggle() end, when = function(f) return f.active end,
           tip = "Or type /cf farm." },
@@ -751,13 +749,15 @@ farm = CF:NewFeature("map", {
         { key = "ore", label = "Ore", default = true },
         { key = "pool", label = "Fishing pools", default = false },
         { key = "chest", label = "Chests", default = false },
-        { key = "known", label = "Also spots I haven't gathered yet", default = true, tip = "The known ones, from public databases." },
-        { key = "shared", label = "Also what others shared", default = true, tip = "They come after your own and before the known ones." },
-        { key = "reach", label = "Within (yards)", kind = "stepper", min = 200, max = 4000, step = 100, big = 500, default = 1000 },
-        { key = "stops", label = "Stops at most", kind = "stepper", min = 5, max = 60, step = 5, big = 10, default = 30 },
-        { key = "minutes", label = "Leave out what I gathered in the last (minutes)", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 10 },
-        { key = "learned", label = "Use the time I've seen it come back in", default = true,
-          tip = "Known once Gathered on the map has seen you gather the same spot twice. Until then it's the minutes above." },
+        { key = "known", label = "Include spots I haven't gathered yet", default = true, tip = "Known spawns from public "
+            .. "databases." },
+        { key = "shared", label = "Include shared spots", default = true, tip = "Ranked after your own spots and before "
+            .. "known spawns." },
+        { key = "reach", label = "Range (yards)", kind = "stepper", min = 200, max = 4000, step = 100, big = 500, default = 1000 },
+        { key = "stops", label = "Max stops", kind = "stepper", min = 5, max = 60, step = 5, big = 10, default = 30 },
+        { key = "minutes", label = "Skip nodes gathered in the last (min)", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 10 },
+        { key = "learned", label = "Use observed respawn times", default = true,
+          tip = "Requires Gathering log to have seen you gather the same spot twice." },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 30, step = 1, big = 4, default = 16 },
     }),
     Enable = function(f)
@@ -789,4 +789,4 @@ end)
 function Redraw() if logFeature.active then logPins:Draw() end end
 A.Redraw = Redraw
 
-T.Command("farm", F.Toggle, "/cf farm (starts or stops the gathering loop)")
+T.Command("farm", F.Toggle, "/cf farm (start or stop the gathering route)")

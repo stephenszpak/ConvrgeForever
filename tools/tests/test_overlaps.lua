@@ -27,7 +27,7 @@ assert(O.For("loot", "feed") == O.Find("lootFeed") and O.For("map", "flightTimer
 
 local function Chat()
     local n = 0
-    for _, l in ipairs(T.printed) do if l:find("EllesmereUI is doing these too", 1, true) then n = n + 1 end end
+    for _, l in ipairs(T.printed) do if l:find("EllesmereUI also handles", 1, true) then n = n + 1 end end
     return n
 end
 T.fire("PLAYER_LOGIN")

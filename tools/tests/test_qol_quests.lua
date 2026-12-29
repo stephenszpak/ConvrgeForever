@@ -131,7 +131,7 @@ Open("GOSSIP_SHOW", { DONE }); Want("active11", "only while held")
 T.shift = false
 Open("GOSSIP_SHOW", { DONE }); Want("", "only while held, let go")
 key:SetOpt("key", "NONE")
-Open("GOSSIP_SHOW", { DONE }); Want("active11", "no key")
+Open("GOSSIP_SHOW", { DONE }); Want("active11", "unbound")
 key:SetOpt("key", "CTRL"); key:SetOpt("mode", "pause"); T.ctrl = true
 Open("QUEST_GREETING", { DONE }); Want("", "another key")
 T.ctrl = false
@@ -190,7 +190,7 @@ Page("QUEST_COMPLETE", STONES); Want("", "Turn-ins leaves an unknown choice")
 HandInByHand(STONES, 2)
 Page("QUEST_COMPLETE", STONES); Want("reward2", "Turn-ins takes the remembered one")
 for _, o in ipairs(handIn.options) do if o.kind == "button" then o.click(handIn) end end
-assert(not next(CF.modules.qol.db.questRewards) and T.printed[#T.printed]:find("Forgot 2"))
+assert(not next(CF.modules.qol.db.questRewards) and T.printed[#T.printed]:find("Cleared 2"))
 Page("QUEST_COMPLETE", STONES); Want("", "forgotten")
 handIn:Set(false)
 HandInByHand(CLOTH, 1)
@@ -235,7 +235,7 @@ Want(Say({}), "in a raid, allowed")
 IsInInstance = inside
 T.ctrl = true; Say({}); Want("", "key held"); T.ctrl = false
 only:Set(false)
-Say({}); Want("", "switched off")
+Say({}); Want("", "turned off")
 -- Off between the list opening and the next frame.
 handIn:Set(true)
 Open("GOSSIP_SHOW", { DONE }); handIn:Set(false); accept:Set(false); Want("", "switched off in between")

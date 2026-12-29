@@ -358,7 +358,7 @@ function B.UndoRanks()
     if not ready then return nil, why end
     local char = Store()
     local u = char.undo
-    if not u then return nil, "nothing to put back" end
+    if not u then return nil, "nothing to undo" end
     local done, left = 0, {}
     for _, s in ipairs(u.slots) do
         if Swap(s.slot, s.to, s.from) then done = done + 1 else left[#left + 1] = B.SlotName(s.slot) end
@@ -379,16 +379,16 @@ end
 
 local function Report(slots, macros, problems)
     if slots + macros > 0 then
-        Say("new ranks are on " .. Places(slots, macros) .. ". \"Put the last change back\" on the New ranks card undoes it.")
+        Say("new ranks added to " .. Places(slots, macros) .. ". Use \"Undo last change\" on the New ranks card to revert.")
     end
-    if #problems > 0 then Say("left as they were: " .. table.concat(problems, ", ") .. ".") end
+    if #problems > 0 then Say("skipped: " .. table.concat(problems, ", ") .. ".") end
 end
 
 local function Undo()
     local done, left = B.UndoRanks()
     if not done then return Say(left .. ".") end
-    Say(done == 1 and "put 1 place back." or ("put %d places back."):format(done))
-    if #left > 0 then Say("changed since, so left alone: " .. table.concat(left, ", ") .. ".") end
+    Say(done == 1 and "restored 1 button." or ("restored %d buttons."):format(done))
+    if #left > 0 then Say("changed since, so skipped: " .. table.concat(left, ", ") .. ".") end
 end
 
 function B.PutRanks(plan)
@@ -409,7 +409,7 @@ end
 ---------------------------------------------------------------------------
 -- The window of lower ranks
 ---------------------------------------------------------------------------
-local WHY = { slot = "Stays here", spell = "Every rank stays", beside = "Stays, a higher rank is there too" }
+local WHY = { slot = "Kept here", spell = "All ranks kept", beside = "Kept, higher rank also on bars" }
 
 local function RankRows(f)
     local rows, char = {}, Store()
@@ -431,22 +431,23 @@ end
 
 local function RankWindow()
     return CF.modules.gear.RowWindow("LowRanks", {
-        title = "Lower ranks on your bars",
+        title = "Lower Ranks on Your Bars",
         columns = { { 130 }, { 100 }, { 34, "RIGHT" }, { 34, "RIGHT" }, { 110 } },
         rows = RankRows,
-        empty = "Every spell on your bars is the highest rank you know.",
-        hint = "Click a row to keep that rank in that place, click again to keep every rank of the spell, and once more to undo that. Macros aren't touched here.",
+        empty = "Every spell on your bars is max rank.",
+        hint = "Click a row to keep that rank, click again to keep every rank of the spell, and again to reset. Doesn't "
+            .. "affect macros.",
         buttons = {
-            { "Use the highest rank", 170, function()
+            { "Upgrade to max rank", 170, function()
                 local ready, why = B.Ready()
                 if not ready then return Say(why .. ".") end
                 local plan = B.RankPlan()
                 local n = 0
                 for _, s in ipairs(plan.slots) do if not s.why then n = n + 1 end end
-                if n == 0 then return Say("there's nothing to replace.") end
+                if n == 0 then return Say("nothing to upgrade.") end
                 Report(B.ApplyRanks(plan))
             end },
-            { "Put it back", 110, Undo },
+            { "Undo", 110, Undo },
         },
     })
 end
@@ -477,7 +478,7 @@ local function Settle(f)
         local plan = B.NewsPlan(learned)
         if #plan.slots + #plan.macros == 0 then
             if #plan.skipped > 0 then
-                Say("these macros name an older rank and can't be changed (too long, or two share the name): "
+                Say("these macros use an older rank and can't be updated (too long, or duplicate names): "
                     .. table.concat(plan.skipped, ", ") .. ".")
             end
             return
@@ -486,12 +487,12 @@ local function Settle(f)
         if B.Offered and B.Offered(learned) then return end
         local names, seen = {}, {}
         for _, s in ipairs(plan.slots) do
-            local text = ("%s %d instead of %d"):format(s.to.name, s.to.rank, s.from.rank)
+            local text = ("%s %d replaces %d"):format(s.to.name, s.to.rank, s.from.rank)
             if not seen[text] then seen[text] = true; names[#names + 1] = text end
         end
         for _, m in ipairs(plan.macros) do names[#names + 1] = "macro " .. m.name end
         local more = #names - 6
-        W.Confirm(("You learned new ranks. Put them on %s?\n\n%s%s"):format(Places(#plan.slots, #plan.macros),
+        W.Confirm(("You learned new spell ranks. Add them to %s?\n\n%s%s"):format(Places(#plan.slots, #plan.macros),
             table.concat(names, "\n", 1, math.min(6, #names)), more > 0 and ("\nand %d more"):format(more) or ""),
             "Replace", function() B.When("newRanks", Go) end)
     end)
@@ -504,15 +505,16 @@ local function Pushed(id, slot)
 end
 
 CF:NewFeature("bars", {
-    key = "newRanks", page = "spells", group = "Learning spells",
-    label = "New ranks",
-    tip = "When you learn a higher rank, it takes the place of the rank that was your highest, on your bars and in macros that name it. Lower ranks you use on purpose stay.",
+    key = "newRanks", page = "spells", group = "Learning Spells",
+    label = "Upgrade spell ranks",
+    tip = "Replaces your old max rank on your bars and in macros when you learn a new one. Downranked spells stay.",
     options = {
-        { key = "how", kind = "choice", label = "Replace", default = "ask", choices = { { "ask", "Ask me first" }, { "auto", "By itself" } } },
-        { key = "macros", label = "In macros too", default = true, tip = "Changes only the rank, in macros such as /cast Heal(Rank 2). A macro that doesn't name a rank always casts the highest." },
+        { key = "how", kind = "choice", label = "Upgrade", default = "ask", choices = { { "ask", "Ask me first" }, { "auto", "Automatically" } } },
+        { key = "macros", label = "Update macros too", default = true, tip = "Only updates the rank, such as /cast Heal(Rank "
+            .. "2). Macros without a rank always cast your highest." },
         { kind = "button", label = "Lower ranks on your bars", width = 200, click = B.OpenRanks,
-            tip = "See each lower rank that's on a bar, and choose the ones to keep." },
-        { kind = "button", label = "Put the last change back", width = 200, click = Undo },
+            tip = "Review downranked spells on your bars and choose which to keep." },
+        { kind = "button", label = "Undo last change", width = 200, click = Undo },
     },
     events = {
         LEARNED_SPELL_IN_SKILL_LINE = function(f, id)
@@ -564,13 +566,14 @@ end
 local function MissingWindow()
     if list then return list end
     list = CF.modules.gear.RowWindow("OffBars", {
-        title = "Spells on no bar",
+        title = "Spells Not on Your Bars",
         columns = { { 200 }, { 60 }, { 90 } },
         rows = MissingRows,
-        empty = "Every spell you know is on a bar.",
-        hint = "Click or drag a spell to pick it up, then put it on a bar. Right-click ignores a spell, or brings it back. Spells in macros on your bars count as on a bar.",
+        empty = "Every spell you know is on your bars.",
+        hint = "Click or drag a spell to pick it up. Right-click to ignore or restore it. Spells used in macros count as "
+            .. "on your bars.",
         buttons = {
-            { "Show or hide ignored", 170, function(w) w.showIgnored = not w.showIgnored end },
+            { "Toggle ignored", 170, function(w) w.showIgnored = not w.showIgnored end },
         },
     })
     for _, row in ipairs(list.list.rows) do
@@ -606,17 +609,18 @@ local function TellLearned(f)
     for _, s in ipairs(B.MissingSpells(f:Opt("ranks"))) do
         if ids[s.id] and not ignore[s.name:lower()] then names[#names + 1] = s.name .. (s.rank and (" (Rank %d)"):format(s.rank) or "") end
     end
-    if #names > 0 then Say("learned, but on no bar: " .. table.concat(names, ", ") .. ".") end
+    if #names > 0 then Say("learned, but not on your bars: " .. table.concat(names, ", ") .. ".") end
 end
 
 CF:NewFeature("bars", {
-    key = "spellsOffBars", page = "spells", group = "Your spells",
-    label = "Spells on no bar",
-    tip = "A list of the spells you know that aren't on any bar, nor in a macro that's on one. Passive ones are left out.",
+    key = "spellsOffBars", page = "spells", group = "Your Spells",
+    label = "Missing spells",
+    tip = "Lists spells you know that aren't on your bars or in a macro on them. Passives are skipped.",
     options = {
-        { key = "ranks", label = "Count every rank by itself", default = false, tip = "Off: a spell with any of its ranks on a bar isn't listed." },
-        { key = "chat", label = "Tell me when I learn one", default = true, tip = "A line in chat after you learn a spell that isn't on a bar." },
-        { kind = "button", label = "Open the list", width = 140, click = function() MissingWindow():Open() end },
+        { key = "ranks", label = "Check every rank separately", default = false, tip = "When off, any rank on your bars counts." },
+        { key = "chat", label = "Alert me when I learn one", default = true, tip = "Notes it in chat when a spell you learn "
+            .. "isn't on your bars." },
+        { kind = "button", label = "Open list", width = 140, click = function() MissingWindow():Open() end },
     },
     events = {
         LEARNED_SPELL_IN_SKILL_LINE = function(f, id)
@@ -678,9 +682,9 @@ local function TakeOff(id, slot)
 end
 
 CF:NewFeature("bars", {
-    key = "noAutoPush", page = "spells", group = "Learning spells",
-    label = "Keep new spells off my bars",
-    tip = "Stops the game putting a spell you just learned on a free button by itself. Your own setting comes back when you switch this off.",
+    key = "noAutoPush", page = "spells", group = "Learning Spells",
+    label = "Don't auto-add new spells to my bars",
+    tip = "Stops the game from placing new spells on empty buttons. Your own setting returns when you turn this off.",
     events = {
         SPELL_PUSHED_TO_ACTIONBAR = function(f, spell, at)
             local id, slot = Pushed(spell, at)

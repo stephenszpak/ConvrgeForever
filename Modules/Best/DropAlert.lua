@@ -31,15 +31,15 @@ function X.DropWhy(link)
     -- Only among what can be better at all: number 3 of a slot is no news with number 1 on
     if most > 0 and (j.gain or 0) > 0 and not X.Have(id) then
         local place = X.Place(id)
-        if place and place <= most then return place == 1 and "The best we know for its slot" or ("Number %d for its slot"):format(place) end
+        if place and place <= most then return place == 1 and "Our top pick for this slot" or ("#%d for this slot"):format(place) end
     end
     if least > 0 and (j.gain or 0) > 0 and (j.percent or 100) >= least then
-        return j.percent and ("%+.1f%% for you"):format(j.percent) or "Better than what you wear"
+        return j.percent and ("%+.1f%% upgrade"):format(j.percent) or "Upgrade"
     end
     return nil
 end
 
-local HOW = { roll = "up for a roll", mine = "you have it", link = "linked by %s", loot = "looted by %s" }
+local HOW = { roll = "up for a roll", mine = "you got it", link = "linked by %s", loot = "looted by %s" }
 local function Alert(link, how, who, sample)
     local id = X.ItemID(link)
     if not id then return end
@@ -81,21 +81,21 @@ local function Said(f, text, who, ...)
 end
 
 feature = CF:NewFeature("best", {
-    key = "dropAlert", label = "Tell me when it drops", page = "lists", group = "Drops",
-    tip = "An alert when something on your list or a pick of ours is up for a roll, looted by you or your group, or linked in raid or party chat. "
-        .. "The roll bars (Loot & Bags) mark it too. It never rolls for you.",
+    key = "dropAlert", label = "BiS drop alert", page = "lists", group = "Drops",
+    tip = "Alerts you when a wishlist or BiS item is up for a roll, looted or linked. Never rolls for you.",
     options = {
-        { key = "rank", label = "Also the best of a slot, up to number", kind = "stepper", min = 0, max = 20, step = 1, default = 3,
-          tip = "Going by our ranking, when it's better than what you wear. 0: only your list and our picks." },
-        { key = "gain", label = "Also anything that gives you at least (%)", kind = "stepper", min = 0, max = 20, step = 1, default = 3, tip = "Percent of all your gear. 0: don't." },
+        { key = "rank", label = "Include top picks per slot (up to rank)", kind = "stepper", min = 0, max = 20, step = 1, default = 3,
+          tip = "Only if it's an upgrade. 0 = wishlist and top pick only." },
+        { key = "gain", label = "Include any upgrade of at least (%)", kind = "stepper", min = 0, max = 20, step = 1, default = 3, tip = "Percentage "
+            .. "of your overall gear. 0 = off." },
         { key = "rolls", label = "When it's up for a roll", default = true },
-        { key = "loot", label = "When somebody loots it", default = true },
-        { key = "links", label = "When somebody links it in raid or party chat", default = true },
-        { key = "bars", label = "Mark it on the roll bars", default = true },
+        { key = "loot", label = "When someone loots it", default = true },
+        { key = "links", label = "When someone links it in raid or party chat", default = true },
+        { key = "bars", label = "Highlight it on roll bars", default = true },
         { key = "sound", label = "Sound", default = true },
-        { key = "chat", label = "Also a line in chat, only for me", default = false },
+        { key = "chat", label = "Show in chat (only visible to you)", default = false },
         { label = "Test", kind = "button", width = 80, when = function(f) return f.active end, click = function()
-            Alert("|Hitem:18814|h[Choker of the Fire Lord]|h", "roll", nil, "On your list (Neck)")
+            Alert("|Hitem:18814|h[Choker of the Fire Lord]|h", "roll", nil, "On your wishlist (Neck)")
         end },
     },
     events = {

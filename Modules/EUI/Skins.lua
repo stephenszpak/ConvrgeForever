@@ -40,14 +40,15 @@ local function Legacy(page) return function() return Part(Get("LegacySystemFrame
 local function LegacyArt(f) return { f.Background, f.VerticalDivider } end
 
 local ART = {
-    { key = "honor", label = "Character: Honor tab", win = "charsheet", tip = "The panels behind your rank. The rank ring stays.",
+    { key = "honor", label = "Character: Honor tab", win = "charsheet", tip = "Hides the panels behind your rank.",
       frame = function() return Get("PVPRankFrame") end, art = Honor },
     { key = "inspectHonor", label = "Inspect: Honor tab", win = "inspect",
       frame = function() return Get("InspectPVPFrame") end, art = Honor },
-    { key = "inspectGuild", label = "Inspect: Guild tab", win = "inspect", tip = "The stone backdrop. The guild's banner stays.",
+    { key = "inspectGuild", label = "Inspect: Guild tab", win = "inspect", tip = "Hides the stone background. The guild's "
+        .. "banner stays.",
       frame = function() return Get("InspectGuildFrame") end, art = function() return { Get("InspectGuildFrameBG") } end },
-    { key = "talents", label = "Talents: picture and frame behind the trees", win = "playerspells", frame = Tree,
-      tip = "EllesmereUI dims these on purpose. Untick to keep them.",
+    { key = "talents", label = "Talents: artwork and frame behind the trees", win = "playerspells", frame = Tree,
+      tip = "EllesmereUI dims these on purpose. Uncheck to keep them.",
       art = function(f)
           return { f.ClassBackground, f.OverlayBackgroundRight, f.OverlayBackgroundMid, f.BackgroundBorder,
               f.DividerHorizontalLeft, f.DividerHorizontalRight, f.DividerVerticalLeft, f.DividerVerticalRight }
@@ -102,9 +103,9 @@ local function HideArt(f)
 end
 
 local art = {
-    key = "art", page = "windows", group = "Windows EllesmereUI skins",
-    label = "Hide leftover Blizzard art",
-    tip = "Backdrops and borders of Blizzard's that still show in windows EllesmereUI skins. Untick one, or switch this off, and it's back at once.",
+    key = "art", page = "windows", group = "Windows EllesmereUI Skins",
+    label = "Hide leftover default art",
+    tip = "Hides default backgrounds and borders that still show in windows EllesmereUI skins.",
     options = {},
     events = { ADDON_LOADED = function(f) f:After(0.1, HideArt) end },
     Enable = HideArt, Disable = HideArt, Changed = HideArt,
@@ -349,13 +350,13 @@ local function Go() CF.AfterCombat("euiSkins", SkinAll) end
 local registered
 local options = {}
 for _, w in ipairs(WINDOWS) do options[#options + 1] = { key = w.key, label = w.label, kind = "check", default = true } end
-options[#options + 1] = { kind = "note", label = "A skin can't be taken off while you play: untick a window, then reload to undo it. "
-    .. "They follow EllesmereUI's window background, and its own switch for them is under Window Skins, Third-Party Addons." }
+options[#options + 1] = { kind = "note", label = "Unskinning a window requires a reload. Colors follow EllesmereUI: Window "
+    .. "Skins > Third-Party Addons." }
 
 feature = CF:NewFeature("eui", {
-    key = "skins", page = "windows", group = "Windows EllesmereUI leaves alone",
+    key = "skins", page = "windows", group = "Windows EllesmereUI Doesn't Skin",
     label = "Skin more windows",
-    tip = "Gives Blizzard windows EllesmereUI doesn't cover the same look as the rest. Reload to undo.",
+    tip = "Gives default windows EllesmereUI doesn't cover the same look. Requires a reload to undo.",
     options = options,
     events = { ADDON_LOADED = function(f) f:After(0, Go) end },
     Enable = function()
@@ -368,11 +369,11 @@ feature = CF:NewFeature("eui", {
         end)
     end,
     Disable = function()
-        if next(skinned) then CF.Print("the windows already skinned change back when you /reload.", "EllesmereUI") end
+        if next(skinned) then CF.Print("skinned windows change back after a /reload.", "EllesmereUI") end
     end,
     Changed = function(f, key)
         if skinned[key] and not f:Opt(key) then
-            CF.Print("that window changes back when you /reload.", "EllesmereUI")
+            CF.Print("that window changes back after a /reload.", "EllesmereUI")
         end
         Go()
     end,

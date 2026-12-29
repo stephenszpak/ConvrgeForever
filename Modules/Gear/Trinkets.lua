@@ -14,7 +14,7 @@
 local _, CF = ...
 local M = CF.modules.gear
 local W, D, Plain = CF.W, CF.Display, CF.Plain
-table.insert(M.pages, #M.pages, CF.FeaturePage("gear", { key = "bars", label = "Trinkets & bars" }))
+table.insert(M.pages, #M.pages, CF.FeaturePage("gear", { key = "bars", label = "Trinkets & Bars" }))
 M.charDefaults.trinkets = { list = { [13] = {}, [14] = {} }, hold = {} }
 
 local SLOTS = { 13, 14 }
@@ -166,7 +166,7 @@ local tpreview = false
 local function Pick(slot, id)
     Hold(slot, id)
     M.Request({ [slot] = id })
-    if InCombatLockdown() then M.Say(W.ItemName(id) .. " goes on after combat.") end
+    if InCombatLockdown() then M.Say(W.ItemName(id) .. " will be equipped after combat.") end
 end
 
 local function PaintIcon(icon, id, start, duration)
@@ -203,7 +203,7 @@ local function Entry(i)
     e:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if GameTooltip.SetItemByID then GameTooltip:SetItemByID(self.id) end
-        GameTooltip:AddLine(InCombatLockdown() and "Click: put it on after combat." or "Click: put it on.", 0.4, 0.8, 1)
+        GameTooltip:AddLine(InCombatLockdown() and "Click: equip after combat." or "Click: equip.", 0.4, 0.8, 1)
         GameTooltip:Show()
     end)
     e:SetScript("OnLeave", GameTooltip_Hide)
@@ -323,17 +323,16 @@ local function BagsAndPaint() BagsChanged(); PaintTrinkets() end
 
 tfeature = CF:NewFeature("gear", {
     key = "trinketBar", label = "Trinket bar", page = "bars", group = "Trinkets",
-    tip = "Both trinkets as buttons to press, with their cooldowns. Point at one to pick another from your bags; picked in combat, it "
-        .. "goes on once the fight is over.",
+    tip = "Shows both trinkets with cooldowns. Hover one to pick another; swaps made in combat happen once it ends.",
     options = {
         { key = "slots", label = "Trinkets", kind = "choice", choices = { { "BOTH", "Both" }, { "13", "Top" }, { "14", "Bottom" } }, default = "BOTH" },
         { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
-        { key = "side", label = "Picker opens", kind = "choice",
+        { key = "side", label = "Menu direction", kind = "choice",
             choices = { { "UP", "Up" }, { "DOWN", "Down" }, { "LEFT", "Left" }, { "RIGHT", "Right" } }, default = "UP" },
-        { key = "numbers", label = "Seconds on the cooldowns", default = true },
+        { key = "numbers", label = "Show cooldown text", default = true },
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 36 },
-        { key = "when", label = "Show it", kind = "choice", choices = WHEN, default = "ALWAYS" },
-        { kind = "note", label = "Keys: the game's key bindings, under AddOns. Move the bar with /cf move." },
+        { key = "when", label = "Visibility", kind = "choice", choices = WHEN, default = "ALWAYS" },
+        { kind = "note", label = "Set keys in Options > Keybindings > AddOns. Move the bar with /cf move." },
     },
     events = {
         BAG_UPDATE_DELAYED = BagsAndPaint, PLAYER_EQUIPMENT_CHANGED = BagsAndPaint, PLAYER_ENTERING_WORLD = BagsAndPaint,
@@ -413,7 +412,7 @@ local function QueueTick(f)
     for _, slot in ipairs(SLOTS) do
         local id = NextTrinket(f, slot)
         if id then
-            if f:Opt("say") then M.Say(W.ItemName(id) .. " goes on: " .. (slot == 13 and "top" or "bottom") .. " trinket.") end
+            if f:Opt("say") then M.Say(W.ItemName(id) .. " equipped: " .. (slot == 13 and "top" or "bottom") .. " trinket.") end
             M.Request({ [slot] = id })
             return      -- one at a time: the next look sees this one worn
         end
@@ -438,9 +437,9 @@ local function QueueWindow(slot)
     local function List() return M.char.trinkets.list[slot] end
     return M.RowWindow("Queue" .. slot, {
         title = slot == 13 and "Queue for the top trinket" or "Queue for the bottom trinket",
-        hint = "First choice at the top. Click a grey one to add it, click a listed one to move it or take it off. One with no use "
-            .. "effect at the end is worn while the others recharge.",
-        columns = QUEUE_COLS, empty = "No trinkets on you.",
+        hint = "Highest priority first. Click a gray trinket to add it, or a listed one to move or remove it. End with a "
+            .. "passive trinket.",
+        columns = QUEUE_COLS, empty = "You have no trinkets.",
         rows = function(win)
             local rows, seen = {}, {}
             for i, id in ipairs(List()) do
@@ -463,7 +462,7 @@ local function QueueWindow(slot)
         buttons = {
             { "Up", 60, function(win) M.Shift(List(), win.pick, -1) end },
             { "Down", 60, function(win) M.Shift(List(), win.pick, 1) end },
-            { "Take off the list", 120, function(win)
+            { "Clear queue", 120, function(win)
                 local l = List()
                 for i = #l, 1, -1 do if l[i] == win.pick then table.remove(l, i) end end
             end },
@@ -473,16 +472,16 @@ end
 
 CF:NewFeature("gear", {
     key = "trinketQueue", label = "Trinket queue", page = "bars", group = "Trinkets",
-    tip = "When the trinket you're wearing has been used, puts on the next one from your list that's ready. Only out of combat, and never "
-        .. "over a gear set, your riding trinket or something that isn't on the list. One you put on yourself stays until you've used it.",
+    tip = "After you use a trinket, equips the next one in your queue that's off cooldown. Out of combat only; never "
+        .. "replaces gear sets.",
     options = {
-        { label = "Top trinket's list", kind = "button", width = 160, click = function() QueueWindow(13):Open() end },
-        { label = "Bottom trinket's list", kind = "button", width = 160, click = function() QueueWindow(14):Open() end },
-        { key = "back", label = "Go back to a better one when it's ready again", default = true,
-            tip = "Off, a trinket is only changed after you've used it." },
-        { key = "wait", label = "Seconds to wait after use", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 20,
-            tip = "Taking a trinket off can end its effect. The buff is looked for too, when the game lets addons see it." },
-        { key = "say", label = "Chat message on each swap", default = false },
+        { label = "Top trinket queue", kind = "button", width = 160, click = function() QueueWindow(13):Open() end },
+        { label = "Bottom trinket queue", kind = "button", width = 160, click = function() QueueWindow(14):Open() end },
+        { key = "back", label = "Swap back when a higher-priority trinket is ready", default = true,
+            tip = "When off, trinkets only swap after you use them." },
+        { key = "wait", label = "Delay after use (sec)", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 20,
+            tip = "Unequipping a trinket can end its effect early." },
+        { key = "say", label = "Announce swaps in chat", default = false },
     },
     events = { BAG_UPDATE_DELAYED = BagsChanged, PLAYER_EQUIPMENT_CHANGED = QueueWatch, PLAYER_ENTERING_WORLD = QueueWatch },
     Enable = function(f)
@@ -545,9 +544,9 @@ end
 
 CF:NewFeature("gear", {
     key = "trinketReady", label = "Trinket ready alert", page = "bars", group = "Trinkets",
-    tip = "Tells you when a trinket you've used can be pressed again. On-use sets have their own alert, under Options.",
+    tip = "Alerts you when a used trinket comes off cooldown. On-use sets have their own alert under Options.",
     options = {
-        { key = "queue", label = "Queued trinkets in your bags too", default = false },
+        { key = "queue", label = "Include queued trinkets in your bags", default = false },
         { key = "combat", label = "Only in combat", default = false },
         { key = "sound", label = "Sound", default = false },
     },
@@ -694,7 +693,7 @@ local function ClickedInCombat(f, b, e)
     if not on then
         later[s.id] = "off"
         for _, slot in ipairs(WEAPONS) do if weapons[slot] and weapons[slot].set == s then weapons[slot] = nil end end
-        M.Say(s.name .. " comes off after combat.")
+        M.Say(s.name .. " will be unequipped after combat.")
         return
     end
     local rest = false
@@ -709,7 +708,7 @@ local function ClickedInCombat(f, b, e)
     end
     -- A set that comes off after combat has nothing left to do then.
     later[s.id] = rest and s.restore ~= "combat" and "on" or nil
-    if later[s.id] then M.Say("the rest of " .. s.name .. " goes on after combat.") end
+    if later[s.id] then M.Say("the rest of " .. s.name .. " will be equipped after combat.") end
 end
 
 -- A weapon clicked on in combat has arrived: remember what it replaced, as Gear does.
@@ -750,9 +749,9 @@ local function SetTip(b)
         end
     end
     local again = sfeature:Opt("again") and (e.set or MainByID(M.char.prevMain))
-    GameTooltip:AddLine(not IsOn(e) and "Click: put it on." or again and (e.main and "Click: back to the set before."
-        or "Click: take it off.") or "It's on.", 0.4, 0.8, 1)
-    GameTooltip:AddLine("Right-click: the Gear page.", 0.55, 0.55, 0.55)
+    GameTooltip:AddLine(not IsOn(e) and "Click: equip." or again and (e.main and "Click: swap back to your previous set."
+        or "Click: unequip.") or "Currently equipped.", 0.4, 0.8, 1)
+    GameTooltip:AddLine("Right-click: gear settings.", 0.55, 0.55, 0.55)
     GameTooltip:Show()
 end
 
@@ -820,16 +819,18 @@ end
 
 sfeature = CF:NewFeature("gear", {
     key = "setBar", label = "Gear set bar", page = "bars", group = "Sets",
-    tip = "A button for each of your sets: the game's equipment manager's and the ones made here. The one you're wearing has a green edge.",
+    tip = "A button for every equipment set, from the default manager and from here. Your current set has a green border.",
     options = {
-        { key = "which", label = "Sets", kind = "choice", choices = { { "ALL", "All" }, { "MAIN", "The game's" }, { "OURS", "Made here" } }, default = "ALL" },
-        { key = "again", label = "Click again to take a set off", default = true,
-            tip = "One of the game's sets goes back to the one you wore before it." },
+        { key = "which", label = "Sets", kind = "choice", choices = { { "ALL", "All" }, { "MAIN", "Equipment manager" }, { "OURS", "Created "
+            .. "here" } }, default = "ALL" },
+        { key = "again", label = "Click an active set to unequip it", default = true,
+            tip = "Equipment manager sets swap back to the one you wore before." },
         { key = "weapons", label = "Swap weapons in combat", default = false,
-            tip = "The game lets weapons change in a fight when you click. The rest of the set goes on afterwards. Swapping weapons costs you a moment before you can use an ability." },
+            tip = "Swaps weapons mid-combat when you click, then the rest of the set afterward. Weapon swaps trigger a "
+                .. "short cooldown." },
         { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 32 },
-        { key = "when", label = "Show it", kind = "choice", choices = WHEN, default = "ALWAYS" },
+        { key = "when", label = "Visibility", kind = "choice", choices = WHEN, default = "ALWAYS" },
     },
     events = {
         PLAYER_EQUIPMENT_CHANGED = function(f) WeaponArrived(); SetsSoon(f) end,

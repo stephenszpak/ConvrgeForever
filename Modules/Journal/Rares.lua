@@ -136,17 +136,17 @@ end
 local function Tip(tt, r)
     tt:SetText(r.name, 1, 1, 1)
     tt:AddLine(("Level %s, %s"):format(Level(r), Rank(r)), 0.8, 0.8, 0.8)
-    if r.learned then tt:AddLine("Not in our list: you met it here.", 0.6, 0.6, 0.6)
-    elseif r.classic then tt:AddLine("This place is only known from Classic.", 0.6, 0.6, 0.6)
-    elseif #r.spots > 1 then tt:AddLine(("Seen in %d places."):format(#r.spots), 0.8, 0.8, 0.8) end
+    if r.learned then tt:AddLine("Not in our database: recorded when you found it.", 0.6, 0.6, 0.6)
+    elseif r.classic then tt:AddLine("Classic location, not confirmed for WoW Forever.", 0.6, 0.6, 0.6)
+    elseif #r.spots > 1 then tt:AddLine(("Seen in %d locations."):format(#r.spots), 0.8, 0.8, 0.8) end
     if r.killed then tt:AddLine("Found dead " .. Ago(r.killed) .. ".", 1, 0.82, 0) end
     local own = M.db and M.db.raresBack and M.db.raresBack[r.npc]
-    if own then tt:AddLine("You've seen it back within " .. Span(own) .. ".", 0.8, 0.8, 0.8) end
+    if own then tt:AddLine("Seen respawning within " .. Span(own) .. ".", 0.8, 0.8, 0.8) end
     if r.back then
-        tt:AddLine(("Back after %s in Classic."):format(r.back[1] == r.back[2] and Span(r.back[1] * 60) or Span(r.back[1] * 60) .. " to " .. Span(r.back[2] * 60)), 0.6, 0.6, 0.6)
+        tt:AddLine(("Respawned in %s in Classic."):format(r.back[1] == r.back[2] and Span(r.back[1] * 60) or Span(r.back[1] * 60) .. " to " .. Span(r.back[2] * 60)), 0.6, 0.6, 0.6)
     end
     if #r.loot > 0 then
-        tt:AddLine("May drop (known from Classic):", 0.6, 0.6, 0.6)
+        tt:AddLine("Possible drops (Classic):", 0.6, 0.6, 0.6)
         for _, id in ipairs(r.loot) do tt:AddLine("  " .. W.ItemName(id)) end
     end
 end
@@ -165,10 +165,10 @@ local function Go(r, spot)
     if r.dungeon then
         local X = CF.Best
         for _, p in ipairs(X and X.Places and X.GoToPlace and X.Places() or {}) do if p.map == r.dungeon then return X.GoToPlace(p) end end
-        return Say("nobody has told us where that entrance is yet.")
+        return Say("that entrance isn't known yet.")
     end
     spot = spot or Nearest(r)
-    if not spot or T.Go(r.map, spot[1], spot[2], r.name) == false then Say("the game takes no waypoint there.") end
+    if not spot or T.Go(r.map, spot[1], spot[2], r.name) == false then Say("can't set a waypoint there.") end
 end
 
 ---------------------------------------------------------------------------
@@ -355,20 +355,21 @@ local function Again()
 end
 redraw[#redraw + 1] = Again
 
-local LIST = { label = "Open the list", kind = "button", width = 120, click = function() J.OpenRares() end }
+local LIST = { label = "Open list", kind = "button", width = 120, click = function() J.OpenRares() end }
 
 pins = CF:NewFeature("journal", {
-    key = "rarePins", label = "Rares on the map", page = "rares",
-    tip = "Skulls on the map of a zone where rare creatures turn up, bluish for those that aren't elite. Click one for a waypoint. "
-        .. "/cf rares lists them all. Rares that are new in WoW Forever are added once you've met them.",
+    key = "rarePins", label = "Rare spawns on the map", page = "rares",
+    tip = "Pins rare spawns on zone maps, with blue skulls for non-elites. Click for a waypoint, or type /cf rares for the "
+        .. "full list.",
     options = {
-        { key = "mini", label = "On the minimap too", default = true },
+        { key = "mini", label = "Show on the minimap", default = true },
         { key = "size", label = "Size", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 16 },
-        { key = "mine", label = "Only those up to 3 levels above me", default = false },
-        { key = "classic", label = "Also places only known from Classic", default = true },
-        { key = "killed", label = "After it was found dead", kind = "choice", choices = { { "PALE", "Pale" }, { "HIDE", "Hidden" }, { "SAME", "No change" } }, default = "PALE",
-          tip = "By any of your characters on this ruleset: looted, or dead while you had it as your target." },
-        { key = "hours", label = "For how many hours", kind = "stepper", min = 1, max = 72, step = 1, big = 6, default = 12 },
+        { key = "mine", label = "Hide rares more than 3 levels above me", default = false },
+        { key = "classic", label = "Include Classic-only locations", default = true },
+        { key = "killed", label = "After it's killed", kind = "choice", choices = { { "PALE", "Faded" }, { "HIDE", "Hidden" }, { "SAME", "No "
+            .. "change" } }, default = "PALE",
+          tip = "Counts kills by any of your characters on this ruleset." },
+        { key = "hours", label = "For how long (hours)", kind = "stepper", min = 1, max = 72, step = 1, big = 6, default = 12 },
         LIST,
     },
     events = With({
@@ -452,7 +453,7 @@ end
 
 -- The horns of the battlegrounds, when a side takes the flag. The game has no names for them, so by sound kit ID.
 local HORNS = { HORDE = 8212, ALLIANCE = 8174 }
-local SOUNDS = { { "ENEMY", "Enemy's battleground horn" }, { "HORDE", "Horde horn" }, { "ALLIANCE", "Alliance horn" }, { "RAID_WARNING", "Raid warning" }, { "READY_CHECK", "Ready check" }, { "MAP_PING", "Ping" }, { "NONE", "None" } }
+local SOUNDS = { { "ENEMY", "Battleground horn (enemy)" }, { "HORDE", "Horde Horn" }, { "ALLIANCE", "Alliance Horn" }, { "RAID_WARNING", "Raid warning" }, { "READY_CHECK", "Ready check" }, { "MAP_PING", "Ping" }, { "NONE", "None" } }
 
 local function SoundOf(key)
     if key == "ENEMY" then key = UnitFactionGroup("player") == "Horde" and "ALLIANCE" or "HORDE" end
@@ -463,7 +464,7 @@ local function Show(r)
     local inside, sound = IsInInstance(), alert:Opt("sound")
     CF.Alerts.Show({
         key = "journal.rare", icon = "Interface\\Icons\\INV_Misc_Bone_HumanSkull_01", color = { 0.75, 0.85, 1 }, seconds = 8,
-        text = r.name and ("%s, level %s %s"):format(r.name, Level(r), Rank(r)) or ("A %s is near, level %s"):format(Rank(r), Level(r)),
+        text = r.name and ("%s, level %s %s"):format(r.name, Level(r), Rank(r)) or ("%s nearby, level %s"):format(Rank(r), Level(r)),
         sound = sound ~= "NONE" and (not inside or alert:Opt("dungeonSound")) and SoundOf(sound) or nil,
     })
     if r.name and alert:Opt("button") then Offer(r.name) end
@@ -482,19 +483,18 @@ function Call(r)
 end
 
 alert = CF:NewFeature("journal", {
-    key = "rareAlert", label = "Tell me when a rare is near", page = "rares", version = 2,
-    tip = "When a rare gets a nameplate, or you target it or point at it. It says which one and its level, and out of combat puts up a button to target it. "
-        .. "How far away that works depends on how far your nameplates show. Move both with /cf move.",
+    key = "rareAlert", label = "Rare spawn alert", page = "rares", version = 2,
+    tip = "Alerts you when a rare gets a nameplate or you target or mouse over it. Move it with /cf move.",
     options = {
         { key = "sound", label = "Sound", kind = "choice", choices = SOUNDS, default = "ENEMY", was = "RAID_WARNING" },
-        { key = "button", label = "A button to target it", default = true, tip = "It can't be put up during a fight." },
-        { key = "mark", label = "Put a mark on it with that click", kind = "choice", choices = MARKS, default = 0,
-          tip = "In a raid only its leader and assistants can." },
-        { key = "minutes", label = "Not again for (minutes)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 10 },
-        { key = "again", label = "Also those found dead in the last day", default = true },
-        { key = "dungeons", label = "In dungeons too", default = true },
-        { key = "dungeonSound", label = "With the sound there", default = false, when = function(f) return f:Opt("dungeons") end },
-        { label = "Try it", kind = "button", width = 80, click = function() Show({ name = "Sample Rare", level = 23 }) end, when = function(f) return f.active end },
+        { key = "button", label = "Show a target button", default = true, tip = "Can't appear in combat." },
+        { key = "mark", label = "Mark it when clicked", kind = "choice", choices = MARKS, default = 0,
+          tip = "Raids require lead or assist." },
+        { key = "minutes", label = "Repeat alert after (min)", kind = "stepper", min = 1, max = 60, step = 1, big = 5, default = 10 },
+        { key = "again", label = "Include rares killed in the last day", default = true },
+        { key = "dungeons", label = "Enable in dungeons", default = true },
+        { key = "dungeonSound", label = "Play the sound in dungeons", default = false, when = function(f) return f:Opt("dungeons") end },
+        { label = "Test", kind = "button", width = 80, click = function() Show({ name = "Sample Rare", level = 23 }) end, when = function(f) return f.active end },
         LIST,
     },
     events = With(),
@@ -545,7 +545,8 @@ local function Row(r)
             yards and floor(yards + 0.5) .. " yd" or "" },
         yards = yards, mark = r.killed == nil and yards ~= nil and yards < 300,
         onClick = function() Go(r) end,
-        tip = function(tt) Tip(tt, r); tt:AddLine(r.dungeon and "Click for a waypoint to the dungeon." or "Click for a waypoint to its nearest place.", 0.55, 0.55, 0.55) end,
+        tip = function(tt) Tip(tt, r); tt:AddLine(r.dungeon and "Click for a waypoint to the dungeon." or "Click for a "
+            .. "waypoint to its nearest spawn.", 0.55, 0.55, 0.55) end,
     }
 end
 
@@ -556,10 +557,10 @@ local function MakeWindow()
     w.pick = W.Choice(w, "", { { "ZONE", "This zone" }, { "MINE", "My level" }, { "ALL", "All" } }, function() return show end, function(v) show = v; w.list.offset = 0; w:Refresh() end)
     w.pick:SetPoint("TOPLEFT", 250, -40)
     if select(2, UnitClass("player")) == "HUNTER" then
-        w.tame = W.Button(w, "Rares to tame", 120, 22, function() CF.Open("class", "rares") end)
+        w.tame = W.Button(w, "Tameable", 120, 22, function() CF.Open("class", "rares") end)
         w.tame:SetPoint("TOPRIGHT", -40, -8)
     end
-    w.head = W.ListHeader(w, COLS, { "Rare", "Level", "Where", "May drop (Classic)", "Found dead", "Distance" })
+    w.head = W.ListHeader(w, COLS, { "Rare", "Level", "Where", "Possible drops (Classic)", "Killed", "Distance" })
     w.head:SetPoint("TOPLEFT", 14, -74)
     w.head:SetPoint("TOPRIGHT", -14, -74)
     w.list = W.List(w, COLS, 20, 14)
@@ -594,15 +595,16 @@ local function MakeWindow()
                 return a.cols[1] < b.cols[1]
             end)
         end
-        self.list:SetData(rows, text ~= "" and "Nothing like that in our list." or "None known here. Ones that are new in WoW Forever are added once you've met them.")
-        self.note:SetText(("%d  ·  + is an elite  ·  distances are in a straight line"):format(#rows))
+        self.list:SetData(rows, text ~= "" and "No matching rares." or "No known rares here. New WoW Forever "
+            .. "rares are added when you find them.")
+        self.note:SetText(("%d  ·  + means elite  ·  distances are in a straight line"):format(#rows))
     end
     redraw[#redraw + 1] = function() if w:IsShown() then w:Refresh() end end
     return w
 end
 
 function J.OpenRares(text)
-    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("turn on Journal & Discovery first, in /cf > Modules.") end
     window = window or MakeWindow()
     window.box:SetText(text or "")
     window:Open()

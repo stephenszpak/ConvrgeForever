@@ -35,7 +35,7 @@ local function OnItem(tt, data)
         if s.kind == "boss" or s.kind == "trash" or f:Opt("all") then list[#list + 1] = s end
     end
     if #list == 0 then return end
-    CF.Tips.Details(f, tt, "where it's from", function(to)
+    CF.Tips.Details(f, tt, "source", function(to)
         local most = f:Opt("most")
         for n = 1, math.min(#list, most) do to:AddLine(J.DropText(list[n]), 0.6, 0.8, 1, true) end
         if #list > most then to:AddLine(("and %d more"):format(#list - most), 0.6, 0.6, 0.6) end
@@ -44,13 +44,13 @@ end
 
 local hooked
 sources = CF:NewFeature("journal", {
-    key = "itemSources", label = "Where it drops, on tooltips", page = "dungeons", group = "On tooltips and at bosses",
-    tip = "A line on a piece of gear's tooltip with the boss, the dungeon and the chance. * is only known from WoW Classic.",
+    key = "itemSources", label = "Drop source in tooltips", page = "dungeons", group = "Tooltips & Boss Loot",
+    tip = "Shows the boss, dungeon and drop chance on gear. * means WoW Classic data.",
     options = {
         { key = "show", label = "Show", kind = "choice", default = "ALWAYS", choices = CF.Tips.SHOW },
-        { key = "hint", label = "Mention the key on tooltips", default = false, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
-        { key = "all", label = "Quests, vendors, reputations and crafts too", default = true },
-        { key = "most", label = "Places at most", kind = "stepper", min = 1, max = 4, step = 1, default = 2 },
+        { key = "hint", label = "Show the key in tooltips", default = false, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
+        { key = "all", label = "Include quests, vendors, reputation and crafting", default = true },
+        { key = "most", label = "Max sources", kind = "stepper", min = 1, max = 4, step = 1, default = 2 },
     },
     Enable = function()
         if not hooked then hooked = true; CF.Tips.On("Item", OnItem) end
@@ -166,7 +166,7 @@ local function Fill()
     local _, all = J.Kills(boss.name)
     panel.title:SetText(boss.name .. (all > 0 and W.C(W.GREY, ("  killed %d"):format(all)) or ""))
     panel.note:SetText(not loot and "One moment..." or #list > n and ("and %d more"):format(#list - n)
-        or n == 0 and (loot[boss.name] and "Nothing for you that you don't have" or "Nobody has told us what it drops yet") or i.name)
+        or n == 0 and (loot[boss.name] and "No loot you still need" or "No known loot yet") or i.name)
     panel:SetHeight(46 + n * ROW)
 end
 
@@ -211,24 +211,24 @@ local function ByKey()
     if boss then
         J.ShowBossLoot(boss, i)
         panel.byKey = true
-    else CF.Print("target a dungeon or raid boss first, or put the mouse on one.", "Boss loot") end
+    else CF.Print("target or mouse over a dungeon or raid boss first.", "Boss Loot") end
 end
 
 local key = CreateFrame("Button", "ConvrgeForeverBossLoot", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", ByKey)
-_G["BINDING_NAME_CLICK ConvrgeForeverBossLoot:LeftButton"] = "Show what a boss has for you"
+_G["BINDING_NAME_CLICK ConvrgeForeverBossLoot:LeftButton"] = "Show boss loot"
 
 feature = CF:NewFeature("journal", {
-    key = "bossLoot", label = "What a boss has for you", page = "dungeons", group = "On tooltips and at bosses",
-    tip = "A small panel at the cursor with a boss's loot, what would help you most first. It never opens by itself in combat; the key binding "
-        .. "(for your target, the boss under the mouse, or the one you last fought) always works. A click closes it. "
-        .. "Where the game hides who a creature is, only the key can do something.",
+    key = "bossLoot", label = "Boss loot panel", page = "dungeons", group = "Tooltips & Boss Loot",
+    tip = "Shows a boss's loot at your cursor, biggest upgrades first. In combat, use its keybind.",
     options = {
-        { key = "when", label = "Show", kind = "choice", default = "TARGET", choices = { { "TARGET", "When targeted" }, { "HOVER", "Under the mouse" }, { "KEY", "Only by the key" } } },
-        { key = "mine", label = "Only what I can use and don't have", default = true },
-        { key = "most", label = "Items at most", kind = "stepper", min = 3, max = 20, step = 1, big = 5, default = 8 },
+        { key = "when", label = "Show", kind = "choice", default = "TARGET", choices = { { "TARGET", "When targeted" }, { "HOVER", "On "
+            .. "mouseover" }, { "KEY", "Keybind "
+            .. "only" } } },
+        { key = "mine", label = "Only usable items I don't have", default = true },
+        { key = "most", label = "Max items", kind = "stepper", min = 3, max = 20, step = 1, big = 5, default = 8 },
     },
     events = {
         PLAYER_TARGET_CHANGED = function(f)

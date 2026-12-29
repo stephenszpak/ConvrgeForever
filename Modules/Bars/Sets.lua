@@ -402,9 +402,9 @@ local function Resolve(want, set, how, look)
         if s then return { k = "spell", id = s.id, name = s.name, rank = s.rank, slot = s.slot, bank = Enum.SpellBookSpellBank.Player } end
         local kind, known = CF.Read(C_SpellBook and C_SpellBook.IsSpellKnown, want.id)
         if kind == "value" and known == true then return { k = "spell", id = want.id, name = want.name } end
-        return nil, "you don't know it yet", true
+        return nil, "you haven't learned it", true
     elseif want.k == "item" then
-        if C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(want.id) then return nil, "there's no such item" end
+        if C_Item.DoesItemExistByID and not C_Item.DoesItemExistByID(want.id) then return nil, "that item doesn't exist" end
         if C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(want.id) end
         return { k = "item", id = want.id }
     elseif want.k == "macro" then
@@ -427,12 +427,12 @@ local function Resolve(want, set, how, look)
         local J = C_MountJournal
         if not (J and J.GetMountInfoByID) then return nil, "mounts can't be placed here" end
         local _, spell, _, _, _, _, _, _, _, _, have = J.GetMountInfoByID(want.id)
-        if not Plain(spell) or Plain(have) == false then return nil, "you don't have it" end
+        if not Plain(spell) or Plain(have) == false then return nil, "you don't own it" end
         return { k = "mount", id = want.id, spell = spell }
     elseif want.k == "flyout" or want.k == "pet" then
         local slot, bank
         if want.k == "pet" then slot, bank = BookEntry(nil, want.id, "Pet") else slot, bank = BookEntry("Flyout", want.id) end
-        if not slot then return nil, want.k == "pet" and "your pet isn't here or doesn't know it" or "you don't have it" end
+        if not slot then return nil, want.k == "pet" and "your pet isn't out or doesn't know it" or "you don't have it" end
         return { k = want.k, id = want.id, name = want.name, slot = slot, bank = bank }
     end
     return nil, "it can't be placed"
@@ -486,9 +486,9 @@ function S.Plan(set, how)
                 Leave(why, later)
             elseif not Same(have, t) then
                 if have and have.k == "?" then
-                    Leave("what's there now can't be saved first, so it stays")
+                    Leave("the current button can't be backed up, so it stays")
                 elseif t.make and not making[t.make] and room[t.char] <= 0 then
-                    Leave("there's no room for another macro")
+                    Leave("no free macro slots")
                 else
                     if t.make and not making[t.make] then
                         making[t.make] = true
@@ -527,32 +527,33 @@ function S.Preview(p)
     local function Add(...) for _, s in ipairs({ ... }) do out[#out + 1] = s end end
     if p.n == 0 then Add(W.C(W.GREEN, #p.left == 0 and "Your bars already look like this." or "Nothing to change right now.")) end
     if #p.place > 0 then Add(W.C(W.YELLOW, Count(#p.place, "button") .. " will change:"), ByBar(p.place, function(e) return Label(e.target) end)) end
-    if #p.clear > 0 then Add(W.C(W.YELLOW, Count(#p.clear, "button") .. " will be emptied:"), ByBar(p.clear, function(e) return Label(e.have) end)) end
+    if #p.clear > 0 then Add(W.C(W.YELLOW, Count(#p.clear, "button") .. " will be cleared:"), ByBar(p.clear, function(e) return Label(e.have) end)) end
     if #p.make > 0 then
         local names = {}
         for _, m in ipairs(p.make) do names[#names + 1] = m.name end
-        Add(W.C(W.YELLOW, Count(#p.make, "macro") .. " will be made:"), "   " .. table.concat(names, ", "))
+        Add(W.C(W.YELLOW, Count(#p.make, "macro") .. " will be created:"), "   " .. table.concat(names, ", "))
     end
     if #p.binds > 0 then
-        Add(W.C(W.YELLOW, "Keys that will change") .. ((GetCurrentBindingSet and GetCurrentBindingSet() == 1) and " (for all your characters without their own):" or ":"))
+        Add(W.C(W.YELLOW, "Keybindings that will change") .. ((GetCurrentBindingSet and GetCurrentBindingSet() == 1) and " (for "
+            .. "all characters without their own keybindings):" or ":"))
         for _, c in ipairs(p.binds) do Add(("   %s: %s instead of %s"):format(BindName(c.command), S.KeyText(c.want), S.KeyText(c.have))) end
     end
     if #p.left > 0 then
-        Add(W.C(W.RED, Count(#p.left, "button") .. " can't be filled and will stay as is:"),
+        Add(W.C(W.RED, Count(#p.left, "button") .. " can't be filled and won't change:"),
             ByBar(p.left, function(e) return Label(e.want) .. " (" .. e.why .. ")" end))
     end
     if next(p.differs) then
         local names = {}
         for name in pairs(p.differs) do names[#names + 1] = name end
         table.sort(names)
-        Add("Yours say something else than the set's, and yours are used: macro " .. table.concat(names, ", ") .. ".")
+        Add("Your version differs from the set's and will be used: macro " .. table.concat(names, ", ") .. ".")
     end
-    if p.unknown > 0 then Add(Count(p.unknown, "button") .. " held something that can't be saved, and will stay as is.") end
-    if p.shorter then Add("The gamepad bars in this set aren't there on this client.") end
+    if p.unknown > 0 then Add(Count(p.unknown, "button") .. " can't be backed up and won't change.") end
+    if p.shorter then Add("This client doesn't have the gamepad bars in this set.") end
     return table.concat(out, "\n")
 end
 function S.KeyText(keys)
-    if not keys[1] then return "no key" end
+    if not keys[1] then return "unbound" end
     return keys[2] and keys[1] .. " and " .. keys[2] or keys[1]
 end
 
@@ -591,11 +592,11 @@ local function Put(key, t, look)
     local ok = pcall(PickUp, t)
     local why
     if not ok or not Holds(t) then
-        why = "the game didn't hand it over"
+        why = "the game didn't return it"
     else
         ok = pcall(PlaceAction, Slot(key))
         ClearCursor()
-        if not ok or not Same(ReadSlot(key, look), t) then why = "the game didn't take it" end
+        if not ok or not Same(ReadSlot(key, look), t) then why = "the game rejected it" end
     end
     ClearCursor()
     return why == nil, why
@@ -629,7 +630,7 @@ function S.Load(set, how, why)
     if not can then return nil, reason end
     if set.class and set.class ~= Class() then return nil, "it's for another class" end
     if how.exact and set.group and set.group ~= Group() then
-        return nil, "those are the bars of your other talents, switch to them first"
+        return nil, "those bars belong to your other talents, switch to them first"
     end
     local p = S.Plan(set, how)
     local r = { n = 0, failed = {}, plan = p }
@@ -649,10 +650,10 @@ function S.Load(set, how, why)
             if ok then r.n = r.n + 1 else Fail(e.key, e.want, bad) end
         end
         for _, e in ipairs(p.clear) do
-            if Empty(e.key) then r.n = r.n + 1 else Fail(e.key, e.have, "it couldn't be taken off") end
+            if Empty(e.key) then r.n = r.n + 1 else Fail(e.key, e.have, "it couldn't be cleared") end
         end
         if #p.binds > 0 then
-            local ok, bad = CF.Try("key bindings", SetBinds, p.binds, set.keys)
+            local ok, bad = CF.Try("keybindings", SetBinds, p.binds, set.keys)
             if not ok then pcall(LoadBindings, GetCurrentBindingSet()) end      -- nothing was saved: back to what was
             r.binds, r.badBinds = #p.binds, ok and bad or #p.binds
         end
@@ -665,8 +666,8 @@ end
 
 -- A result in one or two sentences.
 function S.Words(r)
-    local out = { r.n == 0 and not r.binds and "nothing had to change" or Count(r.n, "button") .. " changed" }
-    if r.binds then out[1] = out[1] .. ", " .. Count(r.binds, "key binding") .. " too" end
+    local out = { r.n == 0 and not r.binds and "nothing needed to change" or Count(r.n, "button") .. " changed" }
+    if r.binds then out[1] = out[1] .. ", " .. Count(r.binds, "keybinding") .. " too" end
     if (r.badBinds or 0) > 0 then out[#out + 1] = Count(r.badBinds, "key") .. " couldn't be set" end
     if #r.failed > 0 then
         local names, seen = {}, {}
@@ -675,9 +676,9 @@ function S.Words(r)
             if not seen[text] then seen[text] = true; names[#names + 1] = text end
         end
         local more = #names - 5
-        out[#out + 1] = "left alone: " .. table.concat(names, ", ", 1, math.min(5, #names)) .. (more > 0 and (" and %d more"):format(more) or "")
+        out[#out + 1] = "skipped: " .. table.concat(names, ", ", 1, math.min(5, #names)) .. (more > 0 and (" and %d more"):format(more) or "")
     end
-    if M.char.barPending then out[#out + 1] = "spells you learn later fill their button if it's still empty" end
+    if M.char.barPending then out[#out + 1] = "spells you learn later will fill their button if it's still empty" end
     return table.concat(out, ". ") .. "."
 end
 
@@ -695,13 +696,14 @@ function S.Restore(b)
     local list = S.Backups()
     local at
     for i, x in ipairs(list) do if x == b then at = i end end
-    if not at then return nil, "it's not there any more" end
+    if not at then return nil, "it no longer exists" end
     local can, why = S.Can()
     if not can then return nil, why end
-    if b.snap.group and b.snap.group ~= Group() then return nil, "those are the bars of your other talents, switch to them first" end
+    if b.snap.group and b.snap.group ~= Group() then return nil, "those bars belong to your other talents, switch to them "
+        .. "first" end
     table.remove(list, at)
     local r
-    r, why = S.Load(b.snap, S.EXACT, "before putting earlier bars back")
+    r, why = S.Load(b.snap, S.EXACT, "before restoring a backup")
     if not r or #r.failed > 0 or (r.badBinds or 0) > 0 then
         table.insert(list, math.min(#list + 1, r and 2 or at), b)   -- not all of it is back: keep it
         while #list > BACKUPS do table.remove(list) end
@@ -775,7 +777,7 @@ end
 -- replace: a set of that name may be replaced. Returns the set, or nil and why ("taken" when it needs asking).
 function S.Save(name, replace)
     name = CleanName(name)
-    if not name then return nil, "give it a name first" end
+    if not name then return nil, "enter a name first" end
     if not S.Loaded() then return nil, "your spells are still loading, try again in a moment" end
     if InCombatLockdown() then return nil, "not in combat" end
     local old = Named(name)
@@ -792,9 +794,9 @@ end
 
 function S.Rename(set, name)
     name = CleanName(name)
-    if not name then return nil, "give it a name first" end
+    if not name then return nil, "enter a name first" end
     local other = Named(name, set.class)
-    if other and other ~= set then return nil, "there's already a set with that name" end
+    if other and other ~= set then return nil, "a set with that name already exists" end
     set.name, set.owner = name, nil
     S.Changed()
     return true
@@ -879,13 +881,13 @@ function S.Read(text)
             else out = out + 1 end
         end
     end
-    if not next(set.actions) then return nil, "There are no buttons in it." end
+    if not next(set.actions) then return nil, "This set is empty." end
     return set, out
 end
 
 local RISKY = {
-    script = "runs code", run = "runs code", dump = "runs code", console = "changes the game's own settings",
-    click = "presses another button of your interface",
+    script = "runs code", run = "runs code", dump = "runs code", console = "changes game settings",
+    click = "clicks another UI button",
 }
 -- What a macro does beyond casting and using, in words, or nil.
 function S.Risk(body)
@@ -910,18 +912,18 @@ function S.Describe(set, dropped)
         for _, m in ipairs(set.macros) do
             local risk = S.Risk(m.body)
             if risk then risks = risks + 1 end
-            out[#out + 1] = "--- " .. m.name .. (risk and ("   CAREFUL: " .. risk .. ". Only keep it if you trust who made it.") or "")
+            out[#out + 1] = "--- " .. m.name .. (risk and ("   CAREFUL: " .. risk .. ". Only keep it if you trust the author.") or "")
             out[#out + 1] = (m.body:gsub("|", "||"))
         end
     end
     if set.binds and next(set.binds) then
-        out[#out + 1] = "\nKEYS (only used with \"Keep my key bindings with a set\" on)"
+        out[#out + 1] = "\nKEYBINDINGS (only used with \"Save keybindings with sets\" on)"
         local cmds = {}
         for c in pairs(set.binds) do cmds[#cmds + 1] = c end
         table.sort(cmds)
         for _, c in ipairs(cmds) do if set.binds[c][1] then out[#out + 1] = BindName(c) .. ": " .. S.KeyText(set.binds[c]) end end
     end
-    if (dropped or 0) > 0 then out[#out + 1] = "\n" .. Count(dropped, "thing") .. " in the text made no sense and was left out." end
+    if (dropped or 0) > 0 then out[#out + 1] = "\n" .. Count(dropped, "thing") .. " couldn't be read and was skipped." end
     return table.concat(out, "\n"), risks
 end
 
@@ -933,18 +935,20 @@ function S.Import(set)
 end
 
 local function AskImport()
-    W.TextBox("Import A Bar Set", "Paste the text here. You'll see what's in it before anything is kept.", "", function(text)
+    W.TextBox("Import A Bar Set", "Paste a bar set here. You can review it before saving.", "", function(text)
         local set, dropped = S.Read(text)
         if not set then return dropped end
         local all, risks = S.Describe(set, dropped)
         C_Timer.After(0, function()
-            local f = W.TextBox("Keep this set?", risks > 0 and W.C(W.RED, Count(risks, "macro") .. " in it can do more than cast. Look at the lines marked CAREFUL.")
-                or "This is everything in it. Nothing on your bars changes until you load it.", all, function()
+            local f = W.TextBox("Save This Set?", risks > 0 and W.C(W.RED, Count(risks, "macro") .. " in it can do more "
+                .. "than cast. Check the lines marked CAREFUL.")
+                or "This is everything in the set. Your bars won't change until you load it.", all, function()
                 S.Import(set)
-                Say(("%s is kept.%s"):format(set.name, set.class ~= Class() and " You'll find it on your characters of that class." or ""))
+                Say(("%s saved.%s"):format(set.name, set.class ~= Class() and " It's available on your characters of "
+                    .. "that class." or ""))
                 if win and win:IsShown() and set.class == Class() then win:Pick(set) end
             end)
-            f.ok.text:SetText("Keep it")
+            f.ok.text:SetText("Save")
         end)
     end)
 end
@@ -1061,7 +1065,7 @@ local function MakeWindow()
     local function Tell(text) w.hint:SetText(text or "") end
     local function Problem(why) Tell(W.C(W.YELLOW, why:sub(1, 1):upper() .. why:sub(2) .. ".")) end
 
-    w.pickView = W.Choice(w, "Show", { { "sets", "Sets" }, { "earlier", "Earlier bars" } }, function() return w.view end,
+    w.pickView = W.Choice(w, "Show", { { "sets", "Sets" }, { "earlier", "Backups" } }, function() return w.view end,
         function(v) w.view = v; w.picked = nil; Tell(); w:Refresh() end)
     w.pickView:SetPoint("TOPLEFT", 14, -38)
 
@@ -1075,11 +1079,11 @@ local function MakeWindow()
             w.box:ClearFocus()
             w:Refresh()
             Tell(("%s is saved, %s."):format(set.name, Count(n, "button"))
-                .. (#unsaved > 0 and (" %s hold something that can't be saved."):format(Count(#unsaved, "button")) or ""))
+                .. (#unsaved > 0 and (" %s can't be saved."):format(Count(#unsaved, "button")) or ""))
         end
         local why = Done(false)
         if why == "taken" then
-            W.Confirm(("Replace the set %s with the bars you have now?"):format(strtrim(name)), "Replace", function()
+            W.Confirm(("Replace the set %s with your current bars?"):format(strtrim(name)), "Replace", function()
                 why = Done(true)
                 if why then Problem(why) end
             end)
@@ -1087,9 +1091,9 @@ local function MakeWindow()
     end
     w.import = W.Button(w, "Import", 76, 24, AskImport)
     w.import:SetPoint("TOPRIGHT", -14, -66)
-    w.save = W.Button(w, "Save my bars", 110, 24, Save)
+    w.save = W.Button(w, "Save bars", 110, 24, Save)
     w.save:SetPoint("RIGHT", w.import, "LEFT", -6, 0)
-    w.box = W.EditBox(w, 200, "Name for the bars you have now")
+    w.box = W.EditBox(w, 200, "Name for your current bars")
     w.box:SetPoint("TOPLEFT", 14, -66)
     w.box:SetPoint("TOPRIGHT", -212, -66)
     w.box:SetScript("OnEnterPressed", Save)
@@ -1122,22 +1126,22 @@ local function MakeWindow()
         if x.set then
             w.view, w.picked = "sets", GetBack(x)
             w:Refresh()
-            return Tell(w.picked.name .. " is back in your sets.")
+            return Tell(w.picked.name .. " restored to your sets.")
         end
         local r, why
         if x.snap then r, why = S.Restore(x) else r, why = S.Load(x, S.How(), "before loading " .. x.name) end
         if not r then return Problem(why) end
         local words = S.Words(r)
         Tell(words:sub(1, 1):upper() .. words:sub(2))
-        Say((x.snap and "earlier bars put back: " or x.name .. " loaded: ") .. words)
+        Say((x.snap and "backup restored: " or x.name .. " loaded: ") .. words)
         if x.snap then w.picked = nil; w:Refresh() end
     end)
-    W.Tooltip(w.load, "Does what's listed above. Your bars are kept first, under Earlier bars.")
+    W.Tooltip(w.load, "Applies the changes listed above. Your current bars are saved under Backups first.")
     w.share = Button("Share", 70, function(x)
-        W.TextBox("Share " .. x.name, "Press Ctrl-C to copy it.", S.Export(x))
+        W.TextBox("Share " .. x.name, "Press Ctrl-C to copy.", S.Export(x))
     end, w.load)
     w.delete = Button("Delete", 70, function(x)
-        W.Confirm(("Delete the set %s? The last few are kept under Earlier bars."):format(x.name), "Delete", function()
+        W.Confirm(("Delete the set %s? Recently deleted sets are kept under Backups."):format(x.name), "Delete", function()
             S.Delete(x)
             w.picked = nil
             w:Refresh()
@@ -1145,12 +1149,12 @@ local function MakeWindow()
     end, w.share)
     w.rename = Button("Rename", 74, function(x)
         local ok, why = S.Rename(x, w.box:GetText())
-        if not ok then return Problem(why == "give it a name first" and "type the new name in the box at the top first" or why) end
+        if not ok then return Problem(why == "enter a name first" and "type the new name in the box at the top first" or why) end
         w.box:SetText("")
-        Tell("It's called " .. x.name .. " now.")
+        Tell("Renamed to " .. x.name .. " now.")
     end, w.delete)
-    W.Tooltip(w.rename, "Uses the name typed in the box at the top.")
-    w.undo = W.Button(w, "Undo the last load", 140, 24, function()
+    W.Tooltip(w.rename, "Uses the name in the box at the top.")
+    w.undo = W.Button(w, "Undo last load", 140, 24, function()
         local r, why = S.Undo()
         if not r then return Problem(why) end
         local words = S.Words(r)
@@ -1188,18 +1192,19 @@ local function MakeWindow()
             self.picked = nil
             if #rows > 0 then return self:Refresh() end
         end
-        self.list:SetData(rows, self.view == "sets" and "No sets for this class yet. Type a name above and save your bars." or "Your bars before each load are kept here.")
+        self.list:SetData(rows, self.view == "sets" and "No sets for this class yet. Enter a name above and save your bars." or "Your "
+            .. "bars are backed up here before each load.")
         self.pickView.Refresh()
         local x = self.picked
         local set = x and (x.snap or not x.set and x)
         for _, b in ipairs({ self.share, self.delete, self.rename }) do b:SetShown(x and self.view == "sets" or false) end
         self.load:SetShown(x ~= nil)
         self.undo:SetShown(#S.Backups() > 0)
-        self.load.text:SetText(self.view == "sets" and "Load" or set and "Put back" or "Get it back")
-        self.what:SetText(set and "What loading it does now" or "")
+        self.load.text:SetText(self.view == "sets" and "Load" or set and "Restore" or "Restore")
+        self.what:SetText(set and "Changes if Loaded Now" or "")
         local text = ""
         if set and set.group and x.snap and set.group ~= Group() then
-            text = "These are the bars of your other talents. Switch to them first."
+            text = "These bars belong to your other talents. Switch to them first."
         elseif set and not S.Loaded() then
             text = "Your spells are still loading."
         elseif set then
@@ -1220,7 +1225,7 @@ end
 -- Opens the window, with a set picked if you give one.
 function S.Open(set)
     local auto = CF:Feature("bars", "barAuto")
-    if not (feature.active or auto and auto.active) then CF.Print("switch Bar sets on first, in /cf > Bars & Macros.") return end
+    if not (feature.active or auto and auto.active) then CF.Print("turn on Bar sets first, in /cf > Bars & Macros.") return end
     win = win or MakeWindow()
     if set then win.view, win.picked = "sets", set end
     if win:IsShown() then win:Refresh() else win:Show() end
@@ -1239,17 +1244,17 @@ if not M.slash then
         if fn then fn(rest) elseif word == "" then CF.Open("bars") else CF.Print(table.concat(B.usage, ", "), M.title) end
     end
 end
-tinsert(B.usage, "/cf bars sets (the list), /cf bars save <name>, /cf bars load <name> (shows it first), /cf bars undo")
+tinsert(B.usage, "/cf bars sets (list), /cf bars save <name>, /cf bars load <name> (previews first), /cf bars undo")
 local function Command(fn)
     return function(rest)
-        if feature.active then fn(rest) else CF.Print("switch Bar sets on first, in /cf > Bars & Macros.") end
+        if feature.active then fn(rest) else CF.Print("turn on Bar sets first, in /cf > Bars & Macros.") end
     end
 end
 B.commands.sets = Command(function() S.Open() end)
 B.commands.save = Command(function(name)
     local set, n = S.Save(name)
     if set then Say(("%s saved, %s."):format(set.name, Count(n, "button")))
-    else Say((n == "taken" and "there's already a set with that name: replace it in /cf bars sets" or n) .. ".") end
+    else Say((n == "taken" and "a set with that name already exists: replace it in /cf bars sets" or n) .. ".") end
 end)
 B.commands.load = Command(function(name)
     local set = Named(strtrim(name))
@@ -1265,22 +1270,21 @@ end)
 ---------------------------------------------------------------------------
 feature = CF:NewFeature("bars", {
     key = "barSets", label = "Bar sets", page = "sets",
-    tip = "Save your action bars under a name and load them later, here or on another character of your class. "
-        .. "You see what will change first, and your bars are kept before every load, so you can undo it.",
+    tip = "Save your action bars and load them on any character of your class. Preview changes first, and undo any load.",
     options = {
-        { label = "Open the list", kind = "button", width = 130, click = function() S.Open() end, when = function(f) return f.active end },
+        { label = "Open sets", kind = "button", width = 130, click = function() S.Open() end, when = function(f) return f.active end },
         { key = "ranks", label = "Spell ranks", kind = "choice", default = "SMART",
-          choices = { { "SMART", "Highest, except lower ranks picked on purpose" }, { "ALL", "Always your highest" }, { "SAME", "As saved" } },
-          tip = "A spell counts as picked on purpose when you knew a higher rank as you saved the set." },
-        { key = "clear", label = "Also empty the buttons that are empty in the set", default = true },
-        { key = "macros", label = "Keep the macros on my bars with a set", default = true,
-          tip = "A macro you no longer have is made again when you load the set. One of yours with the same name is never changed." },
-        { key = "binds", label = "Keep my key bindings with a set", default = false,
-          tip = "Loading a set saved with this on also sets its keys. Unless you use character key bindings, that's for all your characters." },
-        { key = "fill", label = "Fill in spells as I learn them", default = true,
-          tip = "After loading a set, spells you didn't know yet go on their button once you learn them, if it's still empty." },
-        { key = "logout", label = "Save my bars when I log out", default = false,
-          tip = "Kept as one set with your character's name, which is replaced every time. Rename it to keep it as it is." },
+          choices = { { "SMART", "Highest, unless you chose a lower rank" }, { "ALL", "Always highest" }, { "SAME", "As saved" } },
+          tip = "A lower rank counts as chosen if you knew a higher one when you saved the set." },
+        { key = "clear", label = "Clear buttons that are empty in the set", default = true },
+        { key = "macros", label = "Save macros with sets", default = true,
+          tip = "Recreates missing macros when you load the set. Never changes your existing ones." },
+        { key = "binds", label = "Save keybindings with sets", default = false,
+          tip = "Loading the set applies its keybindings to all characters, unless you use character-specific ones." },
+        { key = "fill", label = "Add spells as you learn them", default = true,
+          tip = "Fills empty buttons from the last loaded set as you learn their spells." },
+        { key = "logout", label = "Save bars on logout", default = false,
+          tip = "Overwrites one set named after your character each time. Rename the set to keep it." },
     },
     events = {
         SPELLS_CHANGED = FillSoon,

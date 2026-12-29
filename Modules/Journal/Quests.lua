@@ -516,21 +516,21 @@ function J.QuestState(id)
     local e = log[id]
     if e then return e.ready and "ready" or "active" end
     if Done(id) and not (q and q.repeatable) then return "done" end
-    if not q then return "later", "Nothing is known about it" end
+    if not q then return "later", "No data available" end
     local faction = Plain(UnitFactionGroup("player"))
     if q.side and faction and faction:sub(1, 1) ~= q.side then
         if q.learned then return "later", ("Only seen by the %s so far"):format(q.side == "A" and "Alliance" or "Horde") end
-        return "never", ("For the %s"):format(q.side == "A" and "Alliance" or "Horde")
+        return "never", ("%s only"):format(q.side == "A" and "Alliance" or "Horde")
     end
     local class = select(2, UnitClass("player"))
     if q.classes and not q.classes[class] then return "never", "For another class" end
     if q.races and not q.races[Num((select(3, UnitRace("player")))) or 0] then return "never", "For other races" end
     for _, other in ipairs(q.instead or {}) do
-        if Done(other) then return "never", ("You did %s instead"):format(J.QuestName(other)) end
+        if Done(other) then return "never", ("You completed %s instead"):format(J.QuestName(other)) end
         if log[other] then return "later", ("You're on %s instead"):format(J.QuestName(other)) end
     end
-    if q.leads and (Done(q.leads) or log[q.leads]) then return "never", ("It only leads to %s, which you have"):format(J.QuestName(q.leads)) end
-    if q.need and (Num(UnitLevel("player")) or 0) < q.need then return "later", ("Level %d"):format(q.need), q.need end
+    if q.leads and (Done(q.leads) or log[q.leads]) then return "never", ("Only leads to %s, which you already have"):format(J.QuestName(q.leads)) end
+    if q.need and (Num(UnitLevel("player")) or 0) < q.need then return "later", ("Requires level %d"):format(q.need), q.need end
     if #q.paths > 0 then
         local ok, missing
         for _, path in ipairs(q.paths) do
@@ -538,21 +538,22 @@ function J.QuestState(id)
             ok = ok or fine
             missing = missing or first
         end
-        if not ok then return "later", ("After %s"):format(J.QuestName(missing)) end
+        if not ok then return "later", ("Requires %s"):format(J.QuestName(missing)) end
     end
     if q.skill then
         local have = T.Skill(q.skill[1])
-        if not have or have < q.skill[2] then return "later", ("Your profession at %d"):format(q.skill[2]) end
+        if not have or have < q.skill[2] then return "later", ("Requires your profession at %d"):format(q.skill[2]) end
     end
     if q.faction then
         local d = Ask(C_Reputation, "GetFactionDataByID", q.faction[1])
         if not d or (Num(d.currentStanding) or -1) < q.faction[2] then
-            return "later", ("A better standing with %s"):format(d and Text(d.name) or "a faction")
+            return "later", ("Requires a higher standing with %s"):format(d and Text(d.name) or "a faction")
         end
     end
-    if q.event then return "later", "Only during an event" end
-    if q.startItem and #q.givers == 0 and (Num(C_Item.GetItemCount(q.startItem)) or 0) == 0 then return "later", "Starts from an item" end
-    if q.sometimes then return "later", "Not always offered" end
+    if q.event then return "later", "Only available during an event" end
+    if q.startItem and #q.givers == 0 and (Num(C_Item.GetItemCount(q.startItem)) or 0) == 0 then return "later", "Started "
+        .. "by an item" end
+    if q.sometimes then return "later", "Not always available" end
     return "open"
 end
 

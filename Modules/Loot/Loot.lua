@@ -8,8 +8,8 @@
 local _, CF = ...
 local M = CF:NewModule("loot", {
     title = "Loot & Bags",
-    short = "Loot, rolls, bag space, marks and reminders",
-    description = "What you loot, rolls, bag space, marks for the vendor, bank and mail, restocking and reminders.",
+    short = "Loot feed, rolls, bag space, mail and marks",
+    description = "Loot feed, roll bars, bag space, junk, bank and mail marks, restocking and reminders.",
     group = "account",
     offByDefault = true,
     defaults = {},
@@ -22,8 +22,8 @@ M.pages = {}
 for _, t in ipairs({
     { "feed", "Loot feed" },
     { "rolls", "Rolls" },
-    { "bags", "Bags", "Nothing here touches gear in your sets, quest items, tools or your keep list." },
-    { "bank", "Bank & mail", "Nothing here touches gear in your sets, quest items, tools or your keep list." },
+    { "bags", "Bags", "Never touches gear in your sets, quest items, tools or your keep list." },
+    { "bank", "Bank & mail", "Never touches gear in your sets, quest items, tools or your keep list." },
     { "reminders", "Reminders" },
     { "tasks", "Tasks" },
 }) do
@@ -61,5 +61,5 @@ function M:slash(msg)
     elseif what == "rolls" then L.OpenRolls()
     elseif what == "tasks" then L.OpenTasks()
     elseif what == "mail" then L.Mail.Waiting()
-    else CF.Print("/cf loot rolls, /cf loot tasks, /cf loot mail (what's waiting for your characters)", M.title) end
+    else CF.Print("/cf loot rolls, /cf loot tasks, /cf loot mail (mail waiting on your characters)", M.title) end
 end

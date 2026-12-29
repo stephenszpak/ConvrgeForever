@@ -43,9 +43,9 @@ T.run(2); assert(Label():find("Buy 30 for"), Label())
 tab.skip:Click(); T.run(0.5); assert(not tab.right:IsShown() and tab.hint:IsShown())
 -- A search that finds no one thing says so, with nothing picked and with something
 C_Item.GetItemInfoInstant = function(id) if type(id) == "number" then return id, "", "", "", 134400, 0, 0 end end
-tab.box:SetText("cloth"); tab.go:Click(); T.run(1); assert(tab.hint:GetText():find("type all of it"), tab.hint:GetText())
+tab.box:SetText("cloth"); tab.go:Click(); T.run(1); assert(tab.hint:GetText():find("type the full name"), tab.hint:GetText())
 B.Show(4306, 3); T.run(1); assert(Label():find("Buy 3 "))
-tab.box:SetText("cloth"); tab.go:Click(); T.run(1); assert(tab.sum:GetText():find("type all of it"))
+tab.box:SetText("cloth"); tab.go:Click(); T.run(1); assert(tab.sum:GetText():find("type the full name"))
 
 -- Another visit starts afresh, on what's still needed
 T.ShutAH(); T.run(1); T.OpenAH(); T.run(2)

@@ -278,21 +278,21 @@ end
 
 local QUALITY = { { 0, "Poor" }, { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" }, { 4, "Epic" } }
 local function Places(list, eui)
-    list[#list + 1] = { label = "Always in our own windows, and also in:", kind = "note" }
-    list[#list + 1] = { key = "game", label = "The game's bags", default = true }
+    list[#list + 1] = { label = "Always shown in our windows. Also show in:", kind = "note" }
+    list[#list + 1] = { key = "game", label = "Default bags", default = true }
     list[#list + 1] = { key = "eui", label = "EllesmereUI's bags and bank", default = eui }
     return list
 end
 
 level = CF:NewFeature("bags", {
     key = "itemLevel", label = "Item level", page = "marks",
-    tip = "The item level as a number on weapons and armor.",
+    tip = "Shows item level on weapons and armor.",
     options = Places({
         { key = "color", label = "Color", kind = "choice", default = "QUALITY",
-          choices = { { "QUALITY", "By quality" }, { "WORN", "Against what you wear" }, { "WHITE", "White" } },
-          tip = "Against what you wear: green is higher than what's in that slot now, red is lower. It's only the number, not whether the item is better for you." },
-        { key = "quality", label = "From quality", kind = "choice", choices = QUALITY, default = 1 },
-        { key = "corner", label = "Where", kind = "choice", default = "BOTTOMRIGHT",
+          choices = { { "QUALITY", "By quality" }, { "WORN", "Compared to equipped" }, { "WHITE", "White" } },
+          tip = "Compared to equipped: green is a higher item level, red is lower. Doesn't consider stats." },
+        { key = "quality", label = "Minimum quality", kind = "choice", choices = QUALITY, default = 1 },
+        { key = "corner", label = "Position", kind = "choice", default = "BOTTOMRIGHT",
           choices = { { "BOTTOMRIGHT", "Bottom right" }, { "BOTTOM", "Bottom" }, { "TOPLEFT", "Top left" } } },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 18, step = 1, big = 2, default = 12 },
     }, false),
@@ -306,19 +306,18 @@ level = CF:NewFeature("bags", {
 })
 
 boe = CF:NewFeature("bags", {
-    key = "boeMark", label = "Not bound yet", page = "marks",
-    tip = "\"BoE\" on gear that binds when you put it on and still can be sold or given away.",
+    key = "boeMark", label = "Bind on Equip tag", page = "marks",
+    tip = "Shows \"BoE\" on gear that isn't soulbound yet.",
     options = Places({
-        { key = "quality", label = "From quality", kind = "choice", choices = QUALITY, default = 2 },
+        { key = "quality", label = "Minimum quality", kind = "choice", choices = QUALITY, default = 2 },
     }, true),
     events = { GET_ITEM_INFO_RECEIVED = function() Repaint() end },
     Enable = Setup, Changed = Setup, Disable = function() Repaint() end,
 })
 
 coin = CF:NewFeature("bags", {
-    key = "junkCoin", label = "Coin on junk", page = "marks",
-    tip = "A small coin on what would be sold as junk: grey items as Sell junk at vendors (Everyday) does it, and what you marked with Mark junk (Loot & Bags) "
-        .. "while that's on. What's protected never carries one. Selling is up to those two; this only shows it.",
+    key = "junkCoin", label = "Junk coin", page = "marks",
+    tip = "Marks items that Auto-sell junk or Mark junk would sell. Protected items are never marked.",
     options = Places({}, true),
     events = {
         GET_ITEM_INFO_RECEIVED = function() Repaint() end,
@@ -336,17 +335,17 @@ coin = CF:NewFeature("bags", {
 ---------------------------------------------------------------------------
 local function Keep(id, link, on)
     CF.Protect.Keep(id, on)
-    Say(on and Name(id, link) .. " is locked: we never sell, mail, bank or destroy it, on any character."
-        or Name(id, link) .. " isn't locked any more.")
+    Say(on and Name(id, link) .. " is locked. This addon won't sell, mail, bank or destroy it on any character."
+        or Name(id, link) .. " is unlocked.")
 end
 
 local function Menu(bag, slot, id, link)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return Keep(id, link, not CF.Protect.Kept(id)) end
     MenuUtil.CreateContextMenu(UIParent, function(_, root)
         root:CreateTitle(Name(id, link))
-        root:CreateCheckbox("Never sell, mail, bank or destroy it", function() return CF.Protect.Kept(id) end,
+        root:CreateCheckbox("Lock item: never sell, mail, bank or destroy", function() return CF.Protect.Kept(id) end,
             function() Keep(id, link, not CF.Protect.Kept(id)) end)
-        root:CreateCheckbox("Stays in this slot when sorting", function() return G.Locked(bag, slot) end,
+        root:CreateCheckbox("Lock slot: don't move when sorting", function() return G.Locked(bag, slot) end,
             function()
                 if Num(C_Container.GetContainerItemID(bag, slot)) == id then G.SetLocked(bag, slot, not G.Locked(bag, slot)) end
             end)
@@ -375,18 +374,17 @@ local function HookClicks()
 end
 
 padlock = CF:NewFeature("bags", {
-    key = "padlock", label = "Padlock", page = "marks",
-    tip = "Ctrl-right-click an item in your bags to lock it. A gold padlock: our own tools never sell, mail, bank or destroy it, whatever they're set to. "
-        .. "A blue one: it stays in its slot when we sort.",
+    key = "padlock", label = "Item locking", page = "marks",
+    tip = "Ctrl-right-click to lock. Gold locks an item from being sold, mailed, banked or destroyed by this addon; blue "
+        .. "locks its slot.",
     options = Places({
         { key = "click", label = "Ctrl-right-click", kind = "choice", default = "MENU",
-          choices = { { "MENU", "Asks which" }, { "KEEP", "Gold: never sold" }, { "STAY", "Blue: stays put" }, { "NONE", "Off" } } },
-        { key = "stopDelete", label = "Stop me from throwing locked items away", default = true,
-          tip = "When the game asks whether to destroy a gold-locked item, it goes back to its slot instead." },
-        { label = "It can't stop what you do by hand: a right-click at a vendor still sells a locked item, and the game's own \"sell all junk\" and other addons "
-            .. "don't know the padlock.", kind = "note" },
-        { label = "Unlock every slot (blue)", kind = "button", width = 170, click = function()
-            wipe(Locks()); Repaint(); Say("No slot is locked any more.")
+          choices = { { "MENU", "Ask every time" }, { "KEEP", "Gold: lock item" }, { "STAY", "Blue: lock slot" }, { "NONE", "Off" } } },
+        { key = "stopDelete", label = "Prevent destroying locked items", default = true,
+          tip = "Returns a gold-locked item to its slot instead of destroying it." },
+        { label = "Doesn't stop right-click selling at vendors, the default \"Sell Junk\" button or other addons.", kind = "note" },
+        { label = "Unlock all slots (blue)", kind = "button", width = 170, click = function()
+            wipe(Locks()); Repaint(); Say("All slots unlocked.")
         end },
     }, true),
     events = {
@@ -409,7 +407,7 @@ padlock = CF:NewFeature("bags", {
             id = Num(id)
             if not id or not CF.Protect.Kept(id) then return end
             ClearCursor()       -- the game's question goes away by itself once nothing is on the cursor
-            Say(Name(id, link) .. " is locked. Ctrl-right-click it first if you really want to throw it away.")
+            Say(Name(id, link) .. " is locked. Ctrl-right-click it first if you want to destroy it.")
         end,
     },
     Enable = function(f)

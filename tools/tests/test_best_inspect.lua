@@ -49,7 +49,7 @@ T.fire("ADDON_LOADED", "Blizzard_InspectUI"); T.fire("INSPECT_READY", G); T.run(
 assert(PANEL:IsShown() and Value("Anna Reed") == "60" and Value("Item level") == "58.2" and Value("Fire") == "5/7", Value("Fire"))
 assert(X.InspectSpec("target") == "MAGE.fire" and X.InspectSpec("player") == nil)
 local levels; for _, r in ipairs(PANEL.rows) do if r:IsShown() and r.text:GetText() == "Head" then levels = r.value:GetText() end end
-assert(Value("No enchant") == "1" and levels:find("70 .*%+10") and Value("Main hand"):find("55 .*="), levels)
+assert(Value("No Enchant") == "1" and levels:find("70 .*%+10") and Value("Main hand"):find("55 .*="), levels)
 -- Gear that comes in later is added
 GEAR.target[5] = LINK(102); GetInventoryItemID = function(u, s) return nil end
 T.fire("INSPECT_READY", G); T.run(1); assert(CF.db.best.inspected[G].items[5]:find("^item:102") and not CF.db.best.inspected[G].items[5]:find("|"))
@@ -58,8 +58,8 @@ local _, copy = Value("Copy as text"); copy:Click(); local text = ConvrgeForever
 assert(text:find("Anna Reed, level 60 Mage, Fire (5/7)", 1, true) and text:find("Thing 106 (70)", 1, true) and text:find("Strength +7", 1, true) and text:find("No enchant: ") and text:find("Old Set: 1 of 3"), text)
 
 -- Somebody hidden; talents that can't be read; a fight
-uid.target = SECRET; f:SetOpt("compare", true); assert(PANEL.rows[2].text:GetText():find("Hidden"))
-uid.target, valid = "Player-70-2", false; T.fire("INSPECT_READY", "Player-70-2"); T.run(1); assert(Value("Talents"):find("can't be read", 1, true))
+uid.target = SECRET; f:SetOpt("compare", true); assert(PANEL.rows[2].text:GetText():find("Unavailable"))
+uid.target, valid = "Player-70-2", false; T.fire("INSPECT_READY", "Player-70-2"); T.run(1); assert(Value("Talents"):find("unavailable", 1, true))
 uid.target, T.combat = "Player-70-3", true; T.fire("INSPECT_READY", "Player-70-3"); T.run(1); assert(PANEL.rows[2].text:GetText():find("after combat"))
 T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); T.run(1); assert(CF.db.best.inspected["Player-70-3"]); T.fire("INSPECT_READY", SECRET); T.run(1)
 

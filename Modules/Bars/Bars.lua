@@ -23,8 +23,9 @@ local _, CF = ...
 local Plain = CF.Plain
 local M = CF:NewModule("bars", {
     title = "Bars & Macros",
-    short = "Saved action bars, unused spells and macros",
-    description = "Save and load your action bars, find spells that are on no bar, macros that keep themselves up to date, and a macro library.",
+    short = "Action bar sets, unused spells and macros",
+    description = "Save and load action bars, find spells missing from your bars, and use auto-updating macros and a macro "
+        .. "library.",
     group = "character",
     offByDefault = true,
     defaults = { macros = {} },
@@ -35,9 +36,9 @@ CF.Bars = B
 
 M.pages = {}
 for _, t in ipairs({
-    { "sets", "Bar sets" },
+    { "sets", "Bar Sets" },
     { "spells", "Spells" },
-    { "macros", "Kept macros" },
+    { "macros", "Smart Macros" },
     { "library", "Library" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("bars", { key = t[1], label = t[2] })
@@ -87,7 +88,7 @@ end
 function B.Ready()
     if InCombatLockdown() then return nil, "not in combat" end
     if MacroFrame and MacroFrame:IsShown() then return nil, "close the macro window first" end
-    if GetCursorInfo and GetCursorInfo() then return nil, "put down what's on your cursor first" end
+    if GetCursorInfo and GetCursorInfo() then return nil, "clear your cursor first" end
     return true
 end
 

@@ -116,8 +116,8 @@ local function AddID(tt, label, id)
 end
 
 CF:NewFeature("ui", {
-    key = "tooltipIDs", label = "IDs on tooltips", page = PAGE, group = "Looking things up",
-    tip = "Adds the game's ID numbers to tooltips. Where the game hides them, nothing is added.",
+    key = "tooltipIDs", label = "IDs in tooltips", page = PAGE, group = "Lookup",
+    tip = "Adds spell, item, NPC and quest IDs to tooltips.",
     options = {
         { key = "spell", label = "Spells", default = true },
         { key = "item", label = "Items", default = true },
@@ -239,7 +239,7 @@ local function Card()
     end
     card.hint = W.Text(card, 11, 0.55, 0.55, 0.55)
     card.hint:SetPoint("BOTTOMLEFT", 14, 12)
-    card.hint:SetText("Ctrl-C copies and closes. Tab goes to the next one.")
+    card.hint:SetText("Ctrl-C copies and closes. Tab moves to the next field.")
     card:Hide()
     W.ApplySkin()
     return card
@@ -311,16 +311,15 @@ local function Listen(f)
 end
 
 local copy = CF:NewFeature("ui", {
-    key = "copyCard", label = "Copy card", page = PAGE, group = "Looking things up",
-    tip = "Press a key on a tooltip for a small box with the name, ID and Wowhead link, ready to copy. "
-        .. "Not in combat. \"/cf ui copy\" does the same for your target.",
+    key = "copyCard", label = "Copy window", page = PAGE, group = "Lookup",
+    tip = "Press a key over a tooltip to copy its name, ID or Wowhead link. \"/cf ui copy\" does the same for your target.",
     options = {
-        { key = "modifier", label = "Hold", kind = "choice", choices = Q.SKIP_KEYS, default = "CTRL" },
-        { key = "key", label = "And press", kind = "text", width = 60, default = "C",
-          tip = "One key, such as C or F9. If it already does something in the game, it still does that too." },
-        { key = "hint", label = "Mention the key on tooltips", default = false },
-        { key = "first", label = "Selected first", kind = "choice", choices = { { "link", "Link" }, { "name", "Name" }, { "id", "ID" } }, default = "link" },
-        { label = "Show a sample", kind = "button", click = function(f) ShowCard(Subject("item", 6948, nil), f:Opt("first")) end },
+        { key = "modifier", label = "Modifier", kind = "choice", choices = Q.SKIP_KEYS, default = "CTRL" },
+        { key = "key", label = "Key", kind = "text", width = 60, default = "C",
+          tip = "A single key, such as C or F9. Its normal keybind still works." },
+        { key = "hint", label = "Show the key in tooltips", default = false },
+        { key = "first", label = "Select first", kind = "choice", choices = { { "link", "Link" }, { "name", "Name" }, { "id", "ID" } }, default = "link" },
+        { label = "Show example", kind = "button", click = function(f) ShowCard(Subject("item", 6948, nil), f:Opt("first")) end },
     },
     events = {
         PLAYER_REGEN_DISABLED = function() LetThrough() end,      -- the lockdown starts just after this
@@ -534,9 +533,10 @@ local function FillReport()
             tip = function(tt) if tt.SetSpellByID then tt:SetSpellByID(e.id) end end,
         }
     end
-    report.list:SetData(data, "None of your spells of this kind have an amount we can read.")
-    report.note:SetText((f:Opt("mine") and "With your spell power and talents" or "The spells alone, without your spell power and talents")
-        .. ". One cast on one target." .. (left > 0 and (" %d left out: their amount isn't known for sure."):format(left) or ""))
+    report.list:SetData(data, "None of your spells of this type have a readable amount.")
+    report.note:SetText((f:Opt("mine") and "Includes your spell power and talents" or "Base spell only, without spell power or "
+        .. "talents")
+        .. ". One cast on one target." .. (left > 0 and (" %d skipped: their amount is unknown."):format(left) or ""))
     for _, h in ipairs(report.heads) do
         local on = h.key == sortBy
         h.text:SetTextColor(on and 1 or 0.55, on and 1 or 0.55, on and 1 or 0.55)
@@ -562,7 +562,7 @@ local function OpenReport()
         tinsert(UISpecialFrames, "ConvrgeForeverManaReport")
         local title = W.Text(f, 16, 1, 1, 1, "title")
         title:SetPoint("TOPLEFT", 14, -12)
-        title:SetText("What Your Spells Give For Their Mana")
+        title:SetText("Spell Mana Efficiency")
         f.note = W.Text(f, 11, 0.6, 0.6, 0.6)
         W.Span(f.note, f, 14, 34, nil, 14)
         local kind = W.Choice(f, "", { { "h", "Healing" }, { "d", "Damage" } }, function() return show end,
@@ -607,31 +607,31 @@ local function OpenReport()
     report:Show()
 end
 
-local PER = "One cast on one target. Anything that can't be read for sure is left out."
+local PER = "Based on one cast on one target."
 CF:NewFeature("ui", {
-    key = "manaValue", label = "Mana efficiency on spells", page = PAGE, group = "Spells",
-    tip = "What a healing or damage spell gives for its mana, on its tooltip. " .. PER,
+    key = "manaValue", label = "Mana efficiency in spell tooltips", page = PAGE, group = "Spells",
+    tip = "Shows how much healing or damage a spell does for its mana. " .. PER,
     options = {
         { key = "perMana", label = "Per mana", default = true },
-        { key = "perSecond", label = "Per second", default = true, tip = "Of casting or channeling, at least 1.5 seconds: the global cooldown." },
+        { key = "perSecond", label = "Per second", default = true, tip = "Per second of cast time (minimum 1.5 sec, the GCD)." },
         { key = "perBoth", label = "Per mana per second", default = false },
-        { key = "healing", label = "On healing spells and shields", default = true },
-        { key = "damage", label = "On damage spells", default = true },
-        { key = "mine", label = "Include my spell power and talents", default = true,
-          tip = "The game's own description of a spell counts both, so they come together. Off: the spell alone. Mana and cast time are always yours." },
-        { key = "style", label = "Style", kind = "choice", choices = { { "LINES", "A line each" }, { "ONE", "One line" } }, default = "LINES" },
+        { key = "healing", label = "Show on heals and shields", default = true },
+        { key = "damage", label = "Show on damage spells", default = true },
+        { key = "mine", label = "Include spell power and talents", default = true,
+          tip = "When off, uses the spell's base amount. Mana cost and cast time always include your talents." },
+        { key = "style", label = "Style", kind = "choice", choices = { { "LINES", "Separate lines" }, { "ONE", "One line" } }, default = "LINES" },
         { key = "decimals", label = "Decimals", kind = "stepper", min = 0, max = 3, step = 1, big = 1, default = 2 },
         { key = "show", label = "Show", kind = "choice", choices = Tips.SHOW, default = "ALWAYS" },
-        { key = "hint", label = "Mention the key on tooltips", default = true, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
-        { label = "Preview", kind = "button", width = 90, tip = "The tooltip of your best spell for its mana.", click = function(f)
+        { key = "hint", label = "Show the key in tooltips", default = true, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
+        { label = "Preview", kind = "button", width = 90, tip = "Shows the tooltip of your most mana-efficient spell.", click = function(f)
             local rows = Tips.Report("h", "perMana", true, not f:Opt("mine"))
             if #rows == 0 then rows = Tips.Report("d", "perMana", true, not f:Opt("mine")) end
-            if #rows == 0 then return CF.Print("None of your spells have an amount we can read.", "Tooltips") end
+            if #rows == 0 then return CF.Print("None of your spells have a readable amount.", "Tooltips") end
             GameTooltip:SetOwner(UIParent, "ANCHOR_CURSOR")
             GameTooltip:SetSpellByID(rows[1].id)
             GameTooltip:Show()
         end, when = function(f) return f.active end },
-        { label = "Compare my spells", kind = "button", click = OpenReport },
+        { label = "Compare spells", kind = "button", click = OpenReport },
     },
     Enable = function(f)
         FirstTime(f, function()
@@ -651,7 +651,7 @@ CF:NewFeature("ui", {
 function Tips.Copy()
     local s = Current(true)
     if s then return ShowCard(s, copy:Opt("first")) end
-    CF.Print("Point at something or target it first. In some places the game hides what it is.", "Tooltips")
+    CF.Print("Mouse over or target something first. Some places hide this info.", "Tooltips")
 end
 
 local slash = M.slash
@@ -660,8 +660,8 @@ function M.slash(self, args)
     if cmd == "copy" then return Tips.Copy() end
     if cmd == "mana" then return OpenReport() end
     if slash then return slash(self, args) end
-    print("   /cf ui copy  - name, ID and link of your target or the tooltip")
-    print("   /cf ui mana  - compare your spells by mana")
+    print("   /cf ui copy  - copy the name, ID and link of your target or tooltip")
+    print("   /cf ui mana  - compare your spells' mana efficiency")
 end
 
 ---------------------------------------------------------------------------

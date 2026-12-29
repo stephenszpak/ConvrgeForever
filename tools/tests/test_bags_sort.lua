@@ -50,11 +50,11 @@ f:SetOpt("how", "OURS")
 Fill()
 G.Sort("bags"); assert(G.Sorting() == "bags" and T.moves == 1)
 T.combat = true; T.fire("PLAYER_REGEN_DISABLED"); T.run(3)
-assert(not G.Sorting() and T.moves == 1 and Said("you're in combat"))
+assert(not G.Sorting() and T.moves == 1 and Said("you entered combat"))
 G.Sort("bags"); assert(not G.Sorting())
 T.combat = false
 G.Sort("bags"); T.cursor = { "spell", 1 }; T.run(2)
-assert(not G.Sorting() and Said("holding something")); T.cursor = nil
+assert(not G.Sorting() and Said("holding an item")); T.cursor = nil
 G.Sort("bags"); G.Sort("bags")
 assert(not G.Sorting()); T.run(1)
 
@@ -64,7 +64,7 @@ Fill()
 pick = C_Container.PickupContainerItem
 C_Container.PickupContainerItem = function(b, s) if T.cursor then T.cursor = nil else T.cursor = { "item", T.bags[b][s][1] } end end
 G.Sort("bags"); T.run(10)
-assert(not G.Sorting() and Said("didn't move something"))
+assert(not G.Sorting() and Said("didn't move"))
 
 -- Something is always arriving: nothing is lost
 Fill()

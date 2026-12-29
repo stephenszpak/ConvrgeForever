@@ -96,4 +96,4 @@ for _, r in ipairs(win.list.data) do r.tip(GameTooltip) end
 win.later = true; win:Refresh(); assert(#win.list.data > n)
 T.printed = {}
 T.fire("PLAYER_LEVEL_UP", 38); T.run(5)
-assert(T.printed[#T.printed]:find("new books", 1, true), "Firebolt 5 and Blood Pact 4 are for level 38")
+assert(T.printed[#T.printed]:find("new grimoires", 1, true), "Firebolt 5 and Blood Pact 4 are for level 38")

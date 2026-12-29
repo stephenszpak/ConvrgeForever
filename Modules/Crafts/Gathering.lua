@@ -65,14 +65,14 @@ end
 
 local hooked
 CF:NewFeature("crafts", {
-    key = "nodeTooltips", label = "Skill needed on herbs and ore", page = PAGE,
-    tip = "The minimap's tooltip for a herb or a vein says which skill it needs, in the color of your chance for a skill point: orange, "
-        .. "yellow, green or grey, and red when it's too hard for you.",
+    key = "nodeTooltips", label = "Required skill on herbs and ore", page = PAGE,
+    tip = "Shows the required skill in minimap tooltips, colored by your skill-up chance: orange, yellow, green, gray, or "
+        .. "red if too low.",
     options = {
-        { key = "world", label = "Also when I point at one in the world", default = true },
-        { key = "others", label = "Also for professions I don't have", default = true },
+        { key = "world", label = "Show in the world too", default = true },
+        { key = "others", label = "Include professions I don't have", default = true },
         { label = "Tracking reminder", kind = "button", width = 150, click = function() CF.Open("class", "shared") end,
-          tip = "Finding herbs, minerals or fish switched off? The reminder for that is in the class section, under Reminders." },
+          tip = "The tracking reminder is in your class section, under Reminders." },
     },
     Enable = function(f)
         if hooked or not CF.Tips then return end
@@ -117,12 +117,12 @@ end
 local function Tell(f, node, kind)
     local N = Nodes()
     local title = N.Title(node)
-    CF.Alerts.Show({ key = "gather:" .. node.name, text = ("You can gather %s now"):format(title), icon = N.Icon(node),
+    CF.Alerts.Show({ key = "gather:" .. node.name, text = ("You can now gather %s"):format(title), icon = N.Icon(node),
         color = { 0.4, 0.87, 0.4 }, seconds = 6, sound = f:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING or nil })
     if not f:Opt("zones") then return end
     Zones(f, node, function(names)
-        CF.Print(#names > 0 and ("%s (%s %d): most of it is in %s."):format(title, kind, node.skill, table.concat(names, ", "))
-            or ("%s (%s %d): no known places."):format(title, kind, node.skill), M.title)
+        CF.Print(#names > 0 and ("%s (%s %d): most common in %s."):format(title, kind, node.skill, table.concat(names, ", "))
+            or ("%s (%s %d): no known locations."):format(title, kind, node.skill), M.title)
     end)
 end
 
@@ -149,11 +149,11 @@ local function Check(f)
 end
 
 CF:NewFeature("crafts", {
-    key = "newNodes", label = "New herbs and ore you can gather", page = PAGE,
-    tip = "Tells you when your Herbalism or Mining gets high enough for another herb or vein.",
+    key = "newNodes", label = "New nodes you can gather", page = PAGE,
+    tip = "Alerts you when your Herbalism or Mining is high enough for a new node.",
     options = {
-        { key = "zones", label = "Say in chat where it grows", default = true, tip = "The zones with the most known spots, from public databases." },
-        { key = "sound", label = "With a sound", default = true },
+        { key = "zones", label = "List zones in chat", default = true, tip = "The zones with the most known spawns." },
+        { key = "sound", label = "Play a sound", default = true },
     },
     events = {
         SKILL_LINES_CHANGED = function(f)

@@ -166,18 +166,18 @@ end
 
 -- What's in the way of another point here, in words; nil when it can be taken.
 function T.Why(st, n)
-    if (st.ranks[n.id] or 0) >= n.max then return "It has all its points." end
-    if st.total >= POINTS then return ("All %d points are used."):format(POINTS) end
+    if (st.ranks[n.id] or 0) >= n.max then return "Already at max rank." end
+    if st.total >= POINTS then return ("All %d points are spent."):format(POINTS) end
     local above, need = 0, GATE * n.row
     for row, r in pairs(st.rows[n.tree] or {}) do if row < n.row then above = above + r end end
-    if above < need then return ("Needs %d points in the rows above (has %d)."):format(need, above) end
+    if above < need then return ("Requires %d points in the rows above (has %d)."):format(need, above) end
     local nodes = T.Tree().nodes
     local function Full(id) return (st.ranks[id] or 0) >= nodes[id].max end
-    for _, id in ipairs(n.all) do if not Full(id) then return "Needs all of " .. T.Name(nodes[id]) .. " first." end end
+    for _, id in ipairs(n.all) do if not Full(id) then return "Requires max rank in " .. T.Name(nodes[id]) .. " first." end end
     if #n.any > 0 then
         local names, met = {}, false
         for _, id in ipairs(n.any) do met = met or Full(id); names[#names + 1] = T.Name(nodes[id]) end
-        if not met then return "Needs all of " .. table.concat(names, " or ") .. " first." end
+        if not met then return "Requires max rank in " .. table.concat(names, " or ") .. " first." end
     end
 end
 
@@ -230,7 +230,7 @@ function T.Without(order, id)
     local fixed, left = T.Repair(new)
     if #left > 0 then
         local n = left[1]
-        return nil, n.gone and "This build has talents the game no longer has." or T.Name(n) .. " needs this point."
+        return nil, n.gone and "This build includes talents that no longer exist." or T.Name(n) .. " requires this point."
     end
     return fixed
 end
@@ -247,7 +247,7 @@ function T.Move(order, i, dir)
     local st, nodes = State(), T.Tree().nodes
     for _, x in ipairs(new) do
         local n = nodes[x]
-        local why = not n and "This build has talents the game no longer has." or T.Why(st, n)
+        local why = not n and "This build includes talents that no longer exist." or T.Why(st, n)
         if why then return nil, (n and T.Name(n) .. ": " or "") .. why end
         Take(st, n)
     end
@@ -320,25 +320,26 @@ function T.Status(build, group)
 end
 
 function T.Words(s)
-    if s.left == 0 then return s.off > 0 and "You have all of it, and more." or "You have all of it." end
+    if s.left == 0 then return s.off > 0 and "Your talents include all of it, and more." or "Your talents match this build." end
     if s.off == 0 then return Count(s.left, "point") .. " to go." end
     local short = s.left - (POINTS - s.spent)
     return ("%s of yours %s not in it.%s"):format(Count(s.off, "point"), s.off == 1 and "is" or "are",
-        short > 0 and " You'd have to reset your talents to finish it." or "")
+        short > 0 and " You'd have to respec to finish it." or "")
 end
 
 -- The next points go into the game's own talent window as changes, up to what you have to
 -- spend. Nothing is spent until its Apply is pressed. Returns how many, or nil and why.
 function T.CanStage(build, group)
     local C = C_Traits
-    if not (C and C.PurchaseRank and C.CanPurchaseRank and C.ConfigHasStagedChanges and C.RollbackConfig) then return nil, "this client can't do that" end
+    if not (C and C.PurchaseRank and C.CanPurchaseRank and C.ConfigHasStagedChanges and C.RollbackConfig) then return nil, "this "
+        .. "client doesn't support that" end
     if InCombatLockdown() then return nil, "not in combat" end
     if group ~= T.Group() then return nil, "switch to those talents first" end
     local s = T.Status(build, group)
     if not s then return nil, "your talents haven't loaded yet" end
-    if C.ConfigHasStagedChanges(s.config) then return nil, "you already have changes waiting: apply or undo them first" end
+    if C.ConfigHasStagedChanges(s.config) then return nil, "you have pending changes: apply or cancel them first" end
     local list = s.free > 0 and T.Next(build, s.ranks, s.free) or {}
-    if #list == 0 then return nil, s.free > 0 and "the build has nothing left to take" or "you have no points to spend" end
+    if #list == 0 then return nil, s.free > 0 and "this build has nothing left to take" or "you have no unspent points" end
     return list, s.config
 end
 function T.Stage(build, group)
@@ -348,7 +349,7 @@ function T.Stage(build, group)
         if not (C_Traits.CanPurchaseRank(config, p.node.id, p.node.entry) and C_Traits.PurchaseRank(config, p.node.id)) then
             C_Traits.RollbackConfig(config)
             Touch()
-            return nil, "the game wouldn't take " .. T.Name(p.node) .. ", so nothing was changed"
+            return nil, "the game rejected " .. T.Name(p.node) .. ", so nothing changed"
         end
     end
     Touch()
@@ -398,13 +399,13 @@ function T.SaveMine(name)
     local ranks, spent = T.Current()
     if not ranks then return nil, "your talents haven't loaded yet" end
     if spent == 0 then return nil, "you haven't spent any points yet" end
-    return T.Add(name or "My talents", (T.Order(ranks)))
+    return T.Add(name or "Current Talents", (T.Order(ranks)))
 end
 function T.Rename(b, name)
     name = CleanName(name)
     if not name then return nil, "type the new name in the box at the top first" end
     local other = T.Named(name)
-    if other and other ~= b then return nil, "there's already a build with that name" end
+    if other and other ~= b then return nil, "a build with that name already exists" end
     b.name = name
     T.Changed()
     return true
@@ -542,8 +543,8 @@ function T.Read(text)
         local ranks, why = T.ReadGameText(text)
         if not ranks then return nil, why end
         local order, left = T.Order(ranks)
-        if #left > 0 then return nil, "The points in it don't add up to talents you can have." end
-        return "Imported", order, nil, "It came without an order, so this one is ours: the biggest tree first."
+        if #left > 0 then return nil, "The points in it don't form a valid build." end
+        return "Imported", order, nil, "It has no point order, so we used ours: the deepest tree first."
     end
     local t, why = CF.Profiles.Unpack(TAG, text)
     if why == "kind" then return nil, "That isn't a talent build." end
@@ -557,9 +558,9 @@ function T.Read(text)
     end
     local fixed, left = T.Repair(order)
     out = out + #left
-    if #fixed == 0 then return nil, "There are no points in it." end
+    if #fixed == 0 then return nil, "It has no points in it." end
     return CleanName(t.name) or "Imported", fixed, CleanNotes(t.notes),
-        out > 0 and Count(out, "point") .. " in it can't be taken and " .. (out == 1 and "was" or "were") .. " left out." or nil
+        out > 0 and Count(out, "point") .. " in it can't be taken and " .. (out == 1 and "was" or "were") .. " skipped." or nil
 end
 function T.Import(text)
     local name, order, notes, remark = T.Read(text)
@@ -572,10 +573,9 @@ end
 ---------------------------------------------------------------------------
 T.feature = CF:NewFeature("training", {
     key = "builds", label = "Talent builds", page = "talents", group = "Builds",
-    tip = "Plan talents on your class's trees at any level without spending anything, with the level each point comes at. "
-        .. "Save the talents you have, compare them, and share builds as text.",
+    tip = "Plan talent builds for any level without spending points, then save, compare and share them.",
     options = {
-        { label = "Open the planner", kind = "button", width = 140, click = function() T.Open() end, when = function(f) return f.active end },
+        { label = "Open planner", kind = "button", width = 140, click = function() T.Open() end, when = function(f) return f.active end },
     },
     Disable = function() if T.Close then T.Close() end end,
 })
@@ -591,14 +591,13 @@ end
 
 followed = CF:NewFeature("training", {
     key = "followed", label = "Follow a build", page = "talents", group = "Builds",
-    tip = "Pick a build in the planner, one for each of your two talent groups. You're told what to take when you level up, "
-        .. "and warned when your talents have moved away from it.",
+    tip = "Follow a build for each talent group, with a reminder of what to take next and a warning if you stray from it.",
     options = {
-        { label = "Choose a build", kind = "button", width = 130, click = function() T.Open() end, when = function(f) return f.active end },
-        { key = "alert", label = "Tell me what to take when I level up", default = true },
-        { key = "warn", label = "Warn me when my talents leave the build", default = true },
-        { key = "line", label = "Line with the next talent", kind = "choice", default = "points",
-          choices = { { "points", "With points to spend" }, { "always", "Always" }, { "never", "Never" } } },
+        { label = "Choose build", kind = "button", width = 130, click = function() T.Open() end, when = function(f) return f.active end },
+        { key = "alert", label = "Show my next talent when I level up", default = true },
+        { key = "warn", label = "Warn me when my talents don't match the build", default = true },
+        { key = "line", label = "Show next talent on screen", kind = "choice", default = "points",
+          choices = { { "points", "With unspent points" }, { "always", "Always" }, { "never", "Never" } } },
         { key = "size", label = "Text size", kind = "stepper", min = 10, max = 32, step = 1, big = 4, default = 15,
           when = function(f) return f:Opt("line") ~= "never" end },
     },
@@ -637,7 +636,7 @@ function followed:Draw()
     local s = b and how ~= "never" and not InCombatLockdown() and T.Status(b)
     local p = s and s.next[1]
     if not p or how == "points" and s.free < 1 then return self.text:Clear() end
-    local tail = s.free > 1 and ("  (%d points to spend)"):format(s.free) or s.free == 1 and "" or "  at level " .. p.level
+    local tail = s.free > 1 and ("  (%d unspent points)"):format(s.free) or s.free == 1 and "" or "  at level " .. p.level
     self.text:Say("Next talent: " .. PointText(p) .. tail, 0.4, 0.8, 1)
 end
 
@@ -663,7 +662,7 @@ function followed:Check()
     local names, nodes = {}, T.Tree().nodes
     for id, n in pairs(s.extra) do if nodes[id] then names[#names + 1] = T.Name(nodes[id]) .. (n > 1 and " x" .. n or "") end end
     table.sort(names)
-    CF.Alerts.Show({ key = "training.off", text = "Your talents left the build " .. b.name, color = { 1, 0.7, 0.2 }, seconds = 6 })
+    CF.Alerts.Show({ key = "training.off", text = "Your talents don't match the build " .. b.name, color = { 1, 0.7, 0.2 }, seconds = 6 })
     Say(("not in %s: %s. %s"):format(b.name, table.concat(names, ", "), T.Words(s)))
 end
 

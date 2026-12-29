@@ -104,7 +104,7 @@ UnitName = function(u) if u == "npc" then return "Trainer Tess" end return realN
 IsTradeskillTrainer = function() return true end
 GetTrainerServiceSkillLine = function() return "Alchemy" end
 GetNumTrainerServices = function() return 2 end
-GetTrainerServiceInfo = function(i) if i == 1 then return K.Get(2329).name, "available" end return "Something else", "available" end
+GetTrainerServiceInfo = function(i) if i == 1 then return K.Get(2329).name, "available" end return "Another purchase", "available" end
 GetTrainerServiceCost = function() return 1234 end
 GetTrainerServiceSkillReq = function() return "Alchemy", 5, true end
 U.GetTradeSkillDisplayName = nil

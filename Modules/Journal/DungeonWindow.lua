@@ -97,7 +97,7 @@ local function Better(g) return g and (g.want or (g.percent or 0) > 0.05) and no
 function J.WorthText(id)
     local g = gains[id]
     if not g then return "" end
-    if g.own then return W.C(GREY, "you have it") end
+    if g.own then return W.C(GREY, "collected") end
     if g.why and not g.late then return W.C(GREY, "not for you") end
     local text = ""
     if g.want then text = PICK end
@@ -113,13 +113,13 @@ local function ItemTip(tt, id, hint)
     local g = gains[id]
     if g and g.why then tt:AddLine(g.why, 1, 0.45, 0.45, true) end
     if g and g.want then tt:AddLine(g.want, 1, 0.82, 0) end
-    if g and g.unknown then tt:AddLine("It has an effect we can't weigh.", 0.6, 0.6, 0.6, true) end
+    if g and g.unknown then tt:AddLine("Has an effect we can't score.", 0.6, 0.6, 0.6, true) end
     tt:AddLine(" ")
     local classic
     for n, s in ipairs(X.Sources(id)) do
         if n <= 4 then tt:AddLine(X.SourceText(s), 1, 0.82, 0, true); classic = classic or s.classic end
     end
-    if classic then tt:AddLine("* known from WoW Classic; WoW Forever may differ", 0.6, 0.6, 0.6, true) end
+    if classic then tt:AddLine("* WoW Classic data; may differ in WoW Forever", 0.6, 0.6, 0.6, true) end
     tt:AddLine(hint or "Click: favorite. Shift-click: link.", 0.6, 0.6, 0.6)
 end
 local function Linked(id)
@@ -207,9 +207,9 @@ local function PlaceTip(tt, i)
     tt:AddLine(i.name, 1, 0.82, 0)
     tt:AddLine(("%s for %d, level %d%s"):format(i.raid and "Raid" or "Dungeon", i.size, i.min, i.max > i.min and " to " .. i.max or ""), 0.9, 0.9, 0.9)
     local done, n = J.Cleared(i)
-    if n > 0 then tt:AddLine(("%d of %d bosses killed by you%s"):format(n, #i.bosses, done and ", the last one too" or ""), 0.4, 0.87, 0.4) end
+    if n > 0 then tt:AddLine(("You've killed %d of %d bosses%s"):format(n, #i.bosses, done and ", including the final boss" or ""), 0.4, 0.87, 0.4) end
     for _, l in ipairs(J.Lockouts(i)) do
-        if l.mine then tt:AddLine(("You are saved to it for %s%s"):format(SecondsToTime and SecondsToTime(l.ends - time()) or "now",
+        if l.mine then tt:AddLine(("Saved for %s%s"):format(SecondsToTime and SecondsToTime(l.ends - time()) or "now",
             l.done and l.bosses and (": %d of %d"):format(l.done, l.bosses) or ""), 1, 0.45, 0.45) end
     end
 end
@@ -270,7 +270,7 @@ local function NewCard(body)
     c.tags:SetShadowOffset(1, -1)
     c.star = W.IconButton(c, "star", 24, function(self) Flip(self.kind, self.id) end)
     c.star:SetPoint("TOPRIGHT", -4, -4)
-    W.Tooltip(c.star, "Favorite: favorites come first")
+    W.Tooltip(c.star, "Favorite: shown first")
     local hl = c:CreateTexture(nil, "HIGHLIGHT")
     hl:SetPoint("TOPLEFT", 1, -1)
     hl:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -335,8 +335,8 @@ local function PlaceItem(i, level)
         right = (up and up > 0 and W.C(BETTER, up == 1 and "1 upgrade" or up .. " upgrades") .. "   " or "") .. (all > 0 and W.C(done == all and GREEN or GOLD, "! ") .. done .. "/" .. all or ""),
         tip = function(tt)
             PlaceTip(tt, i)
-            if all > 0 then tt:AddLine(("%d of %d quests done"):format(done, all), 0.9, 0.9, 0.9) end
-            if up and up > 0 then tt:AddLine(("%d items in there would be better than what you wear"):format(up), 0.4, 0.87, 0.4) end
+            if all > 0 then tt:AddLine(("%d of %d quests completed"):format(done, all), 0.9, 0.9, 0.9) end
+            if up and up > 0 then tt:AddLine(("%d upgrades for you"):format(up), 0.4, 0.87, 0.4) end
         end,
         onClick = function() OpenPlace(i) end,
     }
@@ -377,19 +377,19 @@ local function Sections()
         for id in pairs(Favs("item")) do items[#items + 1] = id end
         table.sort(items)
         for _, id in ipairs(items) do
-            few[#few + 1] = { kind = "item", id = id, name = (ItemText(id)), right = X.Have(id) and W.C(GREEN, "got it") or "",
-                tip = function(tt) ItemTip(tt, id, "Click: where it drops. Shift-click: link.") end,
+            few[#few + 1] = { kind = "item", id = id, name = (ItemText(id)), right = X.Have(id) and W.C(GREEN, "collected") or "",
+                tip = function(tt) ItemTip(tt, id, "Click: show source. Shift-click: link.") end,
                 onClick = function() if not Linked(id) then J.OpenJournal(id) end end }
         end
-        if #few > 0 then out[#out + 1] = { "Bosses and items you want", few } end
+        if #few > 0 then out[#out + 1] = { "Favorite Bosses and Items", few } end
     end
     local function Rest(i) return Kind(i) and not Fav("place", i.key) end
     if text ~= "" then Group("Found", Rest)
     elseif raids then Group("Raids", Rest)
     elseif feature:Opt("mine") then
-        Group("For your level", function(i) return Rest(i) and Fits(i, level) end)
-        Group("Coming up", function(i) return Rest(i) and i.min > level end)
-        Group("Below your level", function(i) return Rest(i) and i.max < level end)
+        Group("For Your Level", function(i) return Rest(i) and Fits(i, level) end)
+        Group("Upcoming", function(i) return Rest(i) and i.min > level end)
+        Group("Below Your Level", function(i) return Rest(i) and i.max < level end)
     else Group("Dungeons", Rest) end
     return out
 end
@@ -495,9 +495,9 @@ local function NewBoss(body, n)
         local mine, all = J.Kills(self.boss.name)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(self.boss.name, 1, 0.82, 0)
-        GameTooltip:AddLine(("Killed %d times by this character, %d by all of yours"):format(mine, all), 0.9, 0.9, 0.9)
-        if not (CF:Feature("journal", "bossKills") or {}).active then GameTooltip:AddLine("Counting boss kills is switched off.", 0.6, 0.6, 0.6) end
-        GameTooltip:AddLine(win.boss == self.pick and "Click: the loot of all of them" or "Click: only its loot", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(("Killed %d times by this character, %d by all your characters"):format(mine, all), 0.9, 0.9, 0.9)
+        if not (CF:Feature("journal", "bossKills") or {}).active then GameTooltip:AddLine("Boss kill counting is off.", 0.6, 0.6, 0.6) end
+        GameTooltip:AddLine(win.boss == self.pick and "Click: show loot from every boss" or "Click: show only this boss's loot", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function(self) self:Star(self:IsMouseOver()); GameTooltip:Hide() end)
@@ -538,7 +538,7 @@ local function DrawBosses()
         local mine, kills = J.Kills(b.name)
         local up = loot[b.name] and Count({ loot[b.name] })
         local r = Add(b.name, b.name, up and up > 0 and UpgradeText(up) or kills == 0 and "Not killed yet"
-            or mine == kills and ("Killed %d"):format(kills) or ("Killed %d, %d by all of yours"):format(mine, kills), BOSS)
+            or mine == kills and ("Killed %d"):format(kills) or ("Killed %d, %d account-wide"):format(mine, kills), BOSS)
         r.boss, r.star.id = b, b.name
         if win.boss == b.name then r.face:Set(J.Face(b), W.AccentForText())
         elseif kills > 0 then r.face:Set(J.Face(b), 0.36, 0.62, 0.4)
@@ -550,7 +550,7 @@ local function DrawBosses()
         local lists = {}
         for _, who in ipairs(others) do lists[#lists + 1] = loot[who] end
         local up = Count(lists)
-        local r = Add(OTHERS, "Other enemies", up and up > 0 and UpgradeText(up) or "Not its main bosses", BOSS)
+        local r = Add(OTHERS, "Trash Mobs", up and up > 0 and UpgradeText(up) or "Trash and other mobs", BOSS)
         r.face:Set(nil)
         if win.boss == OTHERS then r.face:Set(nil, W.AccentForText()) end
         r:Star()
@@ -583,11 +583,11 @@ local function LootRows(i)
         end
     end
     for _, b in ipairs(i.bosses) do Add(b.name, b.name, b.name) end
-    for _, who in ipairs(Others(i)) do Add(who, who == "" and "Anybody in there" or who, OTHERS) end
+    for _, who in ipairs(Others(i)) do Add(who, who == "" and "Any mob" or who, OTHERS) end
     local sort, rows = win.sorts.loot, {}
     for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, e.from, e.slot) end
-    return rows, ids, loot ~= nil, hidden > 0 and "Nothing that fits what you're looking for: see the switches below."
-        or win.boss and "Nobody has told us what it drops yet." or "Nobody has told us what's in there yet."
+    return rows, ids, loot ~= nil, hidden > 0 and "No loot matches your filters."
+        or win.boss and "No known loot yet." or "No data for this instance yet."
 end
 
 function DrawLoot()
@@ -635,26 +635,28 @@ local function FindRows()
             Draw()
         end)
     end
-    if #rows > FIND_MOST then out[#out + 1] = { cols = { W.C(GREY, ("and %d more: say more of the name, or pick a slot"):format(#rows - FIND_MOST)) } } end
+    if #rows > FIND_MOST then out[#out + 1] = { cols = { W.C(GREY, ("and %d more: refine the name or pick a slot"):format(#rows - FIND_MOST)) } } end
     return out, ids
 end
 local function DrawFind()
     local rows, ids = FindRows()
-    win.found:SetData(rows or {}, rows and (J.Loot(J.Instances()[1]) and "Nothing found." or "One moment...")
-        or "Type a part of an item's name, or pick a slot or a stat: every boss of every dungeon and raid is searched.")
+    win.found:SetData(rows or {}, rows and (J.Loot(J.Instances()[1]) and "No results." or "One moment...")
+        or "Search by item name, slot or stat across every dungeon and raid.")
     if not J.Loot(J.Instances()[1]) then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
-    if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "find" then win.found:SetData(FindRows() or {}, "Nothing found.") end end) end
+    if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "find" then win.found:SetData(FindRows() or {}, "No "
+        .. "results.") end end) end
 end
 
 ---------------------------------------------------------------------------
 -- Quests
 ---------------------------------------------------------------------------
 local QUESTS = { { 240, "LEFT", flex = true }, { 40, "RIGHT" }, { 150, "LEFT" }, { 170, "LEFT" } }
-local STATE = { ready = { 1, "Hand it in", GREEN }, active = { 2, "In your log", GOLD }, open = { 3, "You can take it", "ffffff" }, later = { 4, "Not yet", GREY },
-    done = { 5, "Done", GREEN }, never = { 6, "Not for you", GREY } }
+local STATE = { ready = { 1, "Ready to Turn In", GREEN }, active = { 2, "In Your Log", GOLD }, open = { 3, "Available", "ffffff" }, later = { 4, "Not "
+    .. "Yet Available", GREY },
+    done = { 5, "Done", GREEN }, never = { 6, "Unavailable to You", GREY } }
 
 local function DrawQuests()
-    if not (J.QuestsIn and J.Quest and J.QuestState) then return win.quests:SetData({}, "The quests aren't there.") end
+    if not (J.QuestsIn and J.Quest and J.QuestState) then return win.quests:SetData({}, "Quest data is unavailable.") end
     local rows = {}
     for _, id in ipairs(J.QuestsIn("i" .. at.map) or {}) do
         local q = J.Quest(id)
@@ -668,8 +670,8 @@ local function DrawQuests()
                 tip = function(tt)
                     tt:AddLine(q.name or "Quest " .. id, 1, 0.82, 0)
                     if type(why) == "string" then tt:AddLine(why, 0.9, 0.9, 0.9, true) end
-                    if q.classic then tt:AddLine("Known from WoW Classic; WoW Forever may differ.", 0.6, 0.6, 0.6, true) end
-                    if who and who.map then tt:AddLine("Click for the way to " .. (who.name or "whoever has it") .. ".", 0.6, 0.6, 0.6) end
+                    if q.classic then tt:AddLine("WoW Classic data; may differ in WoW Forever.", 0.6, 0.6, 0.6, true) end
+                    if who and who.map then tt:AddLine("Click for a waypoint to " .. (who.name or "the source") .. ".", 0.6, 0.6, 0.6) end
                 end,
                 onClick = function() if who and who.map and who.x and CF.Map then CF.Map.Go(who.map, who.x, who.y, who.name) end end,
             }
@@ -680,7 +682,7 @@ local function DrawQuests()
         if a.level ~= b.level then return a.level < b.level end
         return a.name < b.name
     end)
-    win.quests:SetData(rows, "Nobody has told us of any quests in there yet.")
+    win.quests:SetData(rows, "No known quests here yet.")
 end
 
 ---------------------------------------------------------------------------
@@ -688,18 +690,20 @@ end
 ---------------------------------------------------------------------------
 local ABOUT = { { 130, "LEFT" }, { 300, "LEFT", flex = true } }
 local HOW = {
-    enter = "%s: without it you can't get in", ["new"] = "%s: opens the gate to it", door = "%s: opens the way in, one in the group is enough",
-    window = "%s: straight in from Blackrock Mountain; without it the way is through Blackrock Depths",
+    enter = "%s: required to enter", ["new"] = "%s: opens the entrance gate", door = "%s: opens the entrance, only "
+        .. "one per group needed",
+    window = "%s: enter directly from Blackrock Mountain instead of through Blackrock Depths",
     back = "%s: opens the back entrance", inside = "%s: opens doors inside",
 }
 
 function J.GoToInstance(i)
     if i.entrance and CF.Map and CF.Map.Go then
-        if CF.Map.Go(i.entrance.map, i.entrance.x, i.entrance.y, i.name) == false then Say("the game takes no waypoint there.") return false end
+        if CF.Map.Go(i.entrance.map, i.entrance.x, i.entrance.y, i.name) == false then Say("can't set a waypoint there.") return false end
         return true
     end
     local zone = ZoneName(i.zone)
-    Say(("nobody has told us exactly where the entrance of %s is yet%s. Walk in once and it's known."):format(i.name, zone and ", only that it's in " .. zone or ""))
+    Say(("the entrance to %s isn't known yet%s. Enter it once to record it."):format(i.name, zone and ", "
+        .. "only that it's in " .. zone or ""))
     return false
 end
 
@@ -710,23 +714,28 @@ local function DrawAbout()
     end
     Add("Levels", at.min == at.max and tostring(at.min) or ("%d to %d"):format(at.min, at.max))
     Add("Players", tostring(at.size))
-    if at.entry then Add("To get in", "level " .. at.entry) end
-    Add("Entrance", (ZoneName(at.zone) or (at.zone and "Map " .. at.zone) or "Nobody has told us yet")
-        .. (at.entrance and (", %.1f, %.1f"):format(at.entrance.x * 100, at.entrance.y * 100) or at.zone and ", but not where exactly" or ""),
-        function() J.GoToInstance(at) end, at.entrance and "Click for the way there." or "Walk in once with this section on and it's known from then on.")
-    Add("Starts anew", at.days == 7 and "every week" or at.days and ("every %d days"):format(at.days) or "whenever the leader resets it with nobody inside")
+    if at.entry then Add("Attunement", "level " .. at.entry) end
+    Add("Entrance", (ZoneName(at.zone) or (at.zone and "Map " .. at.zone) or "Not known yet")
+        .. (at.entrance and (", %.1f, %.1f"):format(at.entrance.x * 100, at.entrance.y * 100) or at.zone and ", exact "
+            .. "location unknown" or ""),
+        function() J.GoToInstance(at) end, at.entrance and "Click for a waypoint." or "Enter it once with this on to "
+            .. "record the location.")
+    Add("Resets", at.days == 7 and "weekly" or at.days and ("every %d days"):format(at.days) or "when the leader "
+        .. "resets it with no one inside")
     for _, n in ipairs(at.needs) do
         local name = n.kind == "item" and Text(C_Item.GetItemNameByID(n.id)) or n.name
         local have = n.kind == "item" and X.Have(n.id) or n.kind == "quest" and C_QuestLog.IsQuestFlaggedCompleted and Plain(C_QuestLog.IsQuestFlaggedCompleted(n.id))
         Add(n.kind == "item" and "Key" or "Quest", HOW[n.how]:format(W.C(have and GREEN or RED, name)) .. (n.how == "new" and "" or " *"), nil,
-            (have and (n.kind == "item" and "You have it." or "You have done it.") or n.kind == "item" and "You don't have it on you or in the bank." or "You haven't done it.")
-            .. (n.how == "new" and "" or " Known from WoW Classic."))
+            (have and (n.kind == "item" and "You have it." or "Completed.") or n.kind == "item" and "Not in your "
+                .. "bags or bank." or "Not "
+                .. "completed.")
+            .. (n.how == "new" and "" or " WoW Classic data."))
     end
     for _, r in ipairs(at.reps) do
-        Add("Reputation", ("%s, up to %s *"):format(r.name, r.standing), nil, "Earned by killing in there. Known from WoW Classic.")
+        Add("Reputation", ("%s, up to %s *"):format(r.name, r.standing), nil, "Earned from kills inside. WoW Classic data.")
         for _, who in ipairs(r.from) do
             Add("", ("%s%s *"):format(who.name, ZoneName(who.map) and ", " .. ZoneName(who.map) or ""), function() if who.map and CF.Map then CF.Map.Go(who.map, who.x, who.y, who.name) end end,
-                "Has things for that reputation. Click for the way there.")
+                "Has rewards for this reputation. Click for a waypoint.")
         end
     end
     local locks = J.Lockouts(at)
@@ -736,17 +745,17 @@ local function DrawAbout()
     end
     for n, c in ipairs(J.BeenHere(at)) do
         if n > 8 then break end
-        Add(n == 1 and "Been here" or "", ("%s: %d of %d bosses"):format(c.name, c.bosses, #at.bosses))
+        Add(n == 1 and "Visited" or "", ("%s: %d of %d bosses"):format(c.name, c.bosses, #at.bosses))
     end
-    if #locks == 0 and at.raid then Add("Saved", "none of your characters we know of") end
+    if #locks == 0 and at.raid then Add("Saved", "no characters found") end
     win.about:SetData(rows)
 end
 
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find loot" }, { "runs", "Your runs" } }
-local TABS = { { "loot", "Loot" }, { "quests", "Quests" }, { "about", "About it" } }
+local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find Loot" }, { "runs", "Your Runs" } }
+local TABS = { { "loot", "Loot" }, { "quests", "Quests" }, { "about", "Overview" } }
 local TOP, SIDE = 58, 236       -- under the tabs at the top, and the bosses' column
 local BANNER, LOW = 186, 158    -- how high a place's picture is, and where what's under its name starts
 
@@ -876,7 +885,7 @@ local function Make()
     win.grid.body:SetScript("OnSizeChanged", function(_, w) if w ~= win.gridWide then win.gridWide = w; DrawSoon() end end)
     win.nothing = W.Text(win.browse, 13, 0.6, 0.63, 0.67)
     win.nothing:SetPoint("TOP", 0, -40)
-    win.nothing:SetText("Nothing by that name.")
+    win.nothing:SetText("No results.")
 
     -- One of them
     win.detail = Part()
@@ -907,12 +916,12 @@ local function Make()
         W.Tooltip(b, tip)
         return b
     end
-    win.way = W.Primary(Act("The way there", "map", "Points the way to the entrance.", function() J.GoToInstance(at) end))
+    win.way = W.Primary(Act("Waypoint", "map", "Sets a waypoint to the entrance.", function() J.GoToInstance(at) end))
     W.OnAccent(function() win.way.icon:SetVertexColor(W.OnAccentText()) end)
     win.way:SetPoint("TOPRIGHT", -4, -48)
-    win.fav = Act("Favorite", "star", "Favorites come first. Click the star of a boss, or an item, to make it one too.", function() Flip("place", at.key) end)
+    win.fav = Act("Favorite", "star", "Click a boss's star or an item to favorite it. Favorites are listed first.", function() Flip("place", at.key) end)
     win.fav:SetPoint("RIGHT", win.way, "LEFT", -8, 0)
-    win.group = Act("Find a group", "lfg", "Opens the page of Group Finder.", function() CF.Open("lfg") end)
+    win.group = Act("Find a group", "lfg", "Opens the Group Finder.", function() CF.Open("lfg") end)
     win.group:SetPoint("RIGHT", win.fav, "LEFT", -8, 0)
     local low = LOW - TOP
     win.bosses = W.Scroll(d)
@@ -935,7 +944,7 @@ local function Make()
         if key then win.parts[key] = { head, list } end
         return list
     end
-    win.loot = List(d, "loot", LOOT, { "Item", "Boss", "Slot", "Drops", "For you" }, SIDE + 16, low + 32, { "loot", LOOT_BY })
+    win.loot = List(d, "loot", LOOT, { "Item", "Boss", "Slot", "Drops", "Upgrade" }, SIDE + 16, low + 32, { "loot", LOOT_BY })
     win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 32)
     win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 32)
 
@@ -946,7 +955,8 @@ local function Make()
 
     -- An item anywhere
     win.finder = Part()
-    win.found = List(win.finder, nil, { LOOT[1], { 320, "LEFT" }, LOOT[4], LOOT[5] }, { "Item", "Who and where", "Drops", "For you" }, 0, 36, { "found", { "item", "from", "drops", "you" } })
+    win.found = List(win.finder, nil, { LOOT[1], { 320, "LEFT" }, LOOT[4], LOOT[5] }, { "Item", "Source", "Drops", "For "
+        .. "You" }, 0, 36, { "found", { "item", "from", "drops", "you" } })
     if not SLOTS then
         SLOTS, STATS = { { 0, "Any" } }, { { "", "Any" } }
         for _, slot in ipairs({ 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 13, 16, 17, 18 }) do SLOTS[#SLOTS + 1] = { slot, X.SlotName(slot) } end
@@ -962,13 +972,13 @@ local function Make()
     local function Filter(key, label, tip)
         return W.Check(win, label, function() return feature:Opt(key) end, function(v) feature:SetOpt(key, v) end, tip)
     end
-    win.usable = Filter("usable", "Only what I can use", "Loot and quests, now or at a higher level.")
+    win.usable = Filter("usable", "Usable only", "Loot and quests you can use now or at a higher level.")
     win.usable:SetPoint("BOTTOMLEFT", 18, 13)
-    win.missing = Filter("missing", "Only what I don't have")
+    win.missing = Filter("missing", "Hide collected")
     win.missing:SetPoint("LEFT", win.usable, "RIGHT", 28, 0)
     win.note = W.Text(win, 12, unpack(W.FAINT))
     win.note:SetPoint("BOTTOMRIGHT", -18, 17)
-    win.note:SetText("* only known from WoW Classic      ? has an effect we can't weigh")
+    win.note:SetText("* WoW Classic data      ? has an effect we can't score")
     local foot = W.Divider(win)
     foot:SetPoint("BOTTOMLEFT", 1, 43)
     foot:SetPoint("BOTTOMRIGHT", -1, 43)
@@ -1002,7 +1012,7 @@ function J.OpenJournal(what)
                     boss = s.kind == "boss" and J.Boss(s.name) or nil
                 end
             end
-            if not i then Say("nobody has told us of a dungeon or raid it drops in.") return false end
+            if not i then Say("no known dungeon or raid drops that.") return false end
         else
             i = J.Instance(what) or J.FindInstance(what)
             if not i then boss, i = J.Boss(what) end
@@ -1012,7 +1022,7 @@ function J.OpenJournal(what)
                     for _, b in ipairs(one.bosses) do if not i and b.name:lower():find(text, 1, true) then boss, i = b, one end end
                 end
             end
-            if not i then Say(("no dungeon, raid or boss called \"%s\"."):format(tostring(what))) return false end
+            if not i then Say(("no dungeon, raid or boss is called \"%s\"."):format(tostring(what))) return false end
         end
         at, win.view, win.boss, win.tab = i, "place", boss and boss.name or nil, "loot"
         win.item = type(what) == "number" and what or nil
@@ -1044,7 +1054,7 @@ local key = CreateFrame("Button", "ConvrgeForeverDungeons", UIParent)
 key:SetSize(1, 1)
 key:EnableMouse(false)
 key:SetScript("OnClick", function() if win and win:IsShown() then win:Hide() else J.OpenJournal() end end)
-_G["BINDING_NAME_CLICK ConvrgeForeverDungeons:LeftButton"] = "Open dungeons & raids"
+_G["BINDING_NAME_CLICK ConvrgeForeverDungeons:LeftButton"] = "Open dungeon journal"
 
 -- Other gear, weights or picks: what an item is to you is asked anew.
 X.OnLists(function() wipe(gains); DrawSoon() end)
@@ -1053,17 +1063,15 @@ J.OnKills(DrawSoon)
 local function Soon() DrawSoon() end
 local function Mine() wipe(gains); DrawSoon() end
 feature = CF:NewFeature("journal", {
-    key = "dungeonJournal", label = "Dungeon window", page = "dungeons", group = "The window",
-    tip = "Every dungeon and raid with levels, bosses, what each drops and what that would do for you, quests, reputations, keys, the way to the entrance and who is saved to it: "
-        .. "/cf dungeons, or a key binding. Loot is what WoW Forever's own data says where it does, and WoW Classic's (marked *) where it doesn't. "
-        .. "What it's worth to you comes from your stat weights (Upgrades & Best In Slot).",
+    key = "dungeonJournal", label = "Dungeon journal", page = "dungeons", group = "Dungeon Journal",
+    tip = "Shows levels, bosses, loot, quests, keys and lockouts for every dungeon and raid. Opens with /cf dungeons.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() J.OpenJournal() end, when = function(f) return f.active end },
-        { key = "mine", label = "Dungeons for my level first", default = true },
-        { key = "usable", label = "Only loot I can use", default = false },
-        { key = "missing", label = "Only loot I don't have", default = false },
-        { label = "Forget my favorites", kind = "button", width = 150, click = function() if M.db then M.db.favorites = nil end; DrawSoon() end },
-        { kind = "note", label = "The game's own adventure guide isn't part of WoW Forever, so there's nothing of it to open, and no maps of dungeons to show." },
+        { key = "mine", label = "List dungeons for my level first", default = true },
+        { key = "usable", label = "Only show usable loot", default = false },
+        { key = "missing", label = "Hide loot I already have", default = false },
+        { label = "Clear favorites", kind = "button", width = 150, click = function() if M.db then M.db.favorites = nil end; DrawSoon() end },
+        { kind = "note", label = "WoW Forever doesn't include the default Adventure Guide or its dungeon maps." },
     },
     Enable = function() J.LookAtBosses("journal", true) end,
     events = { UPDATE_INSTANCE_INFO = Soon, BAG_UPDATE_DELAYED = Mine, PLAYER_LEVEL_UP = Mine, GET_ITEM_INFO_RECEIVED = Soon, PLAYER_REGEN_ENABLED = Soon },
@@ -1096,7 +1104,7 @@ local function MapButton(front, n)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         PlaceTip(GameTooltip, self.place)
-        GameTooltip:AddLine(feature.active and "Click for its bosses and loot" or "Click for the way there", 0.4, 0.8, 0.4)
+        GameTooltip:AddLine(feature.active and "Click to view bosses and loot" or "Click for a waypoint", 0.4, 0.8, 0.4)
         GameTooltip:Show()
     end)
     b:SetScript("OnLeave", GameTooltip_Hide)
@@ -1145,9 +1153,9 @@ end
 
 local watching
 onMap = CF:NewFeature("journal", {
-    key = "worldMapList", label = "Dungeons beside the world map", page = "dungeons", group = "The window",
-    tip = "The dungeons and raids of the zone you're looking at, in a corner of the world map, the new ones too. A click opens the one you want.",
-    options = { { key = "corner", label = "Corner", kind = "choice", choices = CORNERS, default = "TOPRIGHT" } },
+    key = "worldMapList", label = "Dungeon list on the world map", page = "dungeons", group = "Dungeon Journal",
+    tip = "Lists the current zone's dungeons and raids in a corner of the map. Click one to open it.",
+    options = { { key = "corner", label = "Map corner", kind = "choice", choices = CORNERS, default = "TOPRIGHT" } },
     events = { PLAYER_LEVEL_UP = MapAgain, PLAYER_ENTERING_WORLD = MapAgain },
     Enable = function(f)
         if not watching and CF.Map and CF.Map.Watch then watching = true; CF.Map.Watch(f, MapList) end

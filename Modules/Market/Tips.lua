@@ -135,16 +135,17 @@ local function PriceLines(tt, x)
             if x.source == "guild" then notes[1] = "from your guild" end
             if x.at and f:Opt("age") then notes[#notes + 1] = Ago(x.at) end
             local off = usual and usual > 0 and floor((x.market / usual - 1) * 100 + 0.5) or 0
-            local after = off <= -10 and (" |cff66dd66(%d%% below usual)|r"):format(-off) or off >= 10 and (" |cffff9966(%d%% above usual)|r"):format(off) or nil
+            local after = off <= -10 and (" |cff66dd66(%d%% below market)|r"):format(-off) or off >= 10 and (" "
+                .. "|cffff9966(%d%% above market)|r"):format(off) or nil
             local grey = x.at and time() - x.at > WEEK and 0.7 or 1
             Say("Auction house", notes[1] and table.concat(notes, ", "), x.market, after, grey, grey, grey)
         elseif f:Opt("unknown") then Line(tt, "Auction house", "no price yet", 0.6, 0.6, 0.6) end
-        if usual then Say("Usual price", nil, usual, nil, 0.85, 0.85, 0.85) end
+        if usual then Say("Market price", nil, usual, nil, 0.85, 0.85, 0.85) end
     end
-    if f:Opt("vendor") and x.vendor and x.vendor > 0 and not x.gameVendor and not x.others then Say("Vendor pays you", nil, x.vendor) end
+    if f:Opt("vendor") and x.vendor and x.vendor > 0 and not x.gameVendor and not x.others then Say("Vendor price", nil, x.vendor) end
     if f:Opt("rate") then
         local sold, expired = A.Ledger.Rate(x.key)
-        if sold + expired > 0 then Line(tt, "Your auctions that sold", ("%d of %d"):format(sold, sold + expired), 0.85, 0.85, 0.85) end
+        if sold + expired > 0 then Line(tt, "Sell rate", ("%d of %d"):format(sold, sold + expired), 0.85, 0.85, 0.85) end
     end
 end
 
@@ -193,7 +194,7 @@ local function CrateLines(tt, x)
     local o = A.Orders.Of(x.id, x.data)
     if not o then return end
     tt:AddLine(" ")
-    tt:AddLine((o.kind == "crates" and "Fill it with one of these" or "It asks for") .. (o.at and (" |cff999999(prices from %s)|r"):format(Ago(o.at)) or ""), LABEL[1], LABEL[2], LABEL[3])
+    tt:AddLine((o.kind == "crates" and "Fill it with one of these" or "Requires") .. (o.at and (" |cff999999(prices from %s)|r"):format(Ago(o.at)) or ""), LABEL[1], LABEL[2], LABEL[3])
     for _, b in ipairs(o.options) do
         for _, n in ipairs(b.needs) do
             local text = n.price and A.Money(n.price * n.n) or "|cff999999no price|r"
@@ -202,12 +203,12 @@ local function CrateLines(tt, x)
         end
     end
     local b = o.options[1]
-    if #b.needs > 1 and b.whole then Line(tt, "All of it", A.Money(b.whole)) end
+    if #b.needs > 1 and b.whole then Line(tt, "Full bundle", A.Money(b.whole)) end
     if b.cost and b.whole and b.cost > 0 and b.cost < b.whole then
         local need = b.missing[1]
-        Line(tt, #b.missing == 1 and ("Still to buy: %d %s"):format(need[2], W.ItemName(need[1])) or "Still to buy", A.Money(b.cost), 0.85, 0.85, 0.85)
+        Line(tt, #b.missing == 1 and ("Still needed: %d %s"):format(need[2], W.ItemName(need[1])) or "Still needed", A.Money(b.cost), 0.85, 0.85, 0.85)
     end
-    if o.priced == 0 then tt:AddLine("Scan the auction house to see what these go for.", 0.6, 0.6, 0.6) end
+    if o.priced == 0 then tt:AddLine("Scan the auction house to see prices.", 0.6, 0.6, 0.6) end
 end
 
 local takers
@@ -221,7 +222,7 @@ local function HandInLine(tt, x)
             end
         end
     end
-    if takers[x.id] then Line(tt, "Can be handed in", takers[x.id]) end
+    if takers[x.id] then Line(tt, "Turns in for", takers[x.id]) end
 end
 
 local drawn = setmetatable({}, { __mode = "k" })
@@ -256,28 +257,30 @@ local function Hook()
 end
 
 price = CF:NewFeature("market", {
-    key = "priceTips", label = "Prices on tooltips", page = PAGE, group = "Tooltips",
-    tip = "What an item goes for at the auction house and when that was seen, what it usually goes for, and what a vendor pays you. From your "
-        .. "own scans, and from other addons that know prices.",
+    key = "priceTips", label = "Prices in tooltips", page = PAGE, group = "Tooltips",
+    tip = "Shows an item's auction price, market price and vendor price, with how old the data is.",
     options = {
-        { key = "stack", label = "For a stack, show", kind = "choice", default = "EACH", tip = "Hold Shift to see the other one.",
-          choices = { { "EACH", "Price for one" }, { "STACK", "Price for the stack" }, { "BOTH", "Both" } } },
-        { key = "usual", label = "Usual price", tip = "The middle of the last 14 days you have prices for. The auction price also says when it's far from it.", default = true },
-        { key = "vendor", label = "What a vendor pays you", default = true },
-        { key = "age", label = "Say how old the auction price is", default = true },
+        { key = "stack", label = "For stacks, show", kind = "choice", default = "EACH", tip = "Hold Shift to see the "
+            .. "other one.",
+          choices = { { "EACH", "Unit price" }, { "STACK", "Stack price" }, { "BOTH", "Both" } } },
+        { key = "usual", label = "Market price", tip = "The median price over the last 14 days. Also flags auction prices "
+            .. "far from it.", default = true },
+        { key = "vendor", label = "Vendor price", default = true },
+        { key = "age", label = "Age of the auction price", default = true },
         { key = "unknown", label = "Say when there's no price", default = false },
-        { key = "rate", label = "How many of my auctions of it sold", tip = "Out of all that ran out or sold. Needs the ledger.", default = false },
-        { key = "style", label = "Money as", kind = "choice", default = "COINS", choices = { { "COINS", "Coins" }, { "TEXT", "Letters" } } },
-        { key = "round", label = "Round big sums", tip = "Whole silver from 1 gold, whole gold from 100.", default = true },
-        { key = "leave", label = "Leave price lines to Auctionator or TSM when they're on", default = true,
-          tip = "They write the same lines themselves. The usual price and the vendor's then aren't shown by us either." },
+        { key = "rate", label = "My sell rate", tip = "How many of your auctions sold. Requires the "
+            .. "ledger.", default = false },
+        { key = "style", label = "Gold format", kind = "choice", default = "COINS", choices = { { "COINS", "Coin icons" }, { "TEXT", "Letters (g s c)" } } },
+        { key = "round", label = "Round large amounts", tip = "To silver from 1 gold, to gold from 100.", default = true },
+        { key = "leave", label = "Hide if Auctionator or TSM is running", default = true,
+          tip = "They already add these lines. Also hides our market and vendor prices." },
     },
     Enable = Hook,
 })
 
 vendors = CF:NewFeature("market", {
-    key = "soldByVendors", label = "What vendors sell it for", page = PAGE, group = "Tooltips",
-    tip = "When vendors always have an item, what they ask for it. Learned from the vendors you visit, and for materials from the game's tables.",
+    key = "soldByVendors", label = "Vendor cost", page = PAGE, group = "Tooltips",
+    tip = "Shows what vendors charge for items they always stock. Learned as you visit them.",
     events = {
         MERCHANT_SHOW = function()
             if not (C_MerchantFrame and C_MerchantFrame.GetItemInfo and GetMerchantNumItems and GetMerchantItemID) then return end
@@ -296,26 +299,25 @@ vendors = CF:NewFeature("market", {
 })
 
 craft = CF:NewFeature("market", {
-    key = "craftCost", label = "Materials cost and profit", page = PAGE, group = "Tooltips",
-    tip = "On anything that can be crafted: what the materials for one cost at the auction house or a vendor, whichever is cheaper, and what you'd "
-        .. "make or lose by selling it. The cheapest recipe counts.",
+    key = "craftCost", label = "Crafting cost and profit", page = PAGE, group = "Tooltips",
+    tip = "Shows the cheapest materials cost for crafted items, and your profit or loss from selling them.",
     options = {
-        { key = "who", label = "Show it for", kind = "choice", default = "ALL", choices = { { "ALL", "Every recipe" }, { "MINE", "Recipes I know" } } },
-        { key = "profit", label = "Profit or loss if I make and sell it", tip = "The auction price less the auction house's cut and the materials.", default = true },
+        { key = "who", label = "Show for", kind = "choice", default = "ALL", choices = { { "ALL", "All recipes" }, { "MINE", "Known "
+            .. "recipes" } } },
+        { key = "profit", label = "Profit or loss", tip = "Auction price minus the cut and materials.", default = true },
     },
     Enable = Hook,
 })
 
 crates = CF:NewFeature("market", {
     key = "crateTips", label = "Cheapest way to fill a crate", page = PAGE, group = "Tooltips",
-    tip = "On a waylaid crate: every bundle it takes, how many you have, and what the whole bundle goes for by the last prices seen, the cheapest first. "
-        .. "What you have counts too, since you could sell it instead. On a craftsman's writ: what its item goes for.",
+    tip = "Ranks every bundle a waylaid crate accepts by cost, and shows how much you have. Also prices craftsman's writs.",
     Enable = Hook,
 })
 
 handIns = CF:NewFeature("market", {
-    key = "handInTips", label = "Can be handed in for reputation", page = PAGE, group = "Tooltips",
-    tip = "Names the faction or place that takes an item in a repeatable quest.",
+    key = "handInTips", label = "Reputation turn-ins", page = PAGE, group = "Tooltips",
+    tip = "Shows which faction accepts the item in a repeatable quest.",
     Enable = Hook,
 })
 
@@ -424,22 +426,22 @@ local function BackpackLines()
     if not (tt:IsShown() and tt.GetOwner and tt:GetOwner() == button) then return end
     local sum, unknown = BagWorth()
     tt:AddLine(" ")
-    Line(tt, "Your bags are worth", A.Money(sum))
+    Line(tt, "Bag value", A.Money(sum))
     local bank = bags:Opt("bank") and BankWorth()
-    if bank then Line(tt, "Your bank, as last seen, is worth", A.Money(bank)) end
-    if unknown > 0 then tt:AddLine(("Without %d %s that %s no price yet"):format(unknown, unknown == 1 and "stack" or "stacks", unknown == 1 and "has" or "have"), 0.6, 0.6, 0.6) end
+    if bank then Line(tt, "Bank value (last visit)", A.Money(bank)) end
+    if unknown > 0 then tt:AddLine(("%d %s that %s no price yet"):format(unknown, unknown == 1 and "stack" or "stacks", unknown == 1 and "has" or "have"), 0.6, 0.6, 0.6) end
     tt:Show()
 end
 
 local bagHooks
 bags = CF:NewFeature("market", {
-    key = "bagWorth", label = "What my bags are worth", page = PAGE, group = "Worth",
-    tip = "The better of the auction house and a vendor for everything you carry; soulbound things count what a vendor pays.",
+    key = "bagWorth", label = "Bag value", page = PAGE, group = "Worth",
+    tip = "Totals your bags at the higher of auction and vendor price. Soulbound items use vendor price.",
     options = {
-        { key = "where", label = "Show it", kind = "choice", default = "BAGS",
-          choices = { { "BAGS", "Over the open bags" }, { "FREE", "On the screen (/cf move)" }, { "NONE", "Only on the tooltip" } } },
-        { key = "backpack", label = "On the backpack's tooltip", default = true },
-        { key = "bank", label = "With the bank, as Stash last saw it", default = false },
+        { key = "where", label = "Show", kind = "choice", default = "BAGS",
+          choices = { { "BAGS", "Above your open bags" }, { "FREE", "On the screen (/cf move)" }, { "NONE", "Tooltip only" } } },
+        { key = "backpack", label = "Show in the backpack tooltip", default = true },
+        { key = "bank", label = "Include the bank (from Stash)", default = false },
         { key = "size", label = "Text size", kind = "stepper", min = 9, max = 24, step = 1, big = 3, default = 12 },
     },
     events = { BAG_UPDATE_DELAYED = Soon, PLAYER_ENTERING_WORLD = Soon, BANKFRAME_CLOSED = Soon },
@@ -508,8 +510,8 @@ local function DrawMail(f)
     end
     local parts = {}
     if items > 0 then parts[1] = "Items worth " .. A.Money(items) end
-    if coins > 0 then parts[#parts + 1] = "Money " .. A.Money(coins) end
-    if pay > 0 then parts[#parts + 1] = ("%d to pay for, not counted"):format(pay) end
+    if coins > 0 then parts[#parts + 1] = "Gold " .. A.Money(coins) end
+    if pay > 0 then parts[#parts + 1] = ("%d COD, not counted"):format(pay) end
     note.label:SetText(table.concat(parts, "   "))
     note:SetSize(note.label:GetStringWidth() + 16, 22)
     note:Show()
@@ -520,8 +522,8 @@ local function MailSoon(f)
     f:After(0.3, function() f.soon = nil; DrawMail(f) end)
 end
 mail = CF:NewFeature("market", {
-    key = "mailWorth", label = "What my mail is worth", page = PAGE, group = "Worth",
-    tip = "Under the mailbox: what the items in it would bring, and the money waiting. What has to be paid for isn't counted.",
+    key = "mailWorth", label = "Mail value", page = PAGE, group = "Worth",
+    tip = "Shows the total value of items and gold in your mailbox. COD mail isn't counted.",
     events = { MAIL_SHOW = MailSoon, MAIL_INBOX_UPDATE = MailSoon },
     Enable = function(f) f.soon = nil; DrawMail(f) end,
     Disable = function() if note then note:Hide() end end,

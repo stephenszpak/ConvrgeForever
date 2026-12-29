@@ -80,7 +80,7 @@ local before = S.Sig((S.Capture({})))
 local p = S.Plan(set, how)
 assert(#p.place == 4 and #p.clear == 1 and #p.make == 1 and #p.left == 0 and p.unknown == 1)
 local text = S.Preview(p)
-assert(text:find("Bolt (Rank 3)", 1, true) and text:find("Heal (Rank 1)", 1, true) and text:find("emptied") and text:find("Zap"))
+assert(text:find("Bolt (Rank 3)", 1, true) and text:find("Heal (Rank 1)", 1, true) and text:find("cleared") and text:find("Zap"))
 assert(S.Sig((S.Capture({}))) == before, "looking changes nothing")
 
 -- Not in combat, not with something on the cursor, not in a loading screen
@@ -127,7 +127,7 @@ assert(S.Load(set, how, "x"))
 -- No room for a macro
 for i = 1, 119 do T.macros.account[i] = { "M" .. i, 1, "/x" } end
 T.macros.account[120], T.actions[3] = { "N", 1, "/x" }, { "item", 77 }
-p = S.Plan(set, how); assert(p.left[1].key == 3 and p.left[1].why:find("no room"))
+p = S.Plan(set, how); assert(p.left[1].key == 3 and p.left[1].why:find("no free"))
 S.Load(set, how, "x"); assert(Kind(3) == "item:77")
 T.macros.account = {}
 

@@ -26,7 +26,7 @@ K.Disenchant = E
 local PAGE = "enchanting"
 local ENCHANTING, DISENCHANT = 333, 13262
 local WEAPON, ARMOR = 2, 4
-local QUALITY = { [2] = "Green", [3] = "Blue", [4] = "Purple" }
+local QUALITY = { [2] = "Uncommon", [3] = "Rare", [4] = "Epic" }
 
 local function Num(v) v = Plain(v); return type(v) == "number" and v or nil end
 local function Text(v) v = Plain(v); return type(v) == "string" and v ~= "" and v or nil end
@@ -61,7 +61,7 @@ end
 
 function E.Of(id, link)
     local known, _, _, equip, _, class = C_Item.GetItemInfoInstant(id)
-    if not known then return nil, "not known to the game yet" end
+    if not known then return nil, "not loaded yet" end
     if class ~= WEAPON and class ~= ARMOR then return nil, "not a weapon or armor" end
     local _, _, quality, level = C_Item.GetItemInfo(link or id)
     quality, level = Num(quality), Num(level)
@@ -88,7 +88,7 @@ end
 
 local function Amount(g) return g[3] == g[4] and tostring(g[3]) or g[3] .. "-" .. g[4] end
 local function GivesText(of)
-    if not of.gives then return "not known" end
+    if not of.gives then return "unknown" end
     local parts = {}
     for _, g in ipairs(of.gives) do
         parts[#parts + 1] = ("%s %s%s"):format(Amount(g), W.ItemName(g[1]), g[2] < 100 and (" (%d%%)"):format(g[2]) or "")
@@ -125,18 +125,18 @@ end
 local function Stays(f, s)
     local of, why = E.Of(s.id, s.link)
     if not of then return why end
-    if not QUALITY[s.quality] or not f:Opt("q" .. s.quality) then return "you didn't tick its quality" end
-    if of.skill > (Skill() or 0) then return "it takes Enchanting " .. of.skill end
+    if not QUALITY[s.quality] or not f:Opt("q" .. s.quality) then return "quality not selected" end
+    if of.skill > (Skill() or 0) then return "requires Enchanting " .. of.skill end
     if f:Opt("bound") and not s.bound then return "not soulbound" end
     if Ignored()[s.id] then return "on your ignore list" end
     for _, kind in ipairs({ "bank", "mail" }) do
         if L.Marks.Get(kind, s.id) then return "marked for the " .. kind end
     end
-    if L.Refundable(s.bag, s.slot) then return "a vendor would still take it back" end
+    if L.Refundable(s.bag, s.slot) then return "still refundable" end
     why = CF.Protect.Why(s.id, s.bag, s.slot)
     if why then return why end
     local worth, whole = E.Worth(of), Whole(s)
-    if f:Opt("worth") and worth and whole > worth then return "worth more whole", of end
+    if f:Opt("worth") and worth and whole > worth then return "worth more intact", of end
     return nil, of
 end
 
@@ -191,9 +191,9 @@ function Fill(f)
             s.worth and L.Money(s.worth) or W.C(W.GREY, "?"), s.whole > 0 and L.Money(s.whole) or W.C(W.GREY, "-") },
             onClick = function() picked = { bag = s.bag, slot = s.slot, id = s.id }; Fill(f) end }
     end
-    win.list:SetData(rows, not Skill() and "This character isn't an enchanter." or "Nothing in your bags fits the options.")
-    win.note:SetText(note and W.C(W.YELLOW, note) or left > 0 and ("%d left out: worth more as they are."):format(left)
-        or "Click a line to do that one next. Gear in your sets and on your keep list isn't here.")
+    win.list:SetData(rows, not Skill() and "This character isn't an enchanter." or "Nothing in your bags matches your options.")
+    win.note:SetText(note and W.C(W.YELLOW, note) or left > 0 and ("%d skipped: worth more intact."):format(left)
+        or "Click a row to do it next. Gear in your sets or on your keep list is never listed.")
 end
 
 -- Is the item shown still the one in that slot, and fine to go? Asked in the click itself.
@@ -201,11 +201,13 @@ local function Check(f)
     local s = win.next
     if not (f.active and win:IsShown() and s) then return nil end
     if GetTime() < (win.ready or 0) then return nil end
-    if Plain((UnitCastingInfo("player"))) or CursorHasItem() or (SpellIsTargeting and SpellIsTargeting()) then return nil, "Finish what you're doing first." end
+    if Plain((UnitCastingInfo("player"))) or CursorHasItem() or (SpellIsTargeting and SpellIsTargeting()) then return nil, "You're "
+        .. "busy right now." end
     local now = L.Still(s.bag, s.slot, s.id, s.n) and L.Stack(s.bag, s.slot)
-    if not now or now.link ~= s.link or now.quality ~= s.quality then return nil, "Your bags changed. Look again before you click." end
+    if not now or now.link ~= s.link or now.quality ~= s.quality then return nil, "Your bags changed. Check again before "
+        .. "you click." end
     local why = Stays(f, now)
-    if why then return nil, "That one stays: " .. why .. "." end
+    if why then return nil, "That item is protected: " .. why .. "." end
     return s
 end
 
@@ -247,7 +249,7 @@ local function Window(f)
     W.Flat(go, 0.12, 0.12, 0.12, 1, 0.24, 0.24, 0.24, 1)
     go.text = W.Text(go, 12, 1, 1, 1)
     go.text:SetPoint("CENTER")
-    go.text:SetText("Disenchant this one")
+    go.text:SetText("Disenchant")
     go:RegisterForClicks("AnyUp")               -- once per click, whatever the game's setting for keys says
     go:SetAttribute("useOnKeyDown", false)
     go:SetAttribute("spell", DISENCHANT)
@@ -269,17 +271,17 @@ local function Window(f)
         end
     end)
     go:SetScript("PostClick", Disarm)
-    W.Tooltip(go, "Disenchants the item shown above, and only that. One click, one item.")
-    win.keep = W.Button(win, "Ignore it", 100, 26, function()
+    W.Tooltip(go, "Disenchants only the item shown above. One click, one item.")
+    win.keep = W.Button(win, "Ignore", 100, 26, function()
         if win.next then Ignored()[win.next.id] = true; Fill(f) end
     end)
     win.keep:SetPoint("LEFT", go, "RIGHT", 8, 0)
-    W.Tooltip(win.keep, "Never offers this item again. The list of these is behind the button on the right.")
+    W.Tooltip(win.keep, "Never offers this item again. Manage the list with the button on the right.")
     win.ignored = W.Button(win, "Ignore list", 100, 26, function() E.IgnoreList() end)
     win.ignored:SetPoint("LEFT", win.keep, "RIGHT", 8, 0)
 
     local columns = { { 200, "LEFT", flex = true }, { 40, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" } }
-    local head = W.ListHeader(win, columns, { "Item", "Level", "Gives about", "Worth whole" })
+    local head = W.ListHeader(win, columns, { "Item", "Level", "Disenchant value", "Sell value" })
     head:SetPoint("TOPLEFT", 14, -126)
     head:SetPoint("TOPRIGHT", -14, -126)
     win.list = W.List(win, columns, 20, 12)
@@ -293,7 +295,7 @@ end
 
 function E.IgnoreList()
     L.ItemWindow("Disenchant", {
-        title = "Never disenchant", items = Ignored,
+        title = "Ignored Items", items = Ignored,
         add = function(id) Ignored()[id] = true; Fill(feature) end,
         remove = function(id) Ignored()[id] = nil; Fill(feature) end,
     }):Open()
@@ -301,7 +303,7 @@ end
 
 function E.Open()
     if not feature.active then
-        Say("switch on Disenchanting first.")
+        Say("turn on Disenchanting first.")
         return CF.Open("crafts", PAGE)
     end
     if InCombatLockdown() then return Say("not in combat.") end
@@ -321,19 +323,17 @@ end
 
 feature = CF:NewFeature("crafts", {
     key = "disenchant", label = "Disenchanting", page = PAGE, group = "Disenchanting",
-    tip = "A window with what can be disenchanted in your bags, and a button that does the one shown, one click each. Never touches gear in "
-        .. "your sets, your keep list, or what's marked for the bank or the mail. Open it with /cf disenchant or a key.",
+    tip = "Lists what you can disenchant and does it one click at a time. Skips gear sets, your keep list and marked items.",
     options = {
-        { label = "Open the window", kind = "button", width = 130, click = function() E.Open() end, when = function(f) return f.active end },
-        { key = "q2", label = "Green items", default = true },
-        { key = "q3", label = "Blue items", default = false },
-        { key = "q4", label = "Purple items", default = false },
-        { key = "bound", label = "Only soulbound ones", default = false },
-        { key = "worth", label = "Leave out what's worth more whole", default = true,
-          tip = "Compares the vendor's price, and the auction one if it isn't soulbound, with what the materials bring on average. "
-              .. "Without a price for the materials it's still offered." },
+        { label = "Open window", kind = "button", width = 130, click = function() E.Open() end, when = function(f) return f.active end },
+        { key = "q2", label = "Uncommon items", default = true },
+        { key = "q3", label = "Rare items", default = false },
+        { key = "q4", label = "Epic items", default = false },
+        { key = "bound", label = "Soulbound only", default = false },
+        { key = "worth", label = "Skip items worth more intact", default = true,
+          tip = "Compares vendor and auction prices with the average value of the materials." },
         { label = "Ignore list", kind = "button", width = 110, click = function() E.IgnoreList() end },
-        { kind = "note", label = "What an item gives is WoW Classic's. The key is in the game's key bindings, under AddOns." },
+        { kind = "note", label = "Uses WoW Classic's disenchant results. Set a key in Options > Keybindings > AddOns." },
     },
     events = {
         BAG_UPDATE_DELAYED = Soon, SKILL_LINES_CHANGED = Soon, GET_ITEM_INFO_RECEIVED = Soon, EQUIPMENT_SETS_CHANGED = Soon,
@@ -448,12 +448,14 @@ local function Draw()
             end,
             onClick = function() chosen = e.r.id; Draw() end }
     end
-    panel.list:SetData(rows, K.Seen(ENCHANTING) and "None of your enchants go on this." or "Open your Enchanting window once, so we know your enchants.")
+    panel.list:SetData(rows, K.Seen(ENCHANTING) and "None of your enchants work on this item." or "Open your Enchanting window "
+        .. "once to scan your enchants.")
     local open = BookOpen()
-    panel.go.text:SetText(open and "Enchant it" or "Open Enchanting")
+    panel.go.text:SetText(open and "Apply enchant" or "Open Enchanting")
     panel.go:SetAlpha((not open or (pick and pick.n > 0)) and 1 or 0.4)
-    panel.note:SetText(not open and "The game only enchants with your Enchanting window open." or pick and pick.n == 0 and "You lack materials for that one."
-        or pick and "One click puts " .. pick.r.name .. " on it." or "Pick an enchant.")
+    panel.note:SetText(not open and "Enchanting only works while your Enchanting window is open." or pick and pick.n == 0 and "You're "
+        .. "missing materials for that enchant."
+        or pick and "Click to apply " .. pick.r.name .. " to it." or "Select an enchant.")
 end
 
 local function MakePanel()
@@ -467,7 +469,7 @@ local function MakePanel()
     W.Flat(panel, 0.067, 0.067, 0.067, 0.98, 0.25, 0.25, 0.25, 1)
     local title = W.Text(panel, 13, 1, 1, 1)
     title:SetPoint("TOPLEFT", 12, -10)
-    title:SetText("Your Enchants For It")
+    title:SetText("Available Enchants")
     panel.item = W.Text(panel, 12)
     panel.item:SetPoint("TOPLEFT", 12, -30)
     panel.item:SetPoint("TOPRIGHT", -12, -30)
@@ -505,7 +507,7 @@ local function MakePanel()
             go:SetAttribute("clickbutton", slot)
             go:SetAttribute("type1", "click")
         else
-            panel.note:SetText("Click the item in their slot to put it on.")
+            panel.note:SetText("Click the item in their slot to apply it.")
         end
     end)
     go:SetScript("PostClick", function() if not InCombatLockdown() then go:SetAttribute("type1", nil) end end)
@@ -537,10 +539,10 @@ local function DrawSoon(f)
 end
 
 trade = CF:NewFeature("crafts", {
-    key = "tradeEnchants", label = "Enchants for the trade window", page = PAGE, group = "Trade window",
-    tip = "When somebody puts an item in the slot that isn't traded, a list beside the trade window shows which of your enchants go on it and "
-        .. "the materials you have. A click puts the picked one on it, with your Enchanting window open.",
-    options = { { kind = "note", label = "Accept the trade afterwards as always: that part stays yours." } },
+    key = "tradeEnchants", label = "Trade window enchants", page = PAGE, group = "Trade Window",
+    tip = "Lists your enchants for the item in the \"Will not be traded\" slot, with your materials, and applies the one "
+        .. "you pick.",
+    options = { { kind = "note", label = "You still accept the trade yourself." } },
     events = {
         TRADE_SHOW = function(f) chosen = nil; DrawSoon(f) end,
         TRADE_UPDATE = DrawSoon, TRADE_TARGET_ITEM_CHANGED = DrawSoon, TRADE_CLOSED = DrawSoon, BAG_UPDATE_DELAYED = DrawSoon,
@@ -576,21 +578,21 @@ local function Deal(f, tt, data)
     if worth and f:Opt("compare") then
         tt:AddLine(("  auction %s, vendor %s"):format(market and L.Money(market) or "unknown", vendor > 0 and L.Money(vendor) or "nothing"), 0.6, 0.6, 0.6)
     end
-    if f:Opt("what") then tt:AddLine("Disenchants into, in WoW Classic: " .. GivesText(of), 0.6, 0.6, 0.9, true) end
+    if f:Opt("what") then tt:AddLine("Disenchants into (Classic): " .. GivesText(of), 0.6, 0.6, 0.9, true) end
 end
 
 local hooked
 CF:NewFeature("crafts", {
-    key = "disenchantDeals", label = "Disenchant value on tooltips", page = PAGE, group = "Disenchanting",
-    tip = "What a green, blue or purple item brings on average when disenchanted, beside its auction and vendor price. Needs prices for the "
-        .. "materials, and goes by what items gave in WoW Classic.",
+    key = "disenchantDeals", label = "Disenchant value in tooltips", page = PAGE, group = "Disenchanting",
+    tip = "Shows the average disenchant value of an item next to its auction and vendor prices. Based on Classic data.",
     options = {
-        { key = "where", label = "Show it", kind = "choice", default = "ALL", choices = { { "ALL", "Everywhere" }, { "AH", "At the auction house" } } },
+        { key = "where", label = "Show", kind = "choice", default = "ALL", choices = { { "ALL", "Everywhere" }, { "AH", "At "
+            .. "the auction house" } } },
         { key = "who", label = "For", kind = "choice", default = "MINE",
-          choices = { { "ME", "This character, if it enchants" }, { "MINE", "Everyone, if one of mine enchants" }, { "ALL", "Everyone" } } },
-        { key = "deals", label = "Only when it brings more than selling", default = false },
-        { key = "compare", label = "With the auction and vendor price", default = true },
-        { key = "what", label = "With what comes out", default = false },
+          choices = { { "ME", "Characters with Enchanting" }, { "MINE", "Everyone, if any character has Enchanting" }, { "ALL", "Everyone" } } },
+        { key = "deals", label = "Only when it beats selling", default = false },
+        { key = "compare", label = "Show auction and vendor price", default = true },
+        { key = "what", label = "Show possible materials", default = false },
     },
     Enable = function(f)
         if hooked or not CF.Tips then return end

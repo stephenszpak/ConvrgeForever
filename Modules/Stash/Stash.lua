@@ -13,8 +13,8 @@ local C, GREY, GREEN, RED = W.C, W.GREY, W.GREEN, W.RED
 
 local M = CF:NewModule("stash", {
     title = "Stash",
-    short = "What your characters and banks hold, in tooltips",
-    description = "Counts of every item across your characters' bags, banks and Warband bank, in item tooltips.",
+    short = "Item counts across your alts and banks",
+    description = "Adds item counts from every character's bags and bank, plus the Warband bank, to tooltips.",
     legacyAddon = "StashCount",
     defaults = {
         realms = {},           -- [realm][faction][name] = { class, bags, bank, equipped, bankScanned, lastSeen }
@@ -418,7 +418,7 @@ end
 ---------------------------------------------------------------------------
 local function ForgetChar(realm, faction, name)
     if name == playerName and realm == playerRealm then
-        return false, "Can't forget the character you're logged in on."
+        return false, "Can't delete the character you're logged in on."
     end
     local factions = M.db.realms[realm]
     local chars = factions and factions[faction]
@@ -447,7 +447,7 @@ local function DeleteChar(query)
         end
     end
     if #found == 0 then return false, "No saved character named \"" .. query .. "\"." end
-    if #found > 1 then return false, "More than one saved character is named that; use Name-Ruleset, e.g. Bob-PvP." end
+    if #found > 1 then return false, "More than one saved character has that name; use Name-Ruleset, e.g. Bob-PvP." end
     return ForgetChar(found[1][1], found[1][2], found[1][3])
 end
 
@@ -477,7 +477,7 @@ function M:slash(msg)
         Print("commands:")
         print("   /stash  - open the Stash window")
         print("   /stash <item link, ID or name>  - print counts")
-        print("   /stash delete <name or name-ruleset>  - forget a character")
+        print("   /stash delete <name or name-ruleset>  - delete a character's data")
     elseif cmd == "delete" and rest ~= "" then
         local _, text = DeleteChar(rest)
         Print(text)
@@ -658,7 +658,7 @@ local function BuildSearch(p)
 
     local hint = W.Text(p, 11, 0.55, 0.55, 0.55)
     hint:SetPoint("BOTTOMLEFT", 0, 0)
-    hint:SetText("Hover a row for the full breakdown. Bank counts update each time you visit a banker.")
+    hint:SetText("Hover a row for the full breakdown. Bank counts update when you visit a banker.")
 end
 
 local function RefreshSearch(p)
@@ -703,7 +703,7 @@ local function BuildChars(p)
     p.list:SetPoint("TOPLEFT", 0, -42)
     p.list:SetPoint("BOTTOMRIGHT", 0, 34)
 
-    p.forget = W.Button(p, "Forget selected", 140, 24, function()
+    p.forget = W.Button(p, "Delete selected", 140, 24, function()
         local s = p.selected
         if not s then return end
         local ok, text = ForgetChar(s.realm, s.faction, s.name)
@@ -714,7 +714,7 @@ local function BuildChars(p)
     p.forget:SetPoint("BOTTOMLEFT", 0, 0)
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     p.note:SetPoint("LEFT", p.forget, "RIGHT", 12, 0)
-    p.note:SetText("Use this for characters you've deleted, renamed or transferred.")
+    p.note:SetText("For characters you've deleted, renamed or transferred.")
 end
 
 local function CountStacks(t)
@@ -734,7 +734,7 @@ local function RefreshChars(p)
     ForEachChar(function(name, realm, faction, d)
         local isMe = name == playerName and realm == playerRealm
         local status
-        if isMe then status = C(GREEN, "logged in")
+        if isMe then status = C(GREEN, "online")
         elseif not d.bankScanned then status = C(RED, "visit a banker")
         else status = C(GREY, d.lastSeen and date("seen %b %d", d.lastSeen) or "") end
         rows[#rows + 1] = {
@@ -761,21 +761,20 @@ local function BuildSettings(p)
         W.Check(p, "Show item counts in tooltips", function() return db.tooltip end,
             function(v) db.tooltip = v end),
         W.Check(p, "Include equipped items", function() return db.includeEquipped end,
-            function(v) db.includeEquipped = v end, "Count gear your characters are wearing, not just bags and banks."),
+            function(v) db.includeEquipped = v end, "Counts equipped gear as well as bags and banks."),
         W.Check(p, "Show Warband bank", function() return db.showWarband end,
-            function(v) db.showWarband = v end, "The Warband bank is shared by your whole account."),
+            function(v) db.showWarband = v end, "The Warband bank is shared across your account."),
         W.Check(p, "Include characters on other rulesets and factions", function() return db.allCharacters end,
             function(v) db.allCharacters = v end,
-            "When off, only characters on your current ruleset (PvP, Normal, RP...) and faction are counted."),
+            "When off, only counts characters on your current ruleset and faction."),
     }
     for i, w in ipairs(p.items) do w:SetPoint("TOPLEFT", 0, -24 - (i - 1) * 24) end
 
     W.Header(p, "How it works"):SetPoint("TOPLEFT", 0, -144)
     local t = W.Text(p, 12, 0.7, 0.7, 0.7)
     W.Span(t, p, 0, 168, nil, 10)
-    t:SetText("Log into each character once to record its bags, and open a banker once to record its bank. "
-        .. "Characters on another ruleset show it in brackets, e.g. (PvP), and other-faction characters show [A] or [H]. "
-        .. "Data saves on logout or /reload.")
+    t:SetText("Log into each character once to scan its bags, and visit a banker to scan its bank. [A] and [H] mark the "
+        .. "other faction.")
 end
 
 local function RefreshSettings(p)

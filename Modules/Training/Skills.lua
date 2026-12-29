@@ -60,13 +60,13 @@ local function ByDistance(places)
     return places
 end
 
-local function Where(e) return e.name .. ", " .. (T.MapName(e.map) or "somewhere else") end
+local function Where(e) return e.name .. ", " .. (T.MapName(e.map) or "elsewhere") end
 
 local function Go(places)
     local e = places[1]
-    if not e then return Say("nobody we know of on your side.") end
-    if T.Go(e.map, e.x, e.y, e.name) == false then return Say("the game takes no waypoint there. It's " .. Where(e) .. ".") end
-    Say("the way to " .. Where(e) .. ".")
+    if not e then return Say("no known trainer for your faction.") end
+    if T.Go(e.map, e.x, e.y, e.name) == false then return Say("can't set a waypoint there. It's " .. Where(e) .. ".") end
+    Say("the route to " .. Where(e) .. ".")
 end
 
 local function AddPlaces(tt, places, line)
@@ -244,18 +244,18 @@ local function SkillRows()
             local first = places[1]
             local soon = s.level > Level()
             rows[#rows + 1] = {
-                cols = { s.name, soon and "Level " .. s.level or "Not learned", first and Where(first) or "Nobody known" },
+                cols = { s.name, soon and "Level " .. s.level or "Not learned", first and Where(first) or "No known trainer" },
                 r = 0.65, g = 0.65, b = 0.65,
                 tip = function(tt)
                     tt:SetText(s.name, 1, 1, 1)
-                    if #places == 0 then return tt:AddLine("We don't know who teaches it on your side.", 0.7, 0.7, 0.7, true) end
+                    if #places == 0 then return tt:AddLine("No known trainer for your faction.", 0.7, 0.7, 0.7, true) end
                     local old
                     AddPlaces(tt, places, function(e)
                         old = old or not e.seen
                         return strtrim((e.cost and Money(e.cost) or "") .. "  " .. Distance(e))
                     end)
-                    if old then tt:AddLine("As it was in Classic, until you've talked to them.", 0.6, 0.6, 0.6, true) end
-                    tt:AddLine("Click for the way to the first one.", 0.6, 0.6, 0.6)
+                    if old then tt:AddLine("Classic data, until you've talked to them.", 0.6, 0.6, 0.6, true) end
+                    tt:AddLine("Click to set a waypoint to the first one.", 0.6, 0.6, 0.6)
                 end,
                 onClick = function() Go(places) end,
             }
@@ -270,11 +270,11 @@ end
 
 local function OpenSkills()
     skillWindow = CF.modules.gear.RowWindow("WeaponSkills", {
-        title = "Weapon skills",
+        title = "Weapon Skills",
         columns = { { 120 }, { 80 }, { 160 } },
         rows = SkillRows,
-        empty = "The game doesn't show your skills right now.",
-        hint = "Grey ones are weapons your class and race can still learn. Hover for who teaches them and what it costs, click for the way there.",
+        empty = "Your skills aren't available right now.",
+        hint = "Gray skills can still be learned. Hover for the trainer and cost, click for a waypoint.",
         buttons = {},
     })
     skillWindow:Open()
@@ -331,14 +331,14 @@ end
 
 CF:NewFeature("training", {
     key = "weaponSkills", page = "skills", group = "Weapons",
-    label = "Weapon skills on screen",
-    tip = "A small panel with your weapon skills and defense, out of the highest they can be at your level. Move it with /cf move. The list also has what you could still learn, who teaches it and what it costs.",
+    label = "Weapon skills display",
+    tip = "Shows your weapon skills and Defense against your level's cap. Move it with /cf move.",
     options = H.StackOptions({
         { key = "show", label = "Show", kind = "choice", default = "worn",
-            choices = { { "worn", "Weapons you wear" }, { "known", "All you know" }, { "learn", "Also what you could learn" } } },
+            choices = { { "worn", "Equipped weapons" }, { "known", "All known" }, { "learn", "Include ones you can learn" } } },
         { key = "defense", label = "Defense", default = true },
-        { key = "hideFull", label = "Leave out those at their highest", default = false },
-        { kind = "button", label = "Open the list", width = 140, click = OpenSkills, tip = "Also /cf weapons" },
+        { key = "hideFull", label = "Hide maxed skills", default = false },
+        { kind = "button", label = "Open list", width = 140, click = OpenSkills, tip = "Or type /cf weapons" },
     }, { max = 8, width = 170 }),
     events = {
         SKILL_LINES_CHANGED = Soon, PLAYER_EQUIPMENT_CHANGED = Soon, PLAYER_LEVEL_UP = Soon, PLAYER_ENTERING_WORLD = Soon, ZONE_CHANGED_NEW_AREA = Soon,
@@ -359,7 +359,7 @@ CF:NewFeature("training", {
     Sample = function(f, stage) return H.Stack(f, nil, { sample = SampleSkills }, stage) end,
     Disable = function() if stack then stack:Update() end end,
 })
-R.Command("weapons", OpenSkills, "/cf weapons (weapon skills, and who teaches them)")
+R.Command("weapons", OpenSkills, "/cf weapons (your weapon skills and who trains them)")
 
 ---------------------------------------------------------------------------
 -- Books for a warlock's demons
@@ -447,9 +447,9 @@ local function BookRows(win)
     for _, d in ipairs(DEMONS) do
         local missing = K.Missing(d[1])
         if not missing then
-            rows[#rows + 1] = { cols = { d[2], "", "", "Not known" }, r = 0.65, g = 0.65, b = 0.65, tip = function(tt)
+            rows[#rows + 1] = { cols = { d[2], "", "", "Unknown" }, r = 0.65, g = 0.65, b = 0.65, tip = function(tt)
                 tt:SetText(d[2], 1, 1, 1)
-                tt:AddLine("We haven't seen what this demon knows. Summon it once while this is on.", 0.7, 0.7, 0.7, true)
+                tt:AddLine("This demon's spells are unknown. Summon it once while this is on.", 0.7, 0.7, 0.7, true)
             end }
         end
         for _, b in ipairs(missing or {}) do
@@ -462,8 +462,8 @@ local function BookRows(win)
                         tt:SetItemByID(b.item)
                         tt:AddLine(" ")
                         local places = K.Sellers(b)
-                        if #places == 0 then tt:AddLine("We don't know who sells it on your side.", 0.7, 0.7, 0.7, true) return end
-                        tt:AddLine("Sold by (as in Classic)", 0.6, 0.6, 0.6)
+                        if #places == 0 then tt:AddLine("No known vendor for your faction.", 0.7, 0.7, 0.7, true) return end
+                        tt:AddLine("Sold by (Classic)", 0.6, 0.6, 0.6)
                         AddPlaces(tt, places, Distance)
                     end,
                     onClick = function() Go(K.Sellers(b)) end,
@@ -477,12 +477,13 @@ end
 local function OpenBooks()
     ReadDemon()
     bookWindow = CF.modules.gear.RowWindow("DemonBooks", {
-        title = "Books your demons lack",
+        title = "Missing Grimoires",
         columns = { { 130 }, { 80 }, { 34, "RIGHT" }, { 90, "RIGHT" } },
         rows = BookRows,
-        empty = "Your demons know everything they can at your level.",
-        hint = "Every rank above the one a demon knows, with the level it needs and its price. We know what a demon has learned from the last time it was out. Click for the way to the nearest seller.",
-        buttons = { { "Show or hide later ones", 170, function(win) win.later = not win.later end } },
+        empty = "Your demons know everything available at your level.",
+        hint = "Grimoires your demons are missing, as of when each was last summoned. Click for a waypoint to the nearest "
+            .. "vendor.",
+        buttons = { { "Toggle future ranks", 170, function(win) win.later = not win.later end } },
     })
     bookWindow:Open()
 end
@@ -498,7 +499,7 @@ local function TellBooks(level)
             end
         end
     end
-    if #names > 0 then Say(("new books for your demons: %s. Together %s, /cf demonbooks shows where."):format(table.concat(names, ", "), Money(price))) end
+    if #names > 0 then Say(("new grimoires for your demons: %s. Total: %s. See /cf demonbooks."):format(table.concat(names, ", "), Money(price))) end
 end
 
 if select(2, UnitClass("player")) == "WARLOCK" then
@@ -514,11 +515,11 @@ if select(2, UnitClass("player")) == "WARLOCK" then
     end
     CF:NewFeature("training", {
         key = "demonBooks", page = "skills", group = "Demons",
-        label = "Books for your demons",
-        tip = "Keeps track of what each of your demons has learned, and lists the grimoires it still lacks: the level each needs, its price and who sells it. Summon each demon once so we can see what it knows.",
+        label = "Demon grimoires",
+        tip = "Lists the grimoires each demon is missing, with level, price and vendor. Summon each demon once to scan it.",
         options = {
-            { key = "tell", label = "Tell me after a level about new books", default = true },
-            { kind = "button", label = "Open the list", width = 140, click = OpenBooks, tip = "Also /cf demonbooks" },
+            { key = "tell", label = "Alert me to new grimoires when I level up", default = true },
+            { kind = "button", label = "Open list", width = 140, click = OpenBooks, tip = "Or type /cf demonbooks" },
         },
         events = {
             UNIT_PET = function(f, unit) if Plain(unit) == "player" then Read(f) end end,
@@ -531,5 +532,5 @@ if select(2, UnitClass("player")) == "WARLOCK" then
         Enable = function(f) f.waiting = nil; Read(f) end,
         Disable = function() if bookWindow then bookWindow:Hide() end end,
     })
-    R.Command("demonbooks", OpenBooks, "/cf demonbooks (books your demons lack)")
+    R.Command("demonbooks", OpenBooks, "/cf demonbooks (missing grimoires)")
 end

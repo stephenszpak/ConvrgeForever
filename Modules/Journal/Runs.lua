@@ -375,15 +375,15 @@ local function Finish(secs)
     local note = ""
     if whole then
         if best and best.secs and best.secs <= secs then note = (", your best is %s"):format(Clock(best.secs))
-        elseif best and best.secs then note = (", your best yet (it was %s)"):format(Clock(best.secs)) end
+        elseif best and best.secs then note = (", a new best (was %s)"):format(Clock(best.secs)) end
         if not (best and best.secs and best.secs <= secs) then
             best = best or {}
             best.secs, best.t, best.bosses, best.name = secs, S.started, BossTimes(S), S.name
             s.best[key] = best
             S.record = true
         end
-    elseif next(S.before) then note = " for what was left"
-    else note = " since we started counting" end
+    elseif next(S.before) then note = " for a partial clear"
+    else note = " since tracking started" end
     Save()
     if runLog.active and runLog:Opt("say") then Say(("%s in %s%s."):format(S.name, Clock(secs), note)) end
     Tell("end")
@@ -569,7 +569,7 @@ local EVENTS = {
         if not S then Begin(nil, true) end
         if not S then return end
         local b = Boss(S.map, Num(id), Text(name))
-        name = b and b.name or Text(name) or S.fight or "A boss"
+        name = b and b.name or Text(name) or S.fight or "Unknown boss"
         S.wipes[name], S.fight = (S.wipes[name] or 0) + 1, nil
         Tell("wipe", S, name)
     end,
@@ -602,7 +602,7 @@ local function Load()
     if type(r) ~= "table" or type(r.instance) ~= "string" or not Num(r.started) or not Num(r.map) or r.started > Now() + 60 then return nil end
     for _, k in ipairs({ "bosses", "order", "wipes", "before", "items", "who" }) do if type(r[k]) ~= "table" then r[k] = {} end end
     for _, k in ipairs({ "deaths", "xp", "money" }) do r[k] = Num(r[k]) or 0 end
-    r.seen, r.name = Num(r.seen) or r.started, r.name or "A run"
+    r.seen, r.name = Num(r.seen) or r.started, r.name or "Unknown run"
     return r
 end
 
@@ -753,11 +753,11 @@ local function Heard(f, text, sender, channel)
 end
 
 share = CF:NewFeature("journal", {
-    key = "runShare", label = "Share runs with the group", page = "runs",
-    tip = "In a dungeon or raid, the group leader's start time and the bosses done go to everyone in the group who has this on. So someone "
-        .. "who comes in later, or was disconnected, has the right clock. While it's on, that much is sent to your group and nothing else.",
+    key = "runShare", label = "Share run timer with group", page = "runs",
+    tip = "Shares the leader's start time and boss kills with group members who have this on, so late joiners stay in sync.",
     options = {
-        { key = "follow", label = "Follow the group leader's run", default = true, tip = "Takes over the leader's start time and kills. The leader needs this on too." },
+        { key = "follow", label = "Sync with the group leader", default = true, tip = "Uses the leader's start time and "
+            .. "kills. The leader needs this on too." },
     },
     events = {
         GROUP_ROSTER_UPDATE = function(f)
@@ -792,9 +792,9 @@ share = CF:NewFeature("journal", {
 function J.ResetDungeons()
     if not ResetInstances then return Say("this client doesn't let addons do that.") end
     if Plain((IsInInstance())) then return Say("leave the dungeon first.") end
-    if IsInGroup() and not Leading() then return Say("only the group leader can reset dungeons.") end
+    if IsInGroup() and not Leading() then return Say("only the group leader can reset instances.") end
     local n = Entered()
-    W.Confirm(("Reset all of your dungeons?%s"):format(n > 0 and ("\n\nNew instances in the last hour that we saw: %d."):format(n) or ""), "Reset",
+    W.Confirm(("Reset all instances?%s"):format(n > 0 and ("\n\nNew instances entered in the last hour: %d."):format(n) or ""), "Reset",
         function() ResetInstances() end)
 end
 
@@ -807,14 +807,14 @@ local RIGHT = { { 92 }, { 110, flex = true }, { 62, "RIGHT" }, { 60, "RIGHT" }, 
 local DROPS = { { 150, flex = true }, { 34, "RIGHT" } }
 
 function J.RunText(r)
-    local text = r.done and ("%s in %s"):format(r.name, Clock(r.secs)) or ("%s, not finished after %s"):format(r.name, Clock(r.secs))
+    local text = r.done and ("%s in %s"):format(r.name, Clock(r.secs)) or ("%s, incomplete after %s"):format(r.name, Clock(r.secs))
     local killed = 0
     for _, b in ipairs(r.bosses) do if b.at then killed = killed + 1 end end
     text = text .. (": %d %s"):format(killed, killed == 1 and "boss" or "bosses")
     if r.wipes > 0 then text = text .. (", %d %s"):format(r.wipes, r.wipes == 1 and "wipe" or "wipes") end
     if r.deaths > 0 then text = text .. (", I died %s"):format(r.deaths == 1 and "once" or r.deaths .. " times") end
     local best = Store().best[r.instance]
-    if r.done and not r.part and best and best.secs == r.secs and best.t == r.started then text = text .. ". My best so far" end
+    if r.done and not r.part and best and best.secs == r.secs and best.t == r.started then text = text .. ". New personal best" end
     return text .. "."
 end
 
@@ -826,12 +826,12 @@ end
 local function RunTip(tt, r)
     tt:SetText(r.name, 1, 1, 1)
     tt:AddLine(date("%b %d %Y, %H:%M", r.started) .. (r.char ~= "" and ", " .. r.char or ""), 0.8, 0.8, 0.8)
-    if r.part then tt:AddLine("Not from the start, so it doesn't count as a best time.", 0.6, 0.6, 0.6, true) end
+    if r.part then tt:AddLine("Partial run: doesn't count as a best time.", 0.6, 0.6, 0.6, true) end
     for _, b in ipairs(r.bosses) do
-        tt:AddDoubleLine(b.name, (b.wipes > 0 and W.C(W.RED, b.wipes == 1 and "1 wipe  " or b.wipes .. " wipes  ") or "") .. (b.at and Clock(b.at) or "still up"), 1, 1, 1, 0.8, 0.8, 0.8)
+        tt:AddDoubleLine(b.name, (b.wipes > 0 and W.C(W.RED, b.wipes == 1 and "1 wipe  " or b.wipes .. " wipes  ") or "") .. (b.at and Clock(b.at) or "alive"), 1, 1, 1, 0.8, 0.8, 0.8)
     end
-    if r.xp > 0 then tt:AddDoubleLine("Experience", BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp) or r.xp, 0.7, 0.7, 0.7, 1, 1, 1) end
-    if r.money > 0 then tt:AddDoubleLine("Money", CF.Loot.Money(r.money), 0.7, 0.7, 0.7, 1, 1, 1) end
+    if r.xp > 0 then tt:AddDoubleLine("XP", BreakUpLargeNumbers and BreakUpLargeNumbers(r.xp) or r.xp, 0.7, 0.7, 0.7, 1, 1, 1) end
+    if r.money > 0 then tt:AddDoubleLine("Gold", CF.Loot.Money(r.money), 0.7, 0.7, 0.7, 1, 1, 1) end
     for i, it in ipairs(r.items) do
         if i > 12 then tt:AddLine(("and %d more"):format(#r.items - 12), 0.6, 0.6, 0.6) break end
         tt:AddLine(W.ItemName(it[1]) .. (it[2] > 1 and " x" .. it[2] or ""), 1, 1, 1)
@@ -866,7 +866,7 @@ local function MakePage()
     end
     w.places = List(LEFT, { "Dungeon or raid", "Runs", "Best" }, 14, 270)
     w.runs = List(RIGHT, { "When", "Character", "Time", "Bosses", "Wipes", "Deaths" }, 296, nil, 226)
-    w.drops = List(DROPS, { "What you got there", "" }, nil, 198, 14)
+    w.drops = List(DROPS, { "Loot Received", "" }, nil, 198, 14)
 
     local prev
     local function Add(label, width, fn, tip)
@@ -876,9 +876,10 @@ local function MakePage()
         prev = b
         return b
     end
-    w.chat = Add("Put in chat", 100, function() if w.run then ShareRun(w.run) end end, "Writes the picked run in your chat box. You choose where it goes and press Enter.")
-    w.splits = Add("As text", 80, function() if w.run and J.SplitsText then W.TextBox("Splits", "Copy it with Ctrl-C.", J.SplitsText(w.run)) end end,
-        "The picked run boss by boss, to copy.")
+    w.chat = Add("Share in chat", 100, function() if w.run then ShareRun(w.run) end end, "Puts the selected run in your chat "
+        .. "box. Choose a channel and press Enter.")
+    w.splits = Add("Export", 80, function() if w.run and J.SplitsText then W.TextBox("Splits", "Press Ctrl-C to copy.", J.SplitsText(w.run)) end end,
+        "Copies the selected run boss by boss.")
     w.delete = Add("Delete run", 100, function()
         if not w.run then return end
         local log = Store().log
@@ -888,7 +889,7 @@ local function MakePage()
     w.clear = Add("Delete all here", 110, function()
         local key = w.key
         if not key then return end
-        W.Confirm(("Delete every run of %s, with its best time?"):format(w.keyName or "this place"), "Delete", function()
+        W.Confirm(("Delete every %s run and its best time?"):format(w.keyName or "this place"), "Delete", function()
             local s, keep = Store(), {}
             for _, line in ipairs(s.log) do
                 local r = Unpack(line)
@@ -897,8 +898,9 @@ local function MakePage()
             s.log, s.best[key], s.count[key] = keep, nil, nil
             w.Update()
         end)
-    end, "The runs and the best time of the place picked on the left.")
-    w.reset = Add("Reset dungeons", 120, function() J.ResetDungeons() end, "Asks first. It resets every dungeon nobody is in, as the game's own menu does.")
+    end, "Deletes all runs and the best time for the selected place.")
+    w.reset = Add("Reset instances", 120, function() J.ResetDungeons() end, "Resets every instance no one is in, like the "
+        .. "default menu. Asks first.")
     w.hour = W.Text(w, 11, 0.6, 0.6, 0.6)
     w.hour:SetPoint("LEFT", prev, "RIGHT", 10, 0)
 
@@ -919,7 +921,7 @@ local function MakePage()
             rows[i] = { cols = { p.name or p.key, p.n, p.best and Clock(p.best) or "-" }, mark = p.key == w.key,
                 onClick = function() w.key, w.run = p.key, nil; w.Update() end }
         end
-        w.places:SetData(rows, "Nothing yet.")
+        w.places:SetData(rows, "No runs yet.")
         w.keyName = w.key and byKey[w.key].name
 
         rows = {}
@@ -935,17 +937,17 @@ local function MakePage()
                 onClick = function() w.run = r; w.Update() end }
         end
         w.run = found
-        w.runs:SetData(rows, runLog.active and "No runs in the log yet." or "The run log is off: only best times are kept.")
+        w.runs:SetData(rows, runLog.active and "No runs in the log yet." or "The run log is off: only best times are saved.")
         local best = w.key and s.best[w.key]
-        w.sum:SetText(w.key and ("%s: %d finished%s%s. A grey time is a run that wasn't finished. Hover over a run for its bosses and loot."):format(
+        w.sum:SetText(w.key and ("%s: %d completed%s%s. Gray times are incomplete runs. Hover a run for bosses and loot."):format(
             w.keyName or w.key, s.count[w.key] or 0, best and best.secs and ", best " .. Clock(best.secs) or "",
             whole > 0 and (", %s on average"):format(Clock(total / whole)) or "")
-            or "Switch on Run log, and runs show here after your next dungeon.")
+            or "Turn on Run log to record your next dungeon.")
         local ids = {}
         for id in pairs(got) do ids[#ids + 1] = id end
         table.sort(ids, function(a, b) if got[a] ~= got[b] then return got[a] > got[b] end return a < b end)
         for i, id in ipairs(ids) do ids[i] = { cols = { W.ItemName(id), got[id] > 1 and got[id] or "" }, itemID = id } end
-        w.drops:SetData(ids, "Nothing yet.")
+        w.drops:SetData(ids, "No runs yet.")
         for _, b in ipairs({ w.chat, w.splits, w.delete }) do b:SetAlpha(w.run and 1 or 0.4) end
         local n, wait = Entered()
         w.hour:SetText(on and n > 0 and ("%d new this hour (Classic allows %d%s)"):format(n, PER_HOUR,
@@ -996,20 +998,22 @@ end, "/cf runs <dungeon> (your runs and best times), /cf runs reset")
 ---------------------------------------------------------------------------
 runLog = CF:NewFeature("journal", {
     key = "runLog", label = "Run log", page = "runs",
-    tip = "Times your dungeon and raid runs and keeps them: each boss, wipes, your deaths, who was there, experience, money and what you got. "
-        .. "A run goes on after a reload, a disconnect or a trip to town. The last 300 are kept, and best times for good.",
+    tip = "Times your dungeon and raid runs and records bosses, wipes, deaths, group and loot. Keeps the last 300.",
     options = {
-        { key = "start", label = "The clock starts", kind = "choice", default = "enter", choices = { { "enter", "When you go in" }, { "fight", "At the first fight" } } },
-        { key = "ends", label = "It's finished with", kind = "choice", default = "last", choices = { { "last", "The end boss" }, { "all", "Every boss" } },
-          tip = "Where we don't know which boss is the end, it takes every boss." },
-        { key = "away", label = "Over after minutes outside", kind = "stepper", min = 1, max = 120, step = 1, big = 10, default = 30 },
-        { key = "quality", label = "Items kept, from quality", kind = "choice", default = 2,
+        { key = "start", label = "Start the timer", kind = "choice", default = "enter", choices = { { "enter", "On entering" }, { "fight", "On "
+            .. "first pull" } } },
+        { key = "ends", label = "Finish the run at", kind = "choice", default = "last", choices = { { "last", "The final boss" }, { "all", "All "
+            .. "bosses" } },
+          tip = "If the final boss is unknown, all bosses are required." },
+        { key = "away", label = "End after leaving for (min)", kind = "stepper", min = 1, max = 120, step = 1, big = 10, default = 30 },
+        { key = "quality", label = "Minimum loot quality", kind = "choice", default = 2,
           choices = { { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" }, { 4, "Epic" } } },
-        { key = "who", label = "Keep who was in the group", default = true },
-        { key = "say", label = "Say the time in chat at the end", default = true, tip = "Only you see it." },
-        { label = "Open your runs", kind = "button", click = function() J.OpenRuns() end },
-        { label = "Reset dungeons", kind = "button", click = function() J.ResetDungeons() end, tip = "Asks first. It resets every dungeon nobody is in, as the game's own menu does." },
-        { label = "The start, the end and the time outside also count for the panel and the splits.", kind = "note" },
+        { key = "who", label = "Record group members", default = true },
+        { key = "say", label = "Announce the time in chat", default = true, tip = "Only visible to you." },
+        { label = "Open run history", kind = "button", click = function() J.OpenRuns() end },
+        { label = "Reset instances", kind = "button", click = function() J.ResetDungeons() end, tip = "Resets every "
+            .. "instance no one is in, like the default menu. Asks first." },
+        { label = "These timer settings also apply to the run panel and splits.", kind = "note" },
     },
     Enable = function(f) J.RunUse(f) end,
     Disable = function(f) J.RunDrop(f) end,

@@ -154,7 +154,7 @@ Gone(1); T.run(70)
 -- On, with the list of nearby enemies off: the same watcher
 n:Set(false); k:Set(true); T.run(400)
 Plate(1, { "Gor", "Fell", "WARRIOR", 60, guid = "Player-1-A" })
-assert(#shown == had + 2 and shown[#shown].text == "Kill on sight: Gor Fell, 60 Warrior" and said[#said]:find("in Ashenvale. Camps cffthe road") and shown[#shown].sound == 12)
+assert(#shown == had + 2 and shown[#shown].text == "KoS: Gor Fell, 60 Warrior" and said[#said]:find("in Ashenvale. Camps cffthe road") and shown[#shown].sound == 12)
 assert(e.seen and e.zone == "Ashenvale" and e.guid == "Player-1-A" and e.class == "WARRIOR")
 Plate(2, { "Other", "One", "MAGE", 60 }); T.run(12); assert(#shown == had + 2 and not Row(1):IsShown())
 -- Their own side counts too: it's your list
@@ -196,12 +196,12 @@ local list
 for _, f in ipairs(T.frames) do if f.data and f:IsVisible() and f.data[1] and f.data[1].title and f.data[1].title:find("Gora") then list = f end end
 assert(list and #list.data == 3 and list.data[1].sub:find("Was Gor Fell") and list.data[1].value == "Ashenvale")
 local page = list:GetParent()
-assert(page.status:GetText():find("switched off") and not page.note:IsShown())
+assert(page.status:GetText():find("Alerts are off") and not page.note:IsShown())
 list.data[1].onClick(); assert(page.note:IsShown() and page.note:GetText() == e.note)
 page.note:SetText("Mean"); page.save:Click(); assert(e.note == "Mean")
 page.name:SetText("Solo"); page.add:Click(); assert(K.Get("solo") and page.status:GetText():find("surname"))
 page.name:SetText("7"); page.add:Click(); assert(page.status:GetText():find("isn't a character"))
-page.target:Click(); assert(page.status:GetText():find("on the list") or page.status:GetText():find("added"))
+page.target:Click(); assert(page.status:GetText():find("tracked") or page.status:GetText():find("added"))
 for _, x in ipairs(K.List()) do K.Remove(x.key) end
 assert(#list.data == 0 and list.empty:IsShown() and not page.note:IsShown())
 plates = false; k:Set(true); assert(said[#said]:find("nameplates are off")); CF.RefreshCurrent(); assert(page.status:GetText():find("nameplates are off"))

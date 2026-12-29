@@ -52,14 +52,14 @@ end
 local function RunLine()
     local J = CF.Journal
     local log = J.RunLog and Mod("journal") and J.RunLog() or {}
-    return #log > 0 and ("%d run%s in the log"):format(#log, #log == 1 and "" or "s") or nil
+    return #log > 0 and ("%d run%s logged"):format(#log, #log == 1 and "" or "s") or nil
 end
 
 H.GROUPS = {
     { key = "character", title = "Character" },
-    { key = "dungeons",  title = "Dungeons and Raids" },
+    { key = "dungeons",  title = "Dungeons & Raids" },
     { key = "world",     title = "World" },
-    { key = "bags",      title = "Bags and Gold" },
+    { key = "bags",      title = "Bags & Gold" },
 }
 -- What a card's picture fades into: the picture's own color, dark. One that isn't here gets the cards' shade.
 local TINT = {
@@ -79,25 +79,42 @@ local TINT = {
 }
 
 H.WINDOWS = {
-    { key = "bis", label = "Best in slot", icon = "best", group = "character", module = "best", feature = "bisList", about = "The best gear for each slot", art = 7963784, open = function() CF.Best.OpenLists() end },
-    { key = "sets", label = "Gear sets", icon = "gear", group = "character", module = "gear", about = "Gear for each situation", art = 7963782, open = function() CF.Open("gear", "sets") end },
-    { key = "characters", label = "Characters", icon = "profiles", group = "character", module = "played", about = "Time played, gear and lockouts", art = 7963780, open = function() CF.Open("played") end, line = CharacterLine },
-    { key = "training", label = "Training planner", icon = "training", group = "character", module = "training", feature = "planWindow", about = "What to train, when, and the cost", art = 7963775, open = function() CF.Training.OpenPlanner() end },
-    { key = "macros", label = "Macro library", icon = "bars", group = "character", module = "bars", feature = "macroLibrary", about = "Ready-made macros and a builder", art = 7963781, open = function() CF.modules.bars:slash("library") end },
+    { key = "bis", label = "BiS list", icon = "best", group = "character", module = "best", feature = "bisList", about = "The "
+        .. "best gear for each slot", art = 7963784, open = function() CF.Best.OpenLists() end },
+    { key = "sets", label = "Gear sets", icon = "gear", group = "character", module = "gear", about = "Swap gear for every "
+        .. "situation", art = 7963782, open = function() CF.Open("gear", "sets") end },
+    { key = "characters", label = "Characters", icon = "profiles", group = "character", module = "played", about = "Time "
+        .. "played, gear and lockouts", art = 7963780, open = function() CF.Open("played") end, line = CharacterLine },
+    { key = "training", label = "Training planner", icon = "training", group = "character", module = "training", feature = "planWindow", about = "What "
+        .. "to train, when and for how much", art = 7963775, open = function() CF.Training.OpenPlanner() end },
+    { key = "macros", label = "Macro library", icon = "bars", group = "character", module = "bars", feature = "macroLibrary", about = "Premade "
+        .. "macros and a builder", art = 7963781, open = function() CF.modules.bars:slash("library") end },
     { key = "journal", label = "Dungeon journal", icon = "gate", group = "dungeons", module = "journal", feature = "dungeonJournal", about = "Bosses, loot and quests", art = 7963741, open = function() CF.Journal.OpenJournal() end },
-    { key = "runs", label = "Dungeon runs", icon = "played", group = "dungeons", module = "journal", feature = "runLog", about = "Your runs and best times", art = 7963734, open = function() CF.Journal.OpenRuns() end, line = RunLine },
-    { key = "kit", label = "Raid kit", icon = "consumes", group = "dungeons", module = "consumes", about = "What to bring to a raid", art = 7963778, open = function() CF.Open("consumes", "kit") end, line = KitLine },
-    { key = "attune", label = "Attunements", icon = "key", group = "dungeons", module = "journal", about = "Keys and quests that open the doors", art = 7963774, open = function() CF.Journal.OpenChains() end },
-    { key = "quests", label = "Quest list", icon = "bang", group = "world", module = "journal", feature = "questList", about = "Every quest for your character", art = 7963783, open = function() CF.Journal.OpenQuests() end },
-    { key = "rares", label = "Rare creatures", icon = "skull", group = "world", module = "journal", about = "Where they are and what they drop", art = 7963776, open = function() CF.Journal.OpenRares() end },
-    { key = "collections", label = "Collections", icon = "crown", group = "world", module = "journal", about = "What you have and what is left", art = 7963779, open = function() CF.Journal.OpenCollections() end },
-    { key = "books", label = "Books", icon = "training", group = "world", module = "journal", about = "Books to read around the world", art = 7963775, open = function() CF.Journal.OpenBooks() end },
+    { key = "runs", label = "Dungeon runs", icon = "played", group = "dungeons", module = "journal", feature = "runLog", about = "Your "
+        .. "runs and best times", art = 7963734, open = function() CF.Journal.OpenRuns() end, line = RunLine },
+    { key = "kit", label = "Raid kit", icon = "consumes", group = "dungeons", module = "consumes", about = "Consumables to "
+        .. "bring to raid", art = 7963778, open = function() CF.Open("consumes", "kit") end, line = KitLine },
+    { key = "attune", label = "Attunements", icon = "key", group = "dungeons", module = "journal", about = "Keys, "
+        .. "attunements and their quests", art = 7963774, open = function() CF.Journal.OpenChains() end },
+    { key = "quests", label = "Quest list", icon = "bang", group = "world", module = "journal", feature = "questList", about = "Every "
+        .. "quest for your character", art = 7963783, open = function() CF.Journal.OpenQuests() end },
+    { key = "rares", label = "Rare spawns", icon = "skull", group = "world", module = "journal", about = "Where they "
+        .. "spawn and what they drop", art = 7963776, open = function() CF.Journal.OpenRares() end },
+    { key = "collections", label = "Collections", icon = "crown", group = "world", module = "journal", about = "What you "
+        .. "have and what's missing", art = 7963779, open = function() CF.Journal.OpenCollections() end },
+    { key = "books", label = "Books", icon = "training", group = "world", module = "journal", about = "Readable books "
+        .. "around the world", art = 7963775, open = function() CF.Journal.OpenBooks() end },
     { key = "gold", label = "Gold", icon = "gold", group = "bags", module = "gold", about = "What you earn and spend", art = 7963782, open = function() CF.Open("gold") end, line = GoldLine },
-    { key = "stash", label = "Find an item", icon = "stash", group = "bags", module = "stash", about = "Which character or bank has it", art = 7963777, open = function() CF.Open("stash", "search") end },
-    { key = "ledger", label = "Market ledger", icon = "list", group = "bags", module = "market", feature = "ledger", about = "What you bought and sold", art = 7963781, open = function() CF.Market.OpenBook("ledger") end },
-    { key = "prices", label = "Price graph", icon = "market", group = "bags", module = "market", feature = "charts", about = "What an item went for by day", art = 7963782, open = function() CF.Market.OpenBook("chart") end },
-    { key = "craft", label = "Crafting", icon = "anvil", group = "bags", module = "crafts", feature = "workshop", about = "Recipes, materials and the queue", art = 7963781, open = function() CF.Crafts.Workshop.Open() end },
-    { key = "recipes", label = "Recipes", icon = "crafts", group = "bags", module = "crafts", feature = "recipeWindow", about = "Recipes you lack and their sources", art = 7963781, open = function() CF.Crafts.OpenRecipes(nil, "") end },
+    { key = "stash", label = "Find an item", icon = "stash", group = "bags", module = "stash", about = "Which character or "
+        .. "bank has it", art = 7963777, open = function() CF.Open("stash", "search") end },
+    { key = "ledger", label = "Auction ledger", icon = "list", group = "bags", module = "market", feature = "ledger", about = "What "
+        .. "you bought and sold", art = 7963781, open = function() CF.Market.OpenBook("ledger") end },
+    { key = "prices", label = "Price history", icon = "market", group = "bags", module = "market", feature = "charts", about = "An "
+        .. "item's price by day", art = 7963782, open = function() CF.Market.OpenBook("chart") end },
+    { key = "craft", label = "Crafting", icon = "anvil", group = "bags", module = "crafts", feature = "workshop", about = "Recipes, "
+        .. "materials and the queue", art = 7963781, open = function() CF.Crafts.Workshop.Open() end },
+    { key = "recipes", label = "Recipe finder", icon = "crafts", group = "bags", module = "crafts", feature = "recipeWindow", about = "Recipes "
+        .. "you're missing and their sources", art = 7963781, open = function() CF.Crafts.OpenRecipes(nil, "") end },
 }
 local byKey = {}
 for _, w in ipairs(H.WINDOWS) do byKey[w.key] = w end
@@ -239,13 +256,13 @@ local function FillStrip(s, width)
         local top = level and Number(GetMaxPlayerLevel and GetMaxPlayerLevel())
         s.level:SetPoint("TOPLEFT", 18, -17)
         s.xp:SetPoint("TOPLEFT", 18, -43)
-        s.xp:SetText(top and level >= top and "The highest level there is" or "No experience to gain right now")
+        s.xp:SetText(top and level >= top and "Max level" or "XP gain is disabled")
         return
     end
     s.level:SetPoint("TOPLEFT", 18, -18)
     s.xp:SetPoint("TOPRIGHT", s, "TOPLEFT", 18 + room, -22)
     local text = Comma(now) .. " / " .. Comma(need)
-    s.xp:SetText(text .. " experience")
+    s.xp:SetText(text .. " XP")
     if s.level:GetUnboundedStringWidth() + s.class:GetUnboundedStringWidth() + s.xp:GetUnboundedStringWidth() + 20 > room then s.xp:SetText(text) end
     s.track:SetWidth(room)
     -- What you have, what's waiting in finished quests, and rested: in the colors of the experience bar
@@ -269,7 +286,7 @@ end
 ---------------------------------------------------------------------------
 local function Star(parent, size)
     local b = W.IconButton(parent, "star", size, function(self) Flip(self.key) end)
-    W.Tooltip(b, "Keep it at the top of this page: up to three.")
+    W.Tooltip(b, "Pin to the top of this page (up to three).")
     function b:Set(key)
         self.key = key
         local on = Pinned(key)
@@ -326,7 +343,7 @@ local function FillCard(c, w, width)
         local fine, a, b = CF.Try("home " .. w.key, w.line)
         if fine then line, part = a, b end
     end
-    c.line:SetText(not ok and C(YELLOW, "Click to switch it on") or line or w.about)
+    c.line:SetText(not ok and C(YELLOW, "Click to turn on") or line or w.about)
     c.track:SetShown(part ~= nil)
     c.fill:SetShown(part ~= nil and part > 0)
     local long = math.floor(width * 0.45)
@@ -412,7 +429,7 @@ local function MakeClass(body)
     go:SetPoint("RIGHT", -2, 0)
     local all = W.Text(h, 12, unpack(W.TEXT2))
     all:SetPoint("RIGHT", go, "LEFT", -6, 0)
-    all:SetText("All its settings")
+    all:SetText("All settings")
     h:SetScript("OnEnter", function() all:SetTextColor(unpack(W.TEXT)); go:SetVertexColor(unpack(W.TEXT)) end)
     h:SetScript("OnLeave", function() all:SetTextColor(unpack(W.TEXT2)); go:SetVertexColor(unpack(W.TEXT2)) end)
     h:SetScript("OnClick", function() CF.Open("class") end)
@@ -516,11 +533,11 @@ function H.Build(p)
     p.strip = MakeStrip(body)
     p.pinned = W.Header(body, "Pinned")
     p.hint = W.Text(body, 13, unpack(W.TEXT2))
-    p.hint:SetText("Point at a window below and click its star to keep up to three here.")
+    p.hint:SetText("Hover a window below and click its star to pin up to three here.")
     p.cards = {}
     for i = 1, MOST do p.cards[i] = MakeCard(body) end
 
-    p.windows = W.Header(body, "Open a window")
+    p.windows = W.Header(body, "Open a Window")
     p.groups = {}
     for _, def in ipairs(H.GROUPS) do
         local g = MakeGroup(body, def)

@@ -206,7 +206,7 @@ local function MakeCard(f)
         GameTooltip:SetText(shown.name, 1, 1, 1)
         GameTooltip:AddLine(Way.Spot(shown.map, shown.x, shown.y), 0.7, 0.7, 0.7)
         if Way.Next and shown.route then GameTooltip:AddLine("Click: next stop", 0.55, 0.55, 0.55) end
-        GameTooltip:AddLine(shown.manual and "Right-click: stop" or "Right-click: hide until it leads somewhere else", 0.55, 0.55, 0.55)
+        GameTooltip:AddLine(shown.manual and "Right-click: clear" or "Right-click: hide until the destination changes", 0.55, 0.55, 0.55)
         GameTooltip:Show()
     end)
     card:SetScript("OnLeave", GameTooltip_Hide)
@@ -234,7 +234,7 @@ end
 
 local function Arrive(t)
     if feature:Opt("sound") and SOUNDKIT and SOUNDKIT.MAP_PING then PlaySound(SOUNDKIT.MAP_PING, "Master") end
-    if feature:Opt("alert") then CF.Alerts.Show({ key = "waypoint", text = "You're there: " .. t.name, icon = 134269, seconds = 4 }) end
+    if feature:Opt("alert") then CF.Alerts.Show({ key = "waypoint", text = "Arrived: " .. t.name, icon = 134269, seconds = 4 }) end
     if t.manual then
         Way.Drop()
         for _, fn in ipairs(Way.arrived) do CF.Try("waypoint reached", fn, t) end
@@ -311,7 +311,7 @@ local function Tip(_, tt)
     tt:SetText(shown.name, 1, 1, 1)
     local yards = T.Yards(shown.map, shown.x, shown.y)
     if yards then tt:AddLine(DistanceText(yards), 0.7, 0.7, 0.7) end
-    tt:AddLine("Right-click: stop", 0.55, 0.55, 0.55)
+    tt:AddLine("Right-click: clear", 0.55, 0.55, 0.55)
 end
 local function Press(_, button) if button == "RightButton" then GameTooltip:Hide(); Way.Clear() end end
 
@@ -470,7 +470,7 @@ local function ReadLine(line)
     end
     if map then
         map = tonumber(map)
-        if not T.MapName(map) then return nil, "there's no map number " .. map end
+        if not T.MapName(map) then return nil, "there's no map with ID " .. map end
     else
         local zone
         zone, x, y, name = line:match("^(.-)%s*" .. NUM .. "%s*[%s,]%s*" .. NUM .. "%s*(.*)$")
@@ -478,15 +478,15 @@ local function ReadLine(line)
         zone = strtrim((zone:gsub("[,:]%s*$", "")))
         if zone == "" then
             map = T.Where()
-            if not map then return nil, "say which zone: the game doesn't tell where you are here" end
+            if not map then return nil, "add a zone name: your location isn't available here" end
         else
             map = Zone(zone)
-            if not map then return nil, ('there\'s no zone called "%s"'):format(zone:gsub("|", ""):sub(1, 40)) end
+            if not map then return nil, ("there\'s no zone called \"%s\""):format(zone:gsub("|", ""):sub(1, 40)) end
         end
     end
     x, y = tonumber(x) / 100, tonumber(y) / 100
-    if x > 1 or y > 1 then return nil, "coordinates go from 0 to 100" end
-    if not T.ToWorld(map, x, y) then return nil, "waypoints don't work on the map of " .. (T.MapName(map) or map) end
+    if x > 1 or y > 1 then return nil, "coordinates must be between 0 and 100" end
+    if not T.ToWorld(map, x, y) then return nil, "waypoints aren't supported on the map of " .. (T.MapName(map) or map) end
     return { map = map, x = x, y = y, name = Way.Clean(name) }
 end
 
@@ -523,9 +523,9 @@ function Way.Command(text)
     if #list == 0 then return end
     if #list > 1 and Way.Many then return Way.Many(list) end
     local s = list[1]
-    if not T.Go(s.map, s.x, s.y, s.name) then return Say("the game takes no waypoint there.") end
+    if not T.Go(s.map, s.x, s.y, s.name) then return Say("can't set a waypoint there.") end
     Say(("%s%s"):format(s.name and s.name .. ", " or "", Way.Spot(s.map, s.x, s.y)))
-    if #list > 1 then Say(("that's the first of %d. Switch Routes on to go to all of them."):format(#list)) end
+    if #list > 1 then Say(("that's the first of %d. Turn on Routes to visit all of them."):format(#list)) end
 end
 T.Command("way", Way.Command, "/cf way <zone> x y <name>, /cf way clear")
 
@@ -552,24 +552,22 @@ end
 ---------------------------------------------------------------------------
 feature = CF:NewFeature("map", {
     key = "waypoint", label = "Waypoint arrow", page = "waypoint", group = "Waypoint",
-    tip = "An arrow to the place you picked, how far it is and how long it takes. Ctrl-click the world map, click a pin of ours, "
-        .. "or type /way 52 41. Move it with /cf move.",
+    tip = "Points to your waypoint with distance and ETA. Ctrl-click the world map, click a pin or type /way 52 41.",
     options = {
         { key = "size", label = "Arrow size", kind = "stepper", min = 24, max = 80, step = 2, big = 10, default = 40 },
         { key = "width", label = "Text width", kind = "stepper", min = 80, max = 300, step = 10, big = 50, default = 150 },
         { key = "back", label = "Background", default = true },
-        { key = "time", label = "Show the time it takes", tip = "At the speed you're moving now.", default = true },
-        { key = "colors", label = "Color by direction", tip = "Green when you're heading there, yellow to the side, red behind you.", default = true },
+        { key = "time", label = "Show ETA", tip = "Based on your current speed.", default = true },
+        { key = "colors", label = "Color by direction", tip = "Green ahead, yellow to the side, red behind.", default = true },
         { key = "color", label = "Arrow color", kind = "color", default = { 0.31, 0.76, 0.97 }, when = function(f) return not f:Opt("colors") end },
         { key = "hideCombat", label = "Hide in combat", default = false },
-        { key = "near", label = "You're there within (yards)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 15 },
-        { key = "sound", label = "Sound when you arrive", default = true },
-        { key = "alert", label = "Message when you arrive", default = false },
-        { key = "minimap", label = "Pin on the minimap", default = true },
-        { key = "mapPin", label = "Pin on the world map", default = true },
-        { key = "game", label = "Set the game's waypoint too", tip = "So the game's own marks show it as well. "
-            .. "Marker in the world needs it to show a place you picked.", default = true },
-        { key = "adopt", label = "Follow a pin you set on the map", default = true },
+        { key = "near", label = "Arrival distance (yards)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 15 },
+        { key = "sound", label = "Play a sound on arrival", default = true },
+        { key = "alert", label = "Show a message on arrival", default = false },
+        { key = "minimap", label = "Minimap pin", default = true },
+        { key = "mapPin", label = "World map pin", default = true },
+        { key = "game", label = "Set the game's waypoint too", tip = "Required for In-world marker to show places you pick.", default = true },
+        { key = "adopt", label = "Follow pins I place on the map", default = true },
     },
     events = {
         USER_WAYPOINT_UPDATED = function(f)
@@ -707,7 +705,7 @@ end
 local function Look()
     if soon then return end
     soon = true
-    C_Timer.After(0.5, function() CF.Try("quest to follow", Find) end)
+    C_Timer.After(0.5, function() CF.Try("quest to track", Find) end)
 end
 Way.QUEST_EVENTS = { QUEST_LOG_UPDATE = Look, SUPER_TRACKING_CHANGED = Look, QUEST_POI_UPDATE = Look, WAYPOINT_UPDATE = Look, ZONE_CHANGED_NEW_AREA = Look,
     QUEST_WATCH_LIST_CHANGED = function() unwatched = true; Look() end }
@@ -740,15 +738,15 @@ function Way.Marked()
     if kind == nil then return nil end
     if kind == K.Quest then return id and Way.Clean(C_QuestLog.GetTitleForQuestID(id)) or "Quest" end
     if kind == K.UserWaypoint then return feature.active and pinned and shown and shown.name or "Map pin" end
-    if kind == K.Corpse then return "Your body" end
+    if kind == K.Corpse then return "Your corpse" end
     return Way.Clean((Ask("GetSuperTrackedItemName"))) or ""
 end
 
 questFeature = CF:NewFeature("map", {
-    key = "questWaypoint", label = "Lead to your quest", page = "waypoint", group = "Waypoint",
-    tip = "While you picked no place yourself, the arrow goes to the quest you're tracking, where the game says it is. Needs Waypoint arrow.",
+    key = "questWaypoint", label = "Guide me to my quest", page = "waypoint", group = "Waypoint",
+    tip = "Points to your tracked quest when you have no waypoint set. Requires Waypoint arrow.",
     options = {
-        { key = "nearest", label = "The nearest quest on your tracker when none is picked", default = true },
+        { key = "nearest", label = "Use the nearest quest if none is selected", default = true },
     },
     events = Way.QUEST_EVENTS,
     -- noPin: the game marks quests on its map itself, and a pin of ours would have it track that

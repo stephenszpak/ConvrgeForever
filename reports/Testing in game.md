@@ -30,12 +30,12 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] A crafted item's tooltip: materials cost, then profit or loss; Shift on a stack changes the labels to "stack of N"
 - [ ] Minimap spots: with Find Herbs or Find Minerals on, our pin goes at about 100 yards and only the game's dot is left. Note where the game's dot first shows. With tracking off the pin stays
 - [ ] `/cf gather`: copy a zone as text and paste it on another account: the preview counts, then the pins say "Shared by"
-- [ ] Share spots live with a guild member: a new herb shows up for them within about 10 seconds; names with a surname look right
-- [ ] Marker in the world, alone: with a quest on the tracker, is the diamond over the right spot, with name and yards? Turn away: does it go to the edge with the arrow pointing the right way? Only ever one marker?
+- [ ] Live sharing with a guild member: a new herb shows up for them within about 10 seconds; names with a surname look right
+- [ ] In-world marker, alone: with a quest on the tracker, is the diamond over the right spot, with name and yards? Turn away: does it go to the edge with the arrow pointing the right way? Only ever one marker?
 - [ ] Click another quest in the tracker: the marker follows. Click it again to stop: it stays gone
 - [ ] With Waypoint arrow on, `/way 52 41`, then clear it: the marker goes to the waypoint, then back to your quest
 - [ ] No diamond at all? Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
-- [ ] Dungeons & Raids > Your Runs: opens in the same window, nothing on top of anything; with the Dungeon window switch off, `/cf runs` opens a window of its own
+- [ ] Dungeons & Raids > Your Runs: opens in the same window, nothing on top of anything; with the Dungeon journal switch off, `/cf runs` opens a window of its own
 - [ ] Titles, tabs and columns have capitals and none is cut off, above all in narrow lists
 - [ ] Herbs, ore and chests: pins on a zone's map, none on the continent or world map
 - [ ] Rare alert: "Try it" on its card (Journal > Rares) plays the enemy's battleground horn; the other sounds in the list play too
@@ -74,7 +74,7 @@ Consumables > Raid Ready:
 - [ ] Open a mailbox with a kit item in it and close it: the line says "in mail, last seen"
 - [ ] Enter a raid and do a ready check: the list opens. Can your buffs be read there, or are they "unknown"?
 - [ ] Pull something: the window is gone at once
-- [ ] With a second player who has Share kits with your group on: Send to group, outside a raid and inside. Inside, the text may open instead because the game locks addon messages
+- [ ] With a second player who has Share kits with group on: Send to group, outside a raid and inside. Inside, the text may open instead because the game locks addon messages
 - [ ] Copy as text, paste it back, use it, `/reload`, Put my kit back
 
 PvP & BG Timers:
@@ -93,8 +93,8 @@ PvP & BG Timers:
 Before the raid:
 
 1. `/cf` > Combat > Raid Tools: switch the module on and reload, then switch on **Fight Probe**.
-2. In its settings, switch on **Also test the group's addon channel** (nobody sees those messages). If somebody else in the raid runs ConvrgeForever with both on, we also learn whether messages arrive.
-3. Press **Try it for 20 seconds** while hitting something. A line in chat says it was saved.
+2. In its settings, switch on **Test the group addon channel** (nobody sees those messages). If somebody else in the raid runs ConvrgeForever with both on, we also learn whether messages arrive.
+3. Press **Test for 20 seconds** while hitting something. A line in chat says it was saved.
 4. Leave DBM or BigWigs on if you use one. If the game's own options have boss warnings or a boss timeline, switch them on.
 
 Everywhere: wait 15 seconds after walking in before the first pull, then play as usual.
@@ -113,7 +113,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 | Training & Talents | The next talent glows on the right button, also in EllesmereUI's talent window; ranks replaced on bars |
 | Professions | Known recipes found after opening each profession; "Craft next"; Alt-click on a recipe; an enchant through the trade window |
 | Market | A full scan without much stutter and its 15-minute wait; a page scan; random-suffix gear |
-| Upgrades & Best In Slot | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
+| Upgrades & BiS | The right spec found; picks that make sense; arrows on EllesmereUI's bags; inspecting others in a group |
 | Bag Windows | The bag key in the middle of a fight; right-click, split and drag; the bank closing with Escape and by walking away; whether this game has a guild bank or an account bank |
 | Journal & Discovery | Whether 5-player bosses count (`ENCOUNTER_END`); a reload mid-run; counts on nameplates in combat; a quest giver new to WoW Forever being learned; the rare alert's target button |
 | Redesign, step 1 | **Restart the game first (not /reload): there are new files.** Cut-off text, since the game's font is drawn with a stand-in here; Our look with EllesmereUI on; class color on two characters; blue experience bar with finished quests in yellow; every section of the rail; the reload icon after switching a module; the window at its smallest size; Use EllesmereUI's look on and off again |
@@ -130,7 +130,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 
 - Quests (up to 2,900), dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
 - Anything marked `*` or "Classic" comes from WoW Classic and may differ.
-- Usual prices and charts need three or more days of scans. Prices are kept per ruleset and side.
+- Market prices and charts need three or more days of scans. Prices are kept per ruleset and side.
 - Rankings are our own estimates. Effects such as trinket procs are named, not scored.
 - Craft requests, spam patterns and names in the place finder only work in English.
 - In combat the game hides many values from every addon: marks wait, and a rare found in a fight has no target button.

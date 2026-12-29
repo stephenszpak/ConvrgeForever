@@ -24,8 +24,8 @@ local w = ConvrgeForeverTraining
 assert(w and w:IsShown())
 local text = Texts(w.list)
 assert(text:find("Now") and text:find("Spell 11/") and text:find("Level 30") and not text:find("Spell 21"), text)
-assert(text:find("Level 30/cost not known"), text)
-assert(w.now.text ~= "" and w.now:GetText():find("3 to train now"), w.now:GetText())
+assert(text:find("Level 30/unknown cost"), text)
+assert(w.now.text ~= "" and w.now:GetText():find("3 available now"), w.now:GetText())
 CF.modules.training.char.trainLocked = true
 CF.Training.OpenPlanner(24)
 assert(Texts(w.list):find("Level 24") and Texts(w.list):find("Spell 21"))
@@ -35,7 +35,7 @@ CF.modules.training.char.trainLocked = nil
 CF.Training.OpenPlanner()
 local function Row(id) for _, r in ipairs(w.list.rows) do if r:IsShown() and r.item and r.item.spell and r.item.spell.id == id then return r end end end
 Row(13)._scripts.OnClick(Row(13), "RightButton"); T.run(1)
-assert(S.Ignored(S.Row(13)) and Texts(w.list):find("Ignored") and w.now:GetText():find("2 to train"))
+assert(S.Ignored(S.Row(13)) and Texts(w.list):find("Ignored") and w.now:GetText():find("2 available"))
 Row(13)._scripts.OnClick(Row(13), "RightButton"); T.run(1)
 assert(not S.Ignored(S.Row(13)))
 Row(13).item.tip(GameTooltip)
@@ -119,7 +119,7 @@ T.fire("TRAINER_UPDATE"); T.run(1)
 local real = BuyTrainerService
 BuyTrainerService = function() T.fire("ADDON_ACTION_FORBIDDEN", "ConvrgeForever", "BuyTrainerService()") end
 panel.learn._scripts.OnClick(panel.learn); T.popups[#T.popups].data(); T.run(1)
-assert(panel.learn.text:GetText() == "Learn the next one")
+assert(panel.learn.text:GetText() == "Learn next")
 BuyTrainerService = real
 bought = {}
 local asked = #T.popups

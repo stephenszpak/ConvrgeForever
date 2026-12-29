@@ -69,13 +69,13 @@ item.onClick(); rag.star:Click(); assert(rag.star:IsShown(), "a favorite keeps i
 assert(M.db.favorites.item[18814] and M.db.favorites.boss.Ragnaros and M.db.favorites.place.moltencore)
 win.back:Click(); T.run(3, 0.05); assert(win.view == "raids" and win.browse:IsShown() and not win.detail:IsShown())
 assert(win.sections[1][1] == "Favorites" and win.sections[1][2][1].name == "Molten Core")
-local want = Section("Bosses and items you want"); assert(#want == 2 and want[1].name == "Ragnaros")
+local want = Section("Favorite Bosses and Items"); assert(#want == 2 and want[1].name == "Ragnaros")
 for _, w in ipairs(want) do w.tip(GameTooltip) end
 want[2].onClick(); T.run(1); assert(win.view == "place" and win.name:GetText() == "Molten Core")
 win.back:Click(); win.cards[1]:GetScript("OnEnter")(win.cards[1]); win.cards[1]:Click(); assert(win.view == "place" and win.name:GetText() == "Molten Core")
 local function View(key) for _, b in ipairs(win.views.list) do if b.key == key then b:Click() end end T.run(1, 0.05) end
-View("dungeons"); T.run(20, 0.05); assert(win.heads[1].text:GetText() == "Bosses and Items You Want"); assert(Section("For your level") and Section("Below your level") and not Section("Coming up") and not Section("Raids"))
-local better; for _, i in ipairs(Section("For your level")) do better = better or i.right:find("upgrade") end; assert(better, "what's in there for you")
+View("dungeons"); T.run(20, 0.05); assert(win.heads[1].text:GetText() == "Favorite Bosses and Items"); assert(Section("For Your Level") and Section("Below Your Level") and not Section("Upcoming") and not Section("Raids"))
+local better; for _, i in ipairs(Section("For Your Level")) do better = better or i.right:find("upgrade") end; assert(better, "what's in there for you")
 f:SetOpt("mine", false); T.run(1); assert(#Section("Dungeons") > 20); f:SetOpt("mine", true)
 -- Pictures only where they can be seen
 local held = 0; for _, c in ipairs(win.cards) do if c.painted then held = held + 1 end end; assert(held > 0)
@@ -91,7 +91,7 @@ for _, r in ipairs(win.loot.data) do assert(r.id ~= 18814, "owned") end
 f:SetOpt("missing", false)
 -- The other tabs
 local function Tab(key) for _, b in ipairs(win.tabs.list) do if b.key == key then b:Click() end end T.run(1, 0.05) end
-Tab("about"); assert(Row(win.about, "Hydraxian", 2) and Row(win.about, "every week", 2) and Row(win.about, "Attunement to the Core", 2))
+Tab("about"); assert(Row(win.about, "Hydraxian", 2) and Row(win.about, "weekly", 2) and Row(win.about, "Attunement to the Core", 2))
 for _, r in ipairs(win.about.data) do if r.tip then r.tip(GameTooltip) end end
 Row(win.about, "Duke Hydraxis", 2).onClick()
 local old = { J.QuestsIn, J.Quest, J.QuestState }
@@ -116,8 +116,8 @@ for _, i in ipairs(J.Instances()) do
 end
 J.OpenJournal(place.key); T.run(20, 0.05)
 local n = 0; for _, list in pairs(J.Loot(place)) do n = n + #list end; assert(#win.loot.data == n)
-Boss("Other enemies"):Click(); assert(win.boss == "*" and #win.loot.data > 0 and #win.loot.data < n)
-assert(Row(win.loot, who == "" and "Anybody in there" or who, 2))
+Boss("Trash Mobs"):Click(); assert(win.boss == "*" and #win.loot.data > 0 and #win.loot.data < n)
+assert(Row(win.loot, who == "" and "Any mob" or who, 2))
 Boss("All bosses"):Click()
 -- By item, by part of a name, unknown; in the dungeon you're in
 assert(J.OpenJournal(18814) and win.boss == "Ragnaros"); assert(J.OpenJournal("mutanus") and win.name:GetText() == "Wailing Caverns")

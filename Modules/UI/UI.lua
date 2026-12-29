@@ -5,8 +5,8 @@
 local _, CF = ...
 local M = CF:NewModule("ui", {
     title = "Interface",
-    short = "Tooltips, chat filters, a top bar and windows",
-    description = "Tooltips, creature info, chat filters, a top bar, tidy minimap buttons and movable game windows.",
+    short = "Tooltips, chat filters, info bar and windows",
+    description = "Tooltips, mob info, chat filters, an info bar, minimap button bag and movable windows.",
     offByDefault = true,
     defaults = {},
     charDefaults = {},
@@ -17,7 +17,7 @@ for _, t in ipairs({
     { "tooltips", "Tooltips" },
     { "creatures", "Creatures" },
     { "chat", "Chat" },
-    { "topbar", "Top bar" },
+    { "topbar", "Info Bar" },
     { "windows", "Windows" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("ui", { key = t[1], label = t[2], note = t[3] })

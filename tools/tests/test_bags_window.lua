@@ -10,7 +10,7 @@ local function Said(text) for _, l in ipairs(T.printed) do if l:find(text, 1, tr
 -- Another bag addon: ours stay shut and nothing of the game's is touched
 T.addons = { Bagnon = true }
 f:Set(true); T.run(5)
-assert(Said("Bagnon shows your bags") and ContainerFrameCombinedBags:GetParent() == UIParent and not ConvrgeForeverBagWindow)
+assert(Said("Bagnon is showing your bags") and ContainerFrameCombinedBags:GetParent() == UIParent and not ConvrgeForeverBagWindow)
 ToggleAllBags(); T.run(1); G.OpenBags(); ToggleAllBags()
 f:Set(false)
 T.addons = nil

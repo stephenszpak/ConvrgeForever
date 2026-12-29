@@ -94,7 +94,7 @@ function A.Listings(p, f, y, columns, key, again, tip)
         if not k or not A.Watch then return end
         if A.Watch.Has(k) then A.Watch.Remove(k) else A.Watch.Add(k, most) end
         self:Update()
-    end, "Puts it on your watch list, or takes it off")
+    end, "Adds or removes it from your watch list")
     p.star:SetPoint("LEFT", p.offersTitle, "RIGHT", 4, 0)
     function p.star:Update()
         local on = A.Watch ~= nil and A.Watch.On()
@@ -123,7 +123,7 @@ function A.Listings(p, f, y, columns, key, again, tip)
         M.db.panel = M.db.panel or {}
         M.db.panel.noListings = not M.db.panel.noListings or nil
         Fold()
-    end, "Folds the listings away, or back")
+    end, "Collapse or expand the listings")
     p.foldOffers:SetPoint("TOPRIGHT", -3, -2)
     box:SetScript("OnShow", Fold)
     Fold()

@@ -213,7 +213,7 @@ local function Make()
     win.title:SetText(M.title)
     win.sub = W.Text(over, 11, 0.62, 0.65, 0.69)
     win.sub:SetPoint("TOPLEFT", 58, -37)
-    win.sub:SetText("What you bought and sold, what things cost over time, and what's worth gathering or making")
+    win.sub:SetText("Your trades, price history, and what's worth farming or crafting")
     win.close = W.IconButton(over, "close", 26, function() win:Hide() end)
     win.close:SetPoint("RIGHT", -10, 0)
     local gear = W.IconButton(over, "general", 26, function() CF.Open("market", "ledger") end, "Settings")
@@ -256,7 +256,7 @@ function A.OpenBook(key)
     if not def then return end
     if def.feature and not def.when() then
         CF.Open("market", "ledger")
-        return CF.Print(("switch %s on first, on this page."):format(def.feature.label), M.title)
+        return CF.Print(("turn on %s first, on this page."):format(def.feature.label), M.title)
     end
     if not win then Make() end
     win:Show()

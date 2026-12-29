@@ -9,8 +9,8 @@ local _, CF = ...
 
 local M = CF:NewModule("fishing", {
     title = "Fishing",
-    short = "Easier casting, lures, gear and a catch log",
-    description = "Double-click casting, auto-lures, pole and gear swap, zone skill guide, catch log and session stats.",
+    short = "Easy casting, lures, gear swaps and a catch log",
+    description = "Double-click casting, auto lures, fishing gear swaps, a zone skill guide, catch log and session stats.",
     legacyAddon = "FishFriend",
     settings = { infoPos = "point" },
     defaults = {
@@ -380,7 +380,7 @@ local function SwapNow()
     end
     local equip = (C_Item and C_Item.EquipItemByName) or EquipItemByName
     if PoleEquipped() then
-        if not charDB.mh then Print("no saved weapons yet; equip them once.") return end
+        if not charDB.mh then Print("no weapons saved yet; equip them once.") return end
         equip(charDB.mh, MAINHAND)
         if charDB.oh then equip(charDB.oh, OFFHAND) end
         for slot, id in pairs(charDB.gearSaved or {}) do equip(id, slot) end
@@ -416,7 +416,7 @@ local function CmdGear(arg)
             print("   " .. SLOT_NAMES[slot] .. ": " .. link .. " |cff66ff66+" .. g.bonus .. "|r")
         end
     end
-    if not any then print("   none: items need a Fishing bonus on their tooltip") end
+    if not any then print("   none: no items with a Fishing bonus found") end
 end
 
 ---------------------------------------------------------------------------
@@ -686,7 +686,7 @@ local function CmdWhere()
     end
     local function sorted(t) table.sort(t, function(a, b) return a.name < b.name end) return t end
 
-    Print(("effective skill %d (base %d). Catches give the same skill-ups anywhere without getaways."):format(eff, rank))
+    Print(("effective skill %d (base %d). Skill-ups are the same in any zone where fish don't get away."):format(eff, rank))
     if bestNow > 0 then
         print("|cff66ff66No getaways (best zones, need " .. bestNow .. "):|r")
         for _, z in ipairs(sorted(now)) do
@@ -907,8 +907,8 @@ function GearFirst()
 end
 
 CF:NewFeature("fishing", {
-    key = "gearFirst", label = "Cast key puts your fishing gear on first", page = "extras",
-    tip = "With no pole in your hands, the cast key equips your pole and fishing gear. Press it again to cast.",
+    key = "gearFirst", label = "Equip fishing gear on Cast", page = "extras",
+    tip = "If your pole isn't equipped, the first press swaps to your fishing gear. Press again to cast.",
 })
 
 -- Is this the player starting or ending a cast of the fishing line?
@@ -921,10 +921,10 @@ local function MyLine(unit, spellID)
 end
 
 CF:NewFeature("fishing", {
-    key = "gearBack", label = "Put your normal gear back when you stop", page = "extras",
-    tip = "Swaps your weapons and gear back when you haven't cast for a while. Waits until you're out of combat.",
+    key = "gearBack", label = "Swap back when you stop fishing", page = "extras",
+    tip = "Swaps back once you haven't cast for a while and are out of combat.",
     options = {
-        { key = "after", label = "Seconds since the last cast", kind = "stepper", min = 10, max = 300, step = 5, big = 30, default = 60 },
+        { key = "after", label = "Delay after your last cast (sec)", kind = "stepper", min = 10, max = 300, step = 5, big = 30, default = 60 },
     },
     events = {
         UNIT_SPELLCAST_CHANNEL_START = function(f, unit, _, id) if MyLine(unit, id) then f.last, f.out = GetTime(), true end end,
@@ -943,8 +943,8 @@ CF:NewFeature("fishing", {
 })
 
 CF:NewFeature("fishing", {
-    key = "autoLoot", label = "Auto loot your catch", page = "extras",
-    tip = "Takes the fish by itself, even when auto loot is off everywhere else. Hold your auto loot key to pick it up by hand.",
+    key = "autoLoot", label = "Auto loot fish", page = "extras",
+    tip = "Works even with Auto Loot turned off. Hold your Auto Loot key to loot manually.",
     events = {
         LOOT_OPENED = function(f, auto)
             if auto or not IsFishingLoot() or (IsModifiedClick and IsModifiedClick("AUTOLOOTTOGGLE")) then return end
@@ -998,11 +998,11 @@ local function LineIn(f)
 end
 
 CF:NewFeature("fishing", {
-    key = "splash", label = "Louder splash", page = "extras",
-    tip = "While your line is out, turns sound effects up and music, ambience and voices down. Your own volumes come back afterwards.",
+    key = "splash", label = "Louder bobber splash", page = "extras",
+    tip = "Raises sound effects and lowers everything else while your line is out, then restores your volume.",
     options = {
-        { key = "splash", label = "Sound effects at least %", kind = "stepper", min = 10, max = 100, step = 5, big = 20, default = 100 },
-        { key = "rest", label = "Everything else at most %", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
+        { key = "splash", label = "Sound effects volume (min %)", kind = "stepper", min = 10, max = 100, step = 5, big = 20, default = 100 },
+        { key = "rest", label = "Other volume (max %)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
     },
     events = {
         UNIT_SPELLCAST_CHANNEL_START = function(f, unit, _, id)

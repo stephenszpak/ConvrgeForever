@@ -24,8 +24,8 @@
 local _, CF = ...
 local M = CF:NewModule("bags", {
     title = "Bag Windows",
-    short = "Bags and banks in one window each, sorted",
-    description = "Your bags, bank and guild bank in one window each, in sections, with sorting, item marks and a padlock for what must stay.",
+    short = "All-in-one bags, bank and guild bank windows",
+    description = "One window each for your bags, bank and guild bank, with sections, sorting, item info and item locking.",
     group = "account",
     offByDefault = true,
     defaults = {},
@@ -37,8 +37,8 @@ CF.Bags = G
 M.pages = {}
 for _, t in ipairs({
     { "window", "Windows" },
-    { "sections", "Sections & sorting" },
-    { "marks", "Item marks" },
+    { "sections", "Sections & Sorting" },
+    { "marks", "Item Info" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("bags", { key = t[1], label = t[2], note = t[3] })
 end

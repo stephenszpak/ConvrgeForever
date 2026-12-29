@@ -20,8 +20,8 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("lfg", {
     title = "LFG",
-    short = "Finds groups for your elite and dungeon quests",
-    description = "Finds groups in the Group Finder for your elite and dungeon quests, with an eye button in the quest log.",
+    short = "Finds groups for elite and dungeon quests",
+    description = "Finds groups for your elite and dungeon quests, with a search button in the quest log.",
     defaults = {
         questLogButtons = true,
         whisper = true,   -- prefill a short whisper when you click a group
@@ -190,12 +190,12 @@ local function TargetFor(q)
         end
         t.label = table.concat(names, ", ")
         if place ~= q.header then
-            t.note = "matched your current zone (" .. place .. "), not the quest log heading"
+            t.note = "matched your current zone (" .. place .. "), not the quest log header"
         end
     else
         t.cat = (q.kind == "dungeon") and CAT_DUNGEONS or CAT_QUESTS
         t.label = (q.kind == "dungeon") and "all dungeons" or "all zones"
-        t.note = "couldn't match \"" .. tostring(q.header or "?") .. "\" to a Group Finder entry, so this shows everything"
+        t.note = "couldn't match" .. tostring(q.header or "?") .. "\" to a Group Finder category, so this shows everything"
     end
     return t
 end
@@ -223,7 +223,7 @@ end
 
 function M.FindFor(questID)
     local q = FindQuest(questID)
-    if not q then CF.Print("that quest isn't an elite or dungeon quest in your log.", "LFG") return end
+    if not q then CF.Print("that quest isn't an elite or dungeon quest in your quest log.", "LFG") return end
     CF.Open("lfg")
     DoSearch(TargetFor(q))
 end
@@ -245,7 +245,7 @@ end
 local function Whisper(name, quest)
     if not name then return end
     local text = "/w " .. name .. " "
-    if db.whisper and quest then text = text .. "Hi, room for one more on " .. quest .. "?" end
+    if db.whisper and quest then text = text .. "Hi, got room for one more for " .. quest .. "?" end
     if ChatFrame_OpenChat then
         ChatFrame_OpenChat(text)
     elseif ChatFrameUtil and ChatFrameUtil.OpenChat then
@@ -291,7 +291,8 @@ local function CollectResults()
                         if title and title ~= "" then tt:AddLine(title, 1, 0.82, 0, true) end
                         if comment and comment ~= "" then tt:AddLine(comment, 0.9, 0.9, 0.9, true) end
                         if mentions then tt:AddLine("Mentions your quest", 0.4, 0.87, 0.4) end
-                        tt:AddLine(leader and "Click to whisper the leader." or "Leader's name is hidden, so it can't be whispered.",
+                        tt:AddLine(leader and "Click to whisper the leader." or "The leader's name is hidden, so you can't "
+                            .. "whisper them.",
                             0.55, 0.55, 0.55)
                     end,
                 }
@@ -305,7 +306,7 @@ local function CollectResults()
     results = rows
     local mentioning = 0
     for _, r in ipairs(rows) do if r.mentions then mentioning = mentioning + 1 end end
-    status = (#rows == 0) and C(GREY, "No groups listed right now.")
+    status = (#rows == 0) and C(GREY, "No groups listed.")
         or C(GREEN, #rows .. " group" .. (#rows == 1 and "" or "s"))
             .. (mentioning > 0 and C(GREY, ", " .. mentioning .. " mention your quest (highlighted)") or "")
     Refresh()
@@ -506,7 +507,7 @@ local QUEST_COLS = { { 240 }, { 60 }, { 210 } }
 local GROUP_COLS = { { 100 }, { 34, "RIGHT" }, { 110 }, { 230 }, { 26, "RIGHT" } }
 
 local function BuildPage(p)
-    W.Header(p, "Your group quests"):SetPoint("TOPLEFT", 0, 0)
+    W.Header(p, "Your Group Quests"):SetPoint("TOPLEFT", 0, 0)
     local qh = W.ListHeader(p, QUEST_COLS, { "Quest", "Type", "Searches" })
     qh:SetPoint("TOPLEFT", 0, -18)
     qh:SetPoint("TOPRIGHT", 0, -18)
@@ -526,7 +527,7 @@ local function BuildPage(p)
         if not OpenGroupFinder() then CF.Print("couldn't find the Group Finder window; use the green eye.", "LFG") end
     end)
     p.finder:SetPoint("RIGHT", p.again, "LEFT", -6, 0)
-    W.Tooltip(p.finder, "Opens the game's Group Finder, to list your own group. Put the quest name in the note so others can find it.")
+    W.Tooltip(p.finder, "Opens the Group Finder to list your own group. Add the quest name to the note so others can find it.")
 
     local gh = W.ListHeader(p, GROUP_COLS, { "Leader", "Size", "Where", "Note", "Age" })
     gh:SetPoint("TOPLEFT", 0, -184)
@@ -535,10 +536,10 @@ local function BuildPage(p)
     p.groups:SetPoint("TOPLEFT", 0, -202)
     p.groups:SetPoint("BOTTOMRIGHT", 0, 30)
 
-    p.eyeCheck = W.Check(p, "Eye button on group quests in the quest log", function() return db.questLogButtons end,
+    p.eyeCheck = W.Check(p, "Show search button on group quests in the quest log", function() return db.questLogButtons end,
         function(v) db.questLogButtons = v end, nil, UpdateEyes)
     p.eyeCheck:SetPoint("BOTTOMLEFT", 0, 0)
-    p.whisperCheck = W.Check(p, "Prefill a whisper when I click a group", function() return db.whisper end,
+    p.whisperCheck = W.Check(p, "Start a whisper to the leader when you click a group", function() return db.whisper end,
         function(v) db.whisper = v end)
     p.whisperCheck:SetPoint("LEFT", p.eyeCheck, "RIGHT", 16, 0)
 end
@@ -558,14 +559,14 @@ local function RefreshPage(p)
             onClick = function() DoSearch(TargetFor(q)) end,
             tip = function(tt)
                 tt:SetText(q.title, 1, 1, 1)
-                tt:AddLine("Quest log heading: " .. tostring(q.header or "none"), 0.7, 0.7, 0.7)
+                tt:AddLine("Quest log header: " .. tostring(q.header or "none"), 0.7, 0.7, 0.7)
                 tt:AddLine("Searches: " .. t.label, 0.7, 0.7, 0.7, true)
                 if t.note then tt:AddLine(t.note, 1, 0.8, 0.2, true) end
                 tt:AddLine("Click to search the Group Finder.", 0.55, 0.55, 0.55)
             end,
         }
     end
-    p.quests:SetData(rows, "No elite or dungeon quests in your log (expand collapsed headings).")
+    p.quests:SetData(rows, "No elite or dungeon quests in your log (expand any collapsed headers).")
 
     if target then
         p.groupsHeader:SetText("Groups for " .. target.quest.title)

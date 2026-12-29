@@ -55,7 +55,7 @@ Is(7, "never", "Alliance"); Is(1505, "never", "class"); Is(788, "open"); Is(789,
 done[788] = true
 Is(788, "done"); Is(789, "open"); Is(2383, "never", "class"); Is(3065, "never")
 Is(787, "never", "leads to")         -- only leads to what's done
-level = 3; Is(812, "later", "Level 7"); level = 60
+level = 3; Is(812, "later", "level 7"); level = 60
 assert(J.IsGrey(20) and not J.IsGrey(55))
 
 -- One of several: 1522, 1523, 2983 and 2984 all start the call of fire

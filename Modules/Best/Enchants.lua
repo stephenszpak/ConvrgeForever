@@ -82,7 +82,7 @@ function X.EnchantPlan(spec)
                 if not now and byID[have] then now = X.Score(byID[have].stats, spec) end
             else now = 0 end
             out[#out + 1] = { slot = slot, link = link, have = have, now = now, best = best, gain = now and best.score - now or nil,
-                name = have and (name or byID[have] and byID[have].name or X.EnchantText(link) or "An enchant we don't know") or nil,
+                name = have and (name or byID[have] and byID[have].name or X.EnchantText(link) or "Unknown enchant") or nil,
                 blind = have and byID[have] and byID[have].more or nil }
         end
     end

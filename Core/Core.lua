@@ -168,8 +168,8 @@ local function RetirePaused(db)
             end
             if #names > 0 then
                 table.sort(names)
-                CF.Print(("%s stood aside for another addon until now, so it's switched off. To use ours, turn the other "
-                    .. "addon's version off, then switch it on in /cf > Modules and reload."):format(table.concat(names, ", ")))
+                CF.Print(("%s was paused for another addon, so it is off. Disable the other version, then enable ours in "
+                    .. "/cf > Modules and reload."):format(table.concat(names, ", ")))
             end
             return
         end
@@ -200,8 +200,8 @@ loader:SetScript("OnEvent", function()
         if m.legacyAddon and AddOnLoaded(m.legacyAddon) then
             -- Running both would double up tooltips, hooks and buttons.
             m.blockedByLegacy = true
-            CF.Print(("%s is still enabled, so the %s module is paused. Its data has been imported: "
-                .. "disable %s in your AddOns list and /reload."):format(m.legacyAddon, m.title, m.legacyAddon))
+            CF.Print(("%s is still enabled, so the %s module is paused. Your data was imported: disable %s in your AddOns "
+                .. "list and /reload."):format(m.legacyAddon, m.title, m.legacyAddon))
         elseif CF:IsModuleEnabled(key) and (m.OnLogin or m.features) then
             m.running = true
             -- One module failing to start doesn't stop the others.
@@ -232,7 +232,7 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
     if cmd == "copy" then return CF.Tips.Copy() end
     if cmd == "off" then return CF.AskAllOff() end
     if cmd == "report" then
-        return CF.W.TextBox("Report", "Press Ctrl-C to copy it, then paste it where it's wanted.", CF.Report())
+        return CF.W.TextBox("Report", "Press Ctrl-C to copy.", CF.Report())
     end
     if CF.words[cmd] then cmd, rest = CF.words[cmd], cmd .. " " .. rest end
     local m = CF.modules[cmd]
@@ -240,16 +240,16 @@ SlashCmdList.CONVRGEFOREVER = function(msg)
         if m.running then
             m:slash(rest or "")
         else
-            CF.Print(m.title .. " module is off (enable it in /cf > Modules).")
+            CF.Print(m.title .. " module is disabled (enable it in /cf > Modules).")
         end
         return
     end
     CF.Print("commands:")
     print("   /cf  - open the window")
-    print("   /cf move  - move and resize everything on screen")
-    print("   /cf copy  - copy a name, ID and link from the tooltip or your target")
-    print("   /cf off  - switch everything off")
-    print("   /cf report  - settings and errors, to copy")
+    print("   /cf move  - move and resize on-screen elements")
+    print("   /cf copy  - copy the name, ID and link from a tooltip or your target")
+    print("   /cf off  - disable everything")
+    print("   /cf report  - settings and errors, ready to copy")
     for _, key in ipairs(CF.moduleOrder) do
         local mod = CF.modules[key]
         if mod.slash then print("   /cf " .. key .. " help  - " .. mod.title .. " commands") end

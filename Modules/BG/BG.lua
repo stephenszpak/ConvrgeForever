@@ -22,8 +22,9 @@ local C, GREEN, YELLOW, GREY = W.C, W.GREEN, W.YELLOW, W.GREY
 
 local M = CF:NewModule("bg", {
     title = "PvP & BG Timers",
-    short = "Battlegrounds, enemies nearby and kill on sight",
-    description = "Timer bars in battlegrounds: node captures, final score, Alterac Valley bosses and buffs, Warsong flag carriers. Also your battleground results, the enemy team, enemies nearby and a kill on sight list.",
+    short = "Battlegrounds, enemy players and KoS alerts",
+    description = "Battleground timers, flag carriers, match history and enemy team, plus nearby enemy and kill on sight "
+        .. "(KoS) alerts.",
     settings = { point = "point", flagPoint = "point" },
     defaults = {
         style = "auto",   -- "auto" | "eui" | "plain"
@@ -796,9 +797,9 @@ function M:slash(msg)
         CF.Print("bar positions reset", "BG Timers")
     elseif msg == "help" then
         CF.Print("commands:", "BG Timers")
-        print("   /cf bg  - open the BG Timers page")
-        print("   /cf bg unlock | lock  - show test bars and move them, or lock them again")
-        print("   /cf bg reset  - put the bars back in the middle of the screen")
+        print("   /cf bg  - open BG Timers settings")
+        print("   /cf bg unlock | lock  - unlock the bars with test timers, or lock them")
+        print("   /cf bg reset  - reset the bars to the center of the screen")
         for _, line in ipairs(D.usage) do print("   /cf bg " .. line) end
     else
         CF.Open("bg")
@@ -845,13 +846,12 @@ local function BuildPage(p)
     p.styleNote:SetPoint("TOPLEFT", 0, -190)
     p.styleNote:SetWidth(310)
 
-    p.move = W.Button(p, "Unlock to move", 130, 24, function()
+    p.move = W.Button(p, "Unlock", 130, 24, function()
         M.SetUnlocked(not unlocked)
         CF.RefreshCurrent()
     end)
     p.move:SetPoint("TOPLEFT", 0, -214)
-    W.Tooltip(p.move, "Shows test bars and the flag carrier frame. Drag the blue handle "
-        .. "(and the flag frame) where you want them, then lock again.")
+    W.Tooltip(p.move, "Shows test bars and the flag frame. Drag them into place, then lock.")
     local reset = W.Button(p, "Reset position", 120, 24, function() M.ResetPosition() end)
     reset:SetPoint("LEFT", p.move, "RIGHT", 8, 0)
 
@@ -861,21 +861,17 @@ local function BuildPage(p)
     local function Feature(label, key, tip, y)
         Add(W.Check(p, label, function() return db[key] end, function(v) db[key] = v end, tip, feature), x, y)
     end
-    Feature("Node captures", "nodes", "A bar for every graveyard, tower or base being assaulted, "
-        .. "in the color of the side taking it.", -26)
-    Feature("Final score estimate", "score", "Who will win, when, and the losing side's final score.", -50)
-    Feature("Alterac Valley: NPC buffs", "avBuffs", "Counts down 20 minutes from the start. The number is "
-        .. "how many enemy towers still stand.", -74)
-    Feature("Alterac Valley: boss health", "bosses", "Drek'Thar, Vanndar and the lieutenants. Read from your "
-        .. "target, nameplates and raid targets, and shared with other ConvrgeForever users in the battleground.", -98)
-    Feature("Warsong Gulch: flag carriers", "flags", "Who holds each flag. Click a name to target that player "
-        .. "(the click updates out of combat).", -122)
-    Feature("Flag respawn timer", "respawn", "After a flag capture, counts down until the flags are back.", -146)
-    Feature("Queue timers", "queue", "A bar per battleground queue: the estimated wait, then how long you've "
-        .. "waited once you're past it. When the queue pops, a bar for the time left to enter.", -170)
-    Feature("Battle start countdown", "start", "Counts down until the gates open.", -194)
-    Feature("Hide the game's countdown", "hideGameStart", "Hides the big countdown in the middle of the "
-        .. "screen before the gates open, so only the bar shows.", -218)
+    Feature("Node captures", "nodes", "Shows a bar for every graveyard, tower or base under assault.", -26)
+    Feature("Final score prediction", "score", "Predicts the winner, the time left and the losing side's score.", -50)
+    Feature("Alterac Valley: NPC buffs", "avBuffs", "Counts down 20 minutes from the start and shows enemy towers still "
+        .. "standing.", -74)
+    Feature("Alterac Valley: boss health", "bosses", "Tracks Drek'Thar, Vanndar and the lieutenants, shared with other "
+        .. "ConvrgeForever users.", -98)
+    Feature("Warsong Gulch: flag carriers", "flags", "Shows who has each flag. Click a name to target them.", -122)
+    Feature("Flag respawn timer", "respawn", "Counts down to the next flag spawn after a capture.", -146)
+    Feature("Queue timers", "queue", "Shows the estimated wait per queue, then the time left to enter once it pops.", -170)
+    Feature("Battle start timer", "start", "Counts down until the gates open.", -194)
+    Feature("Hide the default countdown", "hideGameStart", "Hides the big countdown in the center of the screen.", -218)
 
     -- Status
     W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -256)
@@ -889,27 +885,24 @@ local function BuildPage(p)
     note:SetPoint("TOPRIGHT", p.status, "BOTTOMRIGHT", 0, -12)
     note:SetWordWrap(true)
     note:SetJustifyV("TOP")
-    note:SetText("Bars show up on their own in battlegrounds and go away when you leave. "
-        .. "Alliance timers use the Alliance color, Horde timers the Horde color, everything else Other. "
-        .. "Boss health only appears while someone can see the boss. "
-        .. "Commands: /cf bg unlock, /cf bg lock, /cf bg reset.")
+    note:SetText("Bars only appear in battlegrounds. Boss health needs someone in range of the boss.")
 end
 
 local function RefreshPage(p)
     for _, w in ipairs(p.items) do w.Refresh() end
-    p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
-    local names = { eui = "EllesmereUI", plain = "ConvrgeForever's own look" }
+    p.move.text:SetText(unlocked and "Lock" or "Unlock")
+    local names = { eui = "EllesmereUI", plain = "ConvrgeForever's look" }
     local using = B.StyleInUse()
     local text = "Using " .. names[using] .. "."
     if db.style ~= "auto" and db.style ~= using then
-        text = C(YELLOW, names[db.style] .. " isn't running (or its skinning is off for ConvrgeForever). ") .. text
+        text = C(YELLOW, names[db.style] .. " isn't running (or its ConvrgeForever skin is off). ") .. text
     end
     p.styleNote:SetText(text)
     if zone then
         local name = GetInstanceInfo() or "a battleground"
         p.status:SetText(C(GREEN, "In " .. name) .. C(GREY, ("   ·   %d bar%s"):format(B.Count(), B.Count() == 1 and "" or "s")))
     elseif unlocked then
-        p.status:SetText(C(YELLOW, "Unlocked: drag the bars, then press Lock."))
+        p.status:SetText(C(YELLOW, "Unlocked: drag the bars, then click Lock."))
     else
         p.status:SetText(C(GREY, "Not in a battleground."))
     end

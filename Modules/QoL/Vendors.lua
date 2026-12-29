@@ -10,7 +10,7 @@ end
 
 local function SkipOption(what)
     return { key = "skip", label = "Hold to skip", kind = "choice", choices = Q.SKIP_KEYS, default = "SHIFT",
-        tip = "Hold this key as you open the vendor and " .. what .. "." }
+        tip = "Hold this key when opening the vendor and " .. what .. "." }
 end
 
 -- Calls fn(info, bag, slot) for every stack in your bags.
@@ -61,16 +61,16 @@ local function PayMyself(f, last)
     elseif not last and CF:Feature("qol", "sellJunk").active then
         f.short = true
     else
-        Q.Say(("Not enough money to repair: it costs %s and you have %s."):format(Money(cost), Money(have)))
+        Q.Say(("Not enough gold to repair: it costs %s and you have %s."):format(Money(cost), Money(have)))
     end
 end
 
 CF:NewFeature("qol", {
-    key = "repair", label = "Repair at vendors", page = "vendors",
-    tip = "Repairs everything when you open a vendor who can, and says what it cost.",
+    key = "repair", label = "Auto-repair", page = "vendors",
+    tip = "Repairs all your gear when you visit a repair vendor.",
     options = {
-        { key = "guild", label = "Use guild bank money first", default = false,
-          tip = "When your guild lets you. Whatever the guild bank doesn't cover, you pay yourself." },
+        { key = "guild", label = "Use guild bank funds first", default = false,
+          tip = "Requires guild permission. You pay any remainder." },
         SkipOption("nothing is repaired"),
     },
     events = {
@@ -88,7 +88,7 @@ CF:NewFeature("qol", {
                 tries = tries + 1
                 local left = RepairCost()
                 if left >= cost and tries < 4 then return f:After(0.5, Check) end
-                if left < cost then Q.Say("Repaired for " .. Money(cost - left) .. " from the guild bank.") end
+                if left < cost then Q.Say("Repaired for " .. Money(cost - left) .. " using guild bank funds.") end
                 PayMyself(f)
             end
             f:After(0.5, Check)
@@ -192,11 +192,11 @@ local function JunkStep(f)
 end
 
 CF:NewFeature("qol", {
-    key = "sellJunk", label = "Sell junk at vendors", page = "vendors",
-    tip = "Sells your grey items when you open a vendor.",
+    key = "sellJunk", label = "Auto-sell junk", page = "vendors",
+    tip = "Sells gray items when you open a vendor.",
     options = {
-        { key = "chat", label = "Say what it came to in chat", default = true },
-        { key = "buyback", label = "Stop at 12, so you can buy it all back", default = false },
+        { key = "chat", label = "Show the total in chat", default = true },
+        { key = "buyback", label = "Stop at 12 items (the buyback limit)", default = false },
         SkipOption("your junk stays in your bags"),
     },
     events = {
@@ -255,11 +255,11 @@ local function Offer(index)
                 elseif link then
                     have = C_Item.GetItemCount(link)
                 end
-                if not have then return nil, "Can't tell what that costs, so buy it the normal way." end
+                if not have then return nil, "Can't read the price. Buy it normally instead." end
                 o.costs[#o.costs + 1] = { icon = icon, need = need, have = have, name = currency or link }
             end
         end
-        if #o.costs == 0 then return nil, "Can't tell what that costs, so buy it the normal way." end
+        if #o.costs == 0 then return nil, "Can't read the price. Buy it normally instead." end
     end
     return o
 end
@@ -276,7 +276,7 @@ local function MostLots(o)
     local function Cap(n, reason) if n < lots then lots, why = n, reason end end
     if o.price > 0 then Cap(math.floor(GetMoney() / o.price), "money") end
     for _, c in ipairs(o.costs) do Cap(math.floor(c.have / c.need), c.name) end
-    if o.stock then Cap(o.stock, "what the vendor has left") end
+    if o.stock then Cap(o.stock, "the vendor's stock") end
     return lots, why
 end
 
@@ -374,7 +374,7 @@ local function BuyWindow(f)
     w.box:SetPoint("TOPLEFT", 38, -52)
     w.box:SetScript("OnEditFocusLost", function() w.Refresh() end)
     W.Button(w, "+", 24, 24, function() SetLots(w.lots + w.step) end):SetPoint("TOPLEFT", 112, -52)
-    W.Button(w, "As many as I can", 130, 24, function() SetLots(w.most) end):SetPoint("TOPRIGHT", -10, -52)
+    W.Button(w, "Max", 130, 24, function() SetLots(w.most) end):SetPoint("TOPRIGHT", -10, -52)
 
     w.total = W.Text(w, 13, 1, 1, 1)
     w.total:SetPoint("TOPLEFT", 10, -88)
@@ -418,7 +418,7 @@ local function OpenBuy(f, index)
     w.step = math.max(1, math.floor(o.stack / o.per))   -- the buttons go a stack at a time
     w.icon:SetTexture(o.icon)
     w.title:SetText(o.link)
-    w.note:SetText(("%sUp to %d (%s)"):format(o.per > 1 and ("Sold in %ds. "):format(o.per) or "", most * o.per, limit))
+    w.note:SetText(("%sMax %d (%s)"):format(o.per > 1 and ("Sold in %ds. "):format(o.per) or "", most * o.per, limit))
     w:ClearAllPoints()
     if MerchantFrame then w:SetPoint("TOPLEFT", MerchantFrame, "TOPRIGHT", 6, -20) else w:SetPoint("CENTER") end
     w.SetLots(math.min(w.step, most))
@@ -433,16 +433,16 @@ local function CloseBuy(f)
 end
 
 CF:NewFeature("qol", {
-    key = "bulkBuy", label = "Buy several stacks at once", page = "vendors",
-    tip = "Alt-click an item at a vendor to choose how many you want. You see the total price and confirm it before anything is bought.",
+    key = "bulkBuy", label = "Bulk buy", page = "vendors",
+    tip = "Alt-click a vendor item to choose how many to buy. Shows the total price before you confirm.",
     options = {
-        { key = "hint", label = "Mention Alt-click on the vendor's tooltips", default = true },
+        { key = "hint", label = "Show the Alt-click hint in vendor tooltips", default = true },
     },
     events = {
         MERCHANT_SHOW = function(f) f.open = true end,
         MERCHANT_CLOSED = function(f)
             if f.open then CloseBuy(f) end
-            BuyDone(f, "the vendor closed")
+            BuyDone(f, "you left the vendor")
         end,
     },
     Enable = function(f)
@@ -453,7 +453,7 @@ CF:NewFeature("qol", {
         end)
         f:Hook(GameTooltip, "SetMerchantItem", function(_, tip)
             if not f:Opt("hint") then return end
-            tip:AddLine("Alt-click to buy several stacks", W.AccentForText())
+            tip:AddLine("Alt-click to bulk buy", W.AccentForText())
             tip:Show()
         end)
         f.open = MerchantFrame and MerchantFrame:IsShown() or nil
@@ -515,16 +515,16 @@ local function BestReward(f, look, tries)
     end
     if not best then return end
     MarkReward(f, best)
-    if f:Opt("chat") then Q.Say(("The reward that sells for the most is %s: %s."):format(bestLink, Money(bestValue))) end
+    if f:Opt("chat") then Q.Say(("Best reward to vendor: %s (%s)."):format(bestLink, Money(bestValue))) end
 end
 
 local function StopLooking(f) f.look = nil; Unmark(f) end
 
 CF:NewFeature("qol", {
-    key = "rewardValue", label = "Show the quest reward that sells for the most", page = "vendors",
-    tip = "Puts a coin on the reward a vendor pays the most for. It never picks one for you.",
+    key = "rewardValue", label = "Mark the best vendor reward", page = "vendors",
+    tip = "Puts a coin on the quest reward worth the most to a vendor. Never picks it for you.",
     options = {
-        { key = "chat", label = "Say it in chat too", default = false },
+        { key = "chat", label = "Announce it in chat", default = false },
     },
     events = {
         QUEST_COMPLETE = function(f)
@@ -595,8 +595,7 @@ end
 
 CF:NewFeature("qol", {
     key = "fastLoot", label = "Faster auto loot", page = "loot",
-    tip = "When auto loot is on, takes everything at once instead of one item after another. "
-        .. "Your auto loot setting and its key still decide whether anything is looted.",
+    tip = "Loots everything at once. Your Auto Loot setting and key still apply.",
     events = {
         LOOT_READY = function(f, auto)
             -- The game can say this twice for one window.
@@ -615,14 +614,13 @@ CF:NewFeature("qol", {
 local function Opened(f, auto) f.auto, f.at = AutoLooting(auto), GetTime() end
 
 CF:NewFeature("qol", {
-    key = "bindLoot", label = "Bind on pickup items", page = "loot",
-    tip = "Items that bind when you pick them up: auto loot can leave them for you to click, or you can take them without the question. "
-        .. "Loot rolls are never touched.",
+    key = "bindLoot", label = "Bind-on-pickup items", page = "loot",
+    tip = "Choose whether auto loot skips BoP items or loots them without the confirmation. Doesn't affect loot rolls.",
     options = {
-        { key = "mode", label = "When looting", kind = "choice", default = "leave",
-          choices = { { "leave", "Auto loot leaves them" }, { "take", "Take without asking" } } },
-        { key = "group", label = "Take without asking in a group too", default = false,
-          tip = "Otherwise the question still comes up in a group, so you don't take something others may want.",
+        { key = "mode", label = "When looting BoP items", kind = "choice", default = "leave",
+          choices = { { "leave", "Skip them" }, { "take", "Loot without confirming" } } },
+        { key = "group", label = "Skip the confirmation in groups too", default = false,
+          tip = "When off, groups still get the prompt so you don't loot something others need.",
           when = function(f) return f:Opt("mode") == "take" end },
     },
     events = {
@@ -656,8 +654,8 @@ local function PopupBox(which)
 end
 
 CF:NewFeature("qol", {
-    key = "typeDelete", label = "Type DELETE for me", page = "loot",
-    tip = "Fills in the word when you destroy a good item. You still click the button yourself.",
+    key = "typeDelete", label = "Auto-fill DELETE", page = "loot",
+    tip = "Types DELETE for you when destroying an item. You still click the button.",
     Enable = function(f)
         f:Hook(nil, "StaticPopup_Show", function(_, which)
             if not DELETE_POPUPS[which] then return end
@@ -729,18 +727,18 @@ local function LockTooltip(tip, data)
     local need = LockNeeds(data)
     if not (need and tip.AddLine) then return end
     local mine = LockpickingSkill()
-    if not mine then return tip:AddLine("Lockpicking needed: " .. need, 0.7, 0.7, 0.7) end
+    if not mine then return tip:AddLine("Requires Lockpicking " .. need, 0.7, 0.7, 0.7) end
     if mine >= need then
-        tip:AddLine(("Lockpicking needed: %d. You can open it."):format(need), 0.4, 1, 0.4)
+        tip:AddLine(("Requires Lockpicking (%d). You can open it."):format(need), 0.4, 1, 0.4)
     else
-        tip:AddLine(("Lockpicking needed: %d. You have %d."):format(need, mine), 1, 0.4, 0.4)
+        tip:AddLine(("Requires Lockpicking (%d). You have %d."):format(need, mine), 1, 0.4, 0.4)
     end
 end
 
 local lockHooked
 CF:NewFeature("qol", {
-    key = "lockboxes", label = "Lockpicking skill on lockboxes", page = "loot",
-    tip = "Shows the lockpicking a locked box needs on its tooltip. On a rogue it's green when you can open it and red when you can't yet.",
+    key = "lockboxes", label = "Lockpicking requirement on lockboxes", page = "loot",
+    tip = "Shows the skill needed to open a lockbox. Rogues see green if they can open it, red if not.",
     Enable = function(f)
         if lockHooked or not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum.TooltipDataType) then return end
         lockHooked = true

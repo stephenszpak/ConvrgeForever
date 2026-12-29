@@ -282,21 +282,20 @@ end
 local function After(fn) return function(f) f:After(0, function() tries = 0; fn() end) end end
 
 feature = CF:NewFeature("best", {
-    key = "upgradeMarks", page = "upgrades", label = "Upgrades marked",
-    tip = "A green arrow on gear that's better for your spec than what you have on, with how much it adds to all you wear. Only what you can use right now. "
-        .. "On quest rewards the best choice has the biggest arrow; nothing is ever picked for you.",
+    key = "upgradeMarks", page = "upgrades", label = "Upgrade arrows",
+    tip = "Marks upgrades for your spec with a green arrow. The best quest reward gets the largest arrow.",
     options = {
-        { key = "bags", label = "In your bags", default = true },
-        { key = "quests", label = "On quest rewards", default = true },
-        { key = "vendors", label = "At vendors", default = true },
-        { key = "loot", label = "In the loot window", default = true },
-        { key = "rolls", label = "On loot rolls", default = true },
-        { key = "market", label = "In the Buy tab at the auction house", default = true, tip = "Market's Buy tab." },
-        { key = "percent", label = "With the percentage", default = true },
-        { key = "least", label = "Only from (%)", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 0 },
-        { key = "star", label = "A star on what's best in slot or on your list", default = false },
-        { key = "sets", label = "An S on what's in a gear set", default = false },
-        { key = "corner", label = "Arrow in the", kind = "choice", default = "RIGHT", choices = { { "RIGHT", "Top right" }, { "LEFT", "Top left" } } },
+        { key = "bags", label = "Bags", default = true },
+        { key = "quests", label = "Quest rewards", default = true },
+        { key = "vendors", label = "Vendors", default = true },
+        { key = "loot", label = "Loot window", default = true },
+        { key = "rolls", label = "Loot rolls", default = true },
+        { key = "market", label = "Auction house Buy tab", default = true, tip = "Requires Market's Buy tab." },
+        { key = "percent", label = "Show percentage", default = true },
+        { key = "least", label = "Minimum upgrade (%)", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 0 },
+        { key = "star", label = "Star on BiS and wishlist items", default = false },
+        { key = "sets", label = "\"S\" on gear set items", default = false },
+        { key = "corner", label = "Arrow position", kind = "choice", default = "RIGHT", choices = { { "RIGHT", "Top right" }, { "LEFT", "Top left" } } },
         { key = "size", label = "Size", kind = "stepper", min = 8, max = 24, step = 1, big = 4, default = 12 },
     },
     events = {

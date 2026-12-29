@@ -144,7 +144,7 @@ assert(#taken == 1 and taken[1] == "money 50" and #box == 1 and T.printed[#T.pri
 C_Container.GetContainerNumFreeSlots = function() return 5, 0 end
 TakeInboxItem = function() taken[#taken + 1] = "refused"; T.fire("MAIL_FAILED", 9) end
 c.box.go:Click(); T.run(8)
-assert(#taken == 2 and T.printed[#T.printed]:find("wouldn't give 1 thing"), T.printed[#T.printed])
+assert(#taken == 2 and T.printed[#T.printed]:find("wouldn't release 1 thing"), T.printed[#T.printed])
 Mailbox(false)
 
 -- The page, in our window, every filter

@@ -9,8 +9,9 @@
 local _, CF = ...
 local M = CF:NewModule("hud", {
     title = "Combat",
-    short = "Threat, swing timer, casts, cursor and low health",
-    description = "Threat, swing timer, casts, cursor and crosshair, low health, campfires and your group's tanks and healers.",
+    short = "Threat, swing timer, casts, cursor, low health",
+    description = "Threat meter, swing timer, cast tracking, cursor and crosshair, low health alerts, camp buffs and group "
+        .. "frames.",
     group = "character",
     offByDefault = true,
     defaults = {},
@@ -26,7 +27,7 @@ for _, t in ipairs({
     { "casts", "Casts" },
     { "cursor", "Cursor" },
     { "group", "Group" },
-    { "health", "Health & camp" },
+    { "health", "Health & Camp" },
 }) do
     M.pages[#M.pages + 1] = CF.FeaturePage("hud", { key = t[1], label = t[2], note = t[3] })
 end
@@ -43,7 +44,7 @@ function H.Where(f)
 end
 
 function H.WhereOptions(options)
-    for _, o in ipairs({ { "world", "Show in the world", "World" }, { "dungeons", "Show in dungeons", "Dungeons" },
+    for _, o in ipairs({ { "world", "Show in the open world", "World" }, { "dungeons", "Show in dungeons", "Dungeons" },
         { "raids", "Show in raids", "Raids" }, { "battlegrounds", "Show in battlegrounds", "Battlegrounds" } }) do
         options[#options + 1] = { key = o[1], label = o[2], chip = o[3], default = true }
     end

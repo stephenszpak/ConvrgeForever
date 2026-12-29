@@ -49,7 +49,7 @@ local function Text(v) v = Plain(v); return type(v) == "string" and v ~= "" and 
 local function Say(text) CF.Print(text, "Ledger") end
 local function Plural(n, word) return ("%d %s%s"):format(n, word, n == 1 and "" or "s") end
 function A.Copper(copper)
-    if not copper then return W.C(W.GREY, "not known") end
+    if not copper then return W.C(W.GREY, "unknown") end
     copper = floor(copper + 0.5)
     return copper < 0 and "-" .. CF.Loot.Money(-copper) or CF.Loot.Money(copper)
 end
@@ -493,8 +493,8 @@ end
 ---------------------------------------------------------------------------
 -- The ledger's page
 ---------------------------------------------------------------------------
-local WORDS = { posted = "Posted", bought = "Bought", sold = "Sold", expired = "Expired", cancelled = "Cancelled" }
-local VIEWS = { { "summary", "Summary" }, { "sold", "Sales" }, { "bought", "Purchases" }, { "failed", "Didn't sell" }, { "posted", "Posted" }, { "all", "Everything" }, { "profit", "Profit per item" } }
+local WORDS = { posted = "Posted", bought = "Bought", sold = "Sold", expired = "Expired", cancelled = "Canceled" }
+local VIEWS = { { "summary", "Summary" }, { "sold", "Sales" }, { "bought", "Purchases" }, { "failed", "Unsold" }, { "posted", "Posted" }, { "all", "Everything" }, { "profit", "Profit per item" } }
 local TIMES = { { 1, "Last day" }, { 7, "7 days" }, { 30, "30 days" }, { 90, "90 days" }, { false, "All time" } }
 local COLUMNS = { { 60 }, { 74 }, { 160, "LEFT", flex = true }, { 120 }, { 62, "RIGHT" }, { 130, "RIGHT" } }
 
@@ -506,15 +506,15 @@ local function EntryTip(e)
         local function Line(a, b) tt:AddDoubleLine(a, b, 0.7, 0.7, 0.7, 1, 1, 1) end
         Line(WORDS[e.kind], date("%b %d %Y, %H:%M", e.t))
         Line("Character", CharName(e.char))
-        Line("How many", tostring(e.n))
+        Line("Quantity", tostring(e.n))
         if e.kind ~= "expired" and e.kind ~= "cancelled" then
-            Line(e.kind == "posted" and "Asked for" or e.kind == "bought" and "Paid" or "Sold for", A.Copper(e.copper))
+            Line(e.kind == "posted" and "Listed for" or e.kind == "bought" and "Paid" or "Sold for", A.Copper(e.copper))
             if e.copper and e.n > 1 then Line("Each", A.Copper(e.copper / e.n)) end
         end
-        if e.cut then Line("Auction house's cut", A.Copper(e.cut)) end
-        if e.deposit then Line(e.kind == "sold" and "Deposit you got back" or "Deposit", A.Copper(e.deposit)) end
-        if e.kind == "sold" and not e.cut then tt:AddLine("The mail had no bill: this is the money that was in it.", 0.7, 0.7, 0.7, true) end
-        if e.key and A.OpenChart then tt:AddLine("Click: its price chart", 0.4, 0.8, 1) end
+        if e.cut then Line("Auction cut", A.Copper(e.cut)) end
+        if e.deposit then Line(e.kind == "sold" and "Deposit returned" or "Deposit", A.Copper(e.deposit)) end
+        if e.kind == "sold" and not e.cut then tt:AddLine("This mail had no invoice, so this is the gold it contained.", 0.7, 0.7, 0.7, true) end
+        if e.key and A.OpenChart then tt:AddLine("Click: price history", 0.4, 0.8, 1) end
     end
 end
 
@@ -522,9 +522,9 @@ local function ProfitRow(s)
     return { cols = { "", "", s.name, "", "x" .. min(s.sold, s.bought), W.C(s.profit < 0 and W.RED or W.GREEN, A.Copper(s.profit)) },
         tip = function(tt)
             tt:SetText(s.name, 1, 1, 1)
-            tt:AddDoubleLine(("Sold %d, each after the cut"):format(s.sold), A.Copper(s.each), 0.7, 0.7, 0.7, 1, 1, 1)
+            tt:AddDoubleLine(("Sold %d, each after cut"):format(s.sold), A.Copper(s.each), 0.7, 0.7, 0.7, 1, 1, 1)
             tt:AddDoubleLine(("Bought %d, each"):format(s.bought), A.Copper(s.paid), 0.7, 0.7, 0.7, 1, 1, 1)
-            tt:AddLine("Deposits aren't in it.", 0.7, 0.7, 0.7)
+            tt:AddLine("Deposits aren't included.", 0.7, 0.7, 0.7)
         end,
         onClick = s.key and A.OpenChart and function() A.OpenChart(s.key) end or nil }
 end
@@ -537,7 +537,7 @@ local function Totals(p)
         if e.kind == "posted" then t.deposit = t.deposit + (e.deposit or 0) elseif e.kind == "sold" then t.back = t.back + (e.deposit or 0) end
     end
     local all = t.sold - t.cut - t.bought - t.deposit + t.back
-    return ("Sold %s, auction house cut %s, bought %s, deposits not returned %s. Profit: %s%s"):format(A.Copper(t.sold), A.Copper(t.cut), A.Copper(t.bought),
+    return ("Sold %s, auction cut %s, bought %s, lost deposits %s. Profit: %s%s"):format(A.Copper(t.sold), A.Copper(t.cut), A.Copper(t.bought),
         A.Copper(max(0, t.deposit - t.back)), W.C(all < 0 and W.RED or W.GREEN, A.Copper(all)), t.unknown > 0 and (" (%d without a price)"):format(t.unknown) or "")
 end
 
@@ -572,7 +572,7 @@ local function Course(p)
                 points[#points + 1] = { date("%b %d", time({ year = y, month = m, day = n, hour = 12 })), d.total }
             end
         end
-        return points, "Gold you had each day"
+        return points, "Gold held each day"
     end
     local all, sum, today = L.Days(), 0, floor(time() / DAY)
     for day = today - max(2, days) + 1, today do
@@ -580,7 +580,7 @@ local function Course(p)
         if d then sum = sum + d.sold - d.cut + d.returned - d.spent - d.deposits - d.fees end
         if d or #points > 0 then points[#points + 1] = { date("%b %d", day * DAY + DAY / 2), sum } end
     end
-    return points, "Profit at the auction house over time, all characters"
+    return points, "Auction profit over time, all characters"
 end
 
 -- Totals of the entries: { sold, bought, cut, lost = deposits, n..., top = { sold = name, bought = name } }
@@ -651,19 +651,20 @@ local function DrawSummary(p)
     local t, days = Sum(p), p.days or 90
     local points, what = Course(p)
     p.plot.title:SetText(what)
-    p.plot.empty:SetText("The graph starts once there are two days to show.")
+    p.plot.empty:SetText("The graph needs at least two days of data.")
     local last = #points > 1 and points[#points][2] - points[#points - 1][2]
     p.plot.note:SetText(last and "Last day " .. W.C(last < 0 and W.RED or W.GREEN, (last < 0 and "" or "+") .. A.Copper(last)) or "")
     p.plot:Set(points, function(v, short) return short and (CF.Crafts.Short(v)) or A.Copper(v) end)
-    local gold = what == "Gold you had each day" and #points > 0
+    local gold = what == "Gold held each day" and #points > 0
     p.cards[5]:SetShown(gold)
     PlaceCards(p)
     local function Day(copper) return A.Copper(copper / days) end
-    p.cards[1]:Say({ { "Total", A.Copper(t.sold) }, { "Per day", Day(t.sold) }, { "Most from", t.top.sold or "-" } })
-    p.cards[2]:Say({ { "Total", A.Copper(t.bought) }, { "Per day", Day(t.bought) }, { "Most on", t.top.bought or "-" } })
-    p.cards[3]:Say({ { "Auction cut", A.Copper(t.cut) }, { "Deposits", A.Copper(t.lost) }, { "Didn't sell", tostring(t.nFailed) } })
+    p.cards[1]:Say({ { "Total", A.Copper(t.sold) }, { "Per day", Day(t.sold) }, { "Best item", t.top.sold or "-" } })
+    p.cards[2]:Say({ { "Total", A.Copper(t.bought) }, { "Per day", Day(t.bought) }, { "Best day", t.top.bought or "-" } })
+    p.cards[3]:Say({ { "Auction cut", A.Copper(t.cut) }, { "Deposits", A.Copper(t.lost) }, { "Unsold", tostring(t.nFailed) } })
     local color = t.left < 0 and W.RED or W.GREEN
-    p.cards[4]:Say({ { "Total", W.C(color, A.Copper(t.left)) }, { "Per day", W.C(color, Day(t.left)) }, t.unknown > 0 and { "Without a price", tostring(t.unknown) } or nil })
+    p.cards[4]:Say({ { "Total", W.C(color, A.Copper(t.left)) }, { "Per day", W.C(color, Day(t.left)) }, t.unknown > 0 and { "No "
+        .. "price", tostring(t.unknown) } or nil })
     if gold then
         local lo, hi = points[1][2], points[1][2]
         for _, x in ipairs(points) do lo, hi = min(lo, x[2]), max(hi, x[2]) end
@@ -684,7 +685,7 @@ local function Draw(p)
     local rows = {}
     if p.kind == "profit" then
         for _, s in ipairs(L.Profit(Pickers(p))) do rows[#rows + 1] = ProfitRow(s) end
-        p.list:SetData(rows, "Nothing was both bought and sold in that time.")
+        p.list:SetData(rows, "Nothing was both bought and sold in this range.")
     else
         local kinds = p.kind == "failed" and { "expired", "cancelled" } or p.kind and p.kind ~= "all" and { p.kind } or ORDER
         for _, e in ipairs(List(p, kinds)) do
@@ -693,8 +694,9 @@ local function Draw(p)
                 r = money and 0.9 or 0.6, g = money and 0.9 or 0.6, b = money and 0.9 or 0.6,
                 onClick = e.key and A.OpenChart and function() A.OpenChart(e.key) end or nil }
         end
-        p.list:SetData(rows, ledger.active and "Nothing yet. Buying and posting are written down as you do them, sales when you open a mailbox."
-            or "The ledger is off: switch it on in /cf > Market > Ledger.")
+        p.list:SetData(rows, ledger.active and "Nothing yet. Purchases and listings are logged as you make them, sales "
+            .. "when you open a mailbox."
+            or "The ledger is off: turn it on in /cf > Market > Ledger.")
     end
 end
 
@@ -742,7 +744,7 @@ local function BuildLedger(p)
     p.details:SetPoint("BOTTOMRIGHT", 0, 20)
     p.search = W.EditBox(p.details, 240, "Filter by name", function(text) p.text = text; if p.list then Draw(p) end end)
     p.search:SetPoint("TOPLEFT")
-    p.head = W.ListHeader(p.details, COLUMNS, { "When", "What", "Item", "Character", "How many", "In all" })
+    p.head = W.ListHeader(p.details, COLUMNS, { "When", "What", "Item", "Character", "Quantity", "Total" })
     p.head:SetPoint("TOPLEFT", 0, -30)
     p.head:SetPoint("TOPRIGHT", 0, -30)
     p.list = W.List(p.details, COLUMNS, 22, 14)
@@ -768,12 +770,11 @@ end)
 ---------------------------------------------------------------------------
 ledger = CF:NewFeature("market", {
     key = "ledger", label = "Ledger", page = "ledger",
-    tip = "Writes down what you post, buy and sell at the auction house, and what expires or is cancelled, for all your characters. "
-        .. "Sales are read from auction mail when you open a mailbox, before anything is taken out. Gold goes on counting the money by itself.",
+    tip = "Logs everything you buy, list and sell at the auction house, on all characters. Sales are read from your mail.",
     options = {
-        { label = "Open the ledger", kind = "button", width = 140, click = function() A.OpenBook("ledger") end, when = function(f) return f.active end },
-        { key = "days", label = "Keep the details for (days)", kind = "stepper", min = 14, max = 365, step = 1, big = 30, default = 90,
-          tip = "What a whole day came to is kept for good." },
+        { label = "Open ledger", kind = "button", width = 140, click = function() A.OpenBook("ledger") end, when = function(f) return f.active end },
+        { key = "days", label = "Keep details for (days)", kind = "stepper", min = 14, max = 365, step = 1, big = 30, default = 90,
+          tip = "Daily totals are kept forever." },
     },
     events = {
         AUCTION_HOUSE_AUCTION_CREATED = Posted,
@@ -849,9 +850,9 @@ end
 local function DrawBox()
     if not box then return end
     local money, items, mails = Waiting()
-    box.text:SetText(mails == 0 and "No auction mail with anything in it." or ("%s: %s%s"):format(Plural(mails, "auction mail"),
+    box.text:SetText(mails == 0 and "No auction mail to collect." or ("%s: %s%s"):format(Plural(mails, "auction mail"),
         money > 0 and A.Copper(money) or "", items > 0 and (money > 0 and ", " or "") .. Plural(items, "stack") or ""))
-    box.go.text:SetText(job and "Stop" or "Take auction mail")
+    box.go.text:SetText(job and "Stop" or "Collect auction mail")
     box.go:SetAlpha((job or mails > 0) and 1 or 0.4)
     box:SetHeight(44 + box.text:GetStringHeight())
 end
@@ -860,13 +861,13 @@ local function Finish(why)
     local j = job
     if not j then return end
     job = nil
-    local text = (j.money > 0 or j.items > 0) and ("took %s%s."):format(j.money > 0 and A.Copper(j.money) or "",
-        j.items > 0 and (j.money > 0 and " and " or "") .. Plural(j.items, "stack") or "") or "nothing was taken."
+    local text = (j.money > 0 or j.items > 0) and ("collected %s%s."):format(j.money > 0 and A.Copper(j.money) or "",
+        j.items > 0 and (j.money > 0 and " and " or "") .. Plural(j.items, "stack") or "") or "nothing was collected."
     if why then text = text .. " Stopped: " .. why .. "." end
-    if j.failed > 0 then text = text .. (" The game wouldn't give %s."):format(Plural(j.failed, "thing")) end
+    if j.failed > 0 then text = text .. (" The game wouldn't release %s."):format(Plural(j.failed, "thing")) end
     local n, total = GetInboxNumItems()
     n, total = Num(n) or 0, Num(total) or 0
-    if total > n and not why then text = text .. (" %d more are waiting: open the mailbox again in a minute."):format(total - n) end
+    if total > n and not why then text = text .. (" %d more waiting: open the mailbox again in a minute."):format(total - n) end
     TellCollect(text)
     DrawBox()
 end
@@ -883,7 +884,7 @@ local Step
 local function Poll(tries)
     local j = job
     if not j then return end
-    if not isOpen then return Finish("the mailbox closed") end
+    if not isOpen then return Finish("you left the mailbox") end
     if C_Mail and C_Mail.IsCommandPending and C_Mail.IsCommandPending() then
         if tries <= 0 then return Finish("the mailbox is busy") end
         return collect:After(0.15, function() if job == j then Poll(tries - 1) end end)
@@ -938,7 +939,7 @@ function Step()
 end
 
 local function Collect()
-    if job then return Finish("you stopped it") end
+    if job then return Finish("you canceled it") end
     if not (isOpen and TakeInboxMoney and TakeInboxItem and GetInboxItem) then return end
     local _, _, mails = Waiting()
     if mails == 0 then return end
@@ -957,9 +958,9 @@ local function MailOpened(f)
         W.Flat(box, 0.067, 0.067, 0.067, 0.95, 0.25, 0.25, 0.25, 1)
         box.text = W.Text(box, 11, 0.8, 0.8, 0.8)
         W.Span(box.text, box, 8, 8, nil, 8)
-        box.go = W.Button(box, "Take auction mail", 174, 22, Collect)
+        box.go = W.Button(box, "Collect auction mail", 174, 22, Collect)
         box.go:SetPoint("BOTTOMLEFT", 8, 8)
-        W.Tooltip(box.go, "Money first, then items while your bags have room. Only mail from the auction house.")
+        W.Tooltip(box.go, "Takes gold first, then items while you have bag space. Auction mail only.")
         f.box = box
         W.ApplySkin()
     end
@@ -967,18 +968,17 @@ local function MailOpened(f)
 end
 
 collect = CF:NewFeature("market", {
-    key = "mailCollect", label = "Take auction mail", page = "ledger",
-    tip = "A button beside your inbox that says what's in your auction mail and takes it, one after another, until it's done or your bags are full. "
-        .. "Other mail stays as it is.",
+    key = "mailCollect", label = "Collect auction mail", page = "ledger",
+    tip = "Adds a button by your inbox that collects all auction mail until it's done or your bags are full.",
     options = {
-        { key = "money", label = "Money", default = true },
+        { key = "money", label = "Gold", default = true },
         { key = "items", label = "Items", default = true },
     },
     events = {
         MAIL_SHOW = MailOpened,
         MAIL_INBOX_UPDATE = function(f) if not f.soon then f.soon = true; f:After(0.1, function() f.soon = nil; DrawBox() end) end end,
         MAIL_FAILED = function() if job and job.now then job.now.refused = true end end,
-        MAIL_CLOSED = function() isOpen = false; if job then Finish("the mailbox closed") end end,
+        MAIL_CLOSED = function() isOpen = false; if job then Finish("you left the mailbox") end end,
     },
     Enable = function(f) f.soon = nil; if MailFrame and MailFrame:IsShown() then MailOpened(f) end end,
     Disable = function() job = nil; if box then box:Hide() end end,

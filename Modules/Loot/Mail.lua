@@ -164,10 +164,10 @@ end
 local function Stays(info, bag, slot)
     if Plain(info.isLocked) ~= false and info.isLocked ~= nil then return "in use" end
     if Plain(info.isBound) == nil then return "can't be read right now" end
-    if info.isBound then return "bound to you" end
+    if info.isBound then return "soulbound" end
     if ItemLocation and C_Item.CanBeRefunded then
         local loc = ItemLocation:CreateFromBagAndSlot(bag, slot)
-        if C_Item.DoesItemExist(loc) and C_Item.CanBeRefunded(loc) then return "can still be refunded" end
+        if C_Item.DoesItemExist(loc) and C_Item.CanBeRefunded(loc) then return "still refundable" end
     end
 end
 
@@ -230,7 +230,7 @@ local function Attach(j, items, done)
     local function Skip(item, why) skipped[#skipped + 1] = { item, why } end
     local function Wait(item, tries)
         if job ~= j then return end
-        if not Ready() then return j.stop("the mailbox isn't open any more") end
+        if not Ready() then return j.stop("you left the mailbox") end
         if Holds(item.at, item) then
             on[#on + 1] = item
             return Step()
@@ -238,7 +238,7 @@ local function Attach(j, items, done)
         if CursorHasItem() or tries <= 0 then
             ClearCursor()
             item.at = nil
-            Skip(item, "the game wouldn't take it")
+            Skip(item, "the game rejected it")
             return Step()
         end
         j.f:After(0.1, function() Wait(item, tries - 1) end)
@@ -248,10 +248,10 @@ local function Attach(j, items, done)
             i = i + 1
             local item = items[i]
             if not item then return done(on, skipped, 0) end
-            if not Ready() then return j.stop("the mailbox isn't open any more") end
+            if not Ready() then return j.stop("you left the mailbox") end
             local at = FreeSlot()
             if not at then return done(on, skipped, #items - i + 1) end
-            if GetCursorInfo() then return j.stop("you're holding something") end
+            if GetCursorInfo() then return j.stop("you're holding an item") end
             local why = Check(item)
             if why then
                 Skip(item, why)
@@ -274,17 +274,17 @@ end
 local function Stop(why, unsure) if job then job.stop(why, unsure) end end
 
 local ATTACH = {
-    { "trade", "Trade goods", "All unbound trade goods: cloth, ore, herbs and so on.",
+    { "trade", "Trade goods", "All tradeable trade goods: cloth, ore, herbs and more.",
         function(item) return select(6, C_Item.GetItemInfoInstant(item.id)) == 7 end },
-    { "consumables", "Consumables", "All unbound potions, food, scrolls and other consumables.",
+    { "consumables", "Consumables", "All tradeable potions, food, scrolls and other consumables.",
         function(item) return select(6, C_Item.GetItemInfoInstant(item.id)) == 0 end },
-    { "gear", "Gear you can't use", "Unbound weapons and armor of a kind your class never learns to use.",
+    { "gear", "Gear you can't use", "Tradeable weapons and armor your class can never use.",
         function(item) return (item.quality or 0) >= 1 and NeverWorn(item.id) end },
-    { "marked", "Marked for mail", "Everything you marked for mail.", function(item) return Marked(item.id) end },
+    { "marked", "Marked for mail", "Everything you marked for mailing.", function(item) return Marked(item.id) end },
 }
 
 local function AttachKind(f, def)
-    if job then Say("One thing at a time: something is already being attached or sent.") return end
+    if job then Say("Already attaching or sending items.") return end
     if not (CanMail() and Ready()) then Say("Open a mailbox first, out of combat.") return end
     local items, held = {}, 0
     L.EachStack(function(info, bag, slot)
@@ -294,8 +294,8 @@ local function AttachKind(f, def)
         end
     end)
     if #items == 0 then
-        Say(held > 0 and ("Nothing to attach: %s bound or protected."):format(held == 1 and "the only one is" or held .. " are")
-            or "Nothing like that in your bags.")
+        Say(held > 0 and ("Nothing to attach: %s soulbound or protected."):format(held == 1 and "the only one is" or held .. " are")
+            or "No matching items in your bags.")
         return
     end
     local j = { f = f }
@@ -309,7 +309,7 @@ local function AttachKind(f, def)
         job = nil
         local text = ("Attached %s."):format(Plural(#on, "stack"))
         if left > 0 then text = text .. (" %d more for the next mail."):format(left) end
-        if #skipped > 0 then text = text .. (" Left out: %s, %s."):format(skipped[1][1].name, skipped[1][2]) end
+        if #skipped > 0 then text = text .. (" Skipped: %s, %s."):format(skipped[1][1].name, skipped[1][2]) end
         Say(text)
     end)
 end
@@ -352,11 +352,12 @@ local rulesWin, sendWin
 
 local function ShowRules()
     if not rulesWin then
-        local f = Window("ConvrgeForeverMailRules", "Who gets what", 460, 104 + #GROUPS * 26)
+        local f = Window("ConvrgeForeverMailRules", "Mail Recipients", 460, 104 + #GROUPS * 26)
         rulesWin = f
         f.note = W.Text(f, 11, 0.6, 0.6, 0.6)
         W.Span(f.note, f, 14, 36, nil, 14)
-        f.note:SetText("Your other characters on this ruleset and faction. Marked items go first; an item in two groups follows the upper one.")
+        f.note:SetText("Your alts on this ruleset and faction. Marked items come first; an item in two groups uses the "
+            .. "higher one.")
         f.picks, f.options = {}, {}
         for i, g in ipairs(GROUPS) do
             f.picks[i] = W.Pick(f, g[2], f.options, function() return Scoped(Data().rules)[g[1]] or false end, function(v)
@@ -369,14 +370,15 @@ local function ShowRules()
         end
         function f:Refresh()
             wipe(self.options)
-            self.options[1] = { false, "Nobody" }
+            self.options[1] = { false, "No one" }
             for _, a in ipairs(Alts()) do self.options[#self.options + 1] = { a.name, a.name } end
             -- Picked once, but not known (any more): shown, so it can be changed.
             for _, name in pairs(Scoped(Data().rules)) do
                 local known = false
                 for _, o in ipairs(self.options) do if o[1] == name then known = true end end
                 if not known then
-                    self.options[#self.options + 1] = { name, name .. (name == CF.PlayerName() and " (this character)" or " (not known)") }
+                    self.options[#self.options + 1] = { name, name .. (name == CF.PlayerName() and " (this character)" or " "
+                        .. "(unknown)") }
                 end
             end
             for _, p in ipairs(self.picks) do p.Refresh() end
@@ -413,8 +415,8 @@ local function Plan(out)
         end
         if not to and not marked or to == me then return end
         item.key = ("%d:%d:%d"):format(bag, slot, item.id)
-        local why = not to and "nobody picked for marked items" or not known[to] and to .. " isn't one of your characters here"
-            or Check(item) or out[item.key] and "left out"
+        local why = not to and "no recipient for marked items" or not known[to] and to .. " isn't one of your characters here"
+            or Check(item) or out[item.key] and "skipped"
         if why then
             -- Bound and protected things are only worth a line when they were asked for by hand.
             if marked or out[item.key] then plan.held[#plan.held + 1] = { item, why } end
@@ -470,11 +472,11 @@ end
 
 -- Sends a plan the player has just looked at.
 local function SendAll(f, plan)
-    if job then Say("One thing at a time: something is already being attached or sent.") return end
+    if job then Say("Already attaching or sending items.") return end
     if #plan.mails == 0 then return end
     if not (CanMail() and Ready()) then Say("Open a mailbox first, out of combat.") return end
-    if not FormEmpty() then Say("There's a mail half written. Send or clear it first.") return end
-    if plan.price > GetMoney() then Say("Not enough money for the postage.") return end
+    if not FormEmpty() then Say("You have an unsent mail. Send or clear it first.") return end
+    if plan.price > GetMoney() then Say("Not enough gold for postage.") return end
 
     local j = { f = f, mails = 0, stacks = 0, skipped = 0, i = 0 }
     job = j
@@ -486,7 +488,7 @@ local function SendAll(f, plan)
         job = nil
         if not j.sent then Detach(j.on or {}) end
         local text = ("%s Stopped: %s."):format(Total(), why)
-        if unsure and j.sent then text = text .. " The last mail may still have gone out." end
+        if unsure and j.sent then text = text .. " The last mail may still have been sent." end
         Say(text)
         Status(text)
     end
@@ -494,28 +496,28 @@ local function SendAll(f, plan)
     local function Go(mail, on, skipped)
         j.skipped = j.skipped + #skipped
         if #on == 0 then return Next() end
-        if not Ready() then return j.stop("the mailbox isn't open any more") end
+        if not Ready() then return j.stop("you left the mailbox") end
         if not Exactly(on) then return j.stop("the attachments changed") end
         if not IsAlt(mail.to) then return j.stop(mail.to .. " isn't one of your characters here") end
         SetSendMailCOD(0)
         SetSendMailMoney(0)
-        if Plain(GetSendMailMoney()) ~= 0 or Plain(GetSendMailCOD()) ~= 0 then return j.stop("money was set on the mail") end
+        if Plain(GetSendMailMoney()) ~= 0 or Plain(GetSendMailCOD()) ~= 0 then return j.stop("gold was attached to the mail") end
         local price = Plain(GetSendMailPrice())
         if type(price) ~= "number" then return j.stop("the postage can't be read") end
         if price > mail.price then
             Data().postage = math.ceil(price / #on)
-            return j.stop("the postage is higher than what was shown. Have another look and send again")
+            return j.stop("the postage went up. Check it and send again")
         end
-        if price > GetMoney() then return j.stop("not enough money for the postage") end
+        if price > GetMoney() then return j.stop("not enough gold for postage") end
         local subject = #on == 1 and #on[1].name <= 60 and on[1].name or Plural(#on, "stack")
         j.sent, j.now = mail, #on
         local at = j.i
         SendMail(mail.to, subject, "")
-        f:After(15, function() if job == j and j.sent and j.i == at then j.stop("the game didn't answer", true) end end)
+        f:After(15, function() if job == j and j.sent and j.i == at then j.stop("the server didn't respond", true) end end)
     end
     function Next(tries)
         if job ~= j then return end
-        if not Ready() then return j.stop("the mailbox isn't open any more") end
+        if not Ready() then return j.stop("you left the mailbox") end
         if Pending() then
             tries = (tries or 40) - 1
             if tries <= 0 then return j.stop("the mailbox is busy") end
@@ -526,11 +528,11 @@ local function SendAll(f, plan)
         local mail = plan.mails[j.i]
         if not mail then
             job = nil
-            local text = Total() .. (j.skipped > 0 and (" %s stayed."):format(Plural(j.skipped, "stack")) or "")
+            local text = Total() .. (j.skipped > 0 and (" %s not sent."):format(Plural(j.skipped, "stack")) or "")
             Say(text)
             return Status(text)
         end
-        if not FormEmpty() then return j.stop("something else was put on the mail") end
+        if not FormEmpty() then return j.stop("another item was attached") end
         Status(("Sending mail %d of %d, to %s..."):format(j.i, #plan.mails, mail.to))
         Attach(j, mail.items, function(on, skipped) Go(mail, on, skipped) end)
     end
@@ -544,7 +546,7 @@ end
 
 local function ShowSend()
     if not sendWin then
-        local f = Window("ConvrgeForeverMailSend", "Send to your characters", 500, 440)
+        local f = Window("ConvrgeForeverMailSend", "Send to Your Alts", 500, 440)
         sendWin = f
         f.out = {}
         f.total = W.Text(f, 12)
@@ -559,10 +561,10 @@ local function ShowSend()
         f.status = W.Text(f, 11, 0.8, 0.8, 0.8)
         W.Span(f.status, f, 14, 42, "BOTTOM", 14)
         f.send = W.Button(f, "Send", 110, 24, function()
-            if job then Stop("you stopped it", true) elseif f.plan then SendAll(send, f.plan) end
+            if job then Stop("you canceled it", true) elseif f.plan then SendAll(send, f.plan) end
         end)
         f.send:SetPoint("BOTTOMLEFT", 14, 10)
-        f.rules = W.Button(f, "Who gets what", 120, 24, ShowRules)
+        f.rules = W.Button(f, "Mail recipients", 120, 24, ShowRules)
         f.rules:SetPoint("LEFT", f.send, "RIGHT", 8, 0)
         function f:Refresh()
             self.send.text:SetText(job and "Stop" or "Send")
@@ -581,13 +583,13 @@ local function ShowSend()
             end
             for _, h in ipairs(plan.held) do
                 local item, why = h[1], h[2]
-                rows[#rows + 1] = { cols = { "stays here", item.name, tostring(item.count), why }, r = 0.5, g = 0.5, b = 0.5,
+                rows[#rows + 1] = { cols = { "not sent", item.name, tostring(item.count), why }, r = 0.5, g = 0.5, b = 0.5,
                     onClick = function() self.out[item.key] = nil; self:Refresh() end }
             end
             self.list:SetData(rows, next(Scoped(Data().rules)) and "Nothing in your bags to send."
-                or "Pick who gets what first, with the button below.")
+                or "Choose recipients first with the button below.")
         end
-        f:HookScript("OnShow", function(self) if not job then self.status:SetText("Click a stack to leave it out.") end end)
+        f:HookScript("OnShow", function(self) if not job then self.status:SetText("Click a stack to skip it.") end end)
         f:SetScript("OnHide", function(self) wipe(self.out) end)
     end
     Open(sendWin)
@@ -606,7 +608,7 @@ local function NameMenu(button)
     local list = Alts()
     local recent = Scoped(Data().recent)
     if #list + #recent == 0 then
-        Say("No other characters known on this ruleset and faction yet. Log into each once with Time Played or Stash on.")
+        Say("No alts known on this ruleset and faction. Log into each once with Time Played or Stash on.")
         return
     end
     if MenuUtil and MenuUtil.CreateContextMenu then
@@ -639,14 +641,14 @@ local function Build()
     panel.attach = {}
     for i, def in ipairs(ATTACH) do
         panel.attach[i] = W.Button(panel, def[2], 144, 22, function() AttachKind(alts, def) end)
-        W.Tooltip(panel.attach[i], def[3] .. " Things on your keep list, in your gear sets or wanted by quests stay.")
+        W.Tooltip(panel.attach[i], def[3] .. " Protected items are skipped.")
     end
     panel.send = W.Button(panel, "Send to alts...", 144, 22, ShowSend)
-    W.Tooltip(panel.send, "Shows what goes to whom and what it costs. Nothing leaves before you click Send there.")
+    W.Tooltip(panel.send, "Previews each alt's items and the postage. Nothing is sent until you click Send.")
 
     panel.names = W.Button(SendMailNameEditBox, "v", 18, 18, NameMenu)
     panel.names:SetPoint("RIGHT", SendMailNameEditBox, "RIGHT", -2, 0)
-    W.Tooltip(panel.names, "Your characters and recent names")
+    W.Tooltip(panel.names, "Your alts and recent recipients")
     W.ApplySkin()
 end
 
@@ -675,7 +677,7 @@ local function Opened()
 end
 local function Closed()
     isOpen = false
-    Stop("the mailbox closed", true)
+    Stop("you left the mailbox", true)
     if sendWin then sendWin:Hide() end
 end
 local function Now()        -- switched on while a mailbox is open
@@ -683,20 +685,19 @@ local function Now()        -- switched on while a mailbox is open
     if isOpen then Update() end
 end
 local function Off(f)
-    if job and job.f == f then Stop("switched off", true) end
+    if job and job.f == f then Stop("turned off", true) end
     if panel then Update() end
 end
 
 alts = CF:NewFeature("loot", {
     key = "mailAlts", label = "Alts at the mailbox", page = "bank", group = "Mail",
-    tip = "A button in the name box lists your characters on this ruleset and faction, and the names you mailed last. "
-        .. "Clicking items in your bags works as always.",
+    tip = "Adds a menu to the To field with your alts and recent recipients.",
     options = {
-        { key = "attach", label = "Buttons to attach a kind of item", default = true,
-          tip = "Trade goods, consumables, gear you can't use and items marked for mail. You still send the mail yourself." },
-        { label = "Forget the recent names", kind = "button", width = 180, click = function()
+        { key = "attach", label = "Quick-attach buttons", default = true,
+          tip = "Attaches trade goods, consumables, unusable gear or marked items. You still send the mail." },
+        { label = "Clear recent recipients", kind = "button", width = 180, click = function()
             wipe(Scoped(Data().recent))
-            Say("Recent names forgotten.")
+            Say("Recent recipients cleared.")
         end },
     },
     events = {
@@ -725,12 +726,11 @@ alts = CF:NewFeature("loot", {
 })
 
 send = CF:NewFeature("loot", {
-    key = "mailSend", label = "Send marked items", page = "bank", group = "Mail",
-    tip = "Pick which of your characters gets your herbs, cloth, marked items and so on. A button at the mailbox shows "
-        .. "what goes to whom and the postage, and sends it once you click Send. Never money, never cash on delivery.",
+    key = "mailSend", label = "Mail items to alts", page = "bank", group = "Mail",
+    tip = "Set which alt gets your herbs, cloth, marked items and more, then review and send it all from any mailbox.",
     options = {
-        { label = "Who gets what", kind = "button", width = 140, click = ShowRules },
-        { label = "See what would go", kind = "button", width = 160, click = ShowSend, when = function(f) return f.active end },
+        { label = "Mail recipients", kind = "button", width = 140, click = ShowRules },
+        { label = "Preview", kind = "button", width = 160, click = ShowSend, when = function(f) return f.active end },
     },
     events = {
         MAIL_SHOW = Opened,
@@ -741,7 +741,7 @@ send = CF:NewFeature("loot", {
             job.sent = nil      -- it didn't go: take the attachments off again
             Stop("the game refused the mail")
         end,
-        MAIL_LOCK_SEND_ITEMS = function() if job and job.arrived then Stop("the game has a question about an item") end end,
+        MAIL_LOCK_SEND_ITEMS = function() if job and job.arrived then Stop("the game asked for a confirmation") end end,
         PLAYER_REGEN_DISABLED = function() if job and job.arrived then Stop("you're in combat", true) end end,
     },
     Enable = function()
@@ -764,7 +764,7 @@ send = CF:NewFeature("loot", {
 local waitWin
 
 local function Left(sec)
-    if sec <= 0 then return "run out" end
+    if sec <= 0 then return "expired" end
     if sec < 3600 then return "under an hour" end
     if sec < DAY then return Plural(math.floor(sec / 3600), "hour") end
     return Plural(math.floor(sec / DAY), "day")
@@ -834,23 +834,23 @@ local function Warn(f)
     for i, e in ipairs(list) do
         if i > most then Say(("...and %d more characters."):format(#list - most)) break end
         local who = Colored(e.box.name or "?", e.box.class)
-        if e.n > 0 then Say(("%s: %s about to run out, the first in %s."):format(who, Plural(e.n, "mail"), Left(e.first - now))) end
-        if e.gone > 0 then Say(("%s: %s may have run out since the last visit to a mailbox."):format(who, Plural(e.gone, "mail"))) end
+        if e.n > 0 then Say(("%s: %s expiring soon, the first in %s."):format(who, Plural(e.n, "mail"), Left(e.first - now))) end
+        if e.gone > 0 then Say(("%s: %s may have expired since your last mailbox visit."):format(who, Plural(e.gone, "mail"))) end
     end
     local soon = 0
     for _, e in ipairs(list) do soon = soon + e.n end
     if soon > 0 and f:Opt("screen") then
-        CF.Alerts.Show({ key = "mailExpiry", text = ("%s about to run out"):format(Plural(soon, "mail")), icon = "Interface\\Icons\\INV_Letter_15",
+        CF.Alerts.Show({ key = "mailExpiry", text = ("%s expiring soon"):format(Plural(soon, "mail")), icon = "Interface\\Icons\\INV_Letter_15",
             color = { 1, 0.75, 0.3 }, seconds = 6 })
     end
 end
 
 local function ShowWaiting()
     if not waitWin then
-        local f = Window("ConvrgeForeverMailWaiting", "Mail waiting for your characters", 560, 400)
+        local f = Window("ConvrgeForeverMailWaiting", "Mail Waiting for Your Characters", 560, 400)
         waitWin = f
         local cols = { { 120, "LEFT" }, { 130, "LEFT", flex = true }, { 150, "LEFT" }, { 90, "RIGHT" } }
-        f.head = W.ListHeader(f, cols, { "Character", "Mail", "Holds", "Runs out in" })
+        f.head = W.ListHeader(f, cols, { "Character", "Mail", "Contains", "Expires in" })
         f.head:SetPoint("TOPLEFT", 14, -38)
         f.head:SetPoint("TOPRIGHT", -14, -38)
         f.list = W.List(f, cols, 20, 14)
@@ -858,8 +858,8 @@ local function ShowWaiting()
         f.list:SetPoint("BOTTOMRIGHT", -14, 52)
         f.note = W.Text(f, 11, 0.6, 0.6, 0.6)
         W.Span(f.note, f, 14, 12, "BOTTOM", 14)
-        f.note:SetText("As of each character's last visit to a mailbox. Mail another player sent goes back to them when it runs out; "
-            .. "returned mail and mail from the auction house or an NPC is deleted. Cash on delivery isn't warned about.")
+        f.note:SetText("As of each character's last mailbox visit. Expired mail from players is returned; auction and NPC "
+            .. "mail is deleted.")
         function f:Refresh()
             local rows, now = {}, time()
             for _, box in pairs(Data().box) do
@@ -872,14 +872,15 @@ local function ShowWaiting()
                             tt:SetText(m.subject ~= "" and m.subject or "No subject", 1, 1, 1)
                             tt:AddDoubleLine("From", m.from, 0.7, 0.7, 0.7, 1, 1, 1)
                             tt:AddDoubleLine("To", ("%s (%s)"):format(box.name or "?", CF.RulesetLabel(box.realm)), 0.7, 0.7, 0.7, 1, 1, 1)
-                            tt:AddDoubleLine("Holds", What(m), 0.7, 0.7, 0.7, 1, 1, 1)
-                            if m.cod then tt:AddDoubleLine("To pay", L.Money(m.cod), 0.7, 0.7, 0.7, 1, 1, 1) end
-                            tt:AddLine(m.back and "Goes back to the sender when it runs out." or "Deleted when it runs out.", 1, 0.8, 0.2, true)
+                            tt:AddDoubleLine("Contains", What(m), 0.7, 0.7, 0.7, 1, 1, 1)
+                            if m.cod then tt:AddDoubleLine("COD", L.Money(m.cod), 0.7, 0.7, 0.7, 1, 1, 1) end
+                            tt:AddLine(m.back and "Returned to sender when it expires." or "Deleted when it expires.", 1, 0.8, 0.2, true)
                         end }
                 end
             end
             table.sort(rows, function(a, b) return a.ends < b.ends end)
-            self.list:SetData(rows, "No mail with items or money seen yet. Each character's inbox is read when they open a mailbox.")
+            self.list:SetData(rows, "No mail with items or gold yet. Each inbox is scanned when that character opens a "
+                .. "mailbox.")
         end
     end
     Open(waitWin)
@@ -887,12 +888,11 @@ end
 
 expiry = CF:NewFeature("loot", {
     key = "mailExpiry", label = "Mail expiry warning", page = "bank", group = "Mail",
-    tip = "Remembers mail with items or money for each character while you're at a mailbox, and tells you at login when any "
-        .. "of it is about to run out. Sent by a player, it goes back to them; otherwise it's gone.",
+    tip = "Tracks mail with items or gold on every character and warns you at login before any of it expires.",
     options = {
-        { label = "What's waiting", kind = "button", width = 140, click = ShowWaiting },
-        { key = "days", label = "Warn this many days ahead", kind = "stepper", min = 1, max = 20, step = 1, big = 5, default = 3 },
-        { key = "screen", label = "On screen too, not only in chat", default = true },
+        { label = "View waiting mail", kind = "button", width = 140, click = ShowWaiting },
+        { key = "days", label = "Warn how many days ahead", kind = "stepper", min = 1, max = 20, step = 1, big = 5, default = 3 },
+        { key = "screen", label = "Alert on screen too", default = true },
     },
     events = {
         MAIL_SHOW = function(f) isOpen = true; f.openedAt = GetTime() end,

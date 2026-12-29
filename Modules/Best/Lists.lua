@@ -407,7 +407,7 @@ local function List(spec, make)
 end
 local function Changed()
     index = nil
-    for _, fn in ipairs(mineListeners) do CF.Try("your list", fn) end
+    for _, fn in ipairs(mineListeners) do CF.Try("your wishlist", fn) end
 end
 function Mine.OnChange(fn) mineListeners[#mineListeners + 1] = fn end
 function Mine.Get(slot, spec)
@@ -480,9 +480,9 @@ local function ItemOK(id, slot)
 end
 function Mine.Import(text)
     local t, why = CF.Profiles.Unpack("CFBIS1", text)
-    if not t then return nil, why == "kind" and "That isn't a gear list." or "The text isn't complete." end
+    if not t then return nil, why == "kind" and "That isn't a gear list." or "The text is incomplete." end
     local info = type(t.spec) == "string" and X.SpecInfo(t.spec)
-    if not info or type(t.list) ~= "table" then return nil, "That list is for a spec we don't know." end
+    if not info or type(t.list) ~= "table" then return nil, "That list is for an unknown spec." end
     if info.class ~= select(2, UnitClass("player")) then return nil, "That list is for another class." end
     local new, n = {}, 0
     for _, slot in ipairs(GEAR) do
@@ -496,7 +496,7 @@ function Mine.Import(text)
             if mine.target or #mine.alts > 0 then new[slot] = mine end
         end
     end
-    if n == 0 then return nil, "There's nothing on that list." end
+    if n == 0 then return nil, "That list is empty." end
     M.char.myList = M.char.myList or {}
     M.char.myList[t.spec] = new
     Changed()
@@ -540,7 +540,7 @@ function X.Wanted(itemID)
     local B = X.BIS
     if B.mine and B.mine.active then
         local e = Index()[itemID]
-        if e then return ("%s (%s)"):format(e.target and "On your list" or "An alternative on your list", X.SlotName(e.slot)) end
+        if e then return ("%s (%s)"):format(e.target and "On your wishlist" or "An alternative on your wishlist", X.SlotName(e.slot)) end
     end
     if B.list and B.list.active and X.Spec() then
         local p = X.Picks()     -- nil while it's being worked out
@@ -572,8 +572,10 @@ function X.Route(fn)
                 local source
                 for _, s in ipairs(X.Sources(id)) do if not source and Usable(s, it or {}, o) then source = s end end
                 source = source or X.Sources(id)[1]
-                local name = source and (source.place and source.place.name or source.kind == "craft" and source.where or source.kind == "world" and "World drops and the auction house"
-                    or source.kind == "pvp" and "PvP" or source.kind == "rep" and source.name or source.where or source.name) or "Not known where"
+                local name = source and (source.place and source.place.name or source.kind == "craft" and source.where or source.kind == "world" and "World "
+                    .. "Drops & Auction House"
+                    or source.kind == "pvp" and "PvP" or source.kind == "rep" and source.name or source.where or source.name) or "Unknown "
+                        .. "source"
                 local g = groups[name]
                 if not g then
                     g = { name = name, place = source and source.place, gain = 0, rows = {} }

@@ -54,7 +54,7 @@ me.money = 305; Again(); assert(s.stats[1].value._text == "3s 5c")
 -- What can't be told isn't there; the top level has no line
 me.wear, me.level = nil, 60
 Again()
-assert(not s.stats[3]:IsShown() and s.stats[2]:IsShown() and not s.track:IsShown() and not s.parts[1]:IsShown() and s.xp._text:find("highest"))
+assert(not s.stats[3]:IsShown() and s.stats[2]:IsShown() and not s.track:IsShown() and not s.parts[1]:IsShown() and s.xp._text:find("Max level"))
 local secret = CF.IsSecret
 CF.IsSecret = function(v) return v == 305 or secret(v) end
 Again(); CF.IsSecret = secret

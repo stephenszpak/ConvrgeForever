@@ -73,14 +73,14 @@ assert(cost == 0 and money == 700 and Said("Repaired for 300c."))
 T.fire("MERCHANT_CLOSED")
 cost, money = 300, 200
 Clear(); T.fire("MERCHANT_SHOW"); T.fire("MERCHANT_CLOSED")
-assert(cost == 300 and Said("Not enough money"))
+assert(cost == 300 and Said("Not enough gold"))
 -- Guild pays part, you pay the rest.
 function IsInGuild() return true end
 function CanGuildBankRepair() return true end
 rep:SetOpt("guild", true)
 money, guildPays = 1000, 200
 Clear(); T.fire("MERCHANT_SHOW"); T.run(3)
-assert(cost == 0 and money == 900 and Said("200c from the guild bank") and Said("Repaired for 100c."), "guild first")
+assert(cost == 0 and money == 900 and Said("200c using guild bank funds") and Said("Repaired for 100c."), "guild first")
 T.fire("MERCHANT_CLOSED")
 -- The guild pays nothing after all.
 cost, money, guildPays = 300, 1000, 0
@@ -107,7 +107,7 @@ T.fire("MERCHANT_CLOSED")
 -- A vendor who doesn't buy: one item offered (twice), then it stops.
 buys, bags, used, cost = false, { { 10, 1, 0 }, { 10, 1, 0 }, { 10, 1, 0 } }, {}, 300
 Clear(); T.fire("MERCHANT_SHOW"); T.run(6)
-assert(#used == 2 and used[1] == used[2] and not Said("Sold") and Said("Not enough money"), #used)
+assert(#used == 2 and used[1] == used[2] and not Said("Sold") and Said("Not enough gold"), #used)
 T.fire("MERCHANT_CLOSED")
 -- The vendor closes part way.
 buys, used, cost = true, {}, 0
@@ -196,7 +196,7 @@ sale.price = 10
 MerchantItemButton_OnModifiedClick(slot); w.SetLots(12); w.buy:Click()
 T.popups[#T.popups].data()
 T.fire("MERCHANT_CLOSED"); T.run(3)
-assert(#bought == 1 and not w:IsShown() and Said("the vendor closed"))
+assert(#bought == 1 and not w:IsShown() and Said("you left the vendor"))
 T.popups[#T.popups].data(); T.run(2)
 assert(#bought == 1)
 -- Things that cost items: only as many as you can pay for; a cost we can't read is refused.
@@ -208,7 +208,7 @@ MerchantItemButton_OnModifiedClick(slot)
 assert(w.most == 2 and w.total:GetText() == "10 for 6 |Hitem:60|h[Item 60]|h", w.total:GetText())
 function GetMerchantItemCostItem(_, j) if j == 1 then return 1, 3, "|Hcurrency:1|h[C]|h", "Badges" end end
 w:Hide(); MerchantItemButton_OnModifiedClick(slot)
-assert(not w:IsShown() and Said("Can't tell what that costs"))
+assert(not w:IsShown() and Said("Can't read the price"))
 sale.special, sale.price = nil, 10
 MerchantItemButton_OnModifiedClick(slot)
 bulk:Set(false)
@@ -289,7 +289,7 @@ StaticPopup_Hide = function(which) if which == "LOOT_BIND" then hidden = hidden 
 function ConfirmLootSlot(i) confirmed[#confirmed + 1] = i end
 T.fire("LOOT_BIND_CONFIRM", 3); assert(hidden == 0)
 bind:Set(true)
-assert(Loot(true) == "1,2", "left alone")
+assert(Loot(true) == "1,2", "excluded")
 T.fire("LOOT_BIND_CONFIRM", 3); T.run(0.25)
 assert(hidden == 2 and #confirmed == 0)
 T.run(2); hidden = 0
@@ -336,13 +336,13 @@ local function Tip(id, ...)
 end
 local box = F("lockboxes")
 box:Set(true)
-assert(Tip(4637, "Steel Lockbox", "Locked")[1] == "Lockpicking needed: 175")
+assert(Tip(4637, "Steel Lockbox", "Locked")[1] == "Requires Lockpicking 175")
 assert(not Tip(4637, "Steel Lockbox", "<Right Click to Open>"), "opened already")
 assert(not Tip(SECRET, SECRET, "Locked") and Tip(4637, SECRET, "Locked"))
 T.class = "ROGUE"
 function GetNumSkillLines() return 2 end
 function GetSkillLineInfo(i) if i == 1 then return "Class Skills", true end return "Lockpicking", nil, nil, 180, 0, 0, 300 end
 assert(Tip(4637, "Locked")[2] == 0.4 and Tip(5760, "Locked")[2] == 1)
-assert(Tip(99999, "Locked", "Requires Lockpicking (200)")[1] == "Lockpicking needed: 200. You have 180.")
+assert(Tip(99999, "Locked", "Requires Lockpicking (200)")[1] == "Requires Lockpicking (200). You have 180.")
 box:Set(false)
 assert(not Tip(4637, "Locked"))

@@ -258,7 +258,7 @@ local function Make()
     win.title:SetText(M.title)
     win.fold = W.IconButton(win, "close", 24, function() if Window() then Fold(true) else win:Hide() end end)
     win.fold:SetPoint("TOPRIGHT", -5, -3)
-    W.Tooltip(win.fold, "Fold it away, or close it when you're not at the auction house")
+    W.Tooltip(win.fold, "Collapse, or close when away from the auction house")
     win.gear = W.IconButton(win, "general", 24, function() CF.Open("market", "selling") end, "Settings")
     win.gear:SetPoint("RIGHT", win.fold, "LEFT", -2, 0)
     win.tabs = W.Tabs(win, {}, Turn)
@@ -271,7 +271,7 @@ local function Make()
     win.body = CreateFrame("Frame", nil, win)
     win.none = W.Text(win, 12, 0.6, 0.6, 0.6)
     W.Span(win.none, win, 14, 50, nil, 14)
-    win.none:SetText("Nothing to show yet: switch on what you want to use here under Settings.")
+    win.none:SetText("Nothing here yet: enable features under Settings.")
     win:SetScript("OnUpdate", Look)
     win:SetScript("OnSizeChanged", function(self) if self:IsShown() then DrawTabs() end end)
     win:SetScript("OnHide", Leave)
@@ -293,7 +293,7 @@ local function Make()
         self.wait = 0.5
         if not Window() then self:Hide() end
     end)
-    W.Tooltip(strip, "Open the market's panel")
+    W.Tooltip(strip, "Open panel")
 end
 
 ---------------------------------------------------------------------------
@@ -313,13 +313,13 @@ end
 
 function A.OpenTab(key)
     if not feature.active then
-        Say("the panel is off: switch it on first, on this page.")
+        Say("the panel is off: turn it on first, on this page.")
         CF.Open("market", "selling")
         return false
     end
     local t = byKey[key or Saved().tab]
     if key and not There(t) then
-        Say(t and ("%s is off: switch it on under /cf market."):format(t.label) or "there's no tab called " .. tostring(key) .. ".")
+        Say(t and ("%s is off: turn it on under /cf market."):format(t.label) or "there's no tab called " .. tostring(key) .. ".")
         return false
     end
     Saved().folded = nil
@@ -340,16 +340,17 @@ local function Toggle()
 end
 
 feature = CF:NewFeature("market", {
-    key = "panel", page = "selling", label = "Panel at the auction house",
-    tip = "A panel of our own beside the auction house, with a tab for each thing you switch on: selling, your auctions, what you watch and shop for, and the way to the big window with the ledger, price graphs and what to farm. Fold it away and it stays that way. It opens anywhere with /cf ah or a key (Options, Keybindings, AddOns).",
+    key = "panel", page = "selling", label = "Auction house panel",
+    tip = "Adds a panel beside the auction house with tabs for selling, buying, your auctions and more. Opens anywhere "
+        .. "with /cf ah.",
     events = {
         -- The game's window is loaded and shown by this same event.
         AUCTION_HOUSE_SHOW = function(f) f:After(0, function() if Window() then Open() end end) end,
         AUCTION_HOUSE_CLOSED = Shut,
     },
     options = {
-        { key = "fullWindow", label = "Over the whole auction house window", kind = "check", default = false,
-            tip = "Room for more at once. Fold it away to see the game's window." },
+        { key = "fullWindow", label = "Cover the whole auction house window", kind = "check", default = false,
+            tip = "Gives it more room. Collapse it to see the default window." },
         { key = "width", label = "Width", kind = "stepper", min = 300, max = 700, step = 10, big = 50, default = 380,
             when = function(f) return not f:Opt("fullWindow") end },
     },
@@ -358,7 +359,7 @@ feature = CF:NewFeature("market", {
     Changed = function() if win and win:IsShown() then Place(); Update() end end,
 })
 
-A.Command("ah", Toggle, "/cf ah (the market's panel)")
+A.Command("ah", Toggle, "/cf ah (auction house panel)")
 
 local key = CreateFrame("Button", "ConvrgeForeverMarket", UIParent)
 key:SetSize(1, 1)

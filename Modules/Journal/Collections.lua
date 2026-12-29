@@ -27,24 +27,28 @@ do
     local function Trail(side, first, second)
         return {
             key = "sleepingBag", name = "Cozy Sleeping Bag", side = side, item = 211527, new = true,
-            note = "Sleep in it for a bonus to experience, and log out anywhere as if in an inn.",
+            note = "Sleep in it for bonus XP, and log out anywhere as if you were at an inn.",
             steps = {
-                { quest = 79008, from = Spot(first), at = Spot(second), hint = first == "W" and "Burned-out remains in the wrecked cart. The next ones are in the burnt tower south of Camp Taurajo."
-                    or "Burned-out remains in the burnt tower. The next ones are in the cart by Alexston Farmstead, Westfall." },
-                { quest = 79192, from = Spot(second), at = Spot(79192), hint = "The camp in the hills behind Sun Rock Retreat. Gives a 12-slot bag." },
-                { quest = 79980, from = Spot(79192), at = Spot(79980), hint = "A mound of dirt on the slope below the path. Drop down to it carefully." },
-                { quest = 79974, from = Spot(79980), at = Spot(79974), hint = "The ledge below the middle of the Stonewrought Dam." },
-                { quest = 79975, from = Spot(79974), at = Spot(79975), hint = "On top of Thoradin's Wall: jump up by the broken cart. It's the bag that hangs there." },
+                { quest = 79008, from = Spot(first), at = Spot(second), hint = first == "W" and "Burned-out remains in the "
+                    .. "wrecked cart. Next: the burnt tower south of Camp Taurajo."
+                    or "Burned-out remains in the burnt tower. Next: the cart by Alexston Farmstead, Westfall." },
+                { quest = 79192, from = Spot(second), at = Spot(79192), hint = "The camp in the hills behind Sun Rock "
+                    .. "Retreat. Rewards a 12-slot bag." },
+                { quest = 79980, from = Spot(79192), at = Spot(79980), hint = "A mound of dirt on the slope below the "
+                    .. "path. Drop down carefully." },
+                { quest = 79974, from = Spot(79980), at = Spot(79974), hint = "The ledge below the middle of the "
+                    .. "Stonewrought Dam." },
+                { quest = 79975, from = Spot(79974), at = Spot(79975), hint = "On top of Thoradin's Wall: jump up by the "
+                    .. "broken cart and loot the hanging bag." },
                 { quest = 79976, from = Spot(79975), at = Spot(79976), hint = "The rolled-up satchel next to it." },
             },
         }
     end
     local use = J.ChainUse
     local bag = CF:NewFeature("journal", {
-        key = "sleepingBag", label = "The way to the Cozy Sleeping Bag", page = "collections",
-        tip = "Six short quests across five zones, with no fighting and no one who tells you where they start. Shows the steps, how far you are and where to go next. "
-            .. "/cf sleepingbag opens it.",
-        options = use.options({ "Show the steps", function() J.OpenChains("sleepingBag") end }),
+        key = "sleepingBag", label = "Cozy Sleeping Bag guide", page = "collections",
+        tip = "Guides you through its six quests across five zones and tracks your progress. Opens with /cf sleepingbag.",
+        options = use.options({ "View steps", function() J.OpenChains("sleepingBag") end }),
         events = use.events(), Disable = use.Disable, Changed = use.Disable,
         Enable = function(f)
             -- With nothing followed yet, that's what it was switched on for.
@@ -95,7 +99,7 @@ local function Fish(id, caught)
         for _, list in pairs(zonesOf) do table.sort(list) end
     end
     return { id = id, name = ItemName(id), icon = Plain(C_Item.GetItemIconByID(id)), have = (caught[id] or 0) > 0, count = caught[id] or 0,
-        where = zonesOf[id] and table.concat(zonesOf[id], ", ") or "Caught by you" }
+        where = zonesOf[id] and table.concat(zonesOf[id], ", ") or "Caught" }
 end
 local function Node(node, got)
     local N = T.Nodes
@@ -118,18 +122,19 @@ function J.Collected(kind)
         for _, ids in pairs(DATA.FISH) do for id in ids:gmatch("%d+") do Add(tonumber(id)) end end
         for id in pairs(caught) do if RAW[select(6, C_Item.GetItemInfoInstant(id)) or -1] then Add(id) end end
         table.sort(out, ByName)
-        return out, not on and "Fish are counted while Fishing is switched on." or nil
+        return out, not on and "Requires the Fishing module to track fish." or nil
     elseif kind == "herb" or kind == "ore" then
         local got, on = Gathered()
         for _, node in ipairs(T.Nodes.list) do if node.kind == kind then out[#out + 1] = Node(node, got) end end
-        return out, not on and "Herbs and ore are counted while Gathered on the map is on, in Map & Travel." or nil
+        return out, not on and "Requires Gathering log in Map & Travel to track herbs and ore." or nil
     end
     local K = CF.Crafts
     for _, r in ipairs(K and K.List(185) or {}) do
         out[#out + 1] = { id = r.item, name = r.name, icon = r.item and Plain(C_Item.GetItemIconByID(r.item)), have = K.Known(r.id), skill = r.learn, where = r.learn and "Cooking " .. r.learn or "" }
     end
     table.sort(out, function(a, b) if (a.skill or 0) ~= (b.skill or 0) then return (a.skill or 0) < (b.skill or 0) end return a.name < b.name end)
-    return out, K and not K.Rank(185) and "This character hasn't learned Cooking." or K and not K.Seen(185) and "Open your Cooking window once, so we know your dishes." or nil
+    return out, K and not K.Rank(185) and "This character doesn't know Cooking." or K and not K.Seen(185) and "Open your "
+        .. "Cooking window once to scan your recipes." or nil
 end
 
 function J.CollectedIn(map)
@@ -149,7 +154,7 @@ end
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local TABS = { { "fish", "Fish" }, { "herb", "Herbs" }, { "ore", "Ore" }, { "dish", "Dishes" }, { "zone", "By zone" } }
+local TABS = { { "fish", "Fish" }, { "herb", "Herbs" }, { "ore", "Ore" }, { "dish", "Cooking" }, { "zone", "By zone" } }
 local COLS = { { 22, "CENTER" }, { 220, "LEFT" }, { 300, "LEFT", flex = true }, { 60, "RIGHT" } }
 local ZONES = { { 170, "LEFT", flex = true }, { 44, "RIGHT" } }
 local TICK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:13|t"
@@ -173,7 +178,7 @@ local function MakeWindow()
     local w = J.SmallWindow("ConvrgeForeverCollections", "Collections", 720, 460)
     w.tabs = W.Choice(w, "", TABS, function() return tab end, function(v) tab = v; w.list.offset = 0; w:Refresh() end)
     w.tabs:SetPoint("TOPLEFT", 4, -40)
-    w.only = W.Check(w, "Only what's missing", function() return missing end, function(v) missing = v; w:Refresh() end)
+    w.only = W.Check(w, "Only missing", function() return missing end, function(v) missing = v; w:Refresh() end)
     w.only:SetPoint("TOPRIGHT", -14, -42)
     w.sum = W.Text(w, 12, 0.8, 0.8, 0.8)
     w.sum:SetPoint("TOPLEFT", 14, -72)
@@ -194,7 +199,7 @@ local function MakeWindow()
             local list, why = J.Collected(tab)
             local n, all = Count(list)
             self.sum:SetText(("%d of %d%s"):format(n, all, why and "  ·  " .. why or tab == "dish" and "  ·  this character" or "  ·  all your characters"))
-            return self.list:SetData(Rows(list), missing and "You have them all." or "Nothing known.")
+            return self.list:SetData(Rows(list), missing and "Collection complete!" or "No data.")
         end
         zone = zone or T.Where()
         local rows, caught = {}, Caught()
@@ -206,14 +211,15 @@ local function MakeWindow()
         table.sort(rows, function(a, b) return a.cols[1] < b.cols[1] end)
         self.zones:SetData(rows)
         local list = zone and J.CollectedIn(zone) or {}
-        self.sum:SetText(("Fish by zone. %s: %d of %d fish, herbs and ore, wherever you got them."):format(zone and T.MapName(zone) or "No zone", Count(list)))
-        self.list:SetData(Rows(list), missing and #list > 0 and "You have everything from here." or "Nothing known here.")
+        self.sum:SetText(("Fish by zone. %s: %d of %d fish, herbs and ore, found anywhere."):format(zone and T.MapName(zone) or "No "
+            .. "Zone", Count(list)))
+        self.list:SetData(Rows(list), missing and #list > 0 and "You've collected everything here." or "No data for this zone.")
     end
     return w
 end
 
 function J.OpenCollections()
-    if not M.running then return Say("switch Journal & Discovery on first, in /cf > Modules.") end
+    if not M.running then return Say("turn on Journal & Discovery first, in /cf > Modules.") end
     window = window or MakeWindow()
     window:Open()
 end
@@ -243,11 +249,10 @@ end
 
 CF:NewFeature("journal", {
     key = "collections", label = "Collections", page = "collections",
-    tip = "Which fish you've caught, which herbs and ore you've gathered and which dishes you can cook, and what's missing, overall and by zone. "
-        .. "It reads the logs of Fishing, Map & Travel and Professions, and counts nothing itself. /cf collections opens it.",
+    tip = "Tracks the fish, herbs, ore and Cooking recipes you've collected, overall and by zone. Opens with /cf collections.",
     options = {
-        { label = "Show them", kind = "button", width = 110, click = function() J.OpenCollections() end },
-        { key = "first", label = "Tell me when I get one for the first time", default = true },
+        { label = "View all", kind = "button", width = 110, click = function() J.OpenCollections() end },
+        { key = "first", label = "Alert me to new collectibles", default = true },
     },
     events = {
         LOOT_CLOSED = function(f)

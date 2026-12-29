@@ -51,7 +51,7 @@ local perHour, left = P.Rate()
 assert(Near(perHour, 600, 2), tostring(perHour))
 assert(Near(left, (need - xp) / 600 * 3600, 15), tostring(left))
 assert(Row("XP per hour") == "600" or Row("XP per hour") == "599")
-assert(Row("XP this session") == "300" and Row("Session") == "30m" and Row("Level up around") ~= "-")
+assert(Row("XP this session") == "300" and Row("Session") == "30m" and Row("Level-up time") ~= "-")
 
 -- A level-up: what was left of the old level counts, once
 LevelUp(70, 1200)
@@ -92,7 +92,7 @@ S = CF.char.progress.rate; assert(S.xp == 0 and S.secs < 5)
 for _ = 1, 3 do T.fire("QUEST_TURNED_IN", 5, 100, 0); Gain(100) end
 T.run(200 - S.secs)
 assert(Near(P.Rate(), 300 * 3, 2), tostring(P.Rate()))
-f:SetOpt("sources", true); assert(Row("From") == "quests 100%")
+f:SetOpt("sources", true); assert(Row("XP sources") == "quests 100%")
 -- The last half hour only
 T.run(3600 - S.secs); assert(Near(P.Rate(), 300, 2))
 Gain(50); f:SetOpt("over", "RECENT"); assert(Near(P.Rate(), 100, 6), tostring(P.Rate()))
@@ -103,7 +103,7 @@ MenuUtil = { CreateContextMenu = function(owner, fn)
     fn(owner, { CreateTitle = function() end, CreateButton = function(_, text, click) menu[text] = click end })
 end }
 win:GetScript("OnMouseUp")(win, "RightButton")
-menu["Start the session over"](); S = CF.char.progress.rate; assert(S.xp == 0 and P.Rate() == nil)
+menu["Reset session"](); S = CF.char.progress.rate; assert(S.xp == 0 and P.Rate() == nil)
 menu["Hide this window"](); assert(not win:IsShown())
 menu["Settings"]()
 

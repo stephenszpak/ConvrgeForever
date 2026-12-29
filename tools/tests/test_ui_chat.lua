@@ -57,7 +57,7 @@ Hide("Portals and summons", {
     "Selling summons to Azshara, 2g each", "Anyone need a port?", "If you need a portal whisper me", "Warlock summons to BRM 3g",
     "{star} Portals SW / IF / Darn {star} 1g", "WTS |cff71d5ff|Hspell:10059|h[Portal: Stormwind]|h|r", "summoning service, ZG / BRM / DM", "portal taxi open in IF",
 })
-Hide("Guild recruiting", {
+Hide("Guild recruitment", {
     "<Nova> is recruiting all classes for MC and Onyxia", "<Dawn Patrol> casual leveling guild, all welcome", "Recruiting healers for weekend raids",
     "Our guild is looking for more members", "Looking for people to join our guild", "New guild, whisper for invite", "<Iron> lf raiders, wed/sun 20:00",
     "|cffffd100|HclubFinder:abc|h[Guild: Nova]|h|r come say hi", "We are a new guild looking for all levels", "Guild recruitment open, we need tanks and healers",
@@ -180,7 +180,7 @@ z:Set(true)
 assert(Name("Gil Dman", "Player-1-GUILD"):find("Gil Dman |cff9d9d9d(Durotar)|r", 1, true))
 assert(Name("Off Line", "Player-1-OFF") == "Off Line" and Name("No Body", "Player-1-N") == "No Body")
 z:SetOpt("level", true)
-assert(Name("Gil-Dman"):find("(34, Durotar)", 1, true), "found by name too")
+assert(Name("Gil-Dman"):find("(34, Durotar)", 1, true), "press Enter")
 assert(Name(SECRET, SECRET) == SECRET and Name("Gil Dman", "Player-1-GUILD", "CHAT_MSG_SAY") == "Gil Dman")
 -- General says where its people are
 Name("Gen Eral", "Player-1-G", "CHAT_MSG_CHANNEL", 1, "General - The Barrens")
@@ -285,7 +285,7 @@ Buff(1, 15); assert(Did() == "WHISPER>Kin Dly:100% kind, Kin")
 Buff(5); assert(Did() == "WHISPER>Par Ty:100% kind, Par")
 T.fire("ADDON_ACTION_FORBIDDEN", "Else", "x()"); T.run(1801, 1)
 Buff(1); T.run(2.25); T.fire("ADDON_ACTION_FORBIDDEN", "ConvrgeForever", "SendChatMessage()"); did = {}
-assert(said("won't be more"))
+assert(said("blocked that thank"))
 T.run(1801, 1); Buff(1); assert(Did() == "", "refused: no more tries")
 thanks:Set(false)
 

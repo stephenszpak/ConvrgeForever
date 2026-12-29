@@ -120,7 +120,7 @@ end
 
 local function Nodes(list, label, rank)
     if f:Opt("mine") and not rank then return end
-    if #list == 0 then return GREY .. label .. "  not known|r" end
+    if #list == 0 then return GREY .. label .. "  unknown|r" end
     local out = {}
     for _, n in ipairs(list) do
         out[#out + 1] = ("%s %s%d|r"):format((n.name:gsub(" Vein$", ""):gsub(" Deposit$", "")), not rank and GREY or rank < n.skill and RED or GREEN, n.skill)
@@ -134,7 +134,7 @@ local function Lines(map, done)
     if f:Opt("levels") then
         local lo, hi = T.Levels(map)
         if lo then Add(GREY .. "Level|r  " .. T.LevelText(lo, hi))
-        elseif not CITY[map] then Add(GREY .. "Level  not known|r") end
+        elseif not CITY[map] then Add(GREY .. "Level  unknown|r") end
     end
     if zone and f:Opt("places") then
         local dungeons, raids = {}, {}
@@ -148,7 +148,7 @@ local function Lines(map, done)
         local need, rank = T.FishingNeed(map), T.Skill(FISHING)
         if rank or not f:Opt("mine") then
             if need then Add(("%sFishing|r  %s%d|r"):format(GREY, not rank and "|cffffffff" or rank < need and RED or GREEN, need))
-            elseif not CITY[map] then Add(GREY .. "Fishing  not known|r") end
+            elseif not CITY[map] then Add(GREY .. "Fishing  unknown|r") end
         end
     end
     if f:Opt("nodes") and T.Nodes and T.Nodes.Zone and not CITY[map] then
@@ -160,7 +160,7 @@ local function Lines(map, done)
     end
     if f:Opt("travel") then
         local near = Neighbours(map, done)
-        if near then Add(GREY .. "Next to|r  " .. table.concat(near, ", ")) end
+        if near then Add(GREY .. "Borders|r  " .. table.concat(near, ", ")) end
         local side = Plain(UnitFactionGroup("player"))
         side = side == "Alliance" and "A" or side == "Horde" and "H"
         for _, s in ipairs(zone and zone.ships or {}) do
@@ -285,12 +285,11 @@ end
 
 f = CF:NewFeature("map", {
     key = "zoneInfo", label = "Zone info", page = "zone",
-    tip = "What there is in a zone: levels, dungeons, fishing, herbs and ore with the skill each needs, and where you can go from it. "
-        .. "In a panel for the zone you're in (move it with /cf move), on the world map for the zone you look at, or both.",
+    tip = "Shows a zone's level range, dungeons, fishing, herbs, ore and connections, in a panel or on the world map.",
     options = {
-        { key = "panel", label = "Panel for the zone you're in", default = true },
-        { key = "map", label = "On the world map", default = true },
-        { key = "corner", label = "Corner of the map", kind = "choice", default = "BOTTOMLEFT",
+        { key = "panel", label = "Panel for your current zone", default = true },
+        { key = "map", label = "Show on the world map", default = true },
+        { key = "corner", label = "Map corner", kind = "choice", default = "BOTTOMLEFT",
           choices = { { "TOPLEFT", "Top left" }, { "TOPRIGHT", "Top right" }, { "BOTTOMLEFT", "Bottom left" }, { "BOTTOMRIGHT", "Bottom right" } },
           when = function(self) return self:Opt("map") end },
         { key = "combat", label = "Hide in combat", default = true },
@@ -299,10 +298,10 @@ f = CF:NewFeature("map", {
         { key = "places", label = "Dungeons and raids", default = true },
         { key = "fishing", label = "Fishing skill", default = true },
         { key = "nodes", label = "Herbs and ore", default = true },
-        { key = "mine", label = "Only for professions you have", default = true },
-        { key = "travel", label = "Where you can go", default = true },
-        { kind = "note", label = "\"Next to\" is what touches on the map: there can be mountains in between. Boats and zeppelins are your faction's and the neutral ones. "
-            .. "Green is a skill you have, red one you don't have yet. Herbs and ore are where Classic has them." },
+        { key = "mine", label = "Only my professions", default = true },
+        { key = "travel", label = "Connected zones", default = true },
+        { kind = "note", label = "Borders may have mountains in between. Green means your skill is high enough, red means "
+            .. "it isn't. Node data is from Classic." },
     },
     events = {
         ZONE_CHANGED_NEW_AREA = Again, PLAYER_ENTERING_WORLD = Again, PLAYER_LEVEL_UP = Again, SKILL_LINES_CHANGED = Again,

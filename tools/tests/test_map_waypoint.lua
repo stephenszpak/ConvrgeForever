@@ -140,7 +140,7 @@ T.pos = { 0.6, 0.62 }; T.run(6); assert(T.trackedQuest == 7, T.trackedQuest)
 C_SuperTrack.SetSuperTrackedQuestID(8); T.run(6); assert(T.trackedQuest == 8 and CF.char.map.autoQuest == nil and m.name:GetText() == "Crabs")
 -- told to stop: left alone until the list changes
 C_SuperTrack.SetSuperTrackedQuestID(0); T.run(6); assert(T.trackedQuest == 7)
-C_SuperTrack.SetSuperTrackedQuestID(0); T.run(12); assert(T.trackedQuest == nil and not m:IsShown(), "you stopped it")
+C_SuperTrack.SetSuperTrackedQuestID(0); T.run(12); assert(T.trackedQuest == nil and not m:IsShown(), "you canceled it")
 T.fire("QUEST_WATCH_LIST_CHANGED"); T.run(2); assert(T.trackedQuest == 7 and m:IsShown())
 quests[7] = nil; watched = { 8 }; C_SuperTrack.SetSuperTrackedQuestID(0); T.run(2); assert(T.trackedQuest == 8, "handed in: on to the next")
 -- a place you picked takes the quest's place, and gives it back

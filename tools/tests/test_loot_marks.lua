@@ -99,7 +99,7 @@ T.shift = false
 Click(1, 6); HandleModifiedItemClick("link"); assert(not next(Marks.List("junk")), "only the bags")
 Click(1); assert(Marks.Get("junk", 11) and Said("[Cloth] is marked for selling."))
 Click(1); assert(not Marks.Get("junk", 11))
-Click(2); assert(Said("stays where it is: a quest item"))
+Click(2); assert(Said("won't be moved: a quest item"))
 Click(2)
 button = "RightButton"      -- bank and mail share it and take turns
 Click(1); assert(Marks.Get("bank", 11))
@@ -120,7 +120,7 @@ junk.button:Click(); T.run(0.2, 0.1)
 assert(#used == 1, "one at a time")
 T.run(8)
 assert(table.concat(used, ",") == "11,13,11" and Said("Sold [Cloth] x5, [Axe], [Cloth] x2 for") and Said("[Letter] (a quest item)")
-    and Said("[Epic] (better than"))
+    and Said("[Epic] (above your quality limit"))
 T.fire("MERCHANT_CLOSED")
 assert(not junk.button:IsShown())
 junk:SetOpt("how", "AUTO")
@@ -160,9 +160,9 @@ assert(#used == 1 and not junk.job and Said("combat started"))
 
 -- A vendor who doesn't buy, and one stack that just vanished
 Reset({ { 11, 5 }, { 13 }, { 11, 1 } }); mode = "stuck"
-Vendor(20); assert(#used == 2 and Said("they weren't taken") and not Said("Sold"))
+Vendor(20); assert(#used == 2 and Said("they were rejected") and not Said("Sold"))
 Reset({ { 11, 5 }, { 13 } }); mode = "lost"
-Vendor(20); assert(#used == 1 and Said("can't tell where") and not Said("Sold"))
+Vendor(20); assert(#used == 1 and Said("didn't move") and not Said("Sold"))
 
 -- Everyday's seller goes first, even when our button is quicker
 local grey = CF:Feature("qol", "sellJunk")
@@ -219,7 +219,7 @@ T.fire("BANKFRAME_OPENED"); T.run(0.5)
 bank.button:Click(); T.run(0.2)
 assert(#used == 1, "one at a time")
 T.run(5); T.fire("BANKFRAME_CLOSED")
-assert(#used == 2 and world[6][1][1] == 11 and world[6][2][1] == 13 and world[0][4] and Said("Put in the bank: [Cloth] x5, [Axe]."))
+assert(#used == 2 and world[6][1][1] == 11 and world[6][2][1] == 13 and world[0][4] and Said("Deposited in the bank: [Cloth] x5, [Axe]."))
 bank:SetOpt("how", "AUTO")
 
 -- Protected meanwhile, closed halfway, moved meanwhile, no room, never arrived
@@ -230,9 +230,9 @@ Reset({ { 11, 5 }, { 13 } }); Banker(1.1); T.run(5); assert(#used == 1 and not b
 Reset({ { 11, 5 }, { 13 } })
 T.fire("BANKFRAME_OPENED"); T.run(1.1); world[0][2] = { 12, 1 }; T.run(5); T.fire("BANKFRAME_CLOSED"); assert(#used == 1)
 Reset({ { 11, 18 }, { 13 } }, { { 11, 10 }, { 12 }, { 12 }, { 12 } })
-Banker(); assert(#used == 0 and Said("no room left"))
+Banker(); assert(#used == 0 and Said("the bank is full"))
 Reset({ { 11, 5 }, { 13 } }); mode = "lost"
-Banker(10); assert(#used == 1 and Said("can't tell where") and not Said("Put in"))
+Banker(10); assert(#used == 1 and Said("didn't move") and not Said("Deposit"))
 
 -- The Warband bank isn't open to you: nothing goes anywhere, then it is
 bank:SetOpt("where", "ACCOUNT")

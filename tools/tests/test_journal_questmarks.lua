@@ -89,11 +89,11 @@ assert(text:find("Cutting Teeth", 1, true) and text:find("4/10", 1, true) and te
 text = Tip(2, { guid = boar, lines = { { type = 17, leftText = "Cutting Teeth", id = 788 }, { type = 8, leftText = "- 4/10" }, { type = 18, leftText = "Anna" } } })
 assert(text == "", "the game says it already: " .. text)
 text = Tip(2, { guid = "Creature-0-70-1-1-3140-0000", lines = {} })
-assert(text:find("Gives: Thwarting Kolkar Aggression", 1, true), text)
+assert(text:find("Offers: Thwarting Kolkar Aggression", 1, true), text)
 text = Tip(2, { guid = "Creature-0-70-1-1-3293-0000", lines = {} })
 assert(text:find("Takes: Winds in the Desert", 1, true), text)
 text = Tip(0, { id = 4862, lines = {} })
-assert(text:find("Wanted for Sting of the Scorpid", 1, true) and text:find(": 10", 1, true), text)
+assert(text:find("Needed for Sting of the Scorpid", 1, true) and text:find(": 10", 1, true), text)
 assert(Tip(0, { id = 1, lines = {} }) == "" and Tip(2, { lines = {} }) == "")
 
 -- Nameplates

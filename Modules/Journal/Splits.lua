@@ -84,7 +84,8 @@ end
 local clockRow, nextRow, nextAt
 local function Build(f, run)
     rows, nextRow, nextAt = {}, nil, nil
-    rows[1] = { label = run.name, text = { W.AccentForText() }, value = W.C(W.GREY, ref and "against " .. ref.what or "nothing to compare yet"),
+    rows[1] = { label = run.name, text = { W.AccentForText() }, value = W.C(W.GREY, ref and "against " .. ref.what or "nothing "
+        .. "to compare yet"),
         click = function() J.OpenRuns(run.instance) end }
     local gold = run.gold or {}
     for _, name in ipairs(run.order) do
@@ -93,9 +94,9 @@ local function Build(f, run)
         rows[#rows + 1] = { label = gold[name] and W.C(GOLD, name) or name, value = (was and Delta(at - was) .. "  " or "") .. Clock(at),
             tip = function(tt)
                 tt:SetText(name, 1, 1, 1)
-                if part then tt:AddDoubleLine("This part took", Clock(part), 0.7, 0.7, 0.7, 1, 1, 1) end
-                if gold[name] then tt:AddLine(("Your fastest yet for this part, it was %s."):format(Clock(gold[name])), 1, 0.8, 0.2, true) end
-                if was then tt:AddDoubleLine("Then, at " .. ref.what, Clock(was), 0.7, 0.7, 0.7, 1, 1, 1) end
+                if part then tt:AddDoubleLine("Segment time", Clock(part), 0.7, 0.7, 0.7, 1, 1, 1) end
+                if gold[name] then tt:AddLine(("New best segment, previously %s."):format(Clock(gold[name])), 1, 0.8, 0.2, true) end
+                if was then tt:AddDoubleLine("Total time at " .. ref.what, Clock(was), 0.7, 0.7, 0.7, 1, 1, 1) end
             end }
     end
     if not run.done then
@@ -114,7 +115,7 @@ local function Build(f, run)
         if best then
             rows[#rows + 1] = { label = "Best possible", text = GREY, value = Clock(best), tip = function(tt)
                 tt:SetText("Best possible", 1, 1, 1)
-                tt:AddLine("Your fastest time for each part, added up.", 0.8, 0.8, 0.8, true)
+                tt:AddLine("The sum of your best segments.", 0.8, 0.8, 0.8, true)
             end }
         end
     end
@@ -174,7 +175,8 @@ function J.SplitsText(run)
     for _, b in ipairs(list) do
         if b.at then
             local was = best and best.at[b.name]
-            out[#out + 1] = ("%s  %s  (part %s%s)"):format(Clock(b.at), b.name, Clock(b.at - prev), was and ", " .. Clock(b.at - was, true) .. " to best" or "")
+            out[#out + 1] = ("%s  %s  (segment %s%s)"):format(Clock(b.at), b.name, Clock(b.at - prev), was and ", " .. Clock(b.at - was, true) .. " "
+                .. "vs best" or "")
             prev = b.at
         end
     end
@@ -187,33 +189,33 @@ end
 local function Export()
     local run = J.RunNow() or J.RunLog()[1]
     if not run then return CF.Print("no run to show yet.", "Splits") end
-    W.TextBox("Splits", "The run you're on, or your last one. Copy it with Ctrl-C.", J.SplitsText(run))
+    W.TextBox("Splits", "Your current or last run. Press Ctrl-C to copy.", J.SplitsText(run))
 end
 
 local function Sample()
     return {
-        { label = "A raid", text = { W.AccentForText() }, value = W.C(W.GREY, "against best") },
-        { label = W.C(GOLD, "The first boss"), value = Delta(-14) .. "  4:11" },
-        { label = "The second boss", value = Delta(9) .. "  9:40" },
-        { label = "The third boss", value = W.C(W.GREY, "15:02") },
+        { label = "Sample Raid", text = { W.AccentForText() }, value = W.C(W.GREY, "vs best") },
+        { label = W.C(GOLD, "First Boss"), value = Delta(-14) .. "  4:11" },
+        { label = "Second Boss", value = Delta(9) .. "  9:40" },
+        { label = "Third Boss", value = W.C(W.GREY, "15:02") },
         { label = "Time", text = { W.AccentForText() }, value = "11:26" },
     }
 end
 
 splits = CF:NewFeature("journal", {
     key = "splits", label = "Splits", page = "runs",
-    tip = "Your time at each boss next to your best run, your average or your last one: green is ahead, red is behind, and a yellow name is your "
-        .. "fastest yet for that part. The average and the last run come from the run log, so switch that on for those.",
+    tip = "Compares your time at each boss to your best, average or last run. Green is ahead, red is behind, yellow is a "
+        .. "best segment.",
     options = {
         { key = "against", label = "Compare with", kind = "choice", default = "best", choices = { { "best", "Best run" }, { "average", "Average" }, { "last", "Last run" } } },
-        { key = "auto", label = "Open by itself", default = true, tip = "/cf splits opens or shuts it for the run you're on." },
+        { key = "auto", label = "Open automatically", default = true, tip = "/cf splits shows or hides it for the current run." },
         { key = "raids", label = "In raids", default = true, when = function(f) return f:Opt("auto") end },
         { key = "dungeons", label = "In dungeons", default = false, when = function(f) return f:Opt("auto") end },
-        { key = "ideal", label = "Show the best possible time", default = true, tip = "Your fastest time for each part, added up." },
-        { key = "ahead", label = "Bosses to come", kind = "stepper", min = 1, max = 20, default = 5 },
-        { label = "As text", kind = "button", click = Export, tip = "The run you're on, or your last one, to copy." },
-        { key = "lock", label = "Lock its place", default = false },
-        { key = "solid", label = "Faint background until the mouse is over it", default = false },
+        { key = "ideal", label = "Show best possible time", default = true, tip = "The sum of your best segments." },
+        { key = "ahead", label = "Show upcoming bosses", kind = "stepper", min = 1, max = 20, default = 5 },
+        { label = "Export", kind = "button", click = Export, tip = "Copies your current or last run as text." },
+        { key = "lock", label = "Lock position", default = false },
+        { key = "solid", label = "Fade the background until hovered", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 160, max = 420, step = 10, big = 50, default = 260 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 24, default = 12 },
     },
@@ -242,9 +244,9 @@ splits = CF:NewFeature("journal", {
 
 J.Command("splits", function(rest)
     if (rest or ""):lower():find("text") then return Export() end
-    if not splits.active then return CF.Print("switch Splits on first, in Journal & Discovery > Runs.", "Splits") end
+    if not splits.active then return CF.Print("turn on Splits first, in Journal & Discovery > Runs.", "Splits") end
     local run, inside = J.RunNow()
-    if not (run and inside) then return CF.Print("splits show while you're in a dungeon or raid.", "Splits") end
+    if not (run and inside) then return CF.Print("splits only show in dungeons and raids.", "Splits") end
     byHand = not Wanted(splits, run, inside)
     Draw(splits)
-end, "/cf splits (shows or hides them), /cf splits text")
+end, "/cf splits (show or hide), /cf splits text")

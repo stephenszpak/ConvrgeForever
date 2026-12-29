@@ -363,9 +363,9 @@ local function StatusText()
     if last.status == "ok" then
         now = format("%d stack%s", last.stacks, last.stacks == 1 and "" or "s")
     elseif last.source == "cdm" then
-        now = "hidden from addons; following the Cooldown Manager"
+        now = "hidden from addons; using the Cooldown Manager"
     elseif blizzard then
-        now = "hidden, but the game's own alert is up"
+        now = "hidden, but the game's own alert is showing"
     else
         now = "can't be read right now"
     end
@@ -403,19 +403,19 @@ function F.build(p)
     local function Add(w, x, y) w:SetPoint("TOPLEFT", x, y); p.items[#p.items + 1] = w; return w end
 
     W.Header(p, "Maelstrom Weapon alert"):SetPoint("TOPLEFT", 0, 0)
-    Add(W.Check(p, "Lightning above your character at full Maelstrom Weapon", function() return db.show end,
+    Add(W.Check(p, "Show lightning above your character at max Maelstrom Weapon stacks", function() return db.show end,
         function(v) db.show = v end,
-        "A crown of lightning above your character, like the game's spell alerts.", restyle), 0, -24)
+        "Works like the game's own proc alerts.", restyle), 0, -24)
     Add(W.Check(p, "Pulse", function() return db.pulse end, function(v) db.pulse = v end, nil, restyle), 0, -48)
-    Add(W.Check(p, "Sound when it appears", function() return db.sound end,
+    Add(W.Check(p, "Play a sound", function() return db.sound end,
         function(v) db.sound = v end, nil, restyle), 0, -72)
     Add(W.Stepper(p, "Stacks", 1, 10, 1, 1, function() return db.stacks end,
         function(v) db.stacks = v end, restyle), 0, -102)
-    Add(W.Stepper(p, "Size %", 50, 200, 5, 25, function() return db.size end,
+    Add(W.Stepper(p, "Size (%)", 50, 200, 5, 25, function() return db.size end,
         function(v) db.size = v end, restyle), 0, -128)
     Add(W.Stepper(p, "Height", -400, 600, 5, 50, function() return db.top end,
         function(v) db.top = v end, restyle), 0, -154)
-    Add(W.Stepper(p, "Opacity %", 10, 100, 5, 25, function() return db.alpha end,
+    Add(W.Stepper(p, "Opacity (%)", 10, 100, 5, 25, function() return db.alpha end,
         function(v) db.alpha = v end, restyle), 0, -180)
     Add(W.Swatch(p, "Tint", function() return db.tint[1], db.tint[2], db.tint[3] end,
         function(r, g, b) db.tint = { r, g, b } end, restyle), 0, -208)
@@ -434,9 +434,9 @@ function F.build(p)
         end
     end)
     cdm:SetPoint("LEFT", reset, "RIGHT", 8, 0)
-    W.Tooltip(cdm, "Put Maelstrom Weapon under Tracked Buffs or Tracked Bars so the alert works in combat.")
+    W.Tooltip(cdm, "Add Maelstrom Weapon to Tracked Buffs or Tracked Bars so the alert works in combat.")
 
-    W.Header(p, "Right now"):SetPoint("TOPLEFT", 0, -280)
+    W.Header(p, "Status"):SetPoint("TOPLEFT", 0, -280)
     p.now = W.Text(p, 12)
     p.now:SetPoint("TOPLEFT", 0, -304)
     p.now:SetPoint("TOPRIGHT", -10, -304)
@@ -449,13 +449,8 @@ function F.build(p)
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 372, nil, 10)
-    p.note:SetText("The art is the game's own Maelstrom Weapon spell alert, so nothing extra is installed. "
-        .. "Height is how far above the middle of the screen it sits; change it if your camera puts your "
-        .. "character higher or lower. In combat the game hides your buffs from addons, but not from its own "
-        .. "Cooldown Manager: open it (the button above) and put Maelstrom Weapon under Tracked Buffs or "
-        .. "Tracked Bars, and the alert follows it in combat too. Its icon can be anywhere. In combat the "
-        .. "sound can't play, because the addon never learns the stack count, only the game draws it. "
-        .. "/cf class maelstrom preview | status | reset")
+    p.note:SetText("In combat, this needs Maelstrom Weapon in the Cooldown Manager's Tracked Buffs or Bars, and the sound "
+        .. "can't play.")
 end
 
 function F.refresh(p)
@@ -468,10 +463,10 @@ function F.refresh(p)
     p.now:SetText(C(GREY, "Maelstrom Weapon: ") .. C(col, now))
     local scol = (secrecy:find("^never") and GREEN) or (secrecy:find("^unknown") and GREY)
         or (secrecy:find("^always") and RED) or YELLOW
-    p.secrecy:SetText(C(GREY, "Game says: ") .. C(scol, secrecy)
+    p.secrecy:SetText(C(GREY, "Game reports: ") .. C(scol, secrecy)
         .. (artOK and "" or C(RED, "   (the overlay art didn't load on this client)")))
     local found = FindItem()
-    p.cdm:SetText(C(GREY, "In combat: ") .. (found and C(GREEN, "works, through the Cooldown Manager")
+    p.cdm:SetText(C(GREY, "In combat: ") .. (found and C(GREEN, "works, using the Cooldown Manager")
         or (secrecy:find("^never") and C(GREEN, "works"))
         or C(YELLOW, "add Maelstrom Weapon to the Cooldown Manager's Tracked Buffs (see below)")))
 end

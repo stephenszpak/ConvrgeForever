@@ -258,9 +258,8 @@ local function Worth(item, n, how)
     return one > 0 and math.floor(one * n) or nil
 end
 
-local PRICES = { { "HIGHER", "The higher one" }, { "VENDOR", "Vendor" }, { "AUCTION", "Auction house" } }
-local PRICE_TIP = "Auction prices come from a price addon such as Auctionator, before the auction house's cut. "
-    .. "Without one, or for items that bind to you, it's the vendor's price."
+local PRICES = { { "HIGHER", "Higher of the two" }, { "VENDOR", "Vendor" }, { "AUCTION", "Auction house" } }
+local PRICE_TIP = "Requires a price source, such as a Market scan or Auctionator. Otherwise uses vendor price."
 
 local QUALITY = { [0] = "Poor", "Common", "Uncommon", "Rare", "Epic" }
 local function QualityName(q) return _G["ITEM_QUALITY" .. q .. "_DESC"] or QUALITY[q] end
@@ -448,10 +447,10 @@ local function Samples()
         return e
     end
     return {
-        { key = "samplemoney", kind = "money", name = "Money", copper = 1234, icon = ICONS.money, color = GOLD, border = GOLD, ends = far },
-        Item(1, "Something to sell", 1, 3, false, "Interface\\Icons\\INV_Fabric_Linen_01", 55),
-        Item(2, "Something for a quest", 1, 1, true, "Interface\\Icons\\INV_Misc_Note_02", 0),
-        Item(3, "Something good", 3, 1, false, "Interface\\Icons\\INV_Sword_04", 9200),
+        { key = "samplemoney", kind = "money", name = "Gold", copper = 1234, icon = ICONS.money, color = GOLD, border = GOLD, ends = far },
+        Item(1, "Vendor Trash", 1, 3, false, "Interface\\Icons\\INV_Fabric_Linen_01", 55),
+        Item(2, "Quest Item", 1, 1, true, "Interface\\Icons\\INV_Misc_Note_02", 0),
+        Item(3, "Epic Loot", 3, 1, false, "Interface\\Icons\\INV_Sword_04", 9200),
     }
 end
 
@@ -487,7 +486,7 @@ local function Heard(f, what)
         Put(ItemLine(what, what.n))
     elseif what.kind == "money" then
         if f:Opt("money") then
-            Put({ key = "money", kind = "money", name = "Money", copper = what.copper, icon = ICONS.money, color = GOLD, border = GOLD })
+            Put({ key = "money", kind = "money", name = "Gold", copper = what.copper, icon = ICONS.money, color = GOLD, border = GOLD })
         end
     elseif what.kind == "quest" then
         if f:Opt("quests") and what.xp + what.copper > 0 then
@@ -501,7 +500,7 @@ local function Heard(f, what)
         end
     elseif f:Opt("xp") then
         local c = { 0.7, 0.55, 1 }
-        Put({ key = "xp", kind = "xp", name = "Experience", xp = what.amount, icon = ICONS.xp, color = c, border = c })
+        Put({ key = "xp", kind = "xp", name = "XP", xp = what.amount, icon = ICONS.xp, color = c, border = c })
     end
 end
 
@@ -550,35 +549,36 @@ local FULL = { "ERR_INV_FULL", "ERR_BAG_FULL", "ERR_ITEM_MAX_COUNT" }
 ---------------------------------------------------------------------------
 feed = CF:NewFeature("loot", {
     key = "feed", label = "Loot feed", page = "feed",
-    tip = "Lines on screen for what you receive. More of the same thing is added to the line that's up. Move it with /cf move.",
+    tip = "Shows items, gold, rep and XP as you receive them. Move it with /cf move.",
     options = {
-        { key = "items", label = "Items you loot", default = true },
-        { key = "money", label = "Money you loot", default = true },
-        { key = "quests", label = "Quest rewards", default = true, tip = "Items, money and experience from quests you hand in." },
-        { key = "other", label = "Items you buy, make or take from the mail", default = false },
+        { key = "items", label = "Looted items", default = true },
+        { key = "money", label = "Looted gold", default = true },
+        { key = "quests", label = "Quest rewards", default = true, tip = "Items, gold and XP from quests you turn in." },
+        { key = "other", label = "Purchased, crafted and mailed items", default = false },
         { key = "rep", label = "Reputation", default = true },
-        { key = "xp", label = "Experience from kills", default = false },
-        { key = "quality", label = "Lowest quality shown", kind = "choice", choices = LOWEST, default = 0, tip = "Quest items always show." },
-        { key = "count", label = "Number", kind = "choice", choices = { { "BEFORE", "3x Name" }, { "AFTER", "Name x3" } }, default = "AFTER" },
-        { key = "owned", label = "How many you have now", kind = "choice", default = "BAGS",
-          choices = { { "NONE", "Don't show" }, { "BAGS", "In your bags" }, { "ALL", "Everywhere" } },
-          tip = "Everywhere counts banks and your other characters when Stash is on, else your own bags and banks." },
-        { key = "price", label = "Value", kind = "choice", default = "HIGHER", tip = PRICE_TIP,
-          choices = { { "NONE", "Don't show" }, PRICES[1], PRICES[2], PRICES[3] } },
-        { key = "lines", label = "Lines at most", kind = "stepper", min = 1, max = 20, default = 8 },
-        { key = "seconds", label = "Seconds a line stays", kind = "stepper", min = 1, max = 60, default = 6 },
-        { key = "grow", label = "New lines push the others", kind = "choice", choices = { { "UP", "Up" }, { "DOWN", "Down" } }, default = "UP" },
+        { key = "xp", label = "XP from kills", default = false },
+        { key = "quality", label = "Minimum quality", kind = "choice", choices = LOWEST, default = 0, tip = "Quest "
+            .. "items always show." },
+        { key = "count", label = "Quantity format", kind = "choice", choices = { { "BEFORE", "3x Name" }, { "AFTER", "Name x3" } }, default = "AFTER" },
+        { key = "owned", label = "Show total owned", kind = "choice", default = "BAGS",
+          choices = { { "NONE", "Off" }, { "BAGS", "In your bags" }, { "ALL", "Everywhere" } },
+          tip = "Everywhere includes your banks and alts if Stash is on." },
+        { key = "price", label = "Show value", kind = "choice", default = "HIGHER", tip = PRICE_TIP,
+          choices = { { "NONE", "Off" }, PRICES[1], PRICES[2], PRICES[3] } },
+        { key = "lines", label = "Max lines", kind = "stepper", min = 1, max = 20, default = 8 },
+        { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 1, max = 60, default = 6 },
+        { key = "grow", label = "Growth direction", kind = "choice", choices = { { "UP", "Up" }, { "DOWN", "Down" } }, default = "UP" },
         { key = "style", label = "Style", kind = "choice", default = "BOX",
-          choices = { { "BOX", "Box" }, { "STRIPE", "Colored edge" }, { "TEXT", "Text only" } } },
+          choices = { { "BOX", "Box" }, { "STRIPE", "Colored border" }, { "TEXT", "Text only" } } },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 600, step = 10, big = 50, default = 280 },
         { key = "height", label = "Line height", kind = "stepper", min = 14, max = 60, step = 1, big = 5, default = 26 },
         { key = "size", label = "Name text size", kind = "stepper", min = 8, max = 30, default = 13 },
         { key = "small", label = "Value text size", kind = "stepper", min = 8, max = 30, default = 11 },
-        { key = "tooltip", label = "Item tooltip under the mouse", default = true },
-        { key = "through", label = "Clicks go through the lines", default = true, when = function(f) return f:Opt("tooltip") end,
-          tip = "Without this, Shift-click links the item in chat and right-click takes the line away." },
-        { key = "hideWindow", label = "Hide the game's loot window", default = false,
-          tip = "Only while auto loot empties it. It comes back when something is left in it, such as with full bags." },
+        { key = "tooltip", label = "Show item tooltips on hover", default = true },
+        { key = "through", label = "Click through", default = true, when = function(f) return f:Opt("tooltip") end,
+          tip = "When off, Shift-click links an item and right-click dismisses its line." },
+        { key = "hideWindow", label = "Hide the default loot window", default = false,
+          tip = "Only while auto looting. It returns if anything is left, such as when your bags are full." },
     },
     events = {
         BAG_UPDATE_DELAYED = function(f)
@@ -659,20 +659,20 @@ for q = 0, 4 do
     alertOptions[#alertOptions + 1] = { key = "q" .. q, label = QualityName(q) .. (q == 4 and " and better" or ""), default = q >= 3 }
 end
 for _, o in ipairs({
-    { key = "coins", label = "Money you loot", default = false },
-    { key = "least", label = "At least (silver)", kind = "stepper", min = 1, max = 100000, step = 1, big = 50, default = 100,
+    { key = "coins", label = "Looted gold", default = false },
+    { key = "least", label = "Minimum (silver)", kind = "stepper", min = 1, max = 100000, step = 1, big = 50, default = 100,
       when = function(f) return f:Opt("coins") end },
-    { key = "screen", label = "Show it on screen", default = true, tip = "Where the other alerts are. Move them with /cf move." },
-    { key = "seconds", label = "Seconds on screen", kind = "stepper", min = 1, max = 20, default = 5,
+    { key = "screen", label = "Alert on screen", default = true, tip = "Move alerts with /cf move." },
+    { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 1, max = 20, default = 5,
       when = function(f) return f:Opt("screen") end },
     { key = "sound", label = "Sound", kind = "choice", default = "CHEST",
       choices = { { "NONE", "None" }, { "CHEST", "Good loot" }, { "COIN", "Coins" }, { "BELL", "Ping" }, { "LOUD", "Loud" } } },
-    { key = "chat", label = "Say it in chat", default = false, tip = "Only you see it." },
+    { key = "chat", label = "Announce in chat", default = false, tip = "Only visible to you." },
 }) do alertOptions[#alertOptions + 1] = o end
 
 CF:NewFeature("loot", {
     key = "alert", label = "Loot alert", page = "feed",
-    tip = "Tells you when you loot, win or are given for a quest an item of the qualities you tick, or a lot of money at once.",
+    tip = "Alerts you to items of the qualities you pick, or a large amount of gold at once.",
     options = alertOptions,
     Enable = function(f)
         Listen(f, function(_, what)
@@ -682,7 +682,7 @@ CF:NewFeature("loot", {
             elseif what.kind == "item" and what.how ~= "other" and what.quality and f:Opt("q" .. math.min(4, what.quality)) then
                 local count = what.n > 1 and " x" .. what.n or ""
                 Alert(f, { key = "loot:" .. what.id, text = what.name .. count, icon = what.icon, color = { QualityColor(what.quality) } },
-                    "you got " .. what.link .. count .. ".")
+                    "you received " .. what.link .. count .. ".")
             end
         end)
     end,
@@ -788,7 +788,7 @@ local function Rows(run, f, zone)
     if run and run.paused then list[#list + 1] = { label = "Time", value = Clock(run.secs) } end
     if f:Opt("split") then
         list[#list + 1] = { label = "Items", value = run and L.Money(run.value) or "-", text = grey }
-        list[#list + 1] = { label = "Coins", value = run and L.Money(run.money) or "-", text = grey }
+        list[#list + 1] = { label = "Raw gold", value = run and L.Money(run.money) or "-", text = grey }
     end
     return list
 end
@@ -797,10 +797,10 @@ local OpenBook, Click
 
 local function RunTip(tt, run)
     tt:AddDoubleLine("Items", L.Money(run.value or 0), 0.8, 0.8, 0.8, 1, 1, 1)
-    tt:AddDoubleLine("Coins", L.Money(run.money or 0), 0.8, 0.8, 0.8, 1, 1, 1)
+    tt:AddDoubleLine("Raw gold", L.Money(run.money or 0), 0.8, 0.8, 0.8, 1, 1, 1)
     local best = run.best or BestItems(run)
     if #best > 0 then
-        tt:AddLine("Worth the most", 1, 0.82, 0.25)
+        tt:AddLine("Most valuable", 1, 0.82, 0.25)
         for _, b in ipairs(best) do
             tt:AddDoubleLine(W.ItemName(b[1]) .. (b[2] > 1 and " x" .. b[2] or ""), L.Money(b[3]), 1, 1, 1, 1, 1, 1)
         end
@@ -810,9 +810,9 @@ end
 local function Tip(tt)
     tt:SetText("Gold per hour", 1, 1, 1)
     if S then RunTip(tt, S) end
-    if S and not PerHour(S) then tt:AddLine("The pace shows after a minute.", 0.8, 0.8, 0.8, true) end
-    if S and S.paused == "zone" then tt:AddLine("Goes on when you're back in the farm zone.", 0.8, 0.8, 0.8, true) end
-    tt:AddLine("Click to start or pause. Right-click for more.", 0.55, 0.55, 0.55, true)
+    if S and not PerHour(S) then tt:AddLine("Shows your pace after a minute.", 0.8, 0.8, 0.8, true) end
+    if S and S.paused == "zone" then tt:AddLine("Resumes when you return to the farm zone.", 0.8, 0.8, 0.8, true) end
+    tt:AddLine("Click to start or pause. Right-click for options.", 0.55, 0.55, 0.55, true)
 end
 
 local function Show(f)
@@ -826,7 +826,7 @@ local function Show(f)
 end
 
 local function Toggle(f)
-    if not f.active then return Say("switch Gold per hour on first.") end
+    if not f.active then return Say("turn on Gold per hour first.") end
     local inFarm = f:Opt("start") == "ZONES" and Farm().zones[Zone() or ""]
     if not S then
         Start(true)
@@ -855,9 +855,10 @@ end
 local function AddZone()
     local zone = Zone()
     if not zone then return end
-    if Farm().zones[zone] then return Say(zone .. " is already one of your farm zones.") end
+    if Farm().zones[zone] then return Say(zone .. " is already a farm zone.") end
     SetZone(zone, true)
-    Say(zone .. " is now a farm zone." .. (farm:Opt("start") == "ZONES" and "" or " Set it to start in your farm zones to use the list."))
+    Say(zone .. " added as a farm zone." .. (farm:Opt("start") == "ZONES" and "" or " Set it to start in your farm zones to "
+        .. "use the list."))
 end
 
 function Click(button)
@@ -865,15 +866,15 @@ function Click(button)
     if not (MenuUtil and MenuUtil.CreateContextMenu) then return OpenBook() end
     MenuUtil.CreateContextMenu(box.frame, function(_, root)
         root:CreateTitle("Gold per hour")
-        root:CreateButton(not S and "Start" or S.paused and "Go on" or "Pause", function() Toggle(farm) end)
+        root:CreateButton(not S and "Start" or S.paused and "Resume" or "Pause", function() Toggle(farm) end)
         if S then
-            root:CreateButton("Save this run and start over", function() Reset(farm, true) end)
-            root:CreateButton("Throw this run away", function() Reset(farm, false) end)
+            root:CreateButton("Save and restart", function() Reset(farm, true) end)
+            root:CreateButton("Discard this run", function() Reset(farm, false) end)
         end
         local zone = Zone()
         if zone then
             local listed = Farm().zones[zone]
-            root:CreateButton(listed and "Take this zone off the list" or "Add this zone", function()
+            root:CreateButton(listed and "Remove this zone" or "Add this zone", function()
                 if listed then SetZone(zone, false) else AddZone() end
             end)
         end
@@ -940,7 +941,7 @@ local function MakeBook()
     title:SetText("Gold Per Hour")
     local hint = W.Text(w, 11, 0.6, 0.6, 0.6)
     W.Span(hint, w, 14, 34, nil, 14)
-    hint:SetText("Runs you finished, newest first. Click one to pick it, hover over it for what it was made of.")
+    hint:SetText("Completed runs, newest first. Click to select, hover for details.")
 
     local zoneHead = W.ListHeader(w, ZONES, { "Farm zones" })
     zoneHead:SetPoint("TOPLEFT", 14, -60)
@@ -994,7 +995,7 @@ local function MakeBook()
                 mark = run == w.run,
                 onClick = function() w.run = run; w.Update() end,
                 tip = function(tt)
-                    tt:SetText(run.zone or "A run", 1, 1, 1)
+                    tt:SetText(run.zone or "Unnamed run", 1, 1, 1)
                     tt:AddLine(date("%b %d %Y, %H:%M", run.t), 0.8, 0.8, 0.8)
                     RunTip(tt, run)
                 end,
@@ -1020,30 +1021,28 @@ end
 -- Gold per hour: the feature
 ---------------------------------------------------------------------------
 local function Sample()
-    return Rows({ zone = "A farm zone", secs = 1830, value = 41200, money = 9400 }, farm)
+    return Rows({ zone = "Sample zone", secs = 1830, value = 41200, money = 9400 }, farm)
 end
 
 farm = CF:NewFeature("loot", {
     key = "farmRate", label = "Gold per hour", page = "feed",
-    tip = "A stopwatch for farming, in a small box: what you loot, at vendor or auction prices, plus the coins. "
-        .. "The Gold section is something else: it follows your real money, whatever it came from, and adds it up per day. "
-        .. "Nothing here is written there.",
+    tip = "Tracks a farming run's gold and loot value at vendor or auction prices. Separate from the Gold module.",
     options = {
         { key = "start", label = "Start", kind = "choice", default = "MANUAL",
-          choices = { { "MANUAL", "When I click it" }, { "ZONES", "In my farm zones" }, { "ALWAYS", "Always" } } },
+          choices = { { "MANUAL", "On click" }, { "ZONES", "In my farm zones" }, { "ALWAYS", "Always" } } },
         { label = "Start or pause", kind = "button", click = Toggle },
-        { label = "Add this zone", kind = "button", click = AddZone, tip = "Adds the zone you're in to your farm zones." },
+        { label = "Add this zone", kind = "button", click = AddZone, tip = "Adds your current zone to your farm zones." },
         { label = "Zones and history", kind = "button", click = function() OpenBook() end },
-        { key = "price", label = "Items are worth", kind = "choice", choices = PRICES, default = "HIGHER", tip = PRICE_TIP },
-        { key = "quality", label = "Lowest quality counted", kind = "choice", choices = LOWEST, default = 0 },
-        { key = "quests", label = "Count money from quests", default = false },
-        { key = "skipAway", label = "Leave out time you're away", default = true, tip = "Time while you're marked as away doesn't count." },
-        { key = "keep", label = "Go on after logging out", default = false,
-          tip = "Without this, a run is saved to the history when you've been gone for more than 5 minutes." },
-        { key = "split", label = "Show items and coins apart", default = false },
-        { key = "hide", label = "Hide the box while nothing is counted", default = false },
-        { key = "lock", label = "Lock its place", default = false },
-        { key = "solid", label = "Faint background until the mouse is over it", default = false },
+        { key = "price", label = "Value items at", kind = "choice", choices = PRICES, default = "HIGHER", tip = PRICE_TIP },
+        { key = "quality", label = "Minimum quality", kind = "choice", choices = LOWEST, default = 0 },
+        { key = "quests", label = "Include quest gold", default = false },
+        { key = "skipAway", label = "Exclude AFK time", default = true, tip = "Time marked AFK doesn't count." },
+        { key = "keep", label = "Resume after logging out", default = false,
+          tip = "When off, runs are saved to history after 5 minutes offline." },
+        { key = "split", label = "Show items and gold separately", default = false },
+        { key = "hide", label = "Hide while not running", default = false },
+        { key = "lock", label = "Lock position", default = false },
+        { key = "solid", label = "Fade the background until hovered", default = false },
         { key = "width", label = "Width", kind = "stepper", min = 120, max = 400, step = 10, big = 50, default = 210 },
         { key = "size", label = "Text size", kind = "stepper", min = 8, max = 24, default = 12 },
     },

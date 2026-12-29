@@ -366,22 +366,22 @@ end
 
 team = CF:NewFeature("bg", {
     key = "enemyTeam", label = "Enemy Team", page = "battles",
-    tip = "In a battleground, a list of the enemy players with their class. Click one to target them. The list changes only out of combat: "
-        .. "during a fight, whoever leaves is greyed out and whoever joins is counted at the top. The game hides health and roles in "
-        .. "battlegrounds, so who heals isn't shown.",
+    tip = "Lists enemy players by class; click to target. The list only updates out of combat, and health and roles are "
+        .. "hidden.",
     options = {
-        { key = "sort", label = "In order of", kind = "choice", default = "class", choices = { { "class", "Class" }, { "name", "Name" } } },
+        { key = "sort", label = "Sort by", kind = "choice", default = "class", choices = { { "class", "Class" }, { "name", "Name" } } },
         { key = "icons", label = "Class icons", default = true },
         { key = "race", label = "Race", default = false },
-        { key = "firstOnly", label = "First names only", default = false, tip = "Two players can share a first name. A click still picks the right one." },
-        { key = "classRow", label = "Rows in class color", default = true, tip = "Off: dark rows, with the names in class color." },
-        { key = "target", label = "Mark your target", default = true },
-        { key = "title", label = "Title with how many there are", default = true },
-        { key = "counts", label = "How many of each class", default = true, tip = "A line below the list." },
-        { key = "rows", label = "Players at most", kind = "stepper", min = 5, max = 40, step = 1, big = 5, default = 40 },
+        { key = "firstOnly", label = "Hide surnames", default = false, tip = "Clicking still targets the right player "
+            .. "if two share a first name." },
+        { key = "classRow", label = "Class-colored rows", default = true, tip = "When off, only names use class colors." },
+        { key = "target", label = "Highlight your target", default = true },
+        { key = "title", label = "Show player count in the title", default = true },
+        { key = "counts", label = "Show class totals", default = true, tip = "Adds a line below the list." },
+        { key = "rows", label = "Max players", kind = "stepper", min = 5, max = 40, step = 1, big = 5, default = 40 },
         { key = "columns", label = "Columns", kind = "stepper", min = 1, max = 4, step = 1, big = 1, default = 1 },
         { key = "width", label = "Width", kind = "stepper", min = 80, max = 300, step = 5, big = 25, default = 160 },
-        { key = "height", label = "Height of a row", kind = "stepper", min = 12, max = 32, step = 1, big = 4, default = 18 },
+        { key = "height", label = "Row height", kind = "stepper", min = 12, max = 32, step = 1, big = 4, default = 18 },
         { key = "opacity", label = "Opacity", kind = "stepper", min = 20, max = 100, step = 5, big = 20, default = 100 },
         { label = "Move it with /cf move.", kind = "note" },
     },

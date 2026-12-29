@@ -80,7 +80,7 @@ local function Judged(link, spec)
     need = Num(need) or 0
     local level = Num(UnitLevel("player")) or 0
     local ok, why, kind = X.Usable(link, spec)
-    if not ok then return { why = why or "It can't be used.", level = kind == "level" and need > level and need or nil } end
+    if not ok then return { why = why or "You can't use this.", level = kind == "level" and need > level and need or nil } end
     if spec == X.Spec() and Worn(link) then return { worn = true } end
     local c = X.Compare(link, spec)
     if not c then return nil end
@@ -207,15 +207,15 @@ end
 
 function X.GainText(j)
     if j.percent then
-        if math.abs(j.percent) < 0.05 then return "About the same", GREY end
+        if math.abs(j.percent) < 0.05 then return "No change", GREY end
         return ("%+.1f%%"):format(j.percent), j.percent > 0 and GREEN or RED
     end
-    if j.gain == 0 then return "About the same", GREY end
+    if j.gain == 0 then return "No change", GREY end
     return j.gain > 0 and "Better" or "Worse", j.gain > 0 and GREEN or RED
 end
 
 local function Over(j)
-    if not j.over then return " (nothing there now)" end
+    if not j.over then return " (empty slot)" end
     local name = Plain((C_Item.GetItemInfo(j.over)))
     return name and (" (over %s)"):format(name) or ""
 end
@@ -251,11 +251,11 @@ local function Mine(f, tt, link, id, spec, on)
         text = ("%s for %s%s"):format(text, X.SpecLabel(spec), Over(j))
         if j.level then text = ("At level %d: %s"):format(j.level, text) end
         Line(tt, text, c)
-        if j.unknown then Line(tt, "plus an effect we can't weigh", GREY) end
+        if j.unknown then Line(tt, "plus an effect we can't score", GREY) end
     end
     if f:Opt("rank") and X.Place then
         if j.place == nil then local ok, n = CF.Try("best in slot", X.Place, id, spec); j.place = ok and Num(n) or false end
-        if j.place then Line(tt, j.place == 1 and "The best we know for this slot" or ("Number %d we know for this slot"):format(j.place), NOTE) end
+        if j.place then Line(tt, j.place == 1 and "Our top pick for this slot" or ("Our #%d pick for this slot"):format(j.place), NOTE) end
     end
 end
 
@@ -292,31 +292,30 @@ local function Draw(tt, data)
     drawn[tt] = id
     local link, spec = Text(data.hyperlink) or "item:" .. id, X.Spec and X.Spec()
     if not (spec and X.Usable and X.Compare) then return end
-    CF.Tips.Details(f, tt, "what it's worth to you", function(to)
+    CF.Tips.Details(f, tt, "its value for your spec", function(to)
         local bound, on = Bound(to, link)
         Mine(f, to, link, id, spec, on)
         if f:Opt("specs") then Specs(to, link, spec) end
         if f:Opt("alts") and not bound then Others(to, link) end
         local want = f:Opt("wanted") and X.Wanted and X.Wanted(id)
-        if want then Line(to, type(want) == "string" and want or "On your list", { 1, 0.82, 0 }) end
+        if want then Line(to, type(want) == "string" and want or "On your wishlist", { 1, 0.82, 0 }) end
     end)
 end
 
 local hooked
 feature = CF:NewFeature("best", {
-    key = "upgradeTips", page = "upgrades", label = "Upgrades on tooltips",
-    tip = "What a piece of gear would add to all you're wearing, as a percentage, by the stat weights of your spec. They're our own estimates, or yours if you "
-        .. "changed them, and effects they can't weigh are said.",
+    key = "upgradeTips", page = "upgrades", label = "Upgrade info in tooltips",
+    tip = "Shows how much an item would improve your overall gear, based on your spec's stat weights.",
     options = {
         { key = "show", label = "Show", kind = "choice", default = "ALWAYS", choices = CF.Tips.SHOW },
-        { key = "hint", label = "Mention the key on tooltips", default = false, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
-        { key = "why", label = "Say why you can't use something", default = true },
-        { key = "specs", label = "Also your class's other specs, when it's better for them", default = false },
-        { key = "alts", label = "Also my other characters", default = false,
-          tip = "Against what they wore when you last played them with this on: same ruleset and side, and only what can still be traded or mailed." },
-        { key = "rank", label = "Its place among the best we know for the slot", default = true },
-        { key = "wanted", label = "Say when it's on my best in slot list", default = true },
-        { label = "Forget the other characters' gear", kind = "button", width = 230, click = function()
+        { key = "hint", label = "Show the key in tooltips", default = false, when = function(f) return f:Opt("show") ~= "ALWAYS" end },
+        { key = "why", label = "Explain why you can't use an item", default = true },
+        { key = "specs", label = "Include your other specs when it's an upgrade", default = false },
+        { key = "alts", label = "Include alts", default = false,
+          tip = "Compares tradeable items to the gear your alts last wore, on this ruleset and faction." },
+        { key = "rank", label = "Show its rank for the slot", default = true },
+        { key = "wanted", label = "Show when it's on my BiS list or wishlist", default = true },
+        { label = "Clear alts' gear data", kind = "button", width = 230, click = function()
             local me = CharKey()
             for key in pairs(Chars()) do if key ~= me then Chars()[key] = nil end end
             wipe(others)

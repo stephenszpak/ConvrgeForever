@@ -249,9 +249,9 @@ local function UpdateInfo()
         local r = Rect(e) or { 0, 0, 0, 0 }
         text = ("%s   ·   %d, %d   ·   %d%%"):format(e.label, r[1] + 0.5, r[2] + 0.5, Scale(e) * 100 + 0.5)
     elseif next(selected) then
-        text = "Several selected"
+        text = "Multiple selected"
     else
-        text = "Click something to select it"
+        text = "Click an element to select it"
     end
     editor.info:SetText(text)
     editor.undo:SetAlpha(#undo > 0 and 1 or 0.4)
@@ -371,8 +371,8 @@ local function MakeHandle(e)
     h:SetScript("OnDragStop", function() DragTo(); dragging = nil end)
     h:EnableMouseWheel(true)
     h:SetScript("OnMouseWheel", function(_, delta) Select(e); L.Rescale(delta * 0.05) end)
-    W.Tooltip(h, e.label .. "\n\nDrag: move (hold Alt for no snapping)\nShift-click: select several\n"
-        .. "Arrow keys: nudge, Shift for 10\nMouse wheel: size")
+    W.Tooltip(h, e.label .. "\n\nDrag: move (hold Alt to ignore snapping)\nShift-click: select multiple\nArrow keys: nudge "
+        .. "(Shift for 10)\nMouse wheel: resize")
     e.handle = h
 end
 
@@ -432,9 +432,9 @@ local function CreateEditor()
         x = x + w + 6
         return b
     end
-    f.undo = Add("Undo", 60, L.Undo, "Or Ctrl-Z.")
+    f.undo = Add("Undo", 60, L.Undo, "Or press Ctrl-Z.")
     f.snap = Add("Snap: on", 74, function() snapping = not snapping; UpdateInfo() end,
-        "Line up with the screen's edges and middle, and with the other elements.")
+        "Snap to the screen's edges, its center and other elements.")
     Add("-", 24, function() L.Rescale(-0.05) end, "Smaller")
     Add("+", 24, function() L.Rescale(0.05) end, "Bigger")
     Add("Reset selected", 104, function()
@@ -470,7 +470,7 @@ function L.IsOpen() return editor and editor:IsShown() or false end
 
 function L.Open()
     if L.IsOpen() then return end
-    if InCombatLockdown() then CF.Print("can't move things in combat.") return end
+    if InCombatLockdown() then CF.Print("can't move elements in combat.") return end
     if not editor then CreateEditor() end
     wipe(selected)
     wipe(undo)

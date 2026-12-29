@@ -42,7 +42,7 @@ assert(frame:IsShown() and #f.window.rows == 4)
 local function Row(i) return f.window.rows[i] end
 assert(Row(1).label:GetText() == "20  Tester" and Row(1).value:GetText() == "50%")
 assert(Row(2).label:GetText() == "22  Anna Reed" and not Row(2).sb:IsShown(), "no progress without a message")
-assert(Row(3).value:GetText():find("top level"))
+assert(Row(3).value:GetText():find("max level"))
 
 -- Only a real change is sent, and not more than one in ten seconds.
 T.run(20); T.fire("PLAYER_XP_UPDATE"); xp = 502; T.fire("PLAYER_XP_UPDATE"); T.run(20)

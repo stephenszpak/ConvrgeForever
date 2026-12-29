@@ -74,8 +74,8 @@ local h = CF:Feature("best", "healer"); h:Set(true); T.run(1)
 local p = assert(X.HealPlan()); assert(p.short and p.heal == 1350 and p.casts == 36 and p.wanted == 100)
 -- 60 mana more is 0.6 heals of 1350; one healing more is 36
 assert(math.abs(p.mp5 - 0.6 * 1350 / 36) < 0.01 and math.abs(p.spi - p.mp5 * 0.05) < 0.01)
-assert(math.abs(X.Weights("SHAMAN.resto").MP5 - p.mp5) < 0.01 and X.HealWords():find("36 of the 100"))
-h:SetOpt("minutes", 1); p = X.HealPlan(); assert(not p.short and p.mp5 == 0 and X.HealWords():find("to the end"))
+assert(math.abs(X.Weights("SHAMAN.resto").MP5 - p.mp5) < 0.01 and X.HealWords():find("36 of 100"))
+h:SetOpt("minutes", 1); p = X.HealPlan(); assert(not p.short and p.mp5 == 0 and X.HealWords():find("won't go OOM"))
 -- The page
 CF.Open("best", "weights"); T.run(1); f:Set(false); T.run(1); f:Set(true); h:Set(false); T.run(1)
 T.combat = true; T.fire("PLAYER_REGEN_DISABLED"); X.Changed(); T.run(1); assert(X.Weights()); T.combat = false; T.fire("PLAYER_REGEN_ENABLED"); T.run(1)

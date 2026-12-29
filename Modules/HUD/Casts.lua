@@ -233,7 +233,7 @@ local function FightOver()
     local last = math.max(0, now - math.max(busyTo, f.start))
     local idle, longest, total = f.idle + last, math.max(f.longest, last), now - f.start
     if not gcd:Opt("summary") or total < MIN_FIGHT or not H.Where(gcd) then return end
-    CF.Print(("casting or on the global cooldown for %d%% of %s. Idle for %s, the longest gap was %.1f s."):format(
+    CF.Print(("casting or on GCD for %d%% of %s. Idle for %s, longest gap %.1f s."):format(
         math.floor((1 - math.min(1, idle / total)) * 100 + 0.5), Length(total), Length(idle), longest), "Casts")
 end
 
@@ -271,21 +271,23 @@ local function Sample(on)
 end
 
 gcd = CF:NewFeature("hud", {
-    key = "gcd", label = "Recent casts", page = "casts", group = "Your casts",
-    tip = "Your casts as icons moving along, so you see the gaps between them. The bar underneath is filled while you were casting or on the global cooldown.",
+    key = "gcd", label = "Cast history", page = "casts", group = "Your Casts",
+    tip = "Scrolls your recent casts as icons so you can spot downtime. The bar below fills while you cast or are on the GCD.",
     options = H.WhereOptions({
         { key = "combat", label = "Only in combat", default = true },
         { key = "icons", label = "Show icons", default = true },
         { key = "size", label = "Icon size", kind = "stepper", min = 14, max = 60, step = 1, big = 5, default = 28, when = function(f) return f:Opt("icons") end },
-        { key = "stack", label = "Lift an icon that would cover the last one", default = true, when = function(f) return f:Opt("icons") end },
-        { key = "direction", label = "Icons move", kind = "choice", default = "left", choices = { { "left", "Left" }, { "right", "Right" } } },
-        { key = "window", label = "Seconds shown", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 8 },
+        { key = "stack", label = "Raise overlapping icons", default = true, when = function(f) return f:Opt("icons") end },
+        { key = "direction", label = "Scroll direction", kind = "choice", default = "left", choices = { { "left", "Left" }, { "right", "Right" } } },
+        { key = "window", label = "Time shown (sec)", kind = "stepper", min = 3, max = 30, step = 1, big = 5, default = 8 },
         { key = "width", label = "Width", kind = "stepper", min = 100, max = 700, step = 10, big = 50, default = 280 },
-        { key = "fade", label = "Fade from, % of the way", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 60 },
-        { key = "bar", label = "Show the activity bar", default = true },
-        { key = "barHeight", label = "Its height", kind = "stepper", min = 2, max = 20, step = 1, big = 5, default = 5, when = function(f) return f:Opt("bar") end },
-        { key = "summary", label = "Say how much you did after a fight", default = false, tip = "One line in your chat, only for you, after fights of 10 seconds or more." },
-        { key = "hidden", label = "Leave out", kind = "text", width = 260, default = "", placeholder = "Names or IDs, with commas" },
+        { key = "fade", label = "Fade starts at (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 60 },
+        { key = "bar", label = "Show activity bar", default = true },
+        { key = "barHeight", label = "Activity bar height", kind = "stepper", min = 2, max = 20, step = 1, big = 5, default = 5, when = function(f) return f:Opt("bar") end },
+        { key = "summary", label = "Show activity in chat after combat", default = false, tip = "Only visible to you, "
+            .. "after fights of 10+ seconds." },
+        { key = "hidden", label = "Ignore", kind = "text", width = 260, default = "", placeholder = "names or IDs, "
+            .. "separated by commas" },
     }),
     events = {
         PLAYER_REGEN_DISABLED = function() fight = { start = GetTime(), idle = 0, longest = 0 } end,
@@ -300,7 +302,7 @@ gcd = CF:NewFeature("hud", {
             box:SetClipsChildren(true)
             box:Hide()
             track = CreateFrame("Frame", nil, box)
-            CF.Layout.Register("hud.gcd", { frame = box, label = "Recent casts", default = { "CENTER", "CENTER", 0, -260 }, place = true,
+            CF.Layout.Register("hud.gcd", { frame = box, label = "Cast history", default = { "CENTER", "CENTER", 0, -260 }, place = true,
                 active = function() return f.active end, preview = Sample })
             W.OnSkinChanged(function() for _, e in ipairs(blocks) do PlaceBlock(e) end end)
         end
@@ -617,35 +619,34 @@ end
 
 local function WithSound(f) return f:Opt("sound") ~= "off" end
 focus = CF:NewFeature("hud", {
-    key = "focusCast", label = "Focus cast bar", page = "casts", group = "Your focus",
-    tip = "What your focus is casting, with a line where your interrupt comes back: before the end, you can still stop it. "
-        .. "Your interrupt counts as ready when it's off cooldown, whatever your range, stance or energy.",
+    key = "focusCast", label = "Focus cast bar", page = "casts", group = "Your Focus",
+    tip = "Shows your focus target's casts, with a marker for when your interrupt comes off cooldown.",
     options = {
-        { key = "icon", label = "Show the spell's icon", default = true },
-        { key = "name", label = "Show its name", default = true },
-        { key = "target", label = "Show who it's cast at", default = true },
-        { key = "time", label = "Show the time left", default = true },
-        { key = "shield", label = "Mark casts that can't be interrupted", default = true },
+        { key = "icon", label = "Show spell icon", default = true },
+        { key = "name", label = "Show spell name", default = true },
+        { key = "target", label = "Show cast target", default = true },
+        { key = "time", label = "Show time left", default = true },
+        { key = "shield", label = "Mark uninterruptible casts", default = true },
         { key = "who", label = "Show who interrupted it", default = true },
         { key = "fade", label = "Fade out after an interrupt", default = true },
         { key = "mark", label = "Mark when your interrupt is ready", default = true },
-        { key = "kick", label = "Your interrupt", kind = "text", default = "", width = 180, placeholder = "Found by itself",
-          tip = "A spell's name or ID, to use another one than your class's usual." },
+        { key = "kick", label = "Your interrupt", kind = "text", default = "", width = 180, placeholder = "Automatic",
+          tip = "Enter a spell name or ID to replace your class's default interrupt." },
         { key = "hideFriendly", label = "Hide friendly casts", default = true },
-        { key = "hideShielded", label = "Hide casts that can't be interrupted", default = false },
+        { key = "hideShielded", label = "Hide uninterruptible casts", default = false },
         { key = "hideNotReady", label = "Hide while your interrupt is on cooldown", default = false },
         { key = "color", label = "Color", kind = "color", default = { 0.9, 0.65, 0.2 } },
-        { key = "waitColor", label = "While your interrupt is on cooldown", kind = "color", default = { 0.45, 0.55, 0.75 } },
-        { key = "shieldColor", label = "Can't be interrupted", kind = "color", default = { 0.5, 0.5, 0.5 } },
-        { key = "markColor", label = "The interrupt mark", kind = "color", default = { 0.3, 1, 0.4 } },
+        { key = "waitColor", label = "Interrupt on cooldown", kind = "color", default = { 0.45, 0.55, 0.75 } },
+        { key = "shieldColor", label = "Uninterruptible", kind = "color", default = { 0.5, 0.5, 0.5 } },
+        { key = "markColor", label = "Interrupt marker", kind = "color", default = { 0.3, 1, 0.4 } },
         { key = "width", label = "Width", kind = "stepper", min = 100, max = 600, step = 5, big = 50, default = 260 },
         { key = "height", label = "Height", kind = "stepper", min = 12, max = 50, step = 1, big = 5, default = 22 },
-        { key = "sound", label = "When it starts a cast", kind = "choice", default = "off",
-          choices = { { "off", "Silent" }, { "ping", "Ping" }, { "speech", "Say it" } },
-          tip = "Any cast: whether it can be interrupted is often hidden from addons in combat. Quiet when the game does say it can't be." },
+        { key = "sound", label = "When your focus starts casting", kind = "choice", default = "off",
+          choices = { { "off", "Silent" }, { "ping", "Ping" }, { "speech", "Announce with voice" } },
+          tip = "Announces every cast unless the game reports it as uninterruptible." },
         { key = "soundReady", label = "Only while your interrupt is ready", default = true, when = WithSound },
-        { key = "speech", label = "Words to say", kind = "text", default = "Focus cast", width = 180, when = function(f) return f:Opt("sound") == "speech" end },
-        { key = "volume", label = "Voice volume, %", kind = "stepper", min = 10, max = 100, step = 5, big = 20, default = 60,
+        { key = "speech", label = "Voice text", kind = "text", default = "Focus cast", width = 180, when = function(f) return f:Opt("sound") == "speech" end },
+        { key = "volume", label = "Voice volume (%)", kind = "stepper", min = 10, max = 100, step = 5, big = 20, default = 60,
           when = function(f) return f:Opt("sound") == "speech" end },
     },
     events = {
@@ -701,20 +702,20 @@ end
 local function ApplyQueue(f) H.Hold(f, function() return QueueWanted(f) end) end
 
 CF:NewFeature("hud", {
-    key = "spellQueue", label = "Spell queue window", page = "casts", group = "Game settings",
-    tip = "How long before a spell is done you can already press the next one. Longer leaves no gaps, shorter lets you change your mind later. "
-        .. "Your own setting comes back when this is switched off.",
+    key = "spellQueue", label = "Spell queue window", page = "casts", group = "Game Settings",
+    tip = "How early you can queue your next spell. Higher prevents gaps, lower is more responsive. Restored when turned off.",
     options = {
-        { key = "mode", label = "Set it", kind = "choice", default = "latency", choices = { { "latency", "From my latency" }, { "own", "Myself" } } },
-        { key = "room", label = "Latency, plus thousandths of a second", kind = "stepper", min = 50, max = 300, step = 10, big = 50, default = 150,
+        { key = "mode", label = "Set by", kind = "choice", default = "latency", choices = { { "latency", "Latency" }, { "own", "Myself" } } },
+        { key = "room", label = "Latency plus (ms)", kind = "stepper", min = 50, max = 300, step = 10, big = 50, default = 150,
           when = function(f) return f:Opt("mode") == "latency" end },
-        { key = "ms", label = "Thousandths of a second", kind = "stepper", min = 0, max = MOST, step = 10, big = 50, default = 250,
+        { key = "ms", label = "Fixed value (ms)", kind = "stepper", min = 0, max = MOST, step = 10, big = 50, default = 250,
           when = function(f) return f:Opt("mode") == "own" end },
-        { key = "tell", label = "What fits me?", kind = "button", tip = "Your latency, what we'd suggest, and what it's set to now.",
+        { key = "tell", label = "Suggest a value", kind = "button", tip = "Shows your latency, a suggested value and your "
+            .. "current setting.",
           click = function(f)
               local latency, now = H.Latency(), tonumber(GetCVar(QUEUE))
-              CF.Print(latency and ("your latency is %d, so %d fits. It's %s now."):format(latency * 1000 + 0.5, Suggest(f), now and ("%d"):format(now) or "unknown")
-                  or "your latency isn't known yet. Try again in half a minute.", "Spell queue")
+              CF.Print(latency and ("your latency is %d ms, so %d ms is a good fit. Currently %s."):format(latency * 1000 + 0.5, Suggest(f), now and ("%d"):format(now) or "unknown")
+                  or "your latency isn't known yet. Try again in 30 seconds.", "Spell queue")
           end },
     },
     events = { PLAYER_ENTERING_WORLD = function(f) f:After(45, ApplyQueue) end },

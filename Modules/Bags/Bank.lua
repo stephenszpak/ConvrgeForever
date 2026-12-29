@@ -71,7 +71,8 @@ end
 function G.BankBlocked()
     local why = G.BagsBlocked()
     if why then return why end
-    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return "the Gamepad interface needs the game's own windows" end
+    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return "the Gamepad UI requires "
+        .. "the default windows" end
 end
 
 -- A row of tabs: row:Set({ { key, label }, ... }, current).
@@ -134,10 +135,10 @@ local function SlotBag() return Enum.BagIndex and Enum.BagIndex[view == "Account
 ---------------------------------------------------------------------------
 local function Stays(s)
     local L, kind = CF.Loot, Kind()
-    if s.loot then return "something is inside" end
+    if s.loot then return "it isn't empty" end
     if L.Marks.Get("mail", s.id) or L.Marks.Get("junk", s.id) then return "marked for something else" end
     if view == "Account" then
-        if L.Refundable(s.bag, s.slot) then return "a vendor would still take it back" end
+        if L.Refundable(s.bag, s.slot) then return "still refundable" end
         if C_Bank.IsItemAllowedInBankType and ItemLocation and not C_Bank.IsItemAllowedInBankType(kind, ItemLocation:CreateFromBagAndSlot(s.bag, s.slot)) then
             return "it can't go there"
         end
@@ -150,27 +151,27 @@ local function Finish(f, why)
     f.job = nil
     if not job then return end
     if job.now and not CF.Loot.Still(job.now.bag, job.now.slot, job.now.id) then job.moved = job.moved + 1 end
-    if job.moved > 0 then Say(("Put %d %s of trade goods away."):format(job.moved, job.moved == 1 and "stack" or "stacks")) end
+    if job.moved > 0 then Say(("Deposited %d %s of trade goods."):format(job.moved, job.moved == 1 and "stack" or "stacks")) end
     if why then Say("Stopped: " .. why .. ".")
-    elseif job.moved == 0 then Say("There are no trade goods to put away" .. (job.kept > 0 and (" (%d stacks are protected)."):format(job.kept) or ".")) end
+    elseif job.moved == 0 then Say("No trade goods to deposit" .. (job.kept > 0 and (" (%d stacks are protected)."):format(job.kept) or ".")) end
 end
 
 local function Step(f)
     local job, L = f.job, CF.Loot
     if not job then return end
-    if not f.open or view ~= job.view then return Finish(f, "the bank isn't there any more") end
+    if not f.open or view ~= job.view then return Finish(f, "you left the bank") end
     if InCombatLockdown() then return Finish(f, "combat started") end
     local s = job.now
     if s then
         local info = C_Container.GetContainerItemInfo(s.bag, s.slot)
         if info and Plain(info.itemID) == s.id and Plain(info.stackCount or 1) == s.n then
             job.tries = job.tries + 1
-            if job.tries > 12 then job.now = nil; return Finish(f, "there's no room left, or the bank doesn't take it") end
+            if job.tries > 12 then job.now = nil; return Finish(f, "the bank is full or doesn't accept it") end
             return f:After(0.2, Step)
-        elseif info and Plain(info.itemID) == s.id then job.now = nil; return Finish(f, "there's no room for the rest") end
+        elseif info and Plain(info.itemID) == s.id then job.now = nil; return Finish(f, "the bank is full") end
         job.now, job.moved = nil, job.moved + 1
     end
-    if CursorHasItem() then return Finish(f, "something is on your cursor") end
+    if CursorHasItem() then return Finish(f, "you're holding an item") end
     repeat
         s = table.remove(job.list, 1)
         if not s then return Finish(f) end
@@ -183,9 +184,9 @@ end
 
 local function PutAway(f)
     if f.job or not f.open then return end
-    if InCombatLockdown() then return Say("Not in combat.") end
+    if InCombatLockdown() then return Say("Can't do that in combat.") end
     local other = CF:Feature("loot", "bankMarks")
-    if other and other.active and other.job then return Say("Marked items are still on their way to the bank. Try again in a moment.") end
+    if other and other.active and other.job then return Say("Marked items are still being deposited. Try again in a moment.") end
     local job = { list = {}, moved = 0, kept = 0, view = view }
     CF.Loot.EachStack(function(info, bag, slot)
         if select(6, C_Item.GetItemInfoInstant(info.itemID)) ~= TRADE_GOODS then return end
@@ -224,7 +225,8 @@ local function BagSlot(i)
         GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
         local bag = OwnBags() and SlotBag()
         if not (b.has and bag and GameTooltip:SetBagItem(bag, i)) then
-            GameTooltip:SetText(b.name or b.mine and (i == 1 and "The bank itself" or "Room for a bag: drop one here") or "Not bought yet", 1, 1, 1)
+            GameTooltip:SetText(b.name or b.mine and (i == 1 and "Main bank" or "Empty bag slot: drop a bag here") or "Not "
+                .. "purchased", 1, 1, 1)
         end
         GameTooltip:Show()
         if b.mine and grid then grid:Highlight(b.mine) end
@@ -272,7 +274,7 @@ local function DrawSlots()
         b:SetShown(can and true or false)
         if can then
             if b:GetAttribute("overrideBankType") ~= kind then CF.AfterCombat("bank buy", function() b:SetAttribute("overrideBankType", Kind()) end) end
-            b.label:SetText("Buy one: " .. Money(Num(next.tabCost) or 0))
+            b.label:SetText("Buy slot: " .. Money(Num(next.tabCost) or 0))
             b.label:SetTextColor(1, next.canAfford and 1 or 0.4, next.canAfford and 1 or 0.4)
             b:SetWidth(b.label:GetStringWidth() + 18)
             b:ClearAllPoints()
@@ -311,8 +313,8 @@ function Draw(f)
     if CanSee("Account") then list[2] = { "Account", "Warband bank" } elseif view == "Account" then view = "Character" end
     tabs:Set(#list > 1 and list or {}, view)
     local why = Ask("FetchBankLockedReason", Kind())
-    why = why and why ~= 0 and (LOCKED[why] or "This bank can't be used right now.") or nil
-    win.note:SetText(why or #TabIDs() == 0 and "You have no room in this bank yet." or "")
+    why = why and why ~= 0 and (LOCKED[why] or "This bank isn't available right now.") or nil
+    win.note:SetText(why or #TabIDs() == 0 and "You haven't purchased any slots in this bank yet." or "")
 
     local x = DrawSlots()
     local money = Ask("DoesBankTypeSupportMoneyTransfer", Kind()) and true or false
@@ -355,15 +357,15 @@ local function Build(f)
         end,
     })
     slots = {}
-    win.game = win:AddButton("Game's", 56, "The game's own bank window, until you close it.", function()
+    win.game = win:AddButton("Game's", 56, "Shows the default bank window until you close it.", function()
         win.leaving = true
         win:Hide()
         win.leaving = nil
         aside:Peek(true)
     end)
-    win.sort = win:AddButton("Sort", 40, "Tidies up this bank. How is set under Sections & sorting.", function() G.Sort(view == "Account" and "warband" or "bank") end)
-    win.goods = win:AddButton("Put trade goods away", 146,
-        "Cloth, ore, herbs, leather and the like go from your bags to this bank, except what's protected or marked for something else.",
+    win.sort = win:AddButton("Sort", 40, "Sorts this bank. Options are under Sections & Sorting.", function() G.Sort(view == "Account" and "warband" or "bank") end)
+    win.goods = win:AddButton("Deposit trade goods", 146,
+        "Moves cloth, ore, herbs, leather and other trade goods from your bags to this bank. Skips protected and marked items.",
         function() PutAway(f) end)
     tabs = G.TabRow(win.body, function(key) view = key; Draw(f) end)
     win.search = G.SearchBox(win.body, 170)
@@ -372,9 +374,9 @@ local function Build(f)
     win.note:SetPoint("TOPLEFT", win.PAD + 2, -win.TOP - ROW - 6)
     win.money = W.Text(win.body, 12, 1, 1, 1)
     win.money:SetPoint("BOTTOMRIGHT", -win.PAD, 14)
-    win.take = W.Button(win.body, "Take", 50, 20, AskMoney("WITHDRAW"))
+    win.take = W.Button(win.body, "Withdraw", 70, 20, AskMoney("WITHDRAW"))
     win.take:SetPoint("RIGHT", win.money, "LEFT", -8, 0)
-    win.put = W.Button(win.body, "Put in", 54, 20, AskMoney("DEPOSIT"))
+    win.put = W.Button(win.body, "Deposit", 64, 20, AskMoney("DEPOSIT"))
     win.put:SetPoint("RIGHT", win.take, "LEFT", -4, 0)
     win.hint = CreateFrame("Frame", nil, win.body)
     win.hint:SetSize(16, 16)
@@ -383,7 +385,7 @@ local function Build(f)
     local mark = W.Text(win.hint, 12, 1, 0.8, 0.3)
     mark:SetPoint("CENTER")
     mark:SetText("?")
-    W.Tooltip(win.hint, "Drag things here to put them in the Warband bank. A right-click in your bags puts them in your own bank: the game decides that by its own window.")
+    W.Tooltip(win.hint, "Drag items here for the Warband bank. Right-clicking in your bags uses your character bank.")
 
     grid = G.NewGrid(win.body, { bags = TabIDs, columns = 14, size = 37, gap = 4, onSize = Resize,
         onHeader = function(key, button, header) if key ~= "empty" then G.HeaderClick(key, button, header) end end,
@@ -438,7 +440,8 @@ local function DrawAway()
     if not list or #list == 0 then
         away.pick:Hide()
         away.seen:SetText("")
-        away.list:SetData({}, list and "Nothing yet. Open a bank once and it's here from then on." or "Stash keeps count of what's in your banks. Turn it on, then open your bank once.")
+        away.list:SetData({}, list and "Nothing yet. Visit a bank once to scan it." or "This uses Stash "
+            .. "data. Turn on Stash, then visit your bank once.")
         return
     end
     local at = 1
@@ -448,7 +451,7 @@ local function DrawAway()
     away.pick:Show()
     away.pick.text:SetText(e.label .. (#list > 1 and "  ..." or ""))
     away.pick:SetWidth(math.max(110, math.ceil(away.pick.text:GetStringWidth()) + 20))
-    away.seen:SetText("As last seen. Only to look at.")
+    away.seen:SetText("As of your last visit. View only.")
     local match, rows = strtrim(away.search:GetText()):lower(), {}
     for id, n in pairs(e.items) do
         local name = Plain((C_Item.GetItemInfo(id))) or C_Item.GetItemNameByID and Plain(C_Item.GetItemNameByID(id)) or nil
@@ -458,13 +461,14 @@ local function DrawAway()
         end
     end
     table.sort(rows, function(a, b) if a.sort ~= b.sort then return a.sort < b.sort end return a.itemID < b.itemID end)
-    away.list:SetData(rows, "Nothing by that name.")
+    away.list:SetData(rows, "No matching items.")
 end
 
 function G.OpenAway()
     if win and win:IsShown() then return end
     if not away then
-        away = G.NewShell("bankAway", { name = "ConvrgeForeverBankAway", label = "Bank, as last seen", title = "Bank, as last seen",
+        away = G.NewShell("bankAway", { name = "ConvrgeForeverBankAway", label = "Bank (last visit)", title = "Bank (last "
+            .. "visit)",
             default = { "CENTER", "CENTER", 0, 0 }, active = function() return away:IsShown() end })
         away:Style({ theme = "auto", alpha = 0.95, scale = 1 })
         away:Fit(360, 420)
@@ -500,21 +504,21 @@ end
 ---------------------------------------------------------------------------
 -- The feature
 ---------------------------------------------------------------------------
-local THEMES = { { "auto", "Like our other windows" } }
+local THEMES = { { "auto", "Match other windows" } }
 for _, t in ipairs(CF.Themes.list) do THEMES[#THEMES + 1] = { t.key, t.label } end
 
 bank = CF:NewFeature("bags", {
-    key = "bankWindow", label = "One window for the bank", page = "window", group = "Bank",
-    tip = "The whole bank in one window, with search, sections and sorting. Bag slots are bought and filled along its bottom.",
+    key = "bankWindow", label = "Combined bank window", page = "window", group = "Bank",
+    tip = "Shows your whole bank in one window with search, sections, sorting and bag slots.",
     options = {
         { key = "columns", label = "Columns", kind = "stepper", min = 8, max = 30, step = 1, big = 4, default = 14 },
         { key = "size", label = "Slot size", kind = "stepper", min = 22, max = 56, step = 1, big = 6, default = 36 },
-        { key = "sections", label = "In sections, like your bags", default = true },
-        { key = "foldEmpty", label = "Empty slots as one", default = false },
+        { key = "sections", label = "Group into sections, like your bags", default = true },
+        { key = "foldEmpty", label = "Combine empty slots", default = false },
         { key = "theme", label = "Colors", kind = "choice", choices = THEMES, default = "auto" },
-        { key = "scale", label = "Window size (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
-        { key = "alpha", label = "Background (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
-        { label = "See it from anywhere", kind = "button", width = 160, click = function() G.OpenAway() end },
+        { key = "scale", label = "Window scale (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
+        { key = "alpha", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
+        { label = "View from anywhere", kind = "button", width = 160, click = function() G.OpenAway() end },
     },
     events = {
         BANKFRAME_OPENED = Open,
@@ -526,9 +530,10 @@ bank = CF:NewFeature("bags", {
     Enable = function(f)
         f.open, f.soon, f.job = nil, nil, nil
         aside = G.Aside("BankFrame")
-        local why = G.BankBlocked() or not (C_Bank and C_Bank.FetchPurchasedBankTabIDs and _G.BankFrame) and "this version of the game has another kind of bank"
+        local why = G.BankBlocked() or not (C_Bank and C_Bank.FetchPurchasedBankTabIDs and _G.BankFrame) and "this client "
+            .. "has a different type of bank"
         f.shut = why or nil
-        if why then return Say(("Our bank window stays shut: %s."):format(why)) end
+        if why then return Say(("Our bank window stays closed: %s."):format(why)) end
         aside:Take()
         f:Hook(G, "Redo", Soon)         -- a section was folded, moved or changed
     end,
@@ -541,4 +546,4 @@ bank = CF:NewFeature("bags", {
     end,
 })
 
-G.Command("bank", function() G.OpenAway() end, "/cf bank (your banks as last seen)")
+G.Command("bank", function() G.OpenAway() end, "/cf bank (your banks as of your last visit)")

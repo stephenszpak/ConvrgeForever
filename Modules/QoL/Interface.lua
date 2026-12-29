@@ -69,13 +69,13 @@ local function IsImportant(name, message)
 end
 
 CF:NewFeature("qol", {
-    key = "hideErrors", label = "Hide red error text", page = "interface", group = "Clutter",
-    tip = "No more \"Out of range\" and \"Not enough rage\" in the middle of the screen.",
+    key = "hideErrors", label = "Hide error messages", page = "interface", group = "Clutter",
+    tip = "Hides red text like \"Out of range\" and \"Not enough rage\".",
     options = {
-        { key = "important", label = "Keep the important ones", default = true,
-          tip = "Full bags, a full quest log, not enough money, gear that needs repair and the like." },
-        { key = "sounds", label = "Keep their sounds", default = true,
-          tip = "The error sounds, and your character saying \"I can't do that yet\"." },
+        { key = "important", label = "Keep important errors", default = true,
+          tip = "Inventory full, quest log full, not enough gold, broken gear and similar." },
+        { key = "sounds", label = "Keep error sounds", default = true,
+          tip = "Includes your character's \"I can't do that yet\" voice lines." },
     },
     events = {
         -- The game's own frame doesn't hear this while we're on.
@@ -120,19 +120,19 @@ local function QuietAlerts(f)
 end
 
 CF:NewFeature("qol", {
-    key = "hideAlerts", label = "Hide alert pop-ups", page = "interface", group = "Clutter",
-    tip = "The boxes that slide in at the bottom for achievements, loot, new recipes, mounts and so on.",
+    key = "hideAlerts", label = "Hide alert popups", page = "interface", group = "Clutter",
+    tip = "Hides popups for achievements, loot, recipes, mounts and more.",
     options = {
-        { key = "keepAchievements", label = "Still show achievements and legacy challenges", default = false },
-        { key = "keepLoot", label = "Still show loot you won", default = false },
+        { key = "keepAchievements", label = "Keep achievements and legacy challenges", default = false },
+        { key = "keepLoot", label = "Keep loot you won", default = false },
     },
     Enable = QuietAlerts, Changed = QuietAlerts, Disable = Bring,
 })
 
 CF:NewFeature("qol", {
     key = "hideToasts", label = "Hide event banners", page = "interface", group = "Clutter",
-    tip = "The wide banners at the top of the screen, such as level ups and newly found flight points.",
-    options = { { key = "chat", label = "Write them in chat instead", default = false } },
+    tip = "Hides the large banners for level-ups, new flight paths and more.",
+    options = { { key = "chat", label = "Show them in chat instead", default = false } },
     events = {
         -- The game keeps them in a queue: take them off it, or they'd all come at once later.
         DISPLAY_EVENT_TOASTS = function(f)
@@ -157,8 +157,8 @@ CF:NewFeature("qol", {
 })
 
 CF:NewFeature("qol", {
-    key = "hideZoneText", label = "Hide zone names on screen", page = "interface", group = "Clutter",
-    tip = "The big names that fade in as you travel.",
+    key = "hideZoneText", label = "Hide zone text", page = "interface", group = "Clutter",
+    tip = "Hides the large zone names that appear as you travel.",
     Enable = function(f)
         for _, frame in pairs({ ZoneTextFrame, SubZoneTextFrame }) do
             if not f.hooked then frame:HookScript("OnShow", function(self) if f.active then self:Hide() end end) end
@@ -169,8 +169,8 @@ CF:NewFeature("qol", {
 })
 
 CF:NewFeature("qol", {
-    key = "hideScreenshot", label = "Hide \"Screen captured\"", page = "interface", group = "Clutter",
-    tip = "Keeps those words out of your next screenshot. You're still told if one fails.",
+    key = "hideScreenshot", label = "Hide the \"Screen Captured\" message", page = "interface", group = "Clutter",
+    tip = "Keeps it out of back-to-back screenshots. Failed screenshots still show.",
     Enable = function(f) Silence(f, ActionStatus, { "SCREENSHOT_SUCCEEDED" }) end,
     Disable = Bring,
 })
@@ -201,21 +201,21 @@ end
 
 CF:NewFeature("qol", {
     key = "hideBagBar", label = "Hide the bag bar", page = "interface", group = "Clutter",
-    tip = "Your bags still open with their keys. Switch this off for a moment to change a bag.",
+    tip = "Bags still open with their keybinds. Turn this off to swap bags.",
     events = { PLAYER_ENTERING_WORLD = BagBar },
     Enable = BagBar, Disable = BagBar,
 })
 
 CF:NewFeature("qol", {
-    key = "hideTutorials", label = "Turn off tutorials", page = "interface", group = "Clutter",
-    tip = "No tutorial windows or yellow hint boxes. Off again, your own tutorial settings come back.",
+    key = "hideTutorials", label = "Hide tutorials", page = "interface", group = "Clutter",
+    tip = "Hides tutorial windows and help tips. Your own settings return when you turn this off.",
     cvars = { showTutorials = "0", showNPETutorials = "0", hideHelptips = "1" },
     Enable = HoldCVars, Disable = HoldCVars,
 })
 
 CF:NewFeature("qol", {
-    key = "noDrunkBlur", label = "No blur when drunk", page = "interface", group = "Clutter",
-    tip = "Keeps the screen sharp after a few drinks. It also turns off the game's soft glow, which is the same setting.",
+    key = "noDrunkBlur", label = "Disable drunk blur", page = "interface", group = "Clutter",
+    tip = "Keeps the screen sharp while drunk. Also turns off the full-screen glow effect.",
     cvars = { ffxGlow = "0" },
     events = { PLAYER_ENTERING_WORLD = HoldCVars },      -- the game forgets this one
     Enable = HoldCVars, Disable = HoldCVars,
@@ -242,10 +242,10 @@ end
 
 CF:NewFeature("qol", {
     key = "skipCinematics", label = "Skip cinematics and movies", page = "interface", group = "Cinematics",
-    tip = "Ends them as they start. Ones that start in combat are left to play.",
+    tip = "Skips them as they start, except in combat.",
     options = {
         { key = "onlySeen", label = "Only ones you've already seen", default = true,
-          tip = "Counted from when you switch this on." },
+          tip = "Counts from when you turn this on." },
         { key = "watchKey", label = "Hold to watch", kind = "choice", choices = Q.SKIP_KEYS, default = "SHIFT" },
     },
     events = {
@@ -280,12 +280,12 @@ CF:NewFeature("qol", {
 ---------------------------------------------------------------------------
 local SOUNDS = {
     { "fizzle", "Spell fizzles", true, { 569772, 569773, 569774, 569775, 569776 } },    -- sound/spells/fizzle
-    { "auction", "Auction house opening and closing", false, { 567482, 567499 } },      -- sound/interface/auctionwindow*
+    { "auction", "Auction House open and close", false, { 567482, 567499 } },      -- sound/interface/auctionwindow*
     { "strider", "Mechanostriders", false, { 555123, 555124, 555125, 555126, 555127, 555128, 555129, 555130, 555131,
         555132, 555133 } },                                                             -- sound/creature/mechastrider
     { "wolf", "Ghost Wolf", false, { 569026 } },                                        -- sound/spells/spiritwolf.ogg
     -- The /chicken emote for every race and sex (EmotesTextSound, emote 22).
-    { "chicken", "The chicken emote", false, { 539805, 539884, 540270, 540272, 540538, 540738, 540867, 540948, 541159, 541229,
+    { "chicken", "/chicken emote", false, { 539805, 539884, 540270, 540272, 540538, 540738, 540867, 540948, 541159, 541229,
         542517, 542609, 542805, 542903, 543086, 543087, 8036411, 8036413, 8036415, 8062211, 8062213, 8062215 } },
 }
 
@@ -306,7 +306,7 @@ local soundOptions = {}
 for i, s in ipairs(SOUNDS) do soundOptions[i] = { key = s[1], label = s[2], default = s[3] } end
 CF:NewFeature("qol", {
     key = "muteSounds", label = "Mute sounds", page = "interface", group = "Sounds",
-    tip = "Silences just the ones you tick.",
+    tip = "Mutes only the sounds you check.",
     options = soundOptions,
     Enable = MuteSounds, Changed = MuteSounds, Disable = MuteSounds,
 })
@@ -353,18 +353,19 @@ end
 local SOUND_CHOICES = { { "NONE", "None" }, { "READY", "Ready check" }, { "WARNING", "Raid warning" }, { "ALARM", "Alarm clock" } }
 CF:NewFeature("qol", {
     key = "combatAlert", label = "Combat alert", page = "alerts", group = "Combat",
-    tip = "A flash of text as you enter and leave combat.",
+    tip = "Flashes text when you enter and leave combat.",
     options = {
-        { key = "enter", label = "Entering", kind = "text", width = 160, default = "Combat", tip = "Leave it empty for no text." },
-        { key = "enterColor", label = "Color when entering", kind = "color", default = { 1, 0.3, 0.3 } },
-        { key = "enterSound", label = "Sound when entering", kind = "choice", choices = SOUND_CHOICES, default = "NONE" },
-        { key = "leave", label = "Leaving", kind = "text", width = 160, default = "Out of combat", tip = "Leave it empty for no text." },
-        { key = "leaveColor", label = "Color when leaving", kind = "color", default = { 0.4, 0.9, 0.4 } },
-        { key = "leaveSound", label = "Sound when leaving", kind = "choice", choices = SOUND_CHOICES, default = "NONE" },
+        { key = "enter", label = "Enter text", kind = "text", width = 160, default = "Combat", tip = "Leave blank for none." },
+        { key = "enterColor", label = "Enter color", kind = "color", default = { 1, 0.3, 0.3 } },
+        { key = "enterSound", label = "Enter sound", kind = "choice", choices = SOUND_CHOICES, default = "NONE" },
+        { key = "leave", label = "Leave text", kind = "text", width = 160, default = "Out of combat", tip = "Leave blank for "
+            .. "none." },
+        { key = "leaveColor", label = "Leave color", kind = "color", default = { 0.4, 0.9, 0.4 } },
+        { key = "leaveSound", label = "Leave sound", kind = "choice", choices = SOUND_CHOICES, default = "NONE" },
         SizeOption(26),
-        { key = "seconds", label = "Seconds on screen", kind = "stepper", min = 1, max = 10, default = 2 },
-        { key = "float", label = "Float from top to bottom", default = true, tip = "Off, it stands still." },
-        { label = "Try it", kind = "button", width = 80, click = function(f) if f.active then CombatFlash(f, "enter") end end,
+        { key = "seconds", label = "Duration (sec)", kind = "stepper", min = 1, max = 10, default = 2 },
+        { key = "float", label = "Scroll down the screen", default = true, tip = "When off, the text stays in place." },
+        { label = "Test", kind = "button", width = 80, click = function(f) if f.active then CombatFlash(f, "enter") end end,
           when = function(f) return f.active end },
     },
     events = {
@@ -392,12 +393,12 @@ end
 
 CF:NewFeature("qol", {
     key = "combatTimer", label = "Combat timer", page = "alerts", group = "Combat",
-    tip = "How long the fight has lasted.",
+    tip = "Shows how long you've been in combat.",
     options = {
         { key = "instances", label = "Only in dungeons and raids", default = false },
-        { key = "chat", label = "Say the fight's length in chat", default = false, tip = "Only you see it." },
-        { key = "onlyTime", label = "Just the time, without \"Combat\"", default = false },
-        { key = "linger", label = "Seconds it stays after a fight", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 5 },
+        { key = "chat", label = "Show combat length in chat", default = false, tip = "Only visible to you." },
+        { key = "onlyTime", label = "Hide the word \"Combat\"", default = false },
+        { key = "linger", label = "Keep showing after combat (sec)", kind = "stepper", min = 0, max = 60, step = 1, big = 5, default = 5 },
         SizeOption(20),
     },
     events = {
@@ -417,7 +418,7 @@ CF:NewFeature("qol", {
             local secs = GetTime() - f.began
             StopTimer(f)
             if f:Opt("linger") > 0 then DrawTimer(f, secs, 0.7, 0.7, 0.7, f:Opt("linger")) else f.text:Clear() end
-            if f:Opt("chat") and secs >= 1 then Q.Say("That fight lasted " .. Clock(secs) .. ".") end
+            if f:Opt("chat") and secs >= 1 then Q.Say("Combat lasted " .. Clock(secs) .. ".") end
         end,
     },
     Enable = function(f) Screen(f, "qol.timer", "Combat timer", { "CENTER", "CENTER", 0, 110 }, 20) end,
@@ -442,7 +443,7 @@ local function DrawDurability(f)
     if not low or (f:Opt("quietCombat") and InCombatLockdown()) then return f.text:Clear() end
     local pct = math.floor(low)
     if low < f:Opt("below") then
-        f.text:Say(pct == 0 and "Broken gear: repair it" or ("Durability %d%%: time to repair"):format(pct), 1, low < 10 and 0.3 or 0.6, 0.3)
+        f.text:Say(pct == 0 and "Broken gear: repair now" or ("Durability %d%%: repair soon"):format(pct), 1, low < 10 and 0.3 or 0.6, 0.3)
     elseif f:Opt("always") then
         f.text:Say(("Durability %d%%"):format(pct), 0.8, 0.8, 0.8)
     else
@@ -452,10 +453,10 @@ end
 
 CF:NewFeature("qol", {
     key = "durability", label = "Low durability warning", page = "alerts", group = "Reminders",
-    tip = "Goes by your most worn piece, and clears once you repair.",
+    tip = "Warns you based on your most damaged item, until you repair.",
     options = {
-        { key = "below", label = "Warn below %", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 25 },
-        { key = "always", label = "Always show the percent", default = false },
+        { key = "below", label = "Warn below (%)", kind = "stepper", min = 5, max = 100, step = 5, big = 20, default = 25 },
+        { key = "always", label = "Always show the percentage", default = false },
         { key = "quietCombat", label = "Hide in combat", default = false },
         SizeOption(18),
     },
@@ -511,7 +512,7 @@ local function DrawPoints(f)
     local function Add(n, what) if n > 0 then parts[#parts + 1] = ("%d %s point%s"):format(n, what, n == 1 and "" or "s") end end
     if f:Opt("talents") then Add(UnspentTalents(), "talent") end
     if f:Opt("legacy") then Add(UnspentLegacy(), "legacy") end
-    if #parts > 0 then f.text:Say(table.concat(parts, " and ") .. " to spend", 0.4, 0.8, 1) else f.text:Clear() end
+    if #parts > 0 then f.text:Say(table.concat(parts, " and ") .. " unspent", 0.4, 0.8, 1) else f.text:Clear() end
 end
 -- These events come in bursts, some a moment before the points are there.
 local function PointsSoon(f)
@@ -522,10 +523,10 @@ end
 
 CF:NewFeature("qol", {
     key = "unspentPoints", label = "Unspent points reminder", page = "alerts", group = "Reminders",
-    tip = "Stays up while you have points to spend. Hidden in combat.",
+    tip = "Reminds you while you have unspent points. Hidden in combat.",
     options = {
         { key = "talents", label = "Talent points", default = true },
-        { key = "legacy", label = "Legacy points", default = true, tip = "As many as this season lets you spend." },
+        { key = "legacy", label = "Legacy points", default = true, tip = "Up to this season's cap." },
         SizeOption(18),
     },
     events = {

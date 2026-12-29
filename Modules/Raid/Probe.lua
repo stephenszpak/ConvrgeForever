@@ -996,7 +996,7 @@ local function Arrive()
 end
 
 function P.Try()
-    if not f.active then return CF.Print("switch the fight probe on first.", "Raid Tools") end
+    if not f.active then return CF.Print("turn on the fight probe first.", "Raid Tools") end
     if r then return CF.Print("the fight probe is already recording.", "Raid Tools") end
     P.Start("test", { till = 20 })
     CF.Print("recording for 20 seconds. Hit something, or have someone cast.", "Raid Tools")
@@ -1012,14 +1012,13 @@ end
 
 f = CF:NewFeature("raid", {
     page = "probe", key = "fightProbe", label = "Fight probe",
-    tip = "Records what the game lets an addon see in boss fights, dungeon fights and battlegrounds, to find out what more this addon "
-        .. "can do there. Switch it on for a raid night, then copy the recordings as text. It saves counts and spell IDs, never chat or names of players.",
+    tip = "Logs what the game lets addons see in boss fights, dungeons and battlegrounds. Never saves chat or player names.",
     options = {
-        { key = "tell", label = "Say in chat when something was recorded", kind = "check", default = true,
-            tip = "One line after each recording, only you see it." },
-        { key = "groupTest", label = "Also test the group's addon channel", kind = "check", default = false,
-            tip = "Sends your group a tiny addon message every 20 seconds in a fight, to see whether it arrives. Nobody sees it." },
-        { kind = "button", label = "Try it for 20 seconds", tip = "Records right here and now, to see that it works before the raid.", click = function() P.Try() end },
+        { key = "tell", label = "Announce saved recordings in chat", kind = "check", default = true,
+            tip = "Only visible to you." },
+        { key = "groupTest", label = "Test the group addon channel", kind = "check", default = false,
+            tip = "Sends a hidden test message to your group every 20 seconds in combat." },
+        { kind = "button", label = "Test for 20 seconds", tip = "Records right now, so you can check it works before raid.", click = function() P.Try() end },
     },
     events = {
         PLAYER_ENTERING_WORLD = Safe(function() f:After(2, Safe(Arrive)) end),
@@ -1069,6 +1068,6 @@ f = CF:NewFeature("raid", {
         end),
     },
     Enable = function() mine = nil; Safe(function() f:After(2, Safe(Arrive)) end)() end,
-    Disable = function() Safe(function() P.Finish("switched off") end)() end,
+    Disable = function() Safe(function() P.Finish("turned off") end)() end,
 })
 P.feature = f

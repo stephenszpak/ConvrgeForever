@@ -12,8 +12,8 @@ local C, GREEN, YELLOW, RED, GREY = W.C, W.GREEN, W.YELLOW, W.RED, W.GREY
 
 local M = CF:NewModule("carrot", {
     title = "Carrot",
-    short = "Puts your riding trinket on while you're mounted",
-    description = "Equips Carrot on a Stick in your top trinket slot while mounted, then puts your trinket back.",
+    short = "Equips your riding trinket while mounted",
+    description = "Equips Carrot on a Stick in your top trinket slot while mounted, then swaps your trinket back.",
     defaults = {
         enabled = true,
         announce = true,
@@ -128,8 +128,8 @@ end
 
 local function TrySwap(bag, slot, expect, prev)
     if attempts >= MAX_ATTEMPTS then
-        Done(want == "carrot" and "couldn't equip your carrot, giving up until your next mount."
-            or ("couldn't put " .. ItemLink(charDB.savedTrinket) .. " back; it will retry when you next dismount."))
+        Done(want == "carrot" and "couldn't equip your carrot. Trying again next time you mount."
+            or ("couldn't re-equip " .. ItemLink(charDB.savedTrinket) .. ". Trying again next time you dismount."))
         return
     end
     attempts = attempts + 1
@@ -164,7 +164,7 @@ local function Reconcile()
         if not saved then Done() return end
         if top == saved then
             charDB.savedTrinket, charDB.carrotByUs = nil, nil
-            Done(issued and ("dismounted: " .. ItemLink(saved) .. " back on.") or nil)
+            Done(issued and ("dismounted: " .. ItemLink(saved) .. " re-equipped.") or nil)
             return
         end
         if not IsMountTrinket(top) then
@@ -175,7 +175,7 @@ local function Reconcile()
         end
         local bag, slot = FindInBags(function(id) return id == saved end)
         if not bag then
-            Done("couldn't find " .. ItemLink(saved) .. " in your bags to put back.")
+            Done("couldn't find " .. ItemLink(saved) .. " in your bags.")
             return
         end
         if BlockedBy() then return end
@@ -202,7 +202,7 @@ end
 function M.RestoreNow()
     if IsMounted() then CF.Print("dismount first.", "Carrot") return end
     if not charDB.savedTrinket then charDB.savedTrinket = charDB.lastTrinket end
-    if not charDB.savedTrinket then CF.Print("no saved trinket to put back.", "Carrot") return end
+    if not charDB.savedTrinket then CF.Print("no saved trinket to re-equip.", "Carrot") return end
     want, issued, attempts, busyUntil = "restore", nil, 0, 0
     Reconcile()
 end
@@ -264,9 +264,9 @@ local function BuildPage(p)
     local function changed() CF.RefreshCurrent() end
     W.Header(p, "Carrot on a Stick"):SetPoint("TOPLEFT", 0, 0)
     p.items = {
-        W.Check(p, "Swap automatically when mounting and dismounting", function() return db.enabled end,
+        W.Check(p, "Swap automatically when you mount or dismount", function() return db.enabled end,
             function(v) db.enabled = v end, nil, changed),
-        W.Check(p, "Chat message on each swap", function() return db.announce end,
+        W.Check(p, "Announce swaps in chat", function() return db.announce end,
             function(v) db.announce = v end, nil, changed),
     }
     for i, w in ipairs(p.items) do w:SetPoint("TOPLEFT", 0, -24 - (i - 1) * 24) end
@@ -284,19 +284,16 @@ local function BuildPage(p)
         p.vals[i] = v
     end
 
-    p.restore = W.Button(p, "Put my trinket back", 160, 24, function()
+    p.restore = W.Button(p, "Re-equip trinket", 160, 24, function()
         M.RestoreNow()
         CF.RefreshCurrent()
     end)
     p.restore:SetPoint("TOPLEFT", 0, -202)
-    W.Tooltip(p.restore, "Swaps the carrot out for your saved trinket (or the last trinket you wore up top). Use it if the carrot ever gets stuck on.")
+    W.Tooltip(p.restore, "Swaps the carrot for your saved trinket. Use this if the carrot ever gets stuck.")
 
     local note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(note, p, 0, 238, nil, 10)
-    note:SetText("The carrot never goes on in dungeons, raids, battlegrounds or arenas. "
-        .. "Gear can't be changed in combat or while casting (opening a chest, gathering...), so a swap waits "
-        .. "until you're free and only counts once the trinket is actually on. If you change your top trinket "
-        .. "yourself while mounted, it's left alone when you dismount.")
+    note:SetText("Never swaps in instances or battlegrounds. Swaps wait until you're out of combat and done casting.")
 end
 
 local function RefreshPage(p)
@@ -316,15 +313,16 @@ local function RefreshPage(p)
     local waiting = ""
     if want then
         local why = BlockedBy()
-        local reasons = { combat = "after combat", casting = "after your cast", cursor = "once your cursor is empty", dead = "once you're alive" }
-        waiting = C(YELLOW, "  (" .. (want == "restore" and "goes back " or "carrot goes on ")
+        local reasons = { combat = "after combat", casting = "after your cast", cursor = "once your cursor is empty", dead = "once "
+            .. "you rez" }
+        waiting = C(YELLOW, "  (" .. (want == "restore" and "trinket goes on " or "carrot goes on ")
             .. (why and reasons[why] or "now") .. ")")
     end
     p.vals[3]:SetText((charDB.savedTrinket and W.ItemName(charDB.savedTrinket) or C(GREY, "none")) .. waiting)
 
     local stuck = not IsMounted() and IsMountTrinket(top) and (charDB.savedTrinket or charDB.lastTrinket)
     p.restore:SetShown(stuck and true or false)
-    p.vals[4]:SetText(status ~= "" and status or C(GREY, "nothing yet this session"))
+    p.vals[4]:SetText(status ~= "" and status or C(GREY, "none this session"))
 end
 
 M.pages = {

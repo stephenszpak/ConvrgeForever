@@ -20,7 +20,7 @@ local function Line(id) local lines, missing, unknown = R.Lines(f); for _, l in 
 
 -- Off: nothing opens, and it says how to switch it on
 SlashCmdList.CONVRGEFOREVER("ready")
-assert(T.printed[#T.printed]:find("switch Raid Ready on", 1, true), T.printed[#T.printed])
+assert(T.printed[#T.printed]:find("turn on Raid Ready", 1, true), T.printed[#T.printed])
 f:Set(true); T.run(1)
 assert(not R.Shown())
 
@@ -46,8 +46,8 @@ T.fire("MAIL_INBOX_UPDATE"); assert(not M.char.mail, "not at a mailbox")
 T.fire("MAIL_SHOW"); assert(not M.char.mail, "empty until the server answers")
 inbox = { { id = POT, n = 2, days = 2 }, { id = POT, n = 9, days = 2, cod = 5 }, { id = SECRET, n = 1, days = SECRET } }
 T.fire("MAIL_INBOX_UPDATE"); T.fire("MAIL_CLOSED"); T.run(3)
-l = Line(POT); assert(l.state == "there" and l.sub == "1 in bank, 2 in mail, last seen", l.sub)
-clock = clock + 3 * 86400; assert(Line(POT).sub:find("2 to buy"), "run out"); clock = clock - 3 * 86400
+l = Line(POT); assert(l.state == "there" and l.sub == "1 in bank, 2 in mail (last seen)", l.sub)
+clock = clock + 3 * 86400; assert(Line(POT).sub:find("2 to buy"), "expired"); clock = clock - 3 * 86400
 
 -- A buff that's hidden is unknown, never missing; so is one that ran out unseen
 f:SetOpt("show", "ALL")

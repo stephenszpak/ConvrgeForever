@@ -33,8 +33,9 @@ local function Money(n) return CF.Loot.Money(n) end
 local NEEDED = { "GetNumGuildBankTabs", "GetGuildBankTabInfo", "GetGuildBankItemInfo", "GetGuildBankItemLink", "QueryGuildBankTab",
     "GetCurrentGuildBankTab", "SetCurrentGuildBankTab", "PickupGuildBankItem", "AutoStoreGuildBankItem" }
 local function Missing()
-    if C_GuildBank and C_GuildBank.IsGuildBankEnabled and not C_GuildBank.IsGuildBankEnabled() then return "the game has no guild bank here" end
-    for _, name in ipairs(NEEDED) do if type(_G[name]) ~= "function" then return "the game has no guild bank here" end end
+    if C_GuildBank and C_GuildBank.IsGuildBankEnabled and not C_GuildBank.IsGuildBankEnabled() then return "this client "
+        .. "has no guild bank" end
+    for _, name in ipairs(NEEDED) do if type(_G[name]) ~= "function" then return "this client has no guild bank" end end
 end
 
 -- name, may look, may put in, stacks left to take today (-1: any number)
@@ -159,8 +160,8 @@ local function Ago(year, month, day, hour)
     return "just now"
 end
 
-local DID = { deposit = "put in", withdraw = "took", repair = "repaired for", withdrawForTab = "paid for a tab", buyTab = "bought a tab",
-    depositSummary = "guild rewards", buyRename = "paid to rename the guild", refundRename = "got the renaming back" }
+local DID = { deposit = "deposited", withdraw = "took", repair = "repaired for", withdrawForTab = "paid for a tab", buyTab = "bought a tab",
+    depositSummary = "guild rewards", buyRename = "paid to rename the guild", refundRename = "was refunded for the rename" }
 
 local function Matches(match, ...)
     if match == "" then return true end
@@ -232,7 +233,7 @@ local function DrawMoney()
     local has = Num(GetGuildBankMoney()) or 0
     local can = Plain(CanWithdrawGuildBankMoney()) and true or false
     local mine = not can and 0 or left < 0 and has or math.min(left, has)
-    win.money:SetText(Money(has) .. "  |cff999999" .. (left < 0 and can and "no limit" or "you can take " .. Money(mine)) .. "|r")
+    win.money:SetText(Money(has) .. "  |cff999999" .. (left < 0 and can and "unlimited" or "withdrawable: " .. Money(mine)) .. "|r")
     win.take:SetAlpha(mine > 0 and 1 or 0.4)
     win.take.can = mine > 0
 end
@@ -256,9 +257,9 @@ function Draw(f)
         AskFor()
     end
     tabs:Set(rows, mode ~= "money" and not found and tab or nil)
-    modes:Set({ { "items", "Items" }, { "log", "Log" }, { "money", "Money log" }, { "info", "Info" } }, mode)
+    modes:Set({ { "items", "Items" }, { "log", "Log" }, { "money", "Gold log" }, { "info", "Info" } }, mode)
 
-    local why = #rows == 0 and "There's no tab you may look into." or nil
+    local why = #rows == 0 and "You don't have permission to view any tabs." or nil
     win.note:SetText(why or "")
     local text = strtrim(win.search:GetText())
     local showList = not why and (mode == "log" or mode == "money" or mode == "items" and found ~= nil)
@@ -270,17 +271,21 @@ function Draw(f)
         grid.def.bags, grid.def.columns, grid.def.size = { tab }, 14, f:Opt("size")
         grid:Layout()
         win.title:SetText(("Guild Bank  |cff999999%s, %s|r"):format(name,
-            not deposit and left == 0 and "only to look at"
-            or (deposit and "you can put in" or "you can't put in") .. (left < 0 and ", take any number" or left == 0 and ", not take" or (", take %d more %s today"):format(left, left == 1 and "stack" or "stacks"))))
+            not deposit and left == 0 and "view only"
+            or (deposit and "can deposit" or "can't deposit") .. (left < 0 and ", unlimited withdrawals" or left == 0 and ", "
+                .. "no withdrawals" or (", "
+                .. "%d more %s to withdraw today"):format(left, left == 1 and "stack" or "stacks"))))
     else
         Resize(560, 340)
         if showList then
             local data, waiting
             if mode == "log" then data = LogRows(text:lower()) elseif mode == "money" then data = MoneyRows(text:lower()) else data, waiting = FoundRows() end
-            list:SetData(data, waiting and "Looking through the tabs ..." or text ~= "" and "Nothing found." or "Nothing in it yet.")
-            win.title:SetText("Guild Bank" .. (waiting and "  |cff999999looking through the tabs ...|r" or mode == "items" and "  |cff999999click a line to go there|r" or ""))
+            list:SetData(data, waiting and "Searching all tabs..." or text ~= "" and "No results." or "This tab "
+                .. "is empty.")
+            win.title:SetText("Guild Bank" .. (waiting and "  |cff999999searching all tabs...|r" or mode == "items" and "  "
+                .. "|cff999999click a result to open its tab|r" or ""))
         elseif info:IsShown() then
-            info.text:SetText(Text(GetGuildBankText(tab)) or "Nobody has written anything about this tab.")
+            info.text:SetText(Text(GetGuildBankText(tab)) or "This tab has no info text.")
             info.edit:SetShown(type(CanEditGuildTabInfo) == "function" and Plain(CanEditGuildTabInfo(tab)) and true or false)
             win.title:SetText("Guild Bank  |cff999999" .. name .. "|r")
         end
@@ -305,13 +310,13 @@ local function Build(f)
             if f.open and not win.leaving and CloseGuildBankFrame then CloseGuildBankFrame() end
         end,
     })
-    win:AddButton("Game's", 56, "The game's own window, until you close it: to buy, rename or rearrange tabs.", function()
+    win:AddButton("Game's", 56, "Shows the default window until you close it, for buying, renaming or reordering tabs.", function()
         win.leaving = true
         win:Hide()
         win.leaving = nil
         aside:Peek(true)
     end)
-    win.search = W.EditBox(win.body, 200, "Search every tab", function(text)
+    win.search = W.EditBox(win.body, 200, "Search all tabs", function(text)
         text = strtrim(text)
         found = mode == "items" and text ~= "" and text or nil
         Soon(f)
@@ -349,20 +354,20 @@ local function Build(f)
     info:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -win.PAD, FOOT + 6)
     info.text = W.Text(info, 12, 0.9, 0.9, 0.9)
     W.Span(info.text, info, 4, 4, nil, 4)
-    info.edit = W.Button(info, "Change it", 90, 20, function()
+    info.edit = W.Button(info, "Edit", 90, 20, function()
         local tab = Current()
-        local box = W.TextBox("About This Tab", "Everybody who can see the tab can read this.", Text(GetGuildBankText(tab)) or "", function(text)
+        local box = W.TextBox("About This Tab", "Visible to everyone who can view this tab.", Text(GetGuildBankText(tab)) or "", function(text)
             if f.open then SetGuildBankText(tab, text); QueryGuildBankText(tab) else return "The guild bank is closed." end
         end)
         if box and box.ok then box.ok.text:SetText("Save") end
     end)
     info.edit:SetPoint("BOTTOMLEFT", info, "BOTTOMLEFT", 4, 0)
-    win.put = W.Button(win.body, "Put money in", 100, 20, function()
+    win.put = W.Button(win.body, "Deposit", 100, 20, function()
         StaticPopup_Hide("GUILDBANK_WITHDRAW")
         StaticPopup_Show("GUILDBANK_DEPOSIT")
     end)
     win.put:SetPoint("BOTTOMRIGHT", win.body, "BOTTOMRIGHT", -win.PAD, 8)
-    win.take = W.Button(win.body, "Take money", 90, 20, function()
+    win.take = W.Button(win.body, "Withdraw", 90, 20, function()
         if not win.take.can then return end
         StaticPopup_Hide("GUILDBANK_DEPOSIT")
         StaticPopup_Show("GUILDBANK_WITHDRAW")
@@ -404,18 +409,17 @@ local function GuildBanker(kind) return Enum.PlayerInteractionType and kind == E
 -- The game opens its window on the same event, before or after us.
 local function Opened(f) f:After(0, Open) end
 
-local THEMES = { { "auto", "Like our other windows" } }
+local THEMES = { { "auto", "Match other windows" } }
 for _, t in ipairs(CF.Themes.list) do THEMES[#THEMES + 1] = { t.key, t.label } end
 
 guild = CF:NewFeature("bags", {
-    key = "guildBankWindow", label = "One window for the guild bank", page = "window", group = "Guild Bank",
-    tip = "Tabs, items, money, both logs and the info text in one window, with a search through every tab you may look into. "
-        .. "Right-click takes a stack, as in the game's.",
+    key = "guildBankWindow", label = "Combined guild bank window", page = "window", group = "Guild Bank",
+    tip = "Shows tabs, gold, logs and info text in one window, and searches every tab you can view.",
     options = {
         { key = "size", label = "Slot size", kind = "stepper", min = 22, max = 56, step = 1, big = 6, default = 36 },
         { key = "theme", label = "Colors", kind = "choice", choices = THEMES, default = "auto" },
-        { key = "scale", label = "Window size (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
-        { key = "alpha", label = "Background (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
+        { key = "scale", label = "Window scale (%)", kind = "stepper", min = 50, max = 150, step = 5, big = 20, default = 100 },
+        { key = "alpha", label = "Background opacity (%)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 92 },
     },
     events = {
         ADDON_LOADED = function(f, name) if name == PART and not f.shut then aside:Take() end end,
@@ -433,10 +437,12 @@ guild = CF:NewFeature("bags", {
         f.open, f.soon, asking = nil, nil, nil
         aside = G.Aside(FRAME)
         local why = Missing()
-        for _, name in ipairs({ "ArkInventory", "Baganator", "Bagnon" }) do if CF.AddOnLoaded(name) then why = why or name .. " can show it" end end
-        if not why and InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then why = "the Gamepad interface needs the game's own windows" end
+        for _, name in ipairs({ "ArkInventory", "Baganator", "Bagnon" }) do if CF.AddOnLoaded(name) then why = why or name .. " "
+            .. "can show it" end end
+        if not why and InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then why = "the "
+            .. "Gamepad UI requires the default windows" end
         f.shut = why
-        if why then return Say(("Our guild bank window stays shut: %s."):format(why)) end
+        if why then return Say(("Our guild bank window stays closed: %s."):format(why)) end
         aside:Take()
     end,
     Changed = Draw,

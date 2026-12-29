@@ -23,8 +23,8 @@ CF.TURNIN = D
 D.GROUPS = { "Argent Dawn", "Alterac Valley", "Timbermaw Hold", "Cenarion Circle", "Thorium Brotherhood",
     "Zandalar Tribe", "Darkmoon Faire", "Ravenholdt", "Feralas", "Winter Veil", "Learned" }
 
-local T3 = "The same 30 items make Naxxramas armor (the \"... Doesn't Make Itself\" quests), so it starts off."
-local MATS = "It takes items with other uses, so it starts off."
+local T3 = "Off by default: these items also make Naxxramas armor (the \"... Doesn't Make Itself\" quests)."
+local MATS = "Off by default: these items have other uses."
 
 D.TURNINS = {
     -- Argent Dawn: Light's Hope Chapel, Chillwind Camp, The Bulwark

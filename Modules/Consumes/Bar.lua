@@ -337,7 +337,7 @@ function M.AddToBar(id)
     local list = List()
     local at = Find(id)
     if not at then
-        if #list >= MAX then CF.Print(("there's room for %d items."):format(MAX), "Consumable bar") return false end
+        if #list >= MAX then CF.Print(("the bar is limited to %d items."):format(MAX), "Consumable bar") return false end
         list[#list + 1] = { id = id }
         at = #list
     end
@@ -417,13 +417,13 @@ local function MakeEditor()
     w.add:SetPoint("TOPLEFT", 14, -246)
     local function Typed()
         local id = ItemFrom(w.add:GetText())
-        w.status:SetText(id and "" or "Not found. Names only work for items in your bags.")
+        w.status:SetText(id and "" or "Not found. You can only search by name for items in your bags.")
         if id then w.add:SetText(""); w.add:ClearFocus(); M.AddToBar(id) end
     end
     w.add:SetScript("OnEnterPressed", Typed)
     local add = W.Button(w, "Add", 60, 22, Typed)
     add:SetPoint("LEFT", w.add, "RIGHT", 8, 0)
-    W.Button(w, "Add my raid kit", 130, 22, AddKit):SetPoint("LEFT", add, "RIGHT", 8, 0)
+    W.Button(w, "Add raid kit", 130, 22, AddKit):SetPoint("LEFT", add, "RIGHT", 8, 0)
 
     local edit = CreateFrame("Frame", nil, w)
     edit:SetPoint("TOPLEFT", 14, -284)
@@ -443,8 +443,8 @@ local function MakeEditor()
     local key = W.Button(edit, "", 190, 22)
     key:SetPoint("TOPLEFT")
     key:RegisterForClicks("AnyUp")
-    W.Tooltip(key, "Click, then press the key or mouse button to use. Escape takes the key off. While the bar is on, the key does "
-        .. "this instead of what the game has it set to, and it works while the item is hidden too.")
+    W.Tooltip(key, "Click, then press a key or mouse button. Press Escape to clear. Overrides the default keybind while "
+        .. "the bar is on.")
     local function Listen(on)
         w.listening = on
         key:EnableKeyboard(on)
@@ -477,10 +477,10 @@ local function MakeEditor()
         Row(W.Pick(edit, "Shows", PLACES, function() return Entry() and Entry().place or "ANY" end, function(v) Set("place", v) end)),
         Row(W.Check(edit, "Hide it in combat", function() return Entry() and Entry().hideCombat or false end,
             function(v) Set("hideCombat", v or nil) end)),
-        Row(W.Check(edit, "Hide it while its buff is on you", function() return Entry() and Entry().hideBuff or false end,
+        Row(W.Check(edit, "Hide while its buff is active", function() return Entry() and Entry().hideBuff or false end,
             function(v) Set("hideBuff", v or nil) end,
-            "In a fight the game hides buffs, so it comes back for one its buff could run out in.")),
-        Row(W.Stepper(edit, "Back this many minutes before it ends", 0, 30, 1, 5, function() return Entry() and Entry().before or 0 end,
+            "In combat, it returns when the buff should have expired.")),
+        Row(W.Stepper(edit, "Show again this many minutes before the buff expires", 0, 30, 1, 5, function() return Entry() and Entry().before or 0 end,
             function(v) Set("before", v) end, nil, 230)),
     }
     local function Box(label, name, width, tip)
@@ -509,8 +509,8 @@ local function MakeEditor()
         w[name] = box
         w.widgets[#w.widgets + 1] = Row(row)
     end
-    Box("Buff to watch", "track", 200, "A buff's name or spell ID. Left empty, it's worked out from the item.")
-    Box("Text on the button", "text", 120, "A word of your own.")
+    Box("Buff to track", "track", 200, "Buff name or spell ID. Leave blank to detect it from the item.")
+    Box("Button text", "text", 120, "Your own label.")
 
     local up = W.Button(edit, "Up", 60, 22, function() Move(-1) end)
     up:SetPoint("TOPRIGHT")
@@ -543,10 +543,10 @@ local function MakeEditor()
                     self:Refresh()
                 end }
         end
-        self.list:SetData(rows, "Nothing yet. Drop items on this window, or add your raid kit.")
+        self.list:SetData(rows, "Nothing here yet. Drop items on this window, or add your raid kit.")
         self.RefreshEdit()
         if self.status:GetText() == nil or self.status:GetText() == "" then
-            self.status:SetText("Drop an item here, or on the empty square beside the bar, to add it.")
+            self.status:SetText("Drop an item here or on the bar's empty slot to add it.")
         end
     end
     w:SetScript("OnReceiveDrag", DropHere)
@@ -583,23 +583,22 @@ end
 ---------------------------------------------------------------------------
 feature = CF:NewFeature("consumes", {
     key = "bar", label = "Consumable bar", page = "bar",
-    tip = "A row of buttons for the items you pick: flasks, potions, oils, bombs, anything you can use. Each can have its own key, and "
-        .. "hide while its buff is up. Food and drink by themselves are on the food bar in Loot & Bags.",
+    tip = "Buttons for flasks, potions, oils, bombs and more, each with its own keybind. Food and water are on the food bar.",
     options = {
         { label = "Choose items and keys", kind = "button", width = 170, click = function() M.OpenBarEditor() end },
-        { key = "hideEmpty", label = "Leave out what you don't have", default = false },
-        { key = "count", label = "Show how many you have", default = true },
-        { key = "time", label = "Show how long its buff lasts", default = true,
-            tip = "In grey while the game hides buffs: counted on from before. A ? means it isn't known." },
-        { key = "numbers", label = "Numbers on cooldowns", default = true },
-        { key = "combat", label = "Show the bar", kind = "choice", default = "ALWAYS",
+        { key = "hideEmpty", label = "Hide items you don't have", default = false },
+        { key = "count", label = "Show item count", default = true },
+        { key = "time", label = "Show buff duration", default = true,
+            tip = "Gray means estimated while the game hides buffs. ? means unknown." },
+        { key = "numbers", label = "Show cooldown text", default = true },
+        { key = "combat", label = "Visibility", kind = "choice", default = "ALWAYS",
             choices = { { "ALWAYS", "Always" }, { "OUT", "Out of combat" }, { "IN", "In combat" } } },
         { key = "size", label = "Size", kind = "stepper", min = 18, max = 64, step = 1, big = 4, default = 36 },
-        { key = "gap", label = "Space between", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 3 },
-        { key = "perRow", label = "Buttons in a row", kind = "stepper", min = 1, max = MAX, step = 1, big = 4, default = 12 },
+        { key = "gap", label = "Spacing", kind = "stepper", min = 0, max = 20, step = 1, big = 5, default = 3 },
+        { key = "perRow", label = "Buttons per row", kind = "stepper", min = 1, max = MAX, step = 1, big = 4, default = 12 },
         { key = "direction", label = "Direction", kind = "choice", choices = { { "RIGHT", "Across" }, { "DOWN", "Down" } }, default = "RIGHT" },
-        { key = "textPlace", label = "Your own text", kind = "choice", default = "OVER",
-            choices = { { "OVER", "On the icon" }, { "ABOVE", "Above it" }, { "BELOW", "Below it" } } },
+        { key = "textPlace", label = "Button text position", kind = "choice", default = "OVER",
+            choices = { { "OVER", "On the icon" }, { "ABOVE", "Above" }, { "BELOW", "Below" } } },
         { key = "textSize", label = "Text size", kind = "stepper", min = 8, max = 20, step = 1, big = 4, default = 11 },
         { kind = "note", label = "Move the bar with /cf move." },
     },
@@ -655,7 +654,7 @@ W.OnSkinChanged(function() if feature.active then Refresh() end end)
 ---------------------------------------------------------------------------
 -- /cf consumes bar
 ---------------------------------------------------------------------------
-M.commands = { bar = { "choose what's on your consumable bar", M.OpenBarEditor } }
+M.commands = { bar = { "choose the items on your consumable bar", M.OpenBarEditor } }
 local slash = M.slash
 function M:slash(args)
     local cmd = strtrim(args or ""):lower()

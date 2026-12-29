@@ -153,13 +153,13 @@ local function MakeCard(parent, f, relayout)
     end, nil, function() relayout() end)
     c.switch:SetPoint("TOPRIGHT", -PAD, -(HEAD - 20) / 2)
     c.switch:SetFrameLevel(c.head:GetFrameLevel() + 2)     -- it's on the top and takes its own clicks
-    W.Tooltip(c.switch, "On or off, at once")
+    W.Tooltip(c.switch, "Turn on or off instantly")
     c.label = W.Text(c, 15, nil, nil, nil, "semibold")
     c.label:SetPoint("LEFT", c, "TOPLEFT", PAD, -HEAD / 2)
     c.label:SetText(W.Title(f.label))
     W.Note(f.label)
     if has then
-        c.more = W.Button(c, "Its settings", 100, 22, Flip)
+        c.more = W.Button(c, "Settings", 100, 22, Flip)
         c.more:SetPoint("RIGHT", c.switch, "LEFT", -12, 0)
         c.more:SetFrameLevel(c.head:GetFrameLevel() + 2)
         c.more.text:ClearAllPoints()
@@ -245,7 +245,7 @@ local function MakeCard(parent, f, relayout)
         self:SetWidth(width)
         local room = width - 2 * PAD
         local y = HEAD - 4
-        self.tip:SetText(f.failed and W.C(W.RED, "Stopped by an error, see /cf report.") .. " " .. (f.tip or "") or f.tip or "")
+        self.tip:SetText(f.failed and W.C(W.RED, "Disabled by an error, see /cf report.") .. " " .. (f.tip or "") or f.tip or "")
         self.tip:SetWidth(room)
         if self.tip:GetText() ~= "" then y = y + math.max(12, self.tip:GetStringHeight()) + 12 else y = HEAD end
         if self.notice then

@@ -203,18 +203,18 @@ function X.CapList(role)
         local now = Hit(kind)
         if kind == "spell" then
             out[1] = { name = "Spell hit", now = now, need = miss.spell, percent = true,
-                note = ("What it takes to never miss %s with a spell. Talents that only help some spells may not be in the number the game gives."):format(whom) }
+                note = ("Spell hit needed to never miss %s. Talents that only affect some spells may not be included."):format(whom) }
         else
-            local note = ("What it takes to never miss %s with an attack."):format(whom)
+            local note = ("Hit needed to never miss %s."):format(whom)
             if kind == "melee" and Plain(Call("IsDualWielding")) and miss.dual then
-                note = note .. (" With a weapon in each hand that's your abilities; plain swings need %s%%."):format(One(miss.dual))
+                note = note .. (" That covers abilities while dual wielding; auto attacks need %s%%."):format(One(miss.dual))
             end
             out[1] = { name = "Hit", now = now, need = miss.melee, percent = true, note = note }
         end
         if kind == "melee" then
             -- The game's expertise tooltip: 6.5% dodge for a raid boss, 5% at your level.
             out[2] = { name = "Expertise", now = Num((Call("GetExpertise"))), need = boss and 6.5 or 5, percent = true,
-                note = ("What it takes that %s can't dodge you. From the front it can also parry."):format(whom) }
+                note = ("Expertise needed so %s can't dodge you. It can still parry from the front."):format(whom) }
         end
     end
     if role == "tank" then
@@ -223,7 +223,7 @@ function X.CapList(role)
         local a, b = Call("UnitDefenseSkill", "player")
         a, b = Num(a), Num(b)
         out[#out + 1] = { name = "Defense", now = a and b and a + b, need = (level + (boss and 3 or 0)) * 5 + 125,
-            note = ("From here on %s can't hit you critically."):format(whom) }
+            note = ("At this value %s can't crit you."):format(whom) }
     end
     return out
 end
@@ -266,7 +266,7 @@ local function Scan(f, done)
             return done(f)
         end
         if slot ~= 12 and slot ~= 14 then       -- both rings and both trinkets are compared at once
-            local ok, g = CF.Try("most to gain", Best, slot, spec, worn)
+            local ok, g = CF.Try("biggest upgrades", Best, slot, spec, worn)
             if ok and g then found[#found + 1] = g end
         end
         f:After(0.03, Step)
@@ -342,15 +342,15 @@ function X.BonusText(b)
     end
     table.sort(out)
     for _, e in ipairs(b.unknown or {}) do out[#out + 1] = type(e) == "table" and tostring(e.text or e[1] or "") or tostring(e) end
-    return #out > 0 and table.concat(out, ", ") or "an effect we don't know"
+    return #out > 0 and table.concat(out, ", ") or "unknown effect"
 end
 function X.BareRows(rows, bare, items, click)
     if #bare == 0 then return end
-    rows[#rows + 1] = { header = true, text = "No enchant", value = #bare }
+    rows[#rows + 1] = { header = true, text = "No Enchant", value = #bare }
     for _, slot in ipairs(bare) do
         rows[#rows + 1] = { text = X.SlotName(slot), click = click and function() click(slot) end or nil, tip = function(tt)
             tt:SetHyperlink(items[slot])
-            if click then Hint(tt, "Click for the best for this slot") end
+            if click then Hint(tt, "Click to view BiS for this slot") end
         end }
     end
 end
@@ -364,25 +364,25 @@ local function CapRow(c)
         tt:AddLine(c.name, 1, 0.82, 0)
         tt:AddLine(c.note, 1, 1, 1, true)
         if lacks > 0.04 then tt:AddLine(("%s%s missing"):format(One(lacks), unit), 1, 0.8, 0.2)
-        elseif lacks < -0.04 then tt:AddLine(("%s%s more than it takes"):format(One(-lacks), unit), 0.4, 0.87, 0.4) end
+        elseif lacks < -0.04 then tt:AddLine(("%s%s over the cap"):format(One(-lacks), unit), 0.4, 0.87, 0.4) end
     end }
 end
 
 local function Rows(f, k)
     local rows = {}
-    if InCombatLockdown() then rows[1] = { text = C(W.YELLOW, k and "In combat: values from before" or "Shown after combat") } end
+    if InCombatLockdown() then rows[1] = { text = C(W.YELLOW, k and "In combat: showing earlier values" or "Updates after combat") } end
     if not k then return rows end
     if all then
-        rows[#rows + 1] = { header = true, text = "All stats" }
+        rows[#rows + 1] = { header = true, text = "All Stats" }
         for _, s in ipairs(k.all) do rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2] } end
         return rows
     end
     if f:Opt("stats") and #k.stats > 0 then
-        rows[#rows + 1] = { header = true, text = "Best for " .. (k.specName or "you"), value = C(W.GREY, "you"), click = function() CF.Open("best", "weights") end,
+        rows[#rows + 1] = { header = true, text = "BiS for " .. (k.specName or "you"), value = C(W.GREY, "you"), click = function() CF.Open("best", "weights") end,
             tip = function(tt)
                 tt:AddLine(k.specName or k.spec, 1, 0.82, 0)
-                tt:AddLine("The bar is how much a stat does for you now, against the one that does the most. What's worth what is our own estimate, and you can change it.", 1, 1, 1, true)
-                Hint(tt, "Click for the stat weights")
+                tt:AddLine("Bars show how much each stat contributes relative to your top stat, based on your stat weights.", 1, 1, 1, true)
+                Hint(tt, "Click to view stat weights")
             end }
         for _, s in ipairs(k.stats) do
             rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2], bar = k.most > 0 and max(0, s[4] / k.most) or 0, tip = function(tt)
@@ -396,13 +396,13 @@ local function Rows(f, k)
         for _, c in ipairs(k.caps) do rows[#rows + 1] = CapRow(c) end
     end
     if f:Opt("gains") and gains and #gains > 0 then
-        rows[#rows + 1] = { header = true, text = "Most to gain" }
+        rows[#rows + 1] = { header = true, text = "Biggest Upgrades" }
         for i = 1, min(#gains, f:Opt("manyGains")) do
             local g = gains[i]
             rows[#rows + 1] = { text = X.SlotName(g.slot):gsub(" 1$", ""), value = C(W.GREEN, "+" .. One(g.percent) .. "%"), click = function() GoTo(g.slot) end,
                 tip = function(tt)
                     tt:SetHyperlink("item:" .. g.id)
-                    Hint(tt, "The most our lists have for this slot. Click for the list")
+                    Hint(tt, "The top score in our lists for this slot. Click to view the list")
                 end }
         end
     end
@@ -432,8 +432,9 @@ local function MakePanel(f)
     panel.over:SetPoint("TOPLEFT", 40, 0)
     panel.over:SetPoint("BOTTOMRIGHT", panel, "TOPRIGHT", -40, -TOP)
     panel.over:EnableMouse(true)
-    W.Tooltip(panel.over, "Gear score is our own number, from the item level and quality of what you wear.")
-    panel.fold = W.IconButton(panel, "close", 20, function() X.Fold("character", true); f:Draw() end, "Put it away: the game's own list")
+    W.Tooltip(panel.over, "Our own score, based on the item level and quality of your gear.")
+    panel.fold = W.IconButton(panel, "close", 20, function() X.Fold("character", true); f:Draw() end, "Hide: show the "
+        .. "default stats")
     panel.fold:SetPoint("TOPRIGHT", -5, -6)
     panel.scroll = W.Scroll(panel)
     panel.scroll:SetPoint("BOTTOMRIGHT", -4, FOOT)
@@ -443,7 +444,8 @@ local function MakePanel(f)
     panel.tabs = W.Tabs(panel, { { "spec", "Your spec" }, { "all", "All stats" } }, function(key) all = key == "all"; f:Draw() end)
     panel.tabs:SetPoint("BOTTOMLEFT", 8, 5)
     -- Put away, a small button stays to bring it back.
-    panel.back = W.IconButton(PaperDollFrame, "progress", 26, function() X.Fold("character", false); f:Draw() end, "Your gear: score, stats, caps and what to improve")
+    panel.back = W.IconButton(PaperDollFrame, "progress", 26, function() X.Fold("character", false); f:Draw() end, "Your "
+        .. "gear: score, stats, caps and upgrades")
     panel.back:SetFrameLevel(PaperDollFrame:GetFrameLevel() + 520)
     W.OnAccent(function(r, g, b) panel.back:Tint(r, g, b) end)
     -- The best there is for you, on the strip above the model
@@ -454,9 +456,9 @@ local function MakePanel(f)
     cup:SetPoint("LEFT")
     local text = W.AccentText(panel.best, 12)
     text:SetPoint("LEFT", cup, "RIGHT", 5, 0)
-    text:SetText("Best in slot")
+    text:SetText("BiS List")
     panel.best:SetScript("OnClick", function() if X.OpenLists then X.OpenLists() else CF.Open("best", "lists") end end)
-    W.Tooltip(panel.best, "What to look for, slot by slot, and where it comes from")
+    W.Tooltip(panel.best, "BiS picks for each slot and where to get them")
 end
 
 -- Where the game's list is, or beside the window as high as that.
@@ -535,23 +537,23 @@ local function Attach(f)
 end
 
 feature = CF:NewFeature("best", {
-    key = "characterPanel", version = 2, label = "Your gear in the character window", page = "character", group = "In the windows",
-    tip = "Gear score, the stats that count for your spec, how far the caps are, set bonuses, missing enchants and the slots with the most to gain. "
-        .. "It stands on the game's own list of stats: its cross puts it away, and a small button brings it back.",
+    key = "characterPanel", version = 2, label = "Character window panel", page = "character", group = "Character "
+        .. "& Inspect Windows",
+    tip = "Shows gear score, key stats, caps, set bonuses, missing enchants and your biggest upgrades over the default stats.",
     options = {
-        { key = "place", label = "Where", kind = "choice", default = "inside",
-            choices = { { "inside", "On the game's list" }, { "auto", "Beside, where there's room" }, { "right", "Beside, right" }, { "left", "Beside, left" } } },
-        { key = "bisButton", label = "Button for best in slot", default = true },
+        { key = "place", label = "Position", kind = "choice", default = "inside",
+            choices = { { "inside", "Over the default stats" }, { "auto", "Beside, wherever there's room" }, { "right", "Beside, right" }, { "left", "Beside, left" } } },
+        { key = "bisButton", label = "BiS list button", default = true },
         { key = "score", label = "Gear score", default = true },
-        { key = "stats", label = "Stats that count for your spec", default = true },
-        { key = "many", label = "How many", kind = "stepper", min = 2, max = 16, step = 1, big = 3, default = 10, was = 6, when = function(f) return f:Opt("stats") end },
+        { key = "stats", label = "Key stats for your spec", default = true },
+        { key = "many", label = "Number of stats", kind = "stepper", min = 2, max = 16, step = 1, big = 3, default = 10, was = 6, when = function(f) return f:Opt("stats") end },
         { key = "caps", label = "Caps", default = true },
-        { key = "against", label = "Against", kind = "choice", default = "auto",
-            choices = { { "auto", "Raid bosses at 60" }, { "boss", "Raid bosses" }, { "level", "My level" } }, when = function(f) return f:Opt("caps") end },
+        { key = "against", label = "Caps against", kind = "choice", default = "auto",
+            choices = { { "auto", "Raid bosses at 60" }, { "boss", "Raid bosses" }, { "level", "Current level" } }, when = function(f) return f:Opt("caps") end },
         { key = "sets", label = "Set bonuses", default = true },
         { key = "enchants", label = "Missing enchants", default = true },
-        { key = "gains", label = "Slots with the most to gain", default = true, tip = "Click one for the best that goes there." },
-        { key = "manyGains", label = "How many slots", kind = "stepper", min = 1, max = 8, step = 1, big = 2, default = 3, when = function(f) return f:Opt("gains") end },
+        { key = "gains", label = "Slots with the biggest upgrades", default = true, tip = "Click one to view its BiS list." },
+        { key = "manyGains", label = "Number of slots", kind = "stepper", min = 1, max = 8, step = 1, big = 2, default = 3, when = function(f) return f:Opt("gains") end },
     },
     events = {
         PLAYER_EQUIPMENT_CHANGED = Changed, PLAYER_LEVEL_UP = Changed, UNIT_STATS = Soon, UNIT_AURA = function(f, unit) if Plain(unit) == "player" then Soon(f) end end,
@@ -623,8 +625,8 @@ local function Dress(f)
     end
 end
 skin = CF:NewFeature("best", {
-    key = "characterSkin", label = "Flat dark character window", page = "character", group = "In the windows",
-    tip = "The window's stone and frames give way to a plain dark back in your theme's color. With EllesmereUI's skin on, that one stays.",
+    key = "characterSkin", label = "Dark character window", page = "character", group = "Character & Inspect Windows",
+    tip = "Replaces the default window art with a dark background in your theme's color. Not used with EllesmereUI's skin.",
     events = { PLAYER_ENTERING_WORLD = Dress },
     Enable = Dress, Disable = Dress,
 })

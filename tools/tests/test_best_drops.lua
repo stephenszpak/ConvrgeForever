@@ -18,21 +18,21 @@ local function Link(id) return ("|cffa335ee|Hitem:%d:0|h[Thing %d]|h|r"):format(
 GetLootRollItemLink = function(roll) return roll < 100 and Link(roll) or nil end
 UnitGUID = function(u) return u == "player" and "Player-1-1" or nil end
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(2)
-want[1] = "On your list (Neck)"
+want[1] = "On your wishlist (Neck)"
 assert(L.Wanted(1) == nil, "nothing while it's off")
 T.fire("START_LOOT_ROLL", 1, 60000); assert(#alerts == 0)
 local f = CF:Feature("best", "dropAlert")
 f:Set(true); assert(f.active)
 T.fire("START_LOOT_ROLL", 1, 60000)
-assert(#alerts == 1 and alerts[1].text == "Thing 1: On your list (Neck), up for a roll" and #said == 0, alerts[1] and alerts[1].text)
-assert(L.Wanted(1) == "On your list (Neck)")
+assert(#alerts == 1 and alerts[1].text == "Thing 1: On your wishlist (Neck), up for a roll" and #said == 0, alerts[1] and alerts[1].text)
+assert(L.Wanted(1) == "On your wishlist (Neck)")
 -- Looted a moment later: no second word
 local function Loot(id, who, guid) T.fire("CHAT_MSG_LOOT", who .. " receives loot: " .. Link(id) .. ".", who, "", "", who, "", 0, 0, "", 0, 0, guid) end
 Loot(1, "Anna Reed", "Player-1-2"); assert(#alerts == 1)
 T.run(130, 10); Loot(1, "Anna Reed", "Player-1-2"); assert(#alerts == 2 and alerts[2].text:find("looted by Anna Reed"), alerts[2] and alerts[2].text)
 -- Not on the list: by place, by gain, and not when it can't be used, is worn, or gives nothing
-judged[2] = { gain = 5, percent = 1 }; place[2] = 2; Loot(2, "Anna Reed", "Player-1-2"); assert(alerts[3].text:find("Number 2 for its slot"))
-judged[3] = { gain = 5, percent = 4.2 }; place[3] = 9; Loot(3, "Me", "Player-1-1"); assert(alerts[4].text:find("%+4%.2%% for you, you have it"), alerts[4].text)
+judged[2] = { gain = 5, percent = 1 }; place[2] = 2; Loot(2, "Anna Reed", "Player-1-2"); assert(alerts[3].text:find("#2 for this slot"))
+judged[3] = { gain = 5, percent = 4.2 }; place[3] = 9; Loot(3, "Me", "Player-1-1"); assert(alerts[4].text:find("%+4%.2%% upgrade, you got it"), alerts[4].text)
 judged[4] = { gain = 5, percent = 1 }; judged[5] = { why = "plate" }; judged[6] = { worn = true, gain = 9, percent = 9 }; judged[7] = { gain = -2, percent = -1 }; place[7] = 1
 for i = 4, 8 do Loot(i, "Anna Reed", "Player-1-2") end
 assert(#alerts == 4, #alerts)

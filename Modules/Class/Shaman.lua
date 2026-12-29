@@ -534,21 +534,21 @@ function F.build(p)
     local function Add(w, x, y) w:SetPoint("TOPLEFT", x, y); p.items[#p.items + 1] = w; return w end
 
     W.Header(p, "Totem range"):SetPoint("TOPLEFT", 0, 0)
-    Add(W.Check(p, "Show how far you are from your totems", function() return db.show end,
+    Add(W.Check(p, "Show distance to your totems", function() return db.show end,
         function(v) db.show = v end,
-        "A small frame with a row per totem you have down. It hides when you have none.", restyle), 0, -24)
-    Add(W.Check(p, "Arrow pointing at each totem", function() return db.arrow end,
+        "A small frame with a row for each active totem. Hidden when you have none.", restyle), 0, -24)
+    Add(W.Check(p, "Show an arrow pointing to each totem", function() return db.arrow end,
         function(v) db.arrow = v end, nil, restyle), 0, -48)
-    Add(W.Check(p, "Show the time each totem has left", function() return db.timer end,
+    Add(W.Check(p, "Show time left", function() return db.timer end,
         function(v) db.timer = v end, nil, restyle), 0, -72)
-    Add(W.Check(p, "Sound when you walk out of a buff totem's range", function() return db.sound end,
+    Add(W.Check(p, "Play a sound when you leave a buff totem's range", function() return db.sound end,
         function(v) db.sound = v end, nil, restyle), 0, -96)
     Add(W.Stepper(p, "Width", 120, 400, 5, 25, function() return db.width end,
         function(v) db.width = v end, restyle), 0, -126)
     Add(W.Stepper(p, "Row height", 14, 36, 1, 4, function() return db.rowHeight end,
         function(v) db.rowHeight = v end, restyle), 0, -152)
 
-    p.move = W.Button(p, "Unlock to move", 130, 24, function()
+    p.move = W.Button(p, "Unlock", 130, 24, function()
         SetUnlocked(not unlocked)
         CF.RefreshCurrent()
     end)
@@ -556,7 +556,7 @@ function F.build(p)
     local reset = W.Button(p, "Reset position", 120, 24, function() F:slash("reset") end)
     reset:SetPoint("LEFT", p.move, "RIGHT", 8, 0)
 
-    W.Header(p, "Your totems"):SetPoint("TOPLEFT", 0, -226)
+    W.Header(p, "Your Totems"):SetPoint("TOPLEFT", 0, -226)
     p.lines = {}
     for i = 1, SLOTS do
         local fs = W.Text(p, 12)
@@ -567,19 +567,13 @@ function F.build(p)
 
     p.note = W.Text(p, 11, 0.55, 0.55, 0.55)
     W.Span(p.note, p, 0, 340, nil, 10)
-    p.note:SetText("A totem's position is where you stood when you put it down, so the distance is measured "
-        .. "from there. The bar empties as you walk away: green inside the totem's range, yellow near the edge, "
-        .. "red outside it. Totems that hit enemies (Searing, Magma, Earthbind...) show the distance in their "
-        .. "element's color instead. In combat the game hides your totems from addons, so they're followed from "
-        .. "your own totem casts; a totem you haven't put down out of combat before shows no timer until you do. "
-        .. "In dungeons and raids the game hides your position: buff totems then show "
-        .. "whether their buff is on you (out of combat only) and the rest show \"?\". "
-        .. "Ranges are Classic's and may differ on WoW Forever. /cf class totems unlock | lock | reset")
+    p.note:SetText("Green is in range, yellow is near the edge, red is out of range. ? means your position is hidden, as "
+        .. "in instances. Ranges are from Classic.")
 end
 
 function F.refresh(p)
     for _, w in ipairs(p.items) do w.Refresh() end
-    p.move.text:SetText(unlocked and "Lock" or "Unlock to move")
+    p.move.text:SetText(unlocked and "Lock" or "Unlock")
     for i = 1, SLOTS do
         local t = live[i]
         local e = ELEMENT[i]
@@ -588,13 +582,14 @@ function F.refresh(p)
             p.lines[i]:SetText(label .. C(GREY, "none"))
         else
             local m = Measure(t)
-            local range = t.info.range and (t.info.range .. " yd range" .. (t.info.guessed and ", guessed" or "")) or "no range"
+            local range = t.info.range and (t.info.range .. " yd range" .. (t.info.guessed and ", estimated" or "")) or "no "
+                .. "range"
             local where
             if m.dist then
                 local hex = (m.state == "out" and RED) or (m.state == "near" and YELLOW) or (m.state == "in" and GREEN) or "ffffff"
                 where = C(hex, format("%d yd away", floor(m.dist + 0.5)))
             elseif m.byBuff then
-                where = m.state == "in" and C(GREEN, "buff on you") or C(RED, "buff not on you")
+                where = m.state == "in" and C(GREEN, "buff active") or C(RED, "buff missing")
             elseif m.state == "out" then
                 where = C(RED, "in another zone")
             else

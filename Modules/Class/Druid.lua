@@ -194,14 +194,14 @@ end
 
 mana = CF:NewFeature("class", {
     key = "druidMana", label = "Mana bar in forms", page = "druid",
-    tip = "Your mana on a bar of its own while a form shows energy or rage instead. Move it with /cf move.",
+    tip = "Shows your mana while a form uses energy or rage. Move it with /cf move.",
     options = {
         { key = "cat", label = "Cat Form", default = true },
         { key = "bear", label = "Bear Form", default = true },
         { key = "travel", label = "Travel Form", default = false },
         { key = "aquatic", label = "Aquatic Form", default = false },
         { key = "moonkin", label = "Moonkin Form", default = false },
-        { key = "caster", label = "Out of a form", default = false },
+        { key = "caster", label = "Caster form", default = false },
         { key = "combat", label = "Only in combat", default = false },
         { key = "format", label = "Text", kind = "choice", default = "value", choices = { { "none", "None" }, { "value", "2400" },
             { "max", "2400 / 3000" }, { "percent", "80%" }, { "both", "2400  80%" }, { "missing", "-600" } } },
@@ -232,11 +232,11 @@ Class.fiveSeconds = five
 
 shift = CF:NewFeature("class", {
     key = "powershift", label = "Powershifting", page = "druid",
-    tip = "What shifting into your form again costs, on the mana bar above (switch that on too). Out of a form it goes by Cat Form.",
+    tip = "Shows the mana cost of shifting on the mana bar (requires it). In caster form, uses Cat Form's cost.",
     options = {
-        { key = "mark", label = "Mark the cost on the bar", default = true },
-        { key = "left", label = "Shifts left", default = true },
-        { key = "short", label = "Mana you're short of a shift", default = true },
+        { key = "mark", label = "Mark the shift cost on the bar", default = true },
+        { key = "left", label = "Show shifts left", default = true },
+        { key = "short", label = "Show mana needed for the next shift", default = true },
     },
     Enable = Refresh,
     Disable = Refresh,

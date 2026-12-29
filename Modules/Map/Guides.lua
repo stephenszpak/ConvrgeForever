@@ -91,10 +91,11 @@ end
 
 local options = {}
 for _, g in ipairs(LIST) do options[#options + 1] = { key = g.key, label = g.label, default = true } end
-options[#options + 1] = { kind = "note", label = "The first one with a guide open is followed. Turn its own arrow off if you don't want two." }
+options[#options + 1] = { kind = "note", label = "Follows the first addon with an open guide. You can hide that addon's "
+    .. "own arrow." }
 CF:NewFeature("map", {
-    key = "guides", label = "Lead to your guide's step", page = "waypoint", group = "Followed when you picked no place yourself",
-    tip = "The arrow goes where the current step of RestedXP, Zygor or Polestar leads. Needs Waypoint arrow.",
+    key = "guides", label = "Follow leveling guides", page = "waypoint", group = "When No Waypoint Is Set",
+    tip = "Points to the current step in RestedXP, Zygor or Polestar. Requires Waypoint arrow.",
     options = options,
     Enable = function(f)
         Look(f)
@@ -129,7 +130,7 @@ CF.On("ADDON_LOADED", function(name)
 end)
 
 CF:NewFeature("map", {
-    key = "rxpTheme", label = "Our colors for RestedXP", page = "waypoint", group = "Followed when you picked no place yourself",
-    tip = "Adds your ConvrgeForever theme to the themes RestedXP offers. Reload, then pick ConvrgeForever in RestedXP's own options.",
+    key = "rxpTheme", label = "RestedXP theme", page = "waypoint", group = "When No Waypoint Is Set",
+    tip = "Adds your ConvrgeForever theme to RestedXP. Reload, then select it in RestedXP's options.",
     options = { { label = "Reload UI", kind = "button", click = function() ReloadUI() end } },
 })
