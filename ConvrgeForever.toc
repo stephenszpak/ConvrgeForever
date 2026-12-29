@@ -231,6 +231,8 @@ Modules\Consumes\Data.lua
 Modules\Consumes\Consumes.lua
 Modules\Consumes\Bar.lua
 Modules\Consumes\Reminders.lua
+Modules\Consumes\Ready.lua
+Modules\Consumes\Share.lua
 
 Modules\Class\Class.lua
 Modules\Class\Shaman.lua

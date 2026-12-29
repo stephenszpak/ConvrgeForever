@@ -300,7 +300,9 @@ Buffs are only read out of combat (the game hides them from addons in combat and
 - **Bar page**: your own row of usable items, each with a key and rules for when it shows.
 - **Reminders page**: icons for missing food, flask, elixirs, weapon enchants, scrolls and class buffs (click to use or cast), and when transmutes, Mooncloth and the Salt Shaker are ready on all your characters.
 
-Commands: `/cf consumes` opens the page; `/cf consumes bar` picks the bar's items; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
+- **Raid Ready page** (both switches start off): `/cf ready` is a short checklist before a raid: what your kit still lacks and whether it's in your bank, your mail, on another character or still to buy, plus worn gear and missing buffs. It can open by itself when you enter a raid or at a ready check, and never in combat. Share your kit as text, or send it to your group with a click; a kit you're given is shown first, and yours can always be put back.
+
+Commands: `/cf ready` opens the checklist; `/cf consumes share` shares a kit; `/cf consumes` opens the page; `/cf consumes bar` picks the bar's items; `/cf consumes check` lists missing buffs; `/cf consumes reset` restores your spec's default list.
 
 ### Class
 A section named after your class with quality-of-life tools for it. Each of these starts switched off:

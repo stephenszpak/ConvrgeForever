@@ -34,7 +34,8 @@ local M = CF:NewModule("consumes", {
     },
     charDefaults = {
         -- kit = { preset = key, items = { { ids = { itemID, ... }, want = n, slot = "mh"|"oh"? }, ... },
-        --         version = D.VERSION it was copied at, edited = true once the player changes it }
+        --         version = D.VERSION it was copied at, edited = true once the player changes it,
+        --         shared = true while it's as somebody shared it (Share.lua) }
         raidKits = {},         -- [raid key] = { items = { ... } } (copied from D.RAIDS on first use)
         raid = "auto",         -- "auto", "none" or a raid key
     },
@@ -179,7 +180,7 @@ end
 
 -- The player changed this list: if it's the kit, later default updates leave it alone.
 local function Edited(list)
-    if charDB.kit and list == charDB.kit.items then charDB.kit.edited = true end
+    if charDB.kit and list == charDB.kit.items then charDB.kit.edited, charDB.kit.shared = true, nil end
 end
 
 -- The defaults changed since this kit was copied (see D.VERSION): an untouched
@@ -383,10 +384,11 @@ local function EntryState(e, enchants, readable)
             snap[e] = { aura = s.aura, left = s.left, at = GetTime() }
         else
             -- Can't read buffs now: show the last snapshot, counted down.
+            -- Past its time it may have been renewed unseen, so that's unknown too.
             local old = snap[e]
             if old and old.aura == "on" then
-                s.aura, s.left = "on", old.left and (old.left - (GetTime() - old.at))
-                if s.left and s.left <= 0 then s.aura, s.left = "off", nil end
+                s.aura, s.left, s.stale = "on", old.left and (old.left - (GetTime() - old.at)), true
+                if s.left and s.left <= 0 then s.aura, s.left = "unknown", nil end
             else
                 s.aura = "unknown"
             end
@@ -433,10 +435,12 @@ local function Redraw()
     if (page and page:IsVisible()) or (shopPage and shopPage:IsVisible()) then CF.RefreshCurrent() end
 end
 
+local watchers = {}
 local function RefreshNow()
     timerQueued = false
     Compute()
     Redraw()
+    for _, fn in ipairs(watchers) do CF.Try("raid kit", fn) end
 end
 
 local function QueueRefresh()
@@ -830,6 +834,8 @@ local function BuildPage(p)
         RefreshNow()
     end)
     W.Tooltip(p.reset, "Put back the default list for this spec (and this raid's extras).")
+    p.share = W.Button(c, "Share", 80, 22, function() M.Share.Open() end)
+    W.Tooltip(p.share, "Your kit as text for others, or take in one you were given.")
 
     p.note = W.Text(c, 11, 0.55, 0.55, 0.55)
     p.note:SetWordWrap(true)
@@ -957,6 +963,7 @@ local function RefreshPage(p)
     Place(p.addRaid, c, 334, y)
     p.addRaid:SetShown(raid ~= nil)
     Place(p.reset, c, 0, y + 30)
+    Place(p.share, c, 128, y + 30)
     y = y + 64
     p.note:SetWidth(math.max(200, width - 10))
     Place(p.note, c, 0, y)
@@ -1055,7 +1062,7 @@ function M:slash(args)
 end
 
 ---------------------------------------------------------------------------
--- For Bar.lua and Reminders.lua
+-- For Bar.lua, Reminders.lua, Ready.lua and Share.lua
 ---------------------------------------------------------------------------
 M.AuraStatus = AuraStatus            -- (spell IDs, Well Fed too): "on", seconds left | "off" | "unknown"
 M.WeaponEnchants = WeaponEnchants    -- { mh = { [enchantID] = seconds left or true }, oh = ... }
@@ -1066,6 +1073,10 @@ function M.KitRows()
     Compute()
     return state.rows
 end
+function M.LastRows() return state.rows end                      -- as of the last look, without another
+function M.OnRefresh(fn) watchers[#watchers + 1] = fn end        -- fn() after each look, so nobody reads it all again
+
+M.Kits = { Mine = Kit, Raid = CurrentRaid, RaidKit = RaidKit, RAIDS = RAID_BY_KEY, Preset = PresetByKey, Copy = CopyEntries, Refresh = RefreshNow }
 
 ---------------------------------------------------------------------------
 -- Start
