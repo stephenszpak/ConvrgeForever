@@ -112,10 +112,10 @@ assert(marked and marked.id == win.item, "it opens at the item")
 local place, who
 for _, i in ipairs(J.Instances()) do
     local known = {}; for _, b in ipairs(i.bosses) do known[b.name] = true end
-    for name, list in pairs(J.Loot(i) or {}) do if not known[name] and #list > 0 and not place then place, who = i, name end end
+    for name, list in pairs(J.Loot(i) or {}) do if not known[name] and #list > 0 and not X.Recipe(list[1].id) and not place then place, who = i, name end end
 end
 J.OpenJournal(place.key); T.run(20, 0.05)
-local n = 0; for _, list in pairs(J.Loot(place)) do n = n + #list end; assert(#win.loot.data == n)
+local n = 0; for _, list in pairs(J.Loot(place)) do for _, row in ipairs(list) do if not X.Recipe(row.id) then n = n + 1 end end end; assert(#win.loot.data == n)
 Boss("Trash Mobs"):Click(); assert(win.boss == "*" and #win.loot.data > 0 and #win.loot.data < n)
 assert(Row(win.loot, who == "" and "Any mob" or who, 2))
 Boss("All bosses"):Click()

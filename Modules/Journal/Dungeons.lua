@@ -22,7 +22,7 @@
 --                           seeing them (db.looks[name]) while the journal or the run panel is on: J.LookAtBosses(key, on)
 --   J.QuestCount(instance)  how many of its quests you've done, and how many there are for you
 --   J.WarmLoot(fn)          works out who drops what, a little at a time out of combat, then fn()
---   J.Loot(instance)        nil before that, else { [boss name] = { { id, chance, classic, seen }, ... }, ... },
+--   J.Loot(instance)        nil before that, else { [boss name] = { { id, chance, about, classic, seen }, ... }, ... },
 --                           "" being anybody in there; what isn't on the list of bosses is there by its own name
 --
 -- Saved: db.kills[encounter ID][charKey] = n; db.fights[encounter ID] = name, for ones our list lacks;
@@ -397,7 +397,7 @@ function J.WarmLoot(fn)
                     at[who] = at[who] or {}
                     local twice
                     for _, row in ipairs(at[who]) do twice = twice or row.id == id end
-                    if not twice then table.insert(at[who], { id = id, chance = s.chance, classic = s.classic }) end
+                    if not twice then table.insert(at[who], { id = id, chance = s.chance, about = s.about, classic = s.classic }) end
                 end
             end
         end
