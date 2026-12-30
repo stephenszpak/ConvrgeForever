@@ -31,10 +31,15 @@ local anvil = assert(Row(win.loot, 273086), "Blueprint: Anvil")
 assert(anvil.cols[1]:find("Blueprint: Anvil", 1, true) and anvil.cols[2]:find("Gilnid") and anvil.cols[3] == "Blacksmithing" and anvil.cols[4] == "7.1%")
 assert(anvil.cols[5]:find("can learn") and not anvil.tint); anvil.tip(GameTooltip)
 assert(Row(win.loot, 273092).cols[5]:find("not for you") and J.LootWorth(273092).why == "Requires Engineering (140).")
--- A line on the left for them alone, only where there are any
-local only; for _, r in ipairs(win.bossRows) do if r:IsShown() and r.name:GetText() == "Recipes" then only = r end end
-assert(only.sub:GetText() == "5"); only:Click(); T.run(1, 0.05); assert(#win.loot.data == 5 and Row(win.loot, 253940))
-only:Click(); T.run(1, 0.05); assert(#win.loot.data > 20)
+-- A tab for them alone; a boss picked while it's open leaves only that boss's
+local function Tab(key) for _, b in ipairs(win.tabs.list) do if b.key == key then b:Click() end end T.run(1, 0.05) end
+local function Boss(name) for _, r in ipairs(win.bossRows) do if r:IsShown() and r.name:GetText() == name then return r end end end
+assert(not Boss("Recipes") and not win.recipes:IsShown()); Tab("recipes")
+assert(win.recipes:IsShown() and not win.loot:IsShown() and #win.recipes.data == 5 and Row(win.recipes, 253940))
+Boss("Gilnid"):Click(); T.run(1, 0.05); assert(win.tab == "recipes" and #win.recipes.data == 1 and win.recipes.data[1].id == 273086)
+Boss("Mr. Smite"):Click(); T.run(1, 0.05); assert(#win.recipes.data == 0)
+Boss("All bosses"):Click(); win.sortHeads.recipes.buttons[3]:Click(); assert(win.recipes.data[1].cols[3] == "Blacksmithing" and win.sorts.loot.by == "you")
+Tab("loot"); assert(win.loot:IsShown() and not win.recipes:IsShown() and #win.loot.data > 20)
 -- Less skill, and once it's known
 rank = 100; T.fire("SKILL_LINES_CHANGED"); T.run(5, 0.05); assert(Row(win.loot, 273086).cols[5]:find("later"))
 known = 273086; rank = 150; T.fire("NEW_RECIPE_LEARNED", 1); T.run(5, 0.05); assert(Row(win.loot, 273086).cols[5]:find("known"))

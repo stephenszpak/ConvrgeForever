@@ -16,7 +16,6 @@ local M = CF.modules.journal
 local GREEN, GREY, RED, GOLD, ORANGE = W.GREEN, W.GREY, W.RED, "ffd100", "ff9d45"
 local SOFT = ("%02x%02x%02x"):format(W.TEXT2[1] * 255, W.TEXT2[2] * 255, W.TEXT2[3] * 255)
 local BETTER, TINT = "86d391", { 0.525, 0.827, 0.569, 0.11 }       -- an upgrade, and what's behind its row
-local ONLY_RECIPES = "+"    -- win.boss for the recipes of all of them
 local OTHERS = "*"          -- win.boss for what isn't one of the bosses
 
 local feature
@@ -275,7 +274,7 @@ end
 
 local function OpenPlace(i, boss)
     at, win.view, win.boss, win.item, win.tab = i, "place", boss, nil, "loot"
-    win.loot.offset = 0
+    win.loot.offset, win.recipes.offset = 0, 0
     Draw()
 end
 
@@ -510,8 +509,8 @@ local function NewBoss(body, n)
     end
     -- What's picked is picked off again by a second click.
     r:SetScript("OnClick", function(self)
-        win.boss, win.tab, win.item = win.boss ~= self.pick and self.pick or nil, "loot", nil
-        win.loot.offset = 0
+        win.boss, win.tab, win.item = win.boss ~= self.pick and self.pick or nil, win.tab == "recipes" and "recipes" or "loot", nil
+        win.loot.offset, win.recipes.offset = 0, 0
         Draw()
     end)
     r:SetScript("OnEnter", function(self)
@@ -559,13 +558,6 @@ local function DrawBosses()
     end
     local all = J.Loot(at) and Count(loot)
     Add(nil, "All bosses", all and all > 0 and UpgradeText(all) or "", ALL):Star()
-    local recipes, seen = 0, {}
-    for _, list in pairs(loot) do
-        for _, row in ipairs(list) do
-            if not seen[row.id] and X.Recipe(row.id) then seen[row.id] = true; recipes = recipes + 1 end
-        end
-    end
-    if recipes > 0 then Add(ONLY_RECIPES, "Recipes", tostring(recipes), ALL):Star() end
     for _, b in ipairs(at.bosses) do
         local mine, kills = J.Kills(b.name)
         local up = loot[b.name] and Count({ loot[b.name] })
@@ -595,18 +587,21 @@ end
 -- Bosses and loot
 ---------------------------------------------------------------------------
 local LOOT = { { 260, "LEFT", flex = true }, { 178, "LEFT" }, { 84, "LEFT" }, { 72, "RIGHT" }, { 104, "RIGHT" } }
+local RECIPE = { LOOT[1], LOOT[2], { 110, "LEFT" }, LOOT[4], LOOT[5] }       -- the same with a profession for the slot
 local DrawLoot
 local LOOT_BY = { "item", "from", "slot", "drops", "you" }
 
--- One row for each thing somebody drops, of everybody or of who's picked. Second: the IDs of all there is.
-local function LootRows(i)
+-- One row for each thing somebody drops, of everybody or of who's picked; only the recipes for their tab. Second: the
+-- IDs of all there is.
+local function LootRows(i, tab)
+    local only = tab == "recipes"
     local loot = J.Loot(i)
     local found, ids, hidden, order = {}, {}, 0, 0
     local function Add(who, name, pick)
         order = order + 1
         for _, row in ipairs(loot and loot[who] or {}) do
             ids[#ids + 1] = row.id
-            if win.boss == nil or win.boss == pick or win.boss == ONLY_RECIPES and X.Recipe(row.id) then
+            if (win.boss == nil or win.boss == pick) and (not only or X.Recipe(row.id)) then
                 if Shown(row.id) then
                     local _, item = ItemText(row.id)
                     found[#found + 1] = { row = row, name = item, from = name, order = order, slot = SlotText(row.id) }
@@ -616,20 +611,22 @@ local function LootRows(i)
     end
     for _, b in ipairs(i.bosses) do Add(b.name, b.name, b.name) end
     for _, who in ipairs(Others(i)) do Add(who, who == "" and "Any mob" or who, OTHERS) end
-    local sort, rows = win.sorts.loot, {}
+    local sort, rows = win.sorts[tab], {}
     for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, e.from, e.slot) end
     return rows, ids, loot ~= nil, hidden > 0 and "No loot matches your filters."
+        or only and "No known recipes drop here."
         or win.boss and "No known loot yet." or "No data for this instance yet."
 end
 
 function DrawLoot()
-    local rows, ids, known, none = LootRows(at)
-    win.loot:SetData(rows, none)
+    local list = win[win.tab]
+    local rows, ids, known, none = LootRows(at, win.tab)
+    list:SetData(rows, none)
     if win.item and win.find then           -- to the item it was opened for
-        for n, r in ipairs(rows) do if r.id == win.item then win.loot.offset = math.max(0, n - 4); win.loot:Refresh() break end end
+        for n, r in ipairs(rows) do if r.id == win.item then list.offset = math.max(0, n - 4); list:Refresh() break end end
     end
     if not known then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
-    if J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "place" then DrawBosses(); if win.tab == "loot" then DrawLoot() end end end) then return end
+    if J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "place" then DrawBosses(); if win.tab == "loot" or win.tab == "recipes" then DrawLoot() end end end) then return end
     win.find = nil
 end
 
@@ -789,7 +786,7 @@ end
 -- The window
 ---------------------------------------------------------------------------
 local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find Loot" }, { "runs", "Your Runs" } }
-local TABS = { { "loot", "Loot" }, { "quests", "Quests" }, { "about", "Overview" } }
+local TABS = { { "loot", "Loot" }, { "recipes", "Recipes" }, { "quests", "Quests" }, { "about", "Overview" } }
 local TOP, SIDE = 58, 236       -- under the tabs at the top, and the bosses' column
 local BANNER, LOW = 186, 158    -- how high a place's picture is, and where what's under its name starts
 
@@ -830,10 +827,10 @@ function Draw()
     local fav = Fav("place", at.key)
     W.SetIcon(win.fav.icon, fav and "starred" or "star")
     if fav then win.fav.icon:SetVertexColor(W.AccentForText()) else win.fav.icon:SetVertexColor(unpack(W.TEXT)) end
-    win.sortHeads.loot:Sorted(win.sorts.loot.at, win.sorts.loot.up)
+    for _, key in ipairs({ "loot", "recipes" }) do win.sortHeads[key]:Sorted(win.sorts[key].at, win.sorts[key].up) end
     win.group:SetShown(CF.modules.lfg ~= nil and CF.modules.lfg.running == true)
     DrawBosses()
-    if tab == "loot" then DrawLoot() elseif tab == "quests" then DrawQuests() else DrawAbout() end
+    if tab == "loot" or tab == "recipes" then DrawLoot() elseif tab == "quests" then DrawQuests() else DrawAbout() end
 end
 local soon
 local function DrawSoon()
@@ -847,7 +844,7 @@ local function Make()
     win:SetFrameStrata("DIALOG")        -- it's opened from the world map too
     win.view, win.tab, win.parts, win.slot, win.stat = "dungeons", "loot", {}, 0, ""
     win.cards, win.heads, win.bossRows = {}, {}, {}
-    win.sorts, win.sortHeads = { loot = { by = "you", at = 5 }, found = { by = "you", at = 4 } }, {}
+    win.sorts, win.sortHeads = { loot = { by = "you", at = 5 }, recipes = { by = "you", at = 5 }, found = { by = "you", at = 4 } }, {}
     -- A place's picture, behind the whole top; dark at the top for the tabs, and running out into the window
     win.banner = CreateFrame("Frame", nil, win)
     win.banner:SetPoint("TOPLEFT", 1, -1)
@@ -965,7 +962,7 @@ local function Make()
     win.tabs = W.Tabs(d, TABS, function(key) win.tab = key; Draw() end)
     win.tabs:SetPoint("TOPLEFT", SIDE + 5, -low)
     win.tabs:Place(500)
-    -- sort = { "loot" or "found", what each column sorts by }
+    -- sort = { "loot", "recipes" or "found", what each column sorts by }
     local function List(parent, key, columns, labels, left, top, sort)
         local head = W.ListHeader(parent, columns, labels, sort and function(c) SortBy(sort[1], sort[2][c], c) end)
         head:SetPoint("TOPLEFT", left, -top)
@@ -979,6 +976,7 @@ local function Make()
         return list
     end
     win.loot = List(d, "loot", LOOT, { "Item", "Boss", "Slot", "Drops", "Upgrade" }, SIDE + 16, low + 32, { "loot", LOOT_BY })
+    win.recipes = List(d, "recipes", RECIPE, { "Recipe", "Boss", "Profession", "Drops", "For You" }, SIDE + 16, low + 32, { "recipes", LOOT_BY })
     win.quests = List(d, "quests", QUESTS, { "Quest", "Level", "You", "From" }, SIDE + 16, low + 32)
     win.about = List(d, "about", ABOUT, { "", "" }, SIDE + 16, low + 32)
 
@@ -1062,7 +1060,7 @@ function J.OpenJournal(what)
         at, win.view, win.boss, win.tab = i, "place", boss and boss.name or nil, "loot"
         win.item = type(what) == "number" and what or nil
         win.find = win.item ~= nil
-        win.loot.offset = 0
+        win.loot.offset, win.recipes.offset = 0, 0
     elseif not win:IsShown() then       -- inside one: that one
         local map = Plain((IsInInstance())) and Num((select(8, GetInstanceInfo())))
         local here = map and J.InstancesAt(map)[1]
