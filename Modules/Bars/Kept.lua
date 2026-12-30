@@ -2,11 +2,14 @@
 --
 -- Each feature keeps one macro of this character's (food can have a second one for drink). It's
 -- worked out again a moment after bags, level, trinkets or the group change, and only written when
--- the text is different, through B.WriteMacro. A macro the player changed or deleted is left like
--- that until they click on its card.
+-- the text is different, through B.WriteMacro. They're ours: one that says something else is updated
+-- too, and what it said is kept first. (The game saves macros apart from our settings, so after a
+-- crash or on a second computer our own text can look like an edit.) Only one the player deleted, or
+-- put back with "Restore mine", is left alone until they click on its card.
 --
 -- Per character, in char.kept[macro name]: before, after (the player's own lines), old (texts a
--- macro had before it was taken over, newest last), last (the item it used last, for its icon).
+-- macro had before it was taken over, newest last), last (the item it used last, for its icon),
+-- mine (true once the player restored their own text).
 -- Spells named in an option are in char.keptSpells, since they belong to a class.
 
 local _, CF = ...
@@ -180,15 +183,36 @@ local function Entry(f, name)
     for _, e in ipairs(Build(f)) do if e.name == name then return e end end
 end
 
-local function Write(e, takeOver)
+local GOOD = { made = true, changed = true, same = true }
+local function Say(text) CF.Print(text, M.title) end
+
+-- What a macro said before we wrote over it, the last few only.
+local OLD_MAX = 5
+local function Remember(own, text)
+    local old = own.old or {}
+    own.old = old
+    for i = #old, 1, -1 do if old[i] == text then table.remove(old, i) end end
+    old[#old + 1] = text
+    if #old > OLD_MAX then table.remove(old, 1) end
+end
+
+local function Write(e)
     local own, name = Saved(e.name), e.name
-    local ours = M.char.macros[name]
-    if not B.FindMacro(name, true) and ours then return "gone" end
-    if e.blind and ours then return "same", "Your bags can't be read right now." end
+    local _, _, there = B.FindMacro(name, true)
+    if not there and (M.char.macros[name] or own.mine) then return "gone" end
+    if own.mine then return "theirs" end
+    if e.blind and there then return "same", "Your bags can't be read right now." end
     local body, left = Fit(Whole(e.show, e.parts, own.before, own.after))
     if not body then return "long" end
-    local ok, why = B.WriteMacro({ name = name, body = body, char = true }, takeOver)
-    if not ok and why == "edited" and not ours then why = "theirs" end
+    local macro = { name = name, body = body, char = true }
+    local ok, why = B.WriteMacro(macro)
+    if not ok and why == "edited" then
+        ok, why = B.WriteMacro(macro, true)
+        if ok == "changed" and strtrim(there) ~= "" then
+            Remember(own, there)
+            Say(("%s had different text and was updated. Restore mine on its card brings that back."):format(name))
+        end
+    end
     return ok or why, Join(e.note, left)
 end
 
@@ -217,8 +241,6 @@ local function Soon(f)
     f:After(0.7, function() if f.turn == turn then Now(f) end end)
 end
 
-local function Say(text) CF.Print(text, M.title) end
-
 -- For a click: nothing happens later that the player has forgotten about.
 local function Free()
     local ok, why = B.Ready()
@@ -237,7 +259,7 @@ end
 
 local function MakeAgain(f, name)
     if not Free() then return end
-    if not B.FindMacro(name, true) then M.char.macros[name] = nil end
+    if not B.FindMacro(name, true) then M.char.macros[name], Saved(name).mine = nil, nil end
     Now(f)
 end
 
@@ -251,11 +273,11 @@ local function TakeOver(f, name)
             local e = now and Entry(f, name)
             if not e then return end
             if now ~= before then return Say(("%s changed in the meantime, so it was skipped."):format(name)) end
-            local old = Saved(name).old or {}
-            Saved(name).old = old
-            old[#old + 1] = now
-            local state, note = Write(e, true)
-            if state ~= "changed" and state ~= "same" then old[#old] = nil end
+            local own = Saved(name)
+            local mine = own.mine
+            own.mine = nil
+            local state, note = Write(e)
+            if not GOOD[state] then own.mine = mine end
             status[name] = { state, note }
             RefreshPage()
         end)
@@ -268,7 +290,7 @@ local function PutBack(name)
     if not ok then return Say(why == "edited" and ("%s was changed since, so it was skipped."):format(name)
         or ("%s couldn't be restored."):format(name)) end
     old[#old] = nil
-    M.char.macros[name] = nil       -- the player's again
+    M.char.macros[name], Saved(name).mine = nil, true       -- the player's again
     status[name] = { "theirs" }
     RefreshPage()
 end
@@ -326,13 +348,10 @@ end
 ---------------------------------------------------------------------------
 local STATES = {
     made = "Up to date.", changed = "Up to date.", same = "Up to date.",
-    edited = "You edited this macro, so it no longer updates.",
-    theirs = "You already have a macro with this name, so it wasn't changed.",
+    theirs = "You restored your own text, so it no longer updates.",
     gone = "You deleted or renamed this macro, so it wasn't recreated.",
     long = "Too long for a macro, so it wasn't updated. Shorten your lines.",
 }
-local GOOD = { made = true, changed = true, same = true }
-
 local function StateText(f, name, needed)
     local s = status[name]
     if not f.active or not needed then return W.C(W.YELLOW, "No longer updating. It's kept in case it's on your bars.") end
@@ -402,9 +421,9 @@ local function MakeRow(panel, f, name)
         self.pick:SetShown(body ~= nil)
         self.before:SetShown(keeping)
         self.after:SetShown(keeping)
-        self.take:SetShown(body ~= nil and (state == "edited" or state == "theirs"))
+        self.take:SetShown(body ~= nil and state == "theirs")
         self.make:SetShown(state == "gone" or state == "full")
-        self.back:SetShown(ours and body ~= nil and old ~= nil and #old > 0 and state ~= "edited")
+        self.back:SetShown(ours and body ~= nil and old ~= nil and #old > 0)
         self.delete:SetShown(not keeping and ours)
         local x = 0
         for _, b in ipairs({ self.pick, self.before, self.after, self.take, self.make, self.back, self.delete }) do
