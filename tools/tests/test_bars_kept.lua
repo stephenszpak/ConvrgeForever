@@ -61,17 +61,25 @@ K.PickUp("CF Health"); assert(T.cursor[1] == "item")
 T.cursor = nil; T.run(1); assert(Body("CF Health"):find("929"))
 K.PickUp("CF Health"); assert(T.cursor[1] == "macro" and T.cursor[2] == B.FindMacro("CF Health", true)); T.cursor = nil
 
--- The player's edits win, until they say otherwise; and can come back
+-- Text that isn't what we wrote last is updated all the same, and kept; restored, it stays the player's
 local mine = "#showtooltip\n/dance"
-Edit(B.FindMacro("CF Health", true), nil, nil, mine)
-Bags({ { 13446, 1 } }); Is("CF Health", mine); State("CF Health", "edited")
-K.TakeOver(h, "CF Health"); Is("CF Health", mine)
-T.popups[#T.popups].data(); assert(Body("CF Health"):find("13446"))
-K.PutBack("CF Health"); T.run(1.5); Is("CF Health", mine)
-Bags({ { 929, 1 } }); Is("CF Health", mine); State("CF Health", "theirs")
-K.TakeOver(h, "CF Health"); Edit(B.FindMacro("CF Health", true), nil, nil, "/wave")
-T.popups[#T.popups].data(); Is("CF Health", "/wave")
+local function Edited(text) Edit(B.FindMacro("CF Health", true), nil, nil, text) end
+local old = M.char.kept["CF Health"]
+Edited(mine)
+Bags({ { 13446, 1 } }); assert(Body("CF Health"):find("13446")); State("CF Health", "changed")
+assert(#old.old == 1 and old.old[1] == mine)
+-- Our record is behind (a crash, another computer): it goes on, and the same text isn't kept as an old one
+M.char.macros["CF Health"] = "#showtooltip item:929\n/use item:929"
+T.fire("BAG_UPDATE_DELAYED"); T.run(1.5); State("CF Health", "same"); assert(#old.old == 1)
+M.char.macros["CF Health"] = nil
+Bags({ { 929, 1 } }); assert(Body("CF Health"):find("929")); assert(#old.old == 2)
+K.PutBack("CF Health"); T.run(1.5); State("CF Health", "theirs"); assert(Body("CF Health"):find("13446"))
+Bags({ { 929, 1 } }); assert(Body("CF Health"):find("13446"), "restored: left alone")
+K.TakeOver(h, "CF Health"); Edited("/wave")
+T.popups[#T.popups].data(); Is("CF Health", "/wave"); State("CF Health", "theirs")
 K.TakeOver(h, "CF Health"); T.popups[#T.popups].data(); assert(Body("CF Health"):find("929"))
+for i = 1, 9 do Edited("/say " .. i); T.fire("UPDATE_MACROS"); T.run(1.5); assert(Body("CF Health"):find("929")) end
+assert(#old.old == 5 and old.old[5] == "/say 9")
 -- Deleted: not made again by itself
 DeleteMacro(B.FindMacro("CF Health", true)); Bags({ { 13446, 1 } }); assert(not Body("CF Health")); State("CF Health", "gone")
 K.MakeAgain(h, "CF Health"); assert(Body("CF Health"):find("13446"))
@@ -153,7 +161,8 @@ Is("CF Focus", "#showtooltip\n/focus [@mouseover,exists][@target]\n/tm [@mouseov
 
 -- A name of the player's own, and no places left
 o:Set(false); K.Delete("CF Focus"); CreateMacro("CF Focus", 1, "/mine", true)
-o:Set(true); T.run(1.5); Is("CF Focus", "/mine"); State("CF Focus", "theirs")
+o:Set(true); T.run(1.5); assert(Body("CF Focus"):find("/focus")); State("CF Focus", "changed")
+K.PutBack("CF Focus"); T.run(1.5); Is("CF Focus", "/mine"); State("CF Focus", "theirs")
 o:Set(false); K.Delete("CF Focus"); Is("CF Focus", "/mine")
 h:Set(true)
 while #T.macros.char < 30 do CreateMacro("x" .. #T.macros.char, 1, "/x", true) end
