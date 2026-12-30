@@ -132,7 +132,8 @@ function J.WorthText(id)
     return g.late and text .. W.C(GREY, " later") or text
 end
 
-local function ItemTip(tt, id, hint)
+-- who: the names of all who drop it in the place shown, for a recipe that several do
+local function ItemTip(tt, id, hint, who)
     tt:SetItemByID(id)
     local g = gains[id]
     if g and g.why then tt:AddLine(g.why, 1, 0.45, 0.45, true) end
@@ -140,9 +141,12 @@ local function ItemTip(tt, id, hint)
     if g and g.unknown then tt:AddLine("Has an effect we can't score.", 0.6, 0.6, 0.6, true) end
     tt:AddLine(" ")
     local classic
-    for n, s in ipairs(X.Sources(id)) do
+    local list = X.Sources(id)
+    if who and #who > 1 then tt:AddLine("Drops here from " .. table.concat(who, ", ") .. ".", 0.9, 0.9, 0.9, true) end
+    for n, s in ipairs(list) do
         if n <= 4 then tt:AddLine(X.SourceText(s), 1, 0.82, 0, true); classic = classic or s.classic end
     end
+    if #list > 4 then tt:AddLine(("and %d more"):format(#list - 4), 0.6, 0.6, 0.6) end
     if classic then tt:AddLine("* WoW Classic data; may differ in WoW Forever", 0.6, 0.6, 0.6, true) end
     tt:AddLine(hint or "Click: favorite. Shift-click: link.", 0.6, 0.6, 0.6)
 end
@@ -160,16 +164,16 @@ local function Shown(id)
 end
 
 -- from: who or where it's from, slot: shown when there's a column for it
-local function ItemRow(row, from, slot, click)
+local function ItemRow(row, from, slot, click, who)
     local id = row.id
-    local chance = row.chance and row.chance .. "%" or row.seen and ("seen %d"):format(row.seen) or ""
+    local chance = row.chance and (row.about and "~" or "") .. row.chance .. "%" or row.seen and ("seen %d"):format(row.seen) or ""
     local cols = { Star("item", id) .. ItemText(id, 22), W.C(SOFT, from) }
     if slot then cols[3] = slot end
     cols[#cols + 1] = chance .. (row.classic and " *" or "")
     cols[#cols + 1] = J.WorthText(id)
     return {
         cols = cols, id = id, tint = Better(gains[id]) and TINT or nil, mark = win.item == id,
-        tip = function(tt) ItemTip(tt, id, click and "Click: open the dungeon. Shift-click: link.") end,
+        tip = function(tt) ItemTip(tt, id, click and "Click: open the dungeon. Shift-click: link.", who) end,
         onClick = function()
             if Linked(id) then return end
             if click then click() else Flip("item", id) end
@@ -591,20 +595,27 @@ local RECIPE = { LOOT[1], LOOT[2], { 110, "LEFT" }, LOOT[4], LOOT[5] }       -- 
 local DrawLoot
 local LOOT_BY = { "item", "from", "slot", "drops", "you" }
 
--- One row for each thing somebody drops, of everybody or of who's picked; only the recipes for their tab. Second: the
--- IDs of all there is.
+-- "Gahz'rilla", or "Gahz'rilla and 4 more"
+local function Names(who) return who[1] .. (#who > 1 and (" and %d more"):format(#who - 1) or "") end
+
+-- One row for each thing somebody drops, of everybody or of who's picked. Recipes have a tab of their own, and one row
+-- each: most bosses of a place drop the same ones. Second: the IDs of all there is.
 local function LootRows(i, tab)
     local only = tab == "recipes"
     local loot = J.Loot(i)
-    local found, ids, hidden, order = {}, {}, 0, 0
+    local found, ids, hidden, order, of = {}, {}, 0, 0, {}
     local function Add(who, name, pick)
         order = order + 1
         for _, row in ipairs(loot and loot[who] or {}) do
             ids[#ids + 1] = row.id
-            if (win.boss == nil or win.boss == pick) and (not only or X.Recipe(row.id)) then
-                if Shown(row.id) then
+            if (win.boss == nil or win.boss == pick) and only == (X.Recipe(row.id) ~= nil) then
+                if of[row.id] then
+                    table.insert(of[row.id].who, name)
+                elseif Shown(row.id) then
                     local _, item = ItemText(row.id)
-                    found[#found + 1] = { row = row, name = item, from = name, order = order, slot = SlotText(row.id) }
+                    local e = { row = row, name = item, who = { name }, order = order, slot = SlotText(row.id) }
+                    found[#found + 1] = e
+                    if only then of[row.id] = e end
                 else hidden = hidden + 1 end
             end
         end
@@ -612,7 +623,7 @@ local function LootRows(i, tab)
     for _, b in ipairs(i.bosses) do Add(b.name, b.name, b.name) end
     for _, who in ipairs(Others(i)) do Add(who, who == "" and "Any mob" or who, OTHERS) end
     local sort, rows = win.sorts[tab], {}
-    for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, e.from, e.slot) end
+    for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, Names(e.who), e.slot, nil, e.who) end
     return rows, ids, loot ~= nil, hidden > 0 and "No loot matches your filters."
         or only and "No known recipes drop here."
         or win.boss and "No known loot yet." or "No data for this instance yet."
@@ -641,6 +652,7 @@ local function FindRows()
     if #words < 2 and slot == 0 and stat == "" then return nil end
     local rows, ids, seen = {}, {}, {}
     for _, i in ipairs(J.Instances()) do
+        local of = {}
         for who, list in pairs(J.Loot(i) or {}) do
             for _, row in ipairs(list) do
                 local recipe = X.Recipe(row.id)
@@ -649,8 +661,11 @@ local function FindRows()
                     and (stat == "" or not recipe and ((X.ItemStats(it) or {})[stat] or 0) > 0) and not seen[row.id .. i.key .. who] then
                     seen[row.id .. i.key .. who] = true
                     ids[#ids + 1] = row.id
-                    if Shown(row.id) then
-                        rows[#rows + 1] = { row = row, i = i, who = who, name = it.name, order = i.n, slot = "" }
+                    if of[row.id] then
+                        table.insert(of[row.id].all, who)
+                    elseif Shown(row.id) then
+                        rows[#rows + 1] = { row = row, i = i, who = who, all = { who }, name = it.name, order = i.n, slot = "" }
+                        if recipe then of[row.id] = rows[#rows] end
                     end
                 end
             end
@@ -660,8 +675,10 @@ local function FindRows()
     local out = {}
     for n = 1, math.min(#rows, FIND_MOST) do
         local r = rows[n]
-        out[n] = ItemRow(r.row, (r.who ~= "" and r.who .. ", " or "") .. r.i.name, nil, function()
-            OpenPlace(r.i, r.who ~= "" and J.Boss(r.who) and r.who or OTHERS)
+        table.sort(r.all)
+        out[n] = ItemRow(r.row, (r.who ~= "" and Names(r.all) .. ", " or "") .. r.i.name, nil, function()
+            OpenPlace(r.i, #r.all == 1 and (r.who ~= "" and J.Boss(r.who) and r.who or OTHERS) or nil)
+            if X.Recipe(r.row.id) then win.tab = "recipes" end
             win.item, win.find = r.row.id, true
             Draw()
         end)
@@ -1059,6 +1076,10 @@ function J.OpenJournal(what)
         end
         at, win.view, win.boss, win.tab = i, "place", boss and boss.name or nil, "loot"
         win.item = type(what) == "number" and what or nil
+        if win.item and X.Recipe(win.item) then
+            win.tab = "recipes"
+            if X.Recipe(win.item).pool then win.boss = nil end      -- not only the first who drops it
+        end
         win.find = win.item ~= nil
         win.loot.offset, win.recipes.offset = 0, 0
     elseif not win:IsShown() then       -- inside one: that one

@@ -141,10 +141,13 @@ end
 local function Dropped(list)
     for _, s in ipairs(list) do
         local r = s.kind == "item" and s.item and CF.Best and CF.Best.Recipe and CF.Best.Recipe(s.item)
-        if r and r.drops[1] then
-            local from = {}
+        if r and (r.drops[1] or r.pool) then
+            local from, seen = {}, {}
             for n, d in ipairs(r.drops) do from[n] = d.name .. ", " .. d.where end
-            s.kind, s.from, s.old = "drop", table.concat(from, " or "), r.drops[1].classic
+            for _, b in ipairs(r.pool or {}) do
+                if not seen[b[2]] then seen[b[2]] = true; from[#from + 1] = (#from == 0 and "bosses in " or "") .. b[2].name end
+            end
+            s.kind, s.from, s.old = "drop", table.concat(from, r.pool and ", " or " or "), r.drops[1] and r.drops[1].classic
         end
     end
     return list

@@ -7,6 +7,10 @@ The folder is the one tools/recipes.py keeps. The first run asks for the tooltip
   * Wowhead's WoW Forever tooltips: "Dropped by" and the chance. They name one creature, the likeliest;
   * CMaNGOS' Classic database, through tools/recipes.py's own file: what else drops a recipe there (marked as Classic's),
     and which instance a creature stands in;
+  * what players saw (tools/recipe_reports.py). Most dungeon bosses draw from one pool of blue patterns, all of the same item
+    level: a pool is every blue recipe of a level that players saw bosses drop, and a boss has the pool most of what it was
+    seen to drop is from. A single boss was rarely seen to drop all 17 or 20 of them, at about 1% each (87 of 9,672 on
+    Wowhead for Chief Ukorz Sandscalp, 29 Dec 2026), but no blue recipe of another kind ever was;
   * REPORTED below, by hand: what guides say players saw drop, where the tooltips don't name anybody yet.
 Bosses always count; others only when they stand in one place and drop it often enough to go there for (LEAST percent).
 """
@@ -15,22 +19,23 @@ import collections, html, math, os, re, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import recipes as R
+import recipe_reports
 from best_sources import ALSO, WINGS
 
 BEST = os.path.join(R.ROOT, "Modules", "Best")
 OUT = os.path.join(BEST, "RecipeDrops.lua")
 LEAST = 2.0
-# item: (who, percent or None), from wowforeverguides.com's pages of The Deadmines, Wailing Caverns and camp blueprints (29 Dec 2026)
+# item: (who, percent), from wowforeverguides.com's page of camp blueprints (29 Dec 2026)
 REPORTED = {
-    251343: [("Rhahk'Zor", 0.68)], 253940: [("Edwin VanCleef", 0.56)], 253908: [("Lord Cobrahn", None)],
-    252778: [("Lord Cobrahn", None), ("Kresh", None)], 253938: [("Lord Pythas", None), ("Verdan the Everliving", None)],
-    253944: [("Skum", None)], 252799: [("Skum", None)], 253904: [("Lady Anacondra", None)],
     273103: [("Shade of the Archmage", 6.7), ("Charlga Razorflank", 6.6)], 273109: [("The Beast", 4.3), ("Houndmaster Loksey", 3.8)],
 }
 SAME = {"Grand Crusader Dathrohan": "Balnazzar"}        # one fight
 SKILLS = {name: line for line, name in {**R.LINES, **R.GATHER}.items()}
 # Chests and the like, by the names the Classic database has for them
 OBJECTS = {"Knot Thimblejack's Cache": "Dire Maul (North)", "Gordok Tribute": "Dire Maul (North)"}
+# Creatures new in WoW Forever, or in new places: by wowforeverguides.com's page of Blackmaw Hold
+NEW = {"Blackmaw Druid": "Blackmaw Hold", "Legashi Summoner": "Blackmaw Hold"}
+ENOUGH = 15         # recipes a pool has at least
 
 
 def places():
@@ -80,6 +85,8 @@ def main():
             return head[name], True
         if name in OBJECTS:
             return OBJECTS[name], True
+        if name in NEW:
+            return NEW[name], False
         found = collections.Counter()
         for m, x, y in spots.get(name, ()):
             if m not in on_map:
@@ -97,6 +104,30 @@ def main():
     for item, who in re.findall(r"[~/]d(\d+)=([^/;\]]+)", text):
         classic[item].append(who)
 
+    # The pools
+    sparse = {r["ID"]: r for r in R.table("ItemSparse")}
+    level = {i: int(sparse[i]["ItemLevel"]) for i in ids if i in sparse and tips[i].get("quality") == 3}
+    drawn, members = {}, collections.defaultdict(set)
+    for (who, zone), got in recipe_reports.seen().items():
+        # who is summoned stands nowhere in the Classic database: then by the zone the report names
+        place = who not in ("Alliance", "Horde") and (place_of(who)[0] or zone in where and zone) or None
+        for i in got if place else ():
+            if i in level:
+                drawn.setdefault((place, who), collections.Counter())[level[i]] += 1
+                members[level[i]].add(i)
+    members = {l: m for l, m in members.items() if len(m) >= ENOUGH}
+    pooled = {i for m in members.values() for i in m}
+    draws = collections.defaultdict(list)
+    for (place, who), n in drawn.items():
+        n = [(c, l) for l, c in n.items() if l in members]
+        if n:
+            draws[max(n)[1]].append((list(where).index(place), place, who))
+
+    def about(item):
+        d = tips[item]
+        need = re.search(r"Requires (%s) \((\d+)\)" % "|".join(SKILLS), R.plain(d))
+        return SKILLS[need.group(1)], need.group(2), str(d["quality"])
+
     rows, outside = collections.defaultdict(list), []
     for item in ids:
         d = tips[item]
@@ -104,7 +135,7 @@ def main():
             continue
         tip = html.unescape(d["tooltip"])
         need = re.search(r"Requires (%s) \((\d+)\)" % "|".join(SKILLS), R.plain(d))
-        if not need:                    # a book of spells
+        if not need or item in pooled:  # a book of spells
             continue
         by, chance = re.search(r"Dropped by: ([^<]+)", tip), re.search(r"Drop Chance: ([\d.]+)%", tip)
         found = []
@@ -131,6 +162,15 @@ def main():
     for place in where:
         if rows[place]:
             lines.append("    [%s] = [[%s]]," % ('"' + place + '"', ";".join(t for _, t in sorted(rows[place]))))
+    lines += ["}", "-- Pools most dungeon bosses draw from, about 1% for each recipe: { items = recipe's item~profession~skill~quality~name;...,",
+              "-- bosses = place=who drops them,...;... }", "CF.RECIPE_POOLS = {"]
+    for l in sorted(members):
+        names = [(int(i), "~".join((i, *about(i), html.unescape(tips[i]["name"])))) for i in members[l]]
+        by = {}
+        for _, place, who in sorted(draws[l], key=lambda d: (d[0], where[d[1]][1].index(d[2]) if d[2] in where[d[1]][1] else 99, d[2])):
+            by.setdefault(place, []).append(who)
+        lines.append("    { items = [[%s]],\n        bosses = [[%s]] }," % (";".join(t for _, t in sorted(names)), ";".join(p + "=" + ",".join(w) for p, w in by.items())))
+        print("pool of level", l, len(names), "recipes,", sum(map(len, by.values())), "bosses")
     lines.append("}")
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")

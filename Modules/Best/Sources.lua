@@ -14,8 +14,10 @@
 --   X.Drops(itemID)         only what our list says bosses and other enemies drop, without the bosses you saw drop it
 --                           yourself. Nothing is kept: for going through every item
 --   X.Recipe(itemID)        a recipe that drops in a dungeon or raid: { id, name, quality, line (skill line), skill, drops =
---                           its sources }, their `reported` = true when only players say so; nil for anything else. For one
---                           learned while playing, what isn't known is missing
+--                           its sources, pool = the pool of recipes it's one of }; nil for anything else. A source has
+--                           `reported` = true when only players say so, and `about` when its chance is a rough one. For a
+--                           recipe learned while playing, what isn't known is missing. X.RecipeDrops(recipe): all of its
+--                           sources, with the bosses that draw from its pool (made anew each time)
 --   X.EachRecipe(fn)        fn(itemID) for every one in our list (RecipeDrops.lua)
 --   X.SourceText(source, short)   in words
 --   X.SourceLine(itemID)    the first source in words, and how many more there are; nil when unknown
@@ -172,6 +174,7 @@ end
 -- Recipes
 ---------------------------------------------------------------------------
 local recipes
+local POOL_CHANCE = 1       -- percent, roughly: of each recipe of a pool
 
 local function LoadRecipes()
     if recipes then return end
@@ -186,6 +189,30 @@ local function LoadRecipes()
                 classic = mark == "c" or nil, reported = mark == "r" or nil }
         end
     end
+    local places = {}
+    for _, p in ipairs(X.Places()) do places[p.name] = p end
+    for _, text in ipairs(CF.RECIPE_POOLS) do
+        local pool = {}         -- { { who, place }, ... }
+        for place, names in text.bosses:gmatch("([^;=]+)=([^;]+)") do
+            for who in names:gmatch("[^,]+") do pool[#pool + 1] = { who, places[place] } end
+        end
+        for item in text.items:gmatch("[^;]+") do
+            local id, line, skill, quality, name = strsplit("~", item)
+            id = tonumber(id)
+            recipes[id] = recipes[id] or { id = id, name = name, quality = tonumber(quality), line = tonumber(line), skill = tonumber(skill), drops = {} }
+            recipes[id].pool = pool
+        end
+    end
+end
+
+function X.RecipeDrops(r)
+    if not r.pool then return r.drops end
+    local out = {}
+    for n, s in ipairs(r.drops) do out[n] = s end
+    for _, b in ipairs(r.pool) do
+        out[#out + 1] = { kind = "boss", name = b[1], place = b[2], where = b[2].name, chance = POOL_CHANCE, about = true }
+    end
+    return out
 end
 
 function X.EachRecipe(fn)
@@ -236,7 +263,7 @@ function X.Sources(itemID)
     for part in (Row(itemID) or ""):gmatch("[^/]+") do out[#out + 1] = Read(part) end
     LoadRecipes()
     -- Copies: how often you saw it drop is written into them
-    for _, s in ipairs(recipes[itemID] and recipes[itemID].drops or {}) do out[#out + 1] = CopyTable(s, true) end
+    for _, s in ipairs(recipes[itemID] and X.RecipeDrops(recipes[itemID]) or {}) do out[#out + 1] = CopyTable(s, true) end
     Crafts(itemID, out)
     Learned(itemID, out)
     cache[itemID] = out
@@ -254,7 +281,7 @@ function X.Drops(itemID)
         end
     end
     LoadRecipes()
-    for _, s in ipairs(recipes[itemID] and recipes[itemID].drops or {}) do if s.name ~= seen then out[#out + 1] = s end end
+    for _, s in ipairs(recipes[itemID] and X.RecipeDrops(recipes[itemID]) or {}) do if s.name ~= seen then out[#out + 1] = s end end
     return out
 end
 
@@ -276,7 +303,7 @@ function X.SourceText(s, short)
     elseif s.kind == "craft" then text = "Crafted: " .. s.where
     else text = s.name or "?" end
     if short then return text end
-    if s.chance then text = text .. (" (%s%%)"):format(s.chance) end
+    if s.chance then text = text .. (s.about and " (about %s%%)" or " (%s%%)"):format(s.chance) end
     if s.kind == "quest" and s.level then text = text .. (" (level %d%s)"):format(s.level, s.group and ", group" or "") end
     if s.cost and s.cost > 0 and CF.Loot and CF.Loot.Money then text = text .. " for " .. CF.Loot.Money(s.cost) end
     if s.side then text = text .. (s.side == "A" and ", Alliance" or ", Horde") end

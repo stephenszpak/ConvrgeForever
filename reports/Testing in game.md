@@ -140,7 +140,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 ## Known gaps, not bugs
 
 - Quests (up to 2,900), dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
-- The database names one creature per recipe. Patterns and plans that drop at random from many dungeon bosses, mostly under 1%, are only partly listed (some "reported by players"); the rest are learned when a boss drops one for you.
+- Which dungeon bosses drop the blue patterns comes from players' reports. Bosses nobody reported yet (most of the new dungeons, Blackrock Depths after Phalanx) are learned when one drops a recipe for you.
 - Anything marked `*` or "Classic" comes from WoW Classic and may differ.
 - Market prices and charts need three or more days of scans. Prices are kept per ruleset and side.
 - Rankings are our own estimates. Effects such as trinket procs are named, not scored.
@@ -159,3 +159,4 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 - 28 Dec 2026, setting cards and the Modules page: a click that just missed a switch shut the whole card. Only its top bar opens and shuts it now. Try again: click between the options of an open card, nothing happens; click its top bar, it shuts; the switch on the bar still works.
 - 28 Dec 2026, Home: a card you took off came back at the next login, and the raid kit card never showed its progress line. Both fixed with step 2 of the redesign. Try again: take a card off, `/reload`, it stays off.
 - 29 Dec 2026, Journal & Discovery: "First Raw Spotted Yellowtail: 5 of 27" while mining, with no such fish looted. Collections remembered what you had by name, and names of items load late, so a fish caught earlier looked new at the next loot. It goes by item ID now. Try again: log in fresh, then loot and mine: no alert for a fish you've caught before; a first herb, ore or fish still gives one.
+- 29 Dec 2026, Journal & Discovery: Plans: Justicar's Gloves dropped from Chief Ukorz Sandscalp and weren't listed. Most dungeon bosses draw from a shared pool of patterns, and our source named one creature per recipe. The five pools are in now. Try again: Zul'Farrak, the Recipes tab, Chief Ukorz Sandscalp: 20 recipes, Justicar's Gloves among them.

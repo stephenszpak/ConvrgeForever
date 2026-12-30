@@ -18,7 +18,7 @@ local sources
 function J.DropText(s)
     if s.kind ~= "boss" then return X.SourceText(s) end
     local where = s.where and s.where ~= "" and (" (%s)"):format(s.where) or ""
-    return ("Drops from %s%s%s%s"):format(s.name, where, s.chance and (", %s%%"):format(s.chance) or s.seen and (", seen %d time%s"):format(s.seen, s.seen == 1 and "" or "s") or "",
+    return ("Drops from %s%s%s%s"):format(s.name, where, s.chance and (s.about and ", about %s%%" or ", %s%%"):format(s.chance) or s.seen and (", seen %d time%s"):format(s.seen, s.seen == 1 and "" or "s") or "",
         s.reported and ", reported by players" or s.classic and " *" or "")
 end
 
@@ -135,7 +135,7 @@ local function Items(boss, i)
     for _, row in ipairs(loot and loot[boss.name] or {}) do
         local g = J.LootWorth(row.id)
         if not feature:Opt("mine") or not g or not g.own and (not g.why or g.late) then
-            out[#out + 1] = { id = row.id, chance = row.chance, want = g and g.want and 1 or 0, p = g and g.percent or -1000 }
+            out[#out + 1] = { id = row.id, chance = row.chance and (row.about and "~" or "") .. row.chance, want = g and g.want and 1 or 0, p = g and g.percent or -1000 }
         end
     end
     table.sort(out, function(a, b)
