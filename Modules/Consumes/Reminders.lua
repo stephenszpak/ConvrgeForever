@@ -199,9 +199,9 @@ local function Missing(f)
         if gone then
             if not meal then        -- not in the kit: whatever buff food needs the highest level
                 local best = -1
-                L.EachStack(function(info)
-                    local x = L.FoodFacts(info.itemID)
-                    if x and x.buff and x.needs > best and x.needs <= (Num(UnitLevel("player")) or 0) then meal, best = info.itemID, x.needs end
+                L.EachID(function(id)
+                    local x = L.FoodFacts(id)
+                    if x and x.buff and x.needs > best and x.needs <= (Num(UnitLevel("player")) or 0) then meal, best = id, x.needs end
                 end)
             end
             AddItem("food", "Food", meal, left)

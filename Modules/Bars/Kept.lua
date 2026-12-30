@@ -46,11 +46,10 @@ local function Rank(x) return x and (x.conjured and 2 or x.buff and 0) or 1 end
 -- whether the bags could be read at all.
 local function Best(f, want)
     local best, spared, seen = {}, {}, false
-    if not (L and L.EachStack and L.FoodFacts) then return best, nil, false end
+    if not (L and L.EachID and L.FoodFacts) then return best, nil, false end
     local level, skill = Plain(UnitLevel("player")) or 1, L.FirstAid and L.FirstAid()
-    L.EachStack(function(info, bag, slot)
+    L.EachID(function(id, bag, slot)
         seen = true
-        local id = info.itemID
         local x = L.FoodFacts(id)
         if x then
             if x.bandage then

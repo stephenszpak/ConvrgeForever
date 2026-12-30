@@ -177,8 +177,8 @@ end
 local function GatherBags(maybeNew)
     for bag = 0, NUM_BAG_SLOTS or 4 do
         for slot = 1, (C_Container.GetContainerNumSlots(bag) or 0) do
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            if info and info.itemID then Queue(info.itemID, maybeNew) end
+            local id = C_Container.GetContainerItemID(bag, slot)        -- no table for each slot, unlike GetContainerItemInfo
+            if id then Queue(id, maybeNew) end
         end
     end
     for slot = 1, 19 do Queue(GetInventoryItemID("player", slot)) end
