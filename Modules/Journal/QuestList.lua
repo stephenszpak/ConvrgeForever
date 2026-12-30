@@ -32,6 +32,8 @@ local function ForMe()
             rest = " " .. rest .. " "
             local mine = not (rest:find(side == "A" and " H " or " A ", 1, true) or rest:find(" e ", 1, true) or rest:find(" r ", 1, true))
             local c, m = rest:match(" c(%d+)"), rest:match(" m(%d+)")
+            -- new ones whose side isn't known would leave a zone unfinished for ever
+            if rest:find(" N ", 1, true) and not (rest:find(" A ", 1, true) or rest:find(" H ", 1, true)) then mine = false end
             if c and not Has(tonumber(c), bits[class]) or m and not (race > 0 and race < 9 and Has(tonumber(m), 2 ^ (race - 1))) then mine = false end
             forMe[tonumber(id)] = mine and (rest:match(" x([%d,]+)") or "")
         end
@@ -193,7 +195,7 @@ local function Nearest(keys)
 end
 
 local function At(p)
-    if not p or not p.map then return "" end
+    if not p or not p.map then return p and p.where and W.C(GREY, "  " .. p.where) or "" end
     if not p.x then return W.C(GREY, "  " .. J.ZoneName(p.map)) end
     return W.C(GREY, ("  %s %d, %d"):format(J.ZoneName(p.map), p.x * 100 + 0.5, p.y * 100 + 0.5))
 end
@@ -268,7 +270,7 @@ local function DetailRows(id)
         for _, item in ipairs(q.rewards) do Add(W.ItemName(item), { itemID = item }) end
     end
     Add(" ")
-    Add(W.C(GREY, q.learned and "Recorded while playing" or q.changed and "Updated in WoW Forever; other details are from Classic" or "NPCs, "
+    Add(W.C(GREY, q.learned and "Recorded while playing" or q.new and "New in WoW Forever; the rest is recorded as you play" or q.changed and "Updated in WoW Forever; other details are from Classic" or "NPCs, "
         .. "locations and steps are from Classic"))
     return rows
 end
@@ -336,7 +338,7 @@ local function DrawQuests()
     end
     win.quests:SetData(rows, search and "No matching quests" .. (found > 0 and "with these filters." or ".") or "No "
         .. "quests match these filters.")
-    win.note:SetText(("%d shown%s. Classic quests that are still in WoW Forever; new ones are added as you find them."):format(#rows, search and " of " .. found or ""))
+    win.note:SetText(("%d shown%s. Classic quests that are still in WoW Forever and its new dungeon quests; others are added as you find them."):format(#rows, search and " of " .. found or ""))
 end
 
 function Draw()

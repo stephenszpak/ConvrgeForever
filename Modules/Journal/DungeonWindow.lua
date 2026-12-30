@@ -733,18 +733,25 @@ local STATE = { ready = { 1, "Ready to Turn In", GREEN }, active = { 2, "In Your
 local function DrawQuests()
     if not (J.QuestsIn and J.Quest and J.QuestState) then return win.quests:SetData({}, "Quest data is unavailable.") end
     local rows = {}
-    for _, id in ipairs(J.QuestsIn("i" .. at.map) or {}) do
+    for _, id in ipairs(J.DungeonQuests(at.map, at.name)) do
         local q = J.Quest(id)
         local state, why = J.QuestState(id)
         local s = STATE[state]
         if q and s and not (state == "never" and feature:Opt("usable")) then
-            local who = (state == "ready" and q.ender or q.giver) or q.giver
+            local who = state == "ready" and q.ender or q.giver
+            local unknown = q.new and not q.giver and state == "later"
             rows[#rows + 1] = {
                 order = s[1], level = q.level or 0, name = q.name or "Quest " .. id,
-                cols = { q.name or "Quest " .. id, q.level and tostring(q.level) or "?", W.C(s[3], s[2]), who and who.name or "" },
+                cols = { q.name or "Quest " .. id, q.level and tostring(q.level) or "?", unknown and W.C(GREY, "New Quest") or W.C(s[3], s[2]), who and who.name or q.ender and q.ender.name and q.ender.name .. W.C(GREY, " (turn in)") or "" },
                 tip = function(tt)
                     tt:AddLine(q.name or "Quest " .. id, 1, 0.82, 0)
                     if type(why) == "string" then tt:AddLine(why, 0.9, 0.9, 0.9, true) end
+                    for _, need in ipairs(q.needs) do
+                        if need.name then tt:AddLine("- " .. need.name .. (need.count > 1 and " x" .. need.count or ""), 1, 1, 1) end
+                    end
+                    if not who and q.ender then tt:AddLine("Turn in: " .. q.ender.name .. (q.ender.where and ", " .. q.ender.where or ""), 0.9, 0.9, 0.9) end
+                    if #q.rewards > 0 then tt:AddLine("Rewards", 1, 0.82, 0) end
+                    for _, item in ipairs(q.rewards) do tt:AddLine(W.ItemName(item), 1, 1, 1) end
                     if q.classic then tt:AddLine("WoW Classic data; may differ in WoW Forever.", 0.6, 0.6, 0.6, true) end
                     if who and who.map then tt:AddLine("Click for a waypoint to " .. (who.name or "the source") .. ".", 0.6, 0.6, 0.6) end
                 end,

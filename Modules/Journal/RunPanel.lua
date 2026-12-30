@@ -57,7 +57,7 @@ function J.RunQuests(run)
             out[#out + 1] = Quest(q.questID, q.title)
         end
     end
-    for _, id in ipairs(J.QuestsIn and C_QuestLog.IsOnQuest and J.QuestsIn("i" .. run.map) or {}) do
+    for _, id in ipairs(J.QuestsIn and C_QuestLog.IsOnQuest and J.DungeonQuests(run.map) or {}) do
         if not seen[id] and Plain(C_QuestLog.IsOnQuest(id)) then
             seen[id] = true
             out[#out + 1] = Quest(id)

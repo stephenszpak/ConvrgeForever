@@ -213,6 +213,7 @@ Modules\Map\Guides.lua
 
 Modules\Journal\Journal.lua
 Modules\Journal\QuestData.lua
+Modules\Journal\DungeonQuests.lua
 Modules\Journal\Quests.lua
 Modules\Journal\QuestList.lua
 Modules\Journal\QuestMarks.lua

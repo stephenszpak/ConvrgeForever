@@ -134,13 +134,13 @@ local function Tab(key) for _, b in ipairs(win.tabs.list) do if b.key == key the
 Tab("about"); assert(Row(win.about, "Hydraxian", 2) and Row(win.about, "weekly", 2) and Row(win.about, "Attunement to the Core", 2))
 for _, r in ipairs(win.about.data) do if r.tip then r.tip(GameTooltip) end end
 Row(win.about, "Duke Hydraxis", 2).onClick()
-local old = { J.QuestsIn, J.Quest, J.QuestState }
-J.QuestsIn = function(m) return m == "i409" and { 1, 2 } or {} end
-J.Quest = function(id) return { id = id, name = "Quest " .. id, level = 60, giver = { name = "Ann", map = 1411, x = 0.5, y = 0.5 } } end
+local old = { J.QuestsIn, J.Quest, J.QuestState, J.DungeonQuests }
+J.DungeonQuests = function(m) return m == 409 and { 1, 2 } or {} end
+J.Quest = function(id) return { id = id, name = "Quest " .. id, level = 60, needs = {}, rewards = {}, giver = { name = "Ann", map = 1411, x = 0.5, y = 0.5 } } end
 J.QuestState = function(id) if id == 1 then return "later", "Level 60" end return "ready" end
 Tab("quests"); assert(#win.quests.data == 2 and win.quests.data[1].cols[1] == "Quest 2"); win.quests.data[1].tip(GameTooltip); win.quests.data[1].onClick()
 J.QuestsIn, J.Quest, J.QuestState = nil, nil, nil; Tab("quests"); assert(#win.quests.data == 0)
-J.QuestsIn, J.Quest, J.QuestState = old[1], old[2], old[3]; Tab("quests")
+J.QuestsIn, J.Quest, J.QuestState, J.DungeonQuests = old[1], old[2], old[3], old[4]; Tab("quests")
 View("find"); assert(#win.found.data == 0 and win.finder:IsShown())
 win.what:SetText("choker of the fire"); win.what._scripts.OnTextChanged(win.what); T.run(1, 0.1)
 assert(#win.found.data >= 1 and win.found.data[1].id == 18814 and win.found.data[1].cols[2]:find("Ragnaros, Molten Core"))

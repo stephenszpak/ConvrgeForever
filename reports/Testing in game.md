@@ -132,6 +132,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 | Redesign, step 4 (live preview) | **Restart the game first: a new picture and code file.** The nine previews beside (or above) their settings, on and off; each looks like the real thing; the real one doesn't move or show samples; moving ones (swings, sweeps, five seconds) run smoothly; the sweeps stay inside the panel |
 | Redesign, step 5 (Modules page) | Rows line up; opening one; a feature's switch in a module that's off; what waits for a reload named at the bottom, and its Reload UI button; EllesmereUI's box at the top; the welcome on a first install |
 | Redesign, step 6 (Dungeons & Raids) | Upgrades first and tinted; sorting by each column; a boss's loot and back to all; other enemies; the picture behind the top; a boss's star when pointed at; Find Loot opening the place at the item; the first look while things are still being worked out |
+| Dungeon quests | **Restart the game first: a new file.** /cf dungeons, the Quests tab: Gnomeregan, Blackrock Depths and Scarlet Monastery - Library list what cities and zones give, only for that wing; Krol'dok Stronghold and the other new dungeons list new quests as "New Quest" with who takes them. Take one: its giver, side and status are known afterwards. Is a quest listed under a dungeon it has nothing to do with, or is one missing? The run panel shows your quests for the dungeon also when the log has them under a zone |
 | Recipes in the dungeon journal | **Restart the game first: a new file.** /cf dungeons, a dungeon, the Recipes tab beside Loot, also with a boss picked; "can learn", "later", "known" for your own professions; Find Loot with Slot set to Recipes; a recipe a boss drops that wasn't listed is there afterwards |
 | Redesign, step 7 (widgets) | Experience joined to the top bar, the tooltip on the thin line, splitting them with /cf move; the blessing bar in and out of combat, with each state, aura and seal in a fight; the flight card with a stop on the way, landing early |
 | New look | The window at its smallest size; the Escape menu with and without EllesmereUI; the character window with EllesmereUI's skin |
@@ -139,7 +140,7 @@ Afterwards: `/cf raid probe copy`, Ctrl-C, paste the text into the chat with Cla
 
 ## Known gaps, not bugs
 
-- Quests (up to 2,900), dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
+- New quests other than some 100 for dungeons, who gives those, dungeon entrances and bosses new to WoW Forever are learned as they're met. So are tier 1 and 2 and other gear the data lacks.
 - Which dungeon bosses drop the blue patterns comes from players' reports. Bosses nobody reported yet (most of the new dungeons, Blackrock Depths after Phalanx) are learned when one drops a recipe for you.
 - Anything marked `*` or "Classic" comes from WoW Classic and may differ.
 - Market prices and charts need three or more days of scans. Prices are kept per ruleset and side.
