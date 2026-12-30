@@ -132,8 +132,14 @@ function J.WorthText(id)
     return g.late and text .. W.C(GREY, " later") or text
 end
 
--- who: the names of all who drop it in the place shown, for a recipe that several do
-local function ItemTip(tt, id, hint, who)
+-- "3.7% *": how often a row's item drops
+local function Chance(row)
+    return (row.chance and (row.about and "~" or "") .. row.chance .. "%" or row.seen and ("seen %d"):format(row.seen) or "") .. (row.classic and " *" or "")
+end
+
+-- who: the names of all who drop it in the place shown, when several do. For gear also rows, what each of them drops
+-- it as, and place: then each has a line with its chance.
+local function ItemTip(tt, id, hint, who, rows, place)
     tt:SetItemByID(id)
     local g = gains[id]
     if g and g.why then tt:AddLine(g.why, 1, 0.45, 0.45, true) end
@@ -142,7 +148,20 @@ local function ItemTip(tt, id, hint, who)
     tt:AddLine(" ")
     local classic
     local list = X.Sources(id)
-    if who and #who > 1 then tt:AddLine("Drops here from " .. table.concat(who, ", ") .. ".", 0.9, 0.9, 0.9, true) end
+    if who and #who > 1 and rows then
+        tt:AddLine("Drops here from:", 1, 0.82, 0)
+        local told, others = {}, {}
+        for n, name in ipairs(who) do
+            told[name], classic = true, classic or rows[n].classic
+            tt:AddDoubleLine(name, Chance(rows[n]), 0.9, 0.9, 0.9, 0.9, 0.9, 0.9)
+        end
+        for _, s in ipairs(list) do
+            local boss = s.kind == "boss" and s.name and J.Boss(s.name)
+            local name = s.kind == "boss" and (boss and boss.name or s.name) or s.kind == "trash" and "Any mob"
+            if not (name and s.place == place and told[name]) then others[#others + 1] = s end
+        end
+        list = others
+    elseif who and #who > 1 then tt:AddLine("Drops here from " .. table.concat(who, ", ") .. ".", 0.9, 0.9, 0.9, true) end
     for n, s in ipairs(list) do
         if n <= 4 then tt:AddLine(X.SourceText(s), 1, 0.82, 0, true); classic = classic or s.classic end
     end
@@ -163,17 +182,16 @@ local function Shown(id)
     return not (feature:Opt("missing") and g.own)
 end
 
--- from: who or where it's from, slot: shown when there's a column for it
-local function ItemRow(row, from, slot, click, who)
+-- from: who or where it's from, slot: shown when there's a column for it; who, rows and place as for ItemTip
+local function ItemRow(row, from, slot, click, who, rows, place)
     local id = row.id
-    local chance = row.chance and (row.about and "~" or "") .. row.chance .. "%" or row.seen and ("seen %d"):format(row.seen) or ""
     local cols = { Star("item", id) .. ItemText(id, 22), W.C(SOFT, from) }
     if slot then cols[3] = slot end
-    cols[#cols + 1] = chance .. (row.classic and " *" or "")
+    cols[#cols + 1] = Chance(row)
     cols[#cols + 1] = J.WorthText(id)
     return {
         cols = cols, id = id, tint = Better(gains[id]) and TINT or nil, mark = win.item == id,
-        tip = function(tt) ItemTip(tt, id, click and "Click: open the dungeon. Shift-click: link.", who) end,
+        tip = function(tt) ItemTip(tt, id, click and "Click: open the dungeon. Shift-click: link.", who, rows, place) end,
         onClick = function()
             if Linked(id) then return end
             if click then click() else Flip("item", id) end
@@ -598,8 +616,9 @@ local LOOT_BY = { "item", "from", "slot", "drops", "you" }
 -- "Gahz'rilla", or "Gahz'rilla and 4 more"
 local function Names(who) return who[1] .. (#who > 1 and (" and %d more"):format(#who - 1) or "") end
 
--- One row for each thing somebody drops, of everybody or of who's picked. Recipes have a tab of their own, and one row
--- each: most bosses of a place drop the same ones. Second: the IDs of all there is.
+-- One row for each thing that drops, of everybody or of who's picked, however many drop it: gear then says "Multiple
+-- bosses" and the best chance, and its tooltip who they are. Recipes have a tab of their own. Second: the IDs of all
+-- there is.
 local function LootRows(i, tab)
     local only = tab == "recipes"
     local loot = J.Loot(i)
@@ -609,13 +628,15 @@ local function LootRows(i, tab)
         for _, row in ipairs(loot and loot[who] or {}) do
             ids[#ids + 1] = row.id
             if (win.boss == nil or win.boss == pick) and only == (X.Recipe(row.id) ~= nil) then
-                if of[row.id] then
-                    table.insert(of[row.id].who, name)
+                local e = of[row.id]
+                if e then
+                    e.who[#e.who + 1], e.rows[#e.rows + 1] = name, row
+                    e.mobs = e.mobs or pick == OTHERS
+                    if (row.chance or -1) > (e.row.chance or -1) then e.row = row end
                 elseif Shown(row.id) then
                     local _, item = ItemText(row.id)
-                    local e = { row = row, name = item, who = { name }, order = order, slot = SlotText(row.id) }
-                    found[#found + 1] = e
-                    if only then of[row.id] = e end
+                    e = { row = row, name = item, who = { name }, rows = { row }, mobs = pick == OTHERS, order = order, slot = SlotText(row.id) }
+                    found[#found + 1], of[row.id] = e, e
                 else hidden = hidden + 1 end
             end
         end
@@ -623,7 +644,13 @@ local function LootRows(i, tab)
     for _, b in ipairs(i.bosses) do Add(b.name, b.name, b.name) end
     for _, who in ipairs(Others(i)) do Add(who, who == "" and "Any mob" or who, OTHERS) end
     local sort, rows = win.sorts[tab], {}
-    for n, e in ipairs(Sort(found, sort.by, sort.up)) do rows[n] = ItemRow(e.row, Names(e.who), e.slot, nil, e.who) end
+    if not only then            -- by boss, these stand together after everybody's own
+        for _, e in ipairs(found) do if #e.who > 1 then e.order = order + 1 end end
+    end
+    for n, e in ipairs(Sort(found, sort.by, sort.up)) do
+        local from = #e.who > 1 and not only and (e.mobs and "Multiple sources" or "Multiple bosses") or Names(e.who)
+        rows[n] = ItemRow(e.row, from, e.slot, nil, e.who, not only and e.rows or nil, i.place)
+    end
     return rows, ids, loot ~= nil, hidden > 0 and "No loot matches your filters."
         or only and "No known recipes drop here."
         or win.boss and "No known loot yet." or "No data for this instance yet."

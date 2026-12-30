@@ -24,13 +24,46 @@ local all, luci, rag = Boss("All bosses"), Boss("Lucifron"), Boss("Ragnaros")
 assert(all == win.bossRows[1] and J.Face(luci.boss) and rag.back:IsShown() and not all.back:IsShown())
 luci:Click(); assert(win.boss == "Lucifron" and Row(win.loot, "Lucifron", 2) and not Row(win.loot, "Ragnaros", 2) and luci.back:IsShown())
 luci:GetScript("OnEnter")(luci); assert(luci.star:IsShown()); luci:GetScript("OnLeave")(luci); assert(not luci.star:IsShown())
-luci:Click(); assert(win.boss == nil and all.back:IsShown() and Row(win.loot, "Lucifron", 2) and Row(win.loot, "Ragnaros", 2), "a second click is all of them again")
+luci:Click(); assert(win.boss == nil and all.back:IsShown() and Row(win.loot, "Multiple bosses", 2) and Row(win.loot, "Ragnaros", 2), "a second click is all of them again")
 rag:Click(); all:Click(); assert(win.boss == nil); T.run(5, 0.05)
 
--- All of it once for each who drops it, whoever that is
-local loot, n = J.Loot(J.Instance("moltencore")), 0
-for _, list in pairs(loot) do n = n + #list end
+-- Each thing once, however many drop it: then its tooltip says who, and it shows the best chance
+local function Things(place)
+    local n, of = 0, {}
+    for who, list in pairs(J.Loot(place)) do for _, row in ipairs(list) do
+        if not X.Recipe(row.id) then
+            if not of[row.id] then n, of[row.id] = n + 1, {} end
+            table.insert(of[row.id], { who = who, chance = row.chance or -1 })
+        end
+    end end
+    return n, of
+end
+local n = Things(J.Instance("moltencore"))
 assert(#win.loot.data == n, #win.loot.data .. " of " .. n)
+do
+J.OpenJournal("scholomance"); T.run(20, 0.05)
+local n, of = Things(J.Instance("scholomance")); assert(#win.loot.data == n, #win.loot.data .. " of " .. n)
+local shared, seen
+for _, r in ipairs(win.loot.data) do
+    if #of[r.id] > 1 then
+        assert(r.cols[2]:find("Multiple"), r.cols[2]); shared = shared or r.cols[2]:find("Multiple bosses") and r
+        local best = -1; for _, d in ipairs(of[r.id]) do best = math.max(best, d.chance) end
+        if best > 0 then assert(r.cols[4]:find(best .. "%", 1, true), r.cols[4] .. " isn't " .. best) end
+    else assert(not r.cols[2]:find("Multiple")) end
+end
+assert(shared, "something several bosses drop")
+local lines, tt = {}, setmetatable({}, { __index = function() return function() end end })
+tt.AddLine = function(_, text) lines[#lines + 1] = text end; tt.AddDoubleLine = tt.AddLine
+shared.tip(tt)
+for _, d in ipairs(of[shared.id]) do
+    local times = 0; for _, line in ipairs(lines) do if line:find(d.who, 1, true) then times = times + 1 end end
+    assert(times == 1, d.who .. " is told " .. times .. " times")
+end
+Boss(of[shared.id][1].who):Click(); T.run(1, 0.05)
+for _, r in ipairs(win.loot.data) do if r.id == shared.id then seen = r.cols[2] end end
+assert(seen and seen:find(of[shared.id][1].who, 1, true), "one boss picked: by name")
+end
+J.OpenJournal("moltencore"); T.run(20, 0.05)
 -- The best first: upgrades with a tint, then what's not, with losses in grey, then yours, then what isn't for you
 local function Tier(r)
     local g = J.LootWorth(r.id)
@@ -61,7 +94,14 @@ head.buttons[4]:Click()
 local function Chance(r) return tonumber(r.cols[4]:match("^([%d%.]+)%%")) or -1 end
 for i = 2, n do assert(Chance(win.loot.data[i - 1]) >= Chance(win.loot.data[i])) end
 head.buttons[4]:Click(); assert(Chance(win.loot.data[1]) <= Chance(win.loot.data[n]))
-head.buttons[2]:Click(); assert(win.loot.data[1].cols[2]:find("Lucifron"), "in the order you meet them")
+head.buttons[2]:Click(); local order = {}; for k, b in ipairs(J.Instance("moltencore").bosses) do order[b.name] = k end
+local last = 0
+for _, r in ipairs(win.loot.data) do
+    local from = r.cols[2]:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local at = from:find("Multiple") and 1000 or order[from] or 999
+    assert(at >= last, "in the order you meet them, what several drop last"); last = at
+end
+assert(last == 1000)
 head.buttons[5]:Click(); InOrder(); head.buttons[5]:Click(); assert(Tier(win.loot.data[1]) >= Tier(win.loot.data[n])); head.buttons[5]:Click(); InOrder()
 -- Favorites come first
 local function Section(name) for _, s in ipairs(win.sections) do if s[1] == name then return s[2] end end end
@@ -115,9 +155,15 @@ for _, i in ipairs(J.Instances()) do
     for name, list in pairs(J.Loot(i) or {}) do if not known[name] and #list > 0 and not X.Recipe(list[1].id) and not place then place, who = i, name end end
 end
 J.OpenJournal(place.key); T.run(20, 0.05)
-local n = 0; for _, list in pairs(J.Loot(place)) do for _, row in ipairs(list) do if not X.Recipe(row.id) then n = n + 1 end end end; assert(#win.loot.data == n)
+local n = Things(place); assert(#win.loot.data == n)
 Boss("Trash Mobs"):Click(); assert(win.boss == "*" and #win.loot.data > 0 and #win.loot.data < n)
-assert(Row(win.loot, who == "" and "Any mob" or who, 2))
+who = who == "" and "Any mob" or who
+local named; for _, r in ipairs(win.loot.data) do
+    local tt = setmetatable({}, { __index = function() return function() end end })
+    tt.AddDoubleLine = function(_, name) named = named or name == who end
+    named = named or r.cols[2]:find(who, 1, true); r.tip(tt)
+end
+assert(named, who .. " is in a row or its tooltip")
 Boss("All bosses"):Click()
 -- By item, by part of a name, unknown; in the dungeon you're in
 assert(J.OpenJournal(18814) and win.boss == "Ragnaros"); assert(J.OpenJournal("mutanus") and win.name:GetText() == "Wailing Caverns")
