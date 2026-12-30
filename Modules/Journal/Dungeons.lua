@@ -257,15 +257,26 @@ function J.QuestCount(i)
         questCount.watching = true
         J.OnQuests(function() questCount = { watching = true } end)
     end
-    local c = questCount[i.map]
+    local c = questCount[i.key]
     if not c then
         c = { 0, 0 }
-        for _, id in ipairs(J.QuestsIn("i" .. i.map) or {}) do
-            local state = J.QuestState(id)
-            if state == "done" then c[1] = c[1] + 1 end
-            if state and state ~= "never" then c[2] = c[2] + 1 end
+        local twins = {}        -- new quests often come in two, one for each side, and which is whose isn't known at first
+        for _, id in ipairs(J.DungeonQuests(i.map, i.name)) do
+            local state, q = J.QuestState(id), J.Quest(id)
+            local same
+            if q and q.new and state ~= "never" then
+                same = q.name
+                if q.needs[1] then
+                    same = ""
+                    for _, need in ipairs(q.needs) do same = same .. (need.name or "") .. need.count .. "," end
+                end
+            end
+            local was = same and twins[same]
+            if state == "done" and was ~= "done" then c[1] = c[1] + 1 end
+            if state and state ~= "never" and not was then c[2] = c[2] + 1 end
+            if same and was ~= "done" then twins[same] = state end
         end
-        questCount[i.map] = c
+        questCount[i.key] = c
     end
     return c[1], c[2]
 end

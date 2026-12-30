@@ -23,6 +23,8 @@
 --   J.Carriers(itemID)       keys of who carries it
 --   J.QuestIsRow(id)         is it in the list or learned
 --   J.IsGrey(level)          too low to give experience
+--   J.DungeonQuests(map, name)  ids that send you into an instance, wherever they're from; name: only that wing (Best's name)
+--   q.new                    new in WoW Forever: who gives it and its side are only known once seen (DungeonQuests.lua)
 
 local _, CF = ...
 local J = CF.Journal
@@ -30,6 +32,8 @@ local T = setmetatable({}, { __index = function(_, k) return CF.Map[k] end })   
 local M = CF.modules.journal
 local Plain, D = CF.Plain, CF.QuestData
 local MAX_LEARNED = 1500
+local IN = CF.DUNGEON_QUESTS
+for zone, text in pairs(IN.NEW) do D.QUESTS[zone] = (D.QUESTS[zone] or "") .. text end
 
 local function Num(v) v = Plain(v); return type(v) == "number" and v or nil end
 local function Text(v) v = Plain(v); return type(v) == "string" and v ~= "" and v or nil end
@@ -228,6 +232,7 @@ local function Parse(id, line)
         needs = Needs(f[7]), before = {}, paths = {}, rewards = {}, classic = true, confirmed = true }
     q.enders = f[6] == "=" and q.givers or People(f[6])
     if q.level == 0 then q.level = nil end
+    if q.need == 0 then q.need = nil end
     for word in (f[8] or ""):gmatch("%S+") do
         local k, v = word:sub(1, 1), word:sub(2)
         if k == "A" or k == "H" then q.side = k
@@ -248,6 +253,7 @@ local function Parse(id, line)
         elseif k == "w" then q.rewards = IDs(v)
         elseif k == "y" then q.changed = true
         elseif k == "z" then q.confirmed = nil
+        elseif k == "N" then q.new, q.classic = true, nil
         elseif k == "p" then
             local seen = {}
             for path in v:gmatch("[^,]+") do
@@ -263,6 +269,10 @@ local function Parse(id, line)
     if type(q.zone) == "string" then q.dungeon = q.dungeon or not q.raid and not q.pvp or nil end
     q.giver = q.givers[1] or q.startItem and { item = q.startItem } or nil
     q.ender = q.enders[1]
+    if q.new and not q.ender then
+        local name, where = IN.WHO:match("%f[%d]" .. id .. "~([^~\n]*)~([^\n]*)")
+        q.ender = name and { name = name, where = where ~= "" and where or nil } or nil
+    end
     return q
 end
 
@@ -275,6 +285,11 @@ local function Merge(q, l)
     local giver, ender = Seen(l.giver), Seen(l.ender)
     if giver then q.giver = giver; q.givers = { giver } end
     if ender then q.ender = ender; q.enders = { ender } end
+    if q.new then
+        q.level, q.need, q.group, q.repeatable = l.level or q.level, l.need or q.need, l.group, l.again
+        if not q.side and l.side then q.side, q.sideSeen = l.side, true end
+        if l.rewards and #l.rewards > 0 then q.rewards = l.rewards end
+    end
 end
 
 function J.Quest(id)
@@ -326,6 +341,23 @@ function J.QuestsIn(map)
         inZone[map] = out
     end
     return inZone[map]
+end
+
+function J.DungeonQuests(map, name)
+    local out, seen, elsewhere = {}, {}, {}
+    local function Add(id) if not seen[id] then seen[id] = true; out[#out + 1] = id end end
+    for _, p in ipairs(CF.Best.Places()) do
+        if p.map == map then
+            for id in (IN.IN[p.name] or ""):gmatch("%d+") do
+                if not name or p.name == name then Add(tonumber(id)) else elsewhere[tonumber(id)] = true end
+            end
+        end
+    end
+    -- What's filed under the instance and not known to be about another wing.
+    for _, id in ipairs(J.QuestsIn("i" .. map)) do if not elsewhere[id] then Add(id) end end
+    for id, l in pairs(Learned()) do if l.inside == map and not elsewhere[id] then Add(id) end end
+    table.sort(out)
+    return out
 end
 
 function J.ZoneName(key)
@@ -519,7 +551,7 @@ function J.QuestState(id)
     if not q then return "later", "No data available" end
     local faction = Plain(UnitFactionGroup("player"))
     if q.side and faction and faction:sub(1, 1) ~= q.side then
-        if q.learned then return "later", ("Only seen by the %s so far"):format(q.side == "A" and "Alliance" or "Horde") end
+        if q.learned or q.sideSeen then return "later", ("Only seen by the %s so far"):format(q.side == "A" and "Alliance" or "Horde") end
         return "never", ("%s only"):format(q.side == "A" and "Alliance" or "Horde")
     end
     local class = select(2, UnitClass("player"))
@@ -531,6 +563,7 @@ function J.QuestState(id)
     end
     if q.leads and (Done(q.leads) or log[q.leads]) then return "never", ("Only leads to %s, which you already have"):format(J.QuestName(q.leads)) end
     if q.need and (Num(UnitLevel("player")) or 0) < q.need then return "later", ("Requires level %d"):format(q.need), q.need end
+    if q.new and not q.giver then return "later", "New in WoW Forever. Its quest giver isn't known yet" end
     if #q.paths > 0 then
         local ok, missing
         for _, path in ipairs(q.paths) do
@@ -587,6 +620,7 @@ function Check(list)
             l.giver, l.ender = CleanPerson(l.giver), CleanPerson(l.ender)
             l.seen = type(l.seen) == "number" and l.seen or 0
             if not (Whole(l.zone, 1e6) or type(l.zone) == "string" and l.zone:match("^i%d+$")) then l.zone = nil end
+            l.inside = Whole(l.inside, 1e6)
             local needs = {}
             for i, o in ipairs(type(l.needs) == "table" and l.needs or {}) do
                 if i > 12 then break end
@@ -664,11 +698,29 @@ local function Entry(id, title)
     return l
 end
 
+-- Little is known of it before it's been seen: not in the list, or there as new in WoW Forever.
+local function Fresh(id)
+    Index()
+    return not zoneOf[id] or Line(id):find(" N$") ~= nil
+end
+-- The instance whose name a quest stands under in the log.
+local function HeaderPlace(id)
+    local header
+    for i = 1, Num((C_QuestLog.GetNumQuestLogEntries())) or 0 do
+        local info = C_QuestLog.GetInfo(i)
+        if info and Plain(info.isHeader) then header = Text(info.title)
+        elseif info and header and Num(info.questID) == id then
+            for _, p in ipairs(CF.Best.Places()) do if header == p.name or header == J.ZoneName("i" .. p.map) then return p.map end end
+            return
+        end
+    end
+end
+
 local turned            -- the quest just handed in: { id, npc, at, had = { quests offered before } }
 local function Offered(id, title, p, level)
     if not id or id <= 0 then return end
     Index()
-    local new = not zoneOf[id]
+    local new = Fresh(id)
     if not new and (not p or KnownPerson((J.Quest(id) or {}).givers, p)) then return end
     local had = Learned()[id]
     local l = Entry(id, title)
@@ -741,7 +793,7 @@ local EVENTS = {
         if (Num(item) or 0) > 0 or shared then p = nil end
         Offered(id, title, p)
         local l = id and Learned()[id]
-        if l and zoneOf and not zoneOf[id] then
+        if l and Fresh(id) then
             local got = Rewards()
             if #got > 0 then l.rewards = got end
         end
@@ -753,7 +805,7 @@ local EVENTS = {
         if not id then return end
         C_Timer.After(1, function()
             Index()
-            if zoneOf[id] or not M.running then return end
+            if not Fresh(id) or not M.running then return end
             ReadLog()
             local e = log[id]
             if not e then return end
@@ -763,6 +815,7 @@ local EVENTS = {
             local tag = Ask(C_QuestLog, "GetQuestTagInfo", id)
             tag = tag and Num(tag.tagID)
             l.dungeon, l.raid, l.group = tag == 81 or nil, tag == 62 or nil, l.group or tag == 1 or nil
+            l.inside = HeaderPlace(id) or l.inside
             l.again = Ask(C_QuestLog, "IsRepeatableQuest", id) or nil
             if #e.objectives > 0 then
                 l.needs = {}
