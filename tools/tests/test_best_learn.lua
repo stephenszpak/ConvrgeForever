@@ -32,6 +32,7 @@ local n = 0; X.EachItem(1, function(i) if i.learned then n = n + 1 end end); ass
 -- Not: random gear, gear without stats, weak greens; a good green and a shield from the bags are
 C_Container.GetContainerNumSlots = function(b) return b == 0 and 5 or 0 end
 C_Container.GetContainerItemLink = function(_, i) return ({ L(900002, 25), L(900003), L(900004), L(900005), L(900006) })[i] end
+C_Container.GetContainerItemID = function(...) return tonumber((C_Container.GetContainerItemLink(...) or ""):match("item:(%d+)")) end
 T.fire("BAG_UPDATE_DELAYED"); T.run(6)
 X.SetSpec(nil); assert(not X.Item(900002) and not X.Item(900003) and not X.Item(900004) and X.Item(900005) and X.Item(900006).hand == "shield")
 -- What was written reads back the same

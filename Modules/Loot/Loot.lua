@@ -49,6 +49,17 @@ function L.EachStack(fn, bags)
     end
 end
 
+-- fn(itemID, bag, slot) for every stack in your bags; return true to stop. The game makes a new table for each
+-- stack EachStack looks at, so use this one where the ID is enough, above all for what runs at every loot.
+function L.EachID(fn)
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            local id = CF.Plain(C_Container.GetContainerItemID(bag, slot))
+            if id and fn(id, bag, slot) then return end
+        end
+    end
+end
+
 -- Is that same stack still there, and free to be moved?
 function L.Still(bag, slot, itemID, count)
     local info = C_Container.GetContainerItemInfo(bag, slot)

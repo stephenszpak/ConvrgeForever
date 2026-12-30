@@ -387,7 +387,11 @@ local function LearnOwn()
     if not Wanted() or InCombatLockdown() then return end
     LearnWorn("player")
     for bag = 0, NUM_BAG_SLOTS or 4 do
-        for i = 1, Plain(C_Container.GetContainerNumSlots(bag)) or 0 do X.Learn(C_Container.GetContainerItemLink(bag, i)) end
+        for i = 1, Plain(C_Container.GetContainerNumSlots(bag)) or 0 do
+            -- The link is only made for what hasn't been looked at: this runs at every loot
+            local id = Plain(C_Container.GetContainerItemID(bag, i))
+            if id and not tried[id] and not items[id] then X.Learn(C_Container.GetContainerItemLink(bag, i)) end
+        end
     end
 end
 CF.On("PLAYER_ENTERING_WORLD", function() C_Timer.After(10, LearnOwn) end)

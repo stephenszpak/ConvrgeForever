@@ -6,6 +6,7 @@ local K = B.Kept
 local bags, level = { { 6948, 1 } }, 60
 C_Container.GetContainerNumSlots = function(b) return b == 0 and 16 or 0 end
 C_Container.GetContainerItemInfo = function(b, s) local i = b == 0 and bags[s]; return i and { itemID = i[1], stackCount = i[2] } end
+C_Container.GetContainerItemID = function(b, s) local i = b == 0 and bags[s]; return i and i[1] end
 function UnitLevel() return level end
 local fed = "off"
 local class = "PRIEST"
