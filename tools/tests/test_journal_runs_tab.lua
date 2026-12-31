@@ -11,8 +11,8 @@ local jw = J.JournalWindow()
 assert(jw:IsShown() and jw.view == "runs" and w:GetParent() == jw.runs and w:IsVisible())
 assert(not ConvrgeForeverRuns:IsShown() and not jw.usable:IsShown(), "nothing on top of it")
 local tabs = jw.views.list
-tabs[3]:Click(); assert(not w:IsVisible() and jw.finder:IsShown() and jw.usable:IsShown())
-tabs[4]:Click(); assert(w:IsVisible() and not jw.finder:IsShown() and tabs[4].text:GetText() == "Your Runs")
+tabs[4]:Click(); assert(not w:IsVisible() and jw.finder:IsShown() and jw.usable:IsShown())
+tabs[5]:Click(); assert(w:IsVisible() and not jw.finder:IsShown() and tabs[5].text:GetText() == "Your Runs")
 jw:Hide(); J.OpenJournal(); assert(jw.view == "dungeons" and not w:IsVisible())
 dungeons:Set(false); J.OpenRuns(); assert(ConvrgeForeverRuns:IsShown() and w:IsVisible() and not jw:IsShown())
 
