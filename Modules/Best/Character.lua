@@ -283,6 +283,10 @@ local all = false       -- the tab with every stat
 local WIDTH = 233       -- as wide as the game's own list
 local TOP, FOOT = 78, 34
 
+-- A weight says nothing by itself, so it's put in the stat your role's weights are measured in: "1% dodge is worth as much
+-- as 11.3 stamina." With weights of your own that leave that stat out, your top stat takes its place.
+local MEASURE = { tank = "STA", healer = "HEAL", caster = "DMG", melee = "AP", ranged = "AP" }
+
 local function Read(f)
     if InCombatLockdown() or CF.IsSecret((UnitStat("player", 1))) then return kept end
     local k = { items = X.Worn("player"), stats = {} }
@@ -299,10 +303,15 @@ local function Read(f)
     table.sort(order, function(a, b) if weights[a] ~= weights[b] then return weights[a] > weights[b] end return a < b end)
     for i = 1, min(#order, f:Opt("many")) do
         local n, text = X.StatNow(order[i])
-        if text then k.stats[#k.stats + 1] = { order[i], text, weights[order[i]], n * weights[order[i]] } end
+        if text then k.stats[#k.stats + 1] = { order[i], text, weights[order[i]], n * weights[order[i]], n } end
     end
     k.most = 0
-    for _, s in ipairs(k.stats) do k.most = max(k.most, s[4]) end
+    local top
+    for _, s in ipairs(k.stats) do if s[4] > k.most then k.most, top = s[4], s[1] end end
+    k.measure = spec and MEASURE[spec.role]
+    if not (k.measure and (weights[k.measure] or 0) > 0) then k.measure = top end
+    k.measureWeight = weights[k.measure]
+    k.limits = k.spec and X.Caps and X.Caps(k.spec) or {}
     k.all = {}
     for _, stat in ipairs(X.STAT_ORDER or {}) do
         local n, text = X.StatNow(stat)
@@ -368,6 +377,25 @@ local function CapRow(c)
     end }
 end
 
+local function Small(stat) return (X.StatName(stat):gsub("^%u", string.lower)) end
+local function Amount(n) return One(n) == "0" and ("%.2f"):format(n) or One(n) end
+local function StatTip(tt, k, s)
+    local stat, text, weight, total = s[1], s[2], s[3], s[4]
+    local base, each = k.measure, k.measureWeight
+    if not base then return end
+    if stat == base then
+        return tt:AddLine(("The baseline for %s: your other stats are compared to it."):format(k.specName or "your spec"), 1, 1, 1, true)
+    end
+    local cap = (stat == "HIT" or stat == "EXP") and k.limits[stat] or nil      -- defense's is counted from gear alone
+    local over = cap and s[5] > cap[1]
+    tt:AddLine(("1%s %s is worth as much as %s %s%s."):format(text:find("%%$") and "%" or "", Small(stat), Amount(weight / each), Small(base),
+        cap and ", up to the cap" or ""), 1, 1, 1, true)
+    -- Past the cap a point does less, so the sum would promise too much
+    if total > 0 and not over then
+        tt:AddLine(("Your %s adds up to %s %s."):format(text, Amount(total / each), Small(base)), 1, 1, 1, true)
+    end
+end
+
 local function Rows(f, k)
     local rows = {}
     if InCombatLockdown() then rows[1] = { text = C(W.YELLOW, k and "In combat: showing earlier values" or "Updates after combat") } end
@@ -387,7 +415,7 @@ local function Rows(f, k)
         for _, s in ipairs(k.stats) do
             rows[#rows + 1] = { text = X.StatName(s[1]), value = s[2], bar = k.most > 0 and max(0, s[4] / k.most) or 0, tip = function(tt)
                 tt:AddLine(X.StatName(s[1]), 1, 0.82, 0)
-                tt:AddLine(("One point is worth %s to you."):format(One(s[3]) == "0" and ("%.2f"):format(s[3]) or One(s[3])), 1, 1, 1)
+                StatTip(tt, k, s)
             end }
         end
     end
