@@ -271,6 +271,7 @@ function RegisterStateDriver() end
 function UnregisterStateDriver() end
 function RegisterAttributeDriver() end
 function SetOverrideBindingClick() end
+function SetOverrideBinding() end
 function ClearOverrideBindings() end
 function GetBindingKey() end
 function GetBindingText(k) return k end
@@ -279,6 +280,9 @@ function IsShiftKeyDown() return T.shift end
 function IsControlKeyDown() return T.ctrl end
 function IsAltKeyDown() return T.alt end
 function IsMouseButtonDown() return false end
+function IsMouselooking() return false end
+function MouselookStart() end
+function MouselookStop() end
 function ReloadUI() T.reloaded = (T.reloaded or 0) + 1 end
 
 ---------------------------------------------------------------------------

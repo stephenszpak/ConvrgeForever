@@ -346,6 +346,8 @@ local function BuildSettings(p)
 
     add(Check(p, "Double right-click to cast", function() return db.doubleClick end,
         function(v) db.doubleClick = v end, "Requires an equipped fishing pole. Doesn't work in combat or while mounted."))
+    add(Check(p, "Cast key also catches", function() return db.catchKey end,
+        function(v) db.catchKey = v end, "While your line is out, the key loots the bobber instead of casting again."))
     add(Check(p, "Auto-apply lures", function() return db.autoLure end,
         function(v) db.autoLure = v end, "Applies a lure from your bags before casting if your pole has none."))
     add(Choice(p, "Lure choice", { { "best", "Best" }, { "smart", "Smart" } },
@@ -368,13 +370,17 @@ local function BuildSettings(p)
     local h = W.Header(p, "Keybinds")
     h:SetPoint("TOPLEFT", 330, 0)
     local kb = W.Text(p, 12, 0.7, 0.7, 0.7)
-    W.Span(kb, p, 330, 24, nil, 10)
+    W.Span(kb, p, 330, 48, nil, 10)
+    p.key = W.Text(p, 12)
+    W.Span(p.key, p, 330, 24, nil, 10)
     kb:SetText("|cffffffffBest|r uses your strongest lure. |cffffffffSmart|r uses the weakest one that prevents "
         .. "getaways.\nKeybinds: Options > Keybindings > AddOns.")
 end
 
 local function RefreshSettings(p)
     for _, w in ipairs(p.items) do if w.Refresh then w.Refresh() end end
+    local key = M.CastKey()
+    p.key:SetText("Cast key: " .. (key and C(GREEN, GetBindingText(key)) or C(RED, "Not set")))
 end
 
 

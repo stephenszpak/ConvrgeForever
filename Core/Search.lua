@@ -117,7 +117,7 @@ S.KEYWORDS = {
     ["fishing/session"] = { "catch log", "top catches", "fish per hour", "session stats" },
     ["fishing/extras"] = { "splash", "bobber", "volume", "sound", "auto loot", "fishing gear", "swap back", "louder" },
     ["fishing/settings"] = { "double-click cast", "double right-click", "auto lure", "casting", "swapping",
-        "pole swap", "fishing gear swap", "keybind", "display" },
+        "pole swap", "one key", "one button", "cast key", "catch", "fishing gear swap", "keybind", "display" },
 
     ["carrot/carrot"] = { "Carrot on a Stick", "mount", "mounted", "dismount", "trinket swap", "riding speed",
         "chat message on each swap" },

@@ -97,6 +97,7 @@ Replaces the standalone **StashCount** addon and imports its data.
 
 ### Fishing
 - Double right-click to cast; applies your best lure first if the pole has none
+- One key to fish with: it casts, and catches while your line is out
 - One key swaps between your fishing pole and fishing gear and your weapons and normal gear
 - Info line with zone, skill needed, your effective skill and lure timer
 - Zone guide for where you can fish without getaways, a catch log per subzone, and session stats
