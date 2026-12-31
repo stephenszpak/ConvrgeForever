@@ -730,6 +730,30 @@ function Way.Track(q)
     end
 end
 
+-- Whether what the game tracks is in the zone you're in. A quest counts where it's done, not where
+-- the way out of your zone is. True for things that are neither quest nor pin (your corpse).
+function Way.InZone()
+    local id, pin = Tracked(), nil
+    if not id then
+        pin = Plain(Ask("IsSuperTrackingUserWaypoint")) and GamePin()
+        if not pin then return true end
+    end
+    local here = T.Where()
+    if not here then return false end
+    local zone = T.ZoneOf(here) or here
+    if pin then
+        if (T.ZoneOf(pin.map) or pin.map) == zone then return true end
+        local c, n, w = T.ToWorld(pin.map, pin.x, pin.y)        -- put on a neighbor's map or the continent's
+        return c ~= nil and T.Nodes.InZone(zone, c, n, w)
+    end
+    local map = GetQuestUiMapID and Number(GetQuestUiMapID(id, true))      -- true: not its next step
+    if map and map > 0 then return (T.ZoneOf(map) or map) == zone end
+    for _, q in ipairs(C_QuestLog.GetQuestsOnMap and C_QuestLog.GetQuestsOnMap(zone) or {}) do
+        if Plain(q.questID) == id then return true end
+    end
+    return false
+end
+
 -- The game can track other things than quests and pins; those have a name of their own.
 function Way.Marked()
     local kind, K = Plain(Ask("GetHighestPrioritySuperTrackingType")), Enum.SuperTrackingType or {}

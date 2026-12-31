@@ -34,7 +34,8 @@ Everything below passes its automated tests, which run against a stand-in for th
 - [ ] In-world marker, alone: with a quest on the tracker, is the diamond over the right spot, with name and yards? Turn away: does it go to the edge with the arrow pointing the right way? Only ever one marker?
 - [ ] Click another quest in the tracker: the marker follows. Click it again to stop: it stays gone
 - [ ] With Waypoint arrow on, `/way 52 41`, then clear it: the marker goes to the waypoint, then back to your quest
-- [ ] No diamond at all? Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
+- [ ] Diamond and zones: track a quest in another zone, then `/way` a spot in another zone: no diamond, also at the screen's edge. Cross into that zone: it comes up. Still there inside a cave of the zone?
+- [ ] No diamond at all? (First see that you're in the quest's zone.) Run `/dump C_Navigation.GetFrame(), C_Navigation.HasValidScreenPosition(), C_Navigation.GetTargetState(), C_Navigation.GetDistance(), GetCVar("showInGameNavigation")`
 - [ ] Dungeons & Raids > Your Runs: opens in the same window, nothing on top of anything; with the Dungeon journal switch off, `/cf runs` opens a window of its own
 - [ ] Titles, tabs and columns have capitals and none is cut off, above all in narrow lists
 - [ ] Herbs, ore and chests: pins on a zone's map, none on the continent or world map

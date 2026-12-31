@@ -117,6 +117,11 @@ local function Tick(self, elapsed)
         or f:Opt("hideCombat") and InCombatLockdown() then
         return Gone(0.1)
     end
+    self.look = (self.look or 0) - elapsed
+    if not marker:IsShown() or self.look <= 0 then       -- a few times a second is enough
+        self.look = 0.2
+        if f:Opt("zone") and not Way.InZone() then return Gone(0.2) end
+    end
     local off = Plain(N.WasClampedToScreen()) == true
     local far, near = Number(N.GetDistance()), f:Opt("near")
     if off and not f:Opt("edge") or far and far <= near then return Gone(0.1) end
@@ -153,6 +158,7 @@ local feature = CF:NewFeature("map", {
         { key = "near", label = "Hide within (yards)", kind = "stepper", min = 0, max = 100, step = 5, big = 20, default = 10 },
         { key = "mouse", label = "Fade on mouseover", default = true },
         { key = "middle", label = "Fade at the center of the screen", default = false },
+        { key = "zone", label = "Hide in other zones", tip = "Only shows while you're in the same zone as the quest or waypoint.", default = true },
         { key = "hideCombat", label = "Hide in combat", default = false },
         { key = "nearest", label = "Track the nearest quest if none is selected", tip = "Selects the nearest quest in your "
             .. "tracker when you aren't tracking one.", default = true },

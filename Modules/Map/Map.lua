@@ -11,6 +11,7 @@
 --   T.ToMap(map, c, n, w)       x, y on that map (nil on another continent; can be outside 0-1)
 --   T.Yards(map, x, y)          how far the player is, then north and west difference in yards
 --   T.MapName(map)              its name
+--   T.ZoneOf(map)               the zone it belongs to (nil for a continent)
 --   T.Go(map, x, y, name, info) the one way to point somewhere: Waypoint.lua takes this over
 --   T.Command(word, fn, usage)  a word after /cf
 --   T.Layer(f, draw, options)   our own frame over the world map, for a feature; see below
@@ -115,6 +116,16 @@ function T.Yards(map, x, y)
     if not c or c ~= tc then return end
     local dn, dw = tn - n, tw - w
     return math.sqrt(dn * dn + dw * dw), dn, dw
+end
+
+-- The zone a map belongs to: a cave or a town may have a map of its own.
+function T.ZoneOf(map)
+    for _ = 1, 5 do
+        local info = map and C_Map.GetMapInfo(map)
+        if not info then return nil end
+        if info.mapType == 3 then return map end        -- 3: a zone (Enum.UIMapType.Zone)
+        map = Number(info.parentMapID)
+    end
 end
 
 function T.MapName(map)

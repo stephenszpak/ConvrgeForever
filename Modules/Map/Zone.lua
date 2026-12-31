@@ -213,16 +213,6 @@ end
 ---------------------------------------------------------------------------
 -- The panel for where you are
 ---------------------------------------------------------------------------
--- The zone a map belongs to: a cave or a town may have a map of its own.
-local function ZoneOf(map)
-    for _ = 1, 5 do
-        local info = map and C_Map.GetMapInfo(map)
-        if not info then return nil end
-        if info.mapType == ZONE then return map end
-        map = Number(info.parentMapID)
-    end
-end
-
 local preview = false
 local Update
 local function Again() Update() end
@@ -246,7 +236,7 @@ function Update()
     if want and not panel then MakePanel() end
     if panel then
         local map = want and not (f:Opt("combat") and fighting and not preview)
-            and not (IsInInstance and IsInInstance() and not preview) and ZoneOf(Number(C_Map.GetBestMapForUnit("player")))
+            and not (IsInInstance and IsInInstance() and not preview) and T.ZoneOf(Number(C_Map.GetBestMapForUnit("player")))
         if preview and want and not map then map = 1411 end
         if map then panel:Fill(map, Again) end
         panel:SetShown(map and true or false)
