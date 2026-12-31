@@ -149,13 +149,19 @@ T.Clock = Clock
 ---------------------------------------------------------------------------
 -- The card
 ---------------------------------------------------------------------------
--- Where it's going and when, a line with a mark for the next stop, and that stop with the button to land there.
+-- Where it's going and when; a bar with your side's wyvern or gryphon at its leading edge and a dot for every stop
+-- on the way; and the next stop with how many are left, or with the button to land there.
 local card
 local preview = false
-local SAMPLE = { ids = {}, names = { "Orgrimmar", "Kargath", "Thorium Point" }, passed = 1, at = 0 }
-local TIMES = { 0, 194, 250 }           -- the sample's, from now
+local SAMPLE = { ids = {}, names = { "Thunder Bluff", "Camp Taurajo", "Crossroads", "Orgrimmar", "Splintertree Post" },
+    passed = 2, at = 0 }
+local TIMES = { -160, -95, 40, 100, 145 }       -- the sample's, from now
 local PAD, FOOT = 12, 24
-local DIAMOND = "Interface\\AddOns\\ConvrgeForever\\Media\\Diamond"
+local DOT = "Interface\\AddOns\\ConvrgeForever\\Media\\Knob"
+local DARK = { 0.06, 0.08, 0.1 }
+-- The pair at the ends of the game's action bar. The left one looks right, the way the bar fills.
+local RIDER = { Alliance = "ui-hud-actionbar-gryphon-left-c60", Horde = "ui-hud-actionbar-wyvern-left-c60" }
+local RIDER_W, RIDER_H, RIDER_IN = 48, 28, 2     -- its size, and how far it stands into the bar
 
 local function Line(i)
     local l = card.lines[i]
@@ -168,19 +174,44 @@ local function Line(i)
     end
     return l
 end
+local function MarkTip(m)
+    GameTooltip:SetOwner(m, "ANCHOR_TOP")
+    GameTooltip:SetText(m.name, 1, 1, 1)
+    GameTooltip:AddLine(m.says, 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+end
 local function Mark(i)
     local m = card.marks[i]
     if not m then
-        m = card.over:CreateTexture(nil, "ARTWORK")
-        m:SetTexture(DIAMOND)
-        m:SetVertexColor(unpack(W.TEXT))
-        m.hole = card.over:CreateTexture(nil, "OVERLAY")
-        m.hole:SetTexture(DIAMOND)
-        m.hole:SetPoint("CENTER", m)
-        m.hole:SetVertexColor(0.06, 0.08, 0.1)
+        m = CreateFrame("Frame", nil, card.over)
+        m.rim = m:CreateTexture(nil, "ARTWORK")
+        m.rim:SetTexture(DOT)
+        m.rim:SetAllPoints()
+        m.core = m:CreateTexture(nil, "OVERLAY")
+        m.core:SetTexture(DOT)
+        m.core:SetPoint("CENTER")
+        m:EnableMouse(true)
+        m:SetMouseClickEnabled(false)
+        m:SetHitRectInsets(-4, -4, -4, -4)
+        m:SetScript("OnEnter", MarkTip)
+        m:SetScript("OnLeave", function() GameTooltip:Hide() end)
         card.marks[i] = m
     end
     return m
+end
+-- Solid white once you're past it, a ring in the accent color while it's ahead.
+local function Fill(m, passed)
+    local size, a = max(10, min(16, floor(card.line * 0.6 + 0.5))), card.accent
+    m:SetSize(size, size)
+    m.core:SetSize(size - (passed and 2 or 4), size - (passed and 2 or 4))
+    if passed then
+        m.rim:SetVertexColor(unpack(DARK))
+        m.core:SetVertexColor(1, 1, 1)
+    else
+        m.rim:SetVertexColor(a[1], a[2], a[3])
+        m.core:SetVertexColor(unpack(DARK))
+    end
+    m.passed = passed
 end
 
 local function Style()
@@ -188,10 +219,12 @@ local function Style()
     local look = D.Look()
     local size = timer:Opt("textSize") or 12
     card.width, card.line, card.size = timer:Opt("width") or 260, timer:Opt("height") or 6, size
+    card.accent = look.accent
     D.Paint(card, look, { 0, 0, 0, 0 })
     D.SetFont(card.name, look, size + 1)
     D.SetFont(card.time, look, size + 7)
     D.SetFont(card.next, look, size)
+    D.SetFont(card.left, look, size)
     D.Fill(card.bar, look)
     card.bar:SetStatusBarColor(look.accent[1], look.accent[2], look.accent[3], 1)
     card.bar:SetSize(card.width - 2 * PAD, card.line)
@@ -211,6 +244,8 @@ local function Build()
     card.name:SetWordWrap(false)
     card.next = W.Text(card, 12, unpack(W.TEXT2))
     card.next:SetWordWrap(false)
+    card.left = W.Text(card, 12, unpack(W.TEXT2))
+    card.left:SetJustifyH("RIGHT")
     card.bar = CreateFrame("StatusBar", nil, card)
     card.bar:SetStatusBarTexture(W.WHITE)
     card.bar:SetMinMaxValues(0, 1)
@@ -220,6 +255,9 @@ local function Build()
     card.over = CreateFrame("Frame", nil, card.bar)
     card.over:SetAllPoints()
     card.over:SetFrameLevel(card.bar:GetFrameLevel() + 2)
+    card.rider = card.over:CreateTexture(nil, "ARTWORK")
+    card.rider:SetAtlas(RIDER[UnitFactionGroup("player")] or RIDER.Horde)
+    card.rider:SetSize(RIDER_W, RIDER_H)
     card.land = W.Button(card, "Land there", 90, FOOT, function(b)
         if not (TaxiRequestEarlyLanding and UnitOnTaxi("player")) then return end
         TaxiRequestEarlyLanding()
@@ -254,13 +292,27 @@ local function Until(fl, stop, now)
     return whole and whole - since, timed
 end
 
+-- When a stop is reached, in seconds from take-off, on a flight that's been going for `gone` and has `left` to go.
+local function Reached(fl, stop, last, gone, left, now)
+    if fl == SAMPLE then return gone + TIMES[stop] end
+    local to = Until(fl, stop, now)
+    if stop <= fl.passed then
+        return min(gone, fl.reached and fl.reached[stop] or to and gone + to or gone * (stop - 1) / fl.passed)
+    end
+    -- Its share of what's left, so that it's never behind you or past the end when the guesses don't add up.
+    local on = Estimate(fl.ids, stop, last)
+    to = to and max(0, to)
+    if not (to and on and to + on > 0) then to, on = stop - fl.passed, last - stop end
+    return gone + max(0, left) * to / (to + on)
+end
+
 function T.DrawFlight()
     if not card then return end
     local fl = flight or preview and SAMPLE
     local stray = not flight and not preview and watch and watch.stray     -- in the air, route unknown
     if not fl and not (stray and early.active) then card:Hide() return end
     local now, y = GetTime(), PAD
-    local last = fl and (fl.asked or #fl.names)
+    local last, marks = fl and (fl.asked or #fl.names), 0
     local on = timer.active and fl and true or false
     local function When(i)
         if fl == SAMPLE then return TIMES[i], false end
@@ -268,8 +320,8 @@ function T.DrawFlight()
     end
 
     for _, w in ipairs({ card.name, card.time, card.bar }) do w:SetShown(on) end
+    card.left:Hide()
     for _, l in ipairs(card.lines) do l:Hide(); l.time:Hide() end
-    for _, m in ipairs(card.marks) do m:Hide(); m.hole:Hide() end
     -- The next stop, unless that's where it ends anyway
     local stop = fl and (fl.asked or fl.passed + 1)
     if stop and not fl.asked and stop >= #fl.names then stop = nil end
@@ -280,24 +332,33 @@ function T.DrawFlight()
         card.name:SetWidth(max(20, card.width - 2 * PAD - 8 - card.time:GetUnboundedStringWidth()))
         local gone = fl == SAMPLE and 160 or now - fl.at
         local whole = left and gone + left
-        card.bar:SetValue(whole and whole > 0 and max(0, min(1, 1 - max(0, left) / whole)) or 0)
-        y = 9 + card.size + 7 + 7
+        local long = card.width - 2 * PAD
+        local done = whole and whole > 0 and max(0, min(1, 1 - max(0, left) / whole)) or 0
+        card.bar:SetValue(done)
+        y = 9 + card.size + 10 + RIDER_H - RIDER_IN
         card.bar:ClearAllPoints()
         card.bar:SetPoint("TOPLEFT", PAD, -y)
         y = y + card.line
-        if stop and whole and whole > 0 then
-            local when = When(stop)
-            if when then
-                local m, size = Mark(1), max(14, card.line + 9)
-                m:SetSize(size, size)
-                m.hole:SetSize(size - 5, size - 5)
-                m:ClearAllPoints()
-                m:SetPoint("CENTER", card.bar, "LEFT", (card.width - 2 * PAD) * max(0, min(1, (gone + when) / whole)), 0)
-                m:Show(); m.hole:Show()
-            end
+        -- At the leading edge, but never off the card
+        local room = RIDER_W / 2 - PAD + 2
+        card.rider:ClearAllPoints()
+        card.rider:SetPoint("BOTTOM", card.bar, "TOPLEFT", max(room, min(long - room, long * done)), -RIDER_IN)
+        for i = 2, whole and whole > 0 and last - 1 or 0 do
+            local m, passed = Mark(i - 1), i <= fl.passed
+            Fill(m, passed)
+            m:ClearAllPoints()
+            m:SetPoint("CENTER", card.bar, "LEFT", long * max(0, min(1, Reached(fl, i, last, gone, left, now) / whole)), 0)
+            local when, known = When(i)
+            m.name = Short(fl.names[i])
+            m.says = passed and "Passed" or when and "In " .. (known and "" or "~") .. Clock(when) or "Ahead"
+            m:Show()
+            if GameTooltip:IsOwned(m) then MarkTip(m) end
+            marks = i - 1
         end
         y = y + 10
     end
+
+    for i = marks + 1, #card.marks do card.marks[i]:Hide() end
 
     -- With nothing but the end ahead there's nowhere to land early.
     local asked = fl and fl.asked or not fl and card.land.asked
@@ -308,7 +369,6 @@ function T.DrawFlight()
     if stop or not fl then
         local when, timed
         if stop then when, timed = When(stop) end
-        card.next:SetText(not stop and "Next stop" or Short(fl.names[stop]) .. (when and " in " .. (timed and "" or "~") .. Clock(when) or ""))
         local b = asked and card.landing or card.land
         b:SetWidth(math.ceil(b.text:GetUnboundedStringWidth()) + 22)
         b:ClearAllPoints()
@@ -316,7 +376,21 @@ function T.DrawFlight()
         local high = land and FOOT or card.size + 2
         card.next:ClearAllPoints()
         card.next:SetPoint("LEFT", card, "TOPLEFT", PAD, -y - high / 2)
-        card.next:SetWidth(card.width - 2 * PAD - (land and b:GetWidth() + 8 or 0))
+        local ahead, wide = on and not land and last - stop or 0, card.width - 2 * PAD
+        if ahead > 0 then
+            card.left:SetText(ahead == 1 and "1 stop left" or ahead .. " stops left")
+            card.left:ClearAllPoints()
+            card.left:SetPoint("RIGHT", card, "TOPRIGHT", -PAD, -y - high / 2)
+            card.left:Show()
+            wide = wide - card.left:GetUnboundedStringWidth() - 8
+        elseif land then
+            wide = wide - b:GetWidth() - 8
+        end
+        -- With its time where that fits; the dot's tooltip has it too.
+        local text = stop and "Next stop: " .. Short(fl.names[stop]) or "Next stop"
+        card.next:SetText(when and text .. " " .. (timed and "" or "~") .. Clock(when) or text)
+        if when and card.next:GetUnboundedStringWidth() > wide then card.next:SetText(text) end
+        card.next:SetWidth(wide)
         y = y + high + 8
     end
     -- The ones after it
@@ -368,6 +442,8 @@ local function Passing(now)
     local d = sqrt((node.n - n) ^ 2 + (node.w - w) ^ 2)
     if flight.closest and d > flight.closest + 1 and flight.closest < NEAR then
         flight.passed, flight.passedAt, flight.closest = flight.passed + 1, now, nil
+        flight.reached = type(flight.reached) == "table" and flight.reached or {}
+        flight.reached[flight.passed] = now - flight.at     -- where its dot stays
     else
         flight.closest = min(d, flight.closest or d)
     end
@@ -390,6 +466,7 @@ local function Check()
             flight.at, flight.reloaded, flight.closest = now - age, true, nil
             flight.passed = type(old.passed) == "number" and min(old.passed, #old.ids - 1) or 1
             flight.passedAt = nil
+            if type(old.reached) ~= "table" then flight.reached = nil end
         else
             M.char.flight, watch.stray = nil, true
         end
