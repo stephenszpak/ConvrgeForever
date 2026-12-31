@@ -1,5 +1,6 @@
 -- Fishing module (formerly the FishFriend addon).
 --   * Double right-click to cast (applies your best lure first if the pole has none)
+--   * One key that casts, and catches while your line is out
 --   * Keybind / slash command to swap between fishing pole and your weapons
 --   * Small info line: zone, skill needed, your effective skill, lure timer
 --   * /ff where  - zones you can fish without getaways at your skill
@@ -15,6 +16,7 @@ local M = CF:NewModule("fishing", {
     settings = { infoPos = "point" },
     defaults = {
         doubleClick = true,
+        catchKey    = true,     -- the cast key catches while your line is out
         autoLure    = true,
         lureMode    = "best",   -- "best" = strongest usable lure, "smart" = smallest lure that prevents getaways
         showInfo    = true,
@@ -48,8 +50,17 @@ end
 
 -- returns active (bool), msLeft
 local function LureActive()
+    if not PoleEquipped() then return false end
+    if C_Item.GetWeaponEnchantInfo and Enum.WeaponSlot then
+        for _, e in ipairs(C_Item.GetWeaponEnchantInfo(Enum.WeaponSlot.MainHand) or {}) do
+            if CF.Plain(e.hasEnchant) then return true, CF.Plain(e.timeLeft) end
+        end
+        return false
+    end
+    -- The old call is only there while the game loads its deprecated functions.
+    if not GetWeaponEnchantInfo then return false end
     local has, ms = GetWeaponEnchantInfo()
-    return (has and PoleEquipped()) and true or false, ms
+    return has and true or false, ms
 end
 
 -- returns base rank, modifier (pole + lure + gear), name   (nil if Fishing not learned)
@@ -64,6 +75,16 @@ local function FishingSpellName()
     local _, _, name = GetFishingSkill()
     return name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(7620)) or "Fishing"
 end
+
+-- Is this the player starting or ending a cast of the fishing line?
+local function MyLine(unit, spellID)
+    if CF.Plain(unit) ~= "player" then return false end
+    spellID = CF.Plain(spellID)
+    local get = C_Spell and C_Spell.GetSpellName
+    local name = spellID and get and get(spellID)
+    return name ~= nil and (name == FishingSpellName() or name == get(7620))
+end
+local lineOut = false
 
 local function BagIDs()
     local last = NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4
@@ -159,7 +180,7 @@ local function BestPoleInBags()
 end
 
 ---------------------------------------------------------------------------
--- Secure cast button (double-click and optional keybind)
+-- Secure cast button (the keybind)
 ---------------------------------------------------------------------------
 local castBtn = CreateFrame("Button", "ConvrgeFishCastButton", UIParent, "SecureActionButtonTemplate")
 castBtn:SetSize(1, 1)
@@ -191,52 +212,146 @@ castBtn:SetScript("PreClick", function(self)
     if db and not InCombatLockdown() then self:SetAttribute("macrotext", BuildCastMacro()) end
 end)
 
--- Double-click: after a quick right-click on the world, BUTTON2 is bound to the
--- cast button for a short window, so a second right-click casts.
-local DOUBLE_CLICK_WINDOW = 0.4
+---------------------------------------------------------------------------
+-- Double right-click
+---------------------------------------------------------------------------
+-- The right button is ours only from the second press of a double-click to its release, so a
+-- single click and turning the camera stay the game's. It casts on the release: whether the
+-- game hands us the whole press or only its end, exactly one click comes through. A second
+-- press that's held turns the camera instead.
+local DOUBLE_CLICK, HOLD = 0.5, 0.25    -- seconds from press to press; longer than HOLD isn't a click
+local SAME_SPOT = 20                    -- how far the cursor may move between the two
+
+local clickBtn = CreateFrame("Button", "ConvrgeFishClickButton", UIParent, "SecureActionButtonTemplate")
+clickBtn:SetSize(1, 1)
+clickBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 0, 0)
+clickBtn:EnableMouse(false)
+clickBtn:RegisterForClicks("AnyUp", "AnyDown")
+clickBtn:SetAttribute("useOnKeyDown", false)
+clickBtn:SetAttribute("type", "macro")
+clickBtn:SetAttribute("macrotext", "")
+
 local bindOwner = CreateFrame("Frame")
-local bindingArmed, armToken = false, 0
-local rightDownAt, rightDownOK = 0, false
-local lastCastAt = 0
+local armed, press = false, 0           -- press: which second press this is, for its timers
+local pressedAt, clickedAt, clickX, clickY
 
 local function Disarm()
-    if bindingArmed and not InCombatLockdown() then
+    if armed and not InCombatLockdown() then
+        armed = false
         ClearOverrideBindings(bindOwner)
-        bindingArmed = false
     end
 end
 
-castBtn:SetScript("PostClick", function(_, _, down)
-    -- Clear once the click has actually fired (down or up depending on the CVar).
-    if down == GetCVarBool("ActionButtonUseKeyDown") then
-        lastCastAt = GetTime()
-        Disarm()
-    end
+clickBtn:SetScript("PreClick", function(self, _, down)
+    if InCombatLockdown() then return end
+    self:SetAttribute("macrotext", armed and not down and BuildCastMacro() or "")
 end)
+clickBtn:SetScript("PostClick", function(self, _, down)
+    if down then return end
+    -- The game may have begun turning before the press became ours, and won't hear its end.
+    if armed and IsMouselooking() then MouselookStop() end
+    if not InCombatLockdown() then self:SetAttribute("macrotext", "") end
+    Disarm()
+end)
+
+-- The camera turn of a held second press, which the game didn't get.
+local turner = CreateFrame("Frame")
+turner:Hide()
+turner:SetScript("OnUpdate", function(self)
+    if IsMouseButtonDown("RightButton") then return end
+    self:Hide()
+    MouselookStop()
+end)
+
+local function Arm()
+    SetOverrideBindingClick(bindOwner, true, "BUTTON2", "ConvrgeFishClickButton", "RightButton")
+    armed = true
+    press = press + 1
+    local mine = press
+    C_Timer.After(HOLD, function()
+        if not armed or mine ~= press then return end
+        Disarm()
+        if IsMouseButtonDown("RightButton") and not IsMouselooking() then
+            MouselookStart()
+            turner:Show()
+        end
+    end)
+end
+
+-- Could a right-click here be meant for the water?
+local function OnWater()
+    return db.doubleClick and not InCombatLockdown() and PoleEquipped() and not IsMounted()
+        and not UnitExists("mouseover") and not IsMouseButtonDown("LeftButton")
+        and (CF.Plain(GetUnitSpeed("player")) or 0) == 0
+        and not (lineOut and GameTooltip:IsShown())     -- the bobber: clicking it twice mustn't cast again
+end
 
 local function HookDoubleClick()
-WorldFrame:HookScript("OnMouseDown", function(_, button)
-    if button ~= "RightButton" then return end
-    rightDownAt = GetTime()
-    rightDownOK = db.doubleClick and not InCombatLockdown() and PoleEquipped()
-        and not IsMounted() and not UnitExists("mouseover")
-end)
-
-WorldFrame:HookScript("OnMouseUp", function(_, button)
-    if button ~= "RightButton" or not rightDownOK then return end
-    rightDownOK = false
-    if GetTime() - rightDownAt > 0.3 then return end   -- was a camera drag, not a click
-    if GetTime() - lastCastAt < 0.5 then return end     -- this click was the cast itself
-    if InCombatLockdown() then return end
-    castBtn:SetAttribute("macrotext", BuildCastMacro())
-    SetOverrideBindingClick(bindOwner, true, "BUTTON2", "ConvrgeFishCastButton")
-    bindingArmed = true
-    armToken = armToken + 1
-    local token = armToken
-    C_Timer.After(DOUBLE_CLICK_WINDOW, function()
-        if token == armToken then Disarm() end
+    WorldFrame:HookScript("OnMouseDown", function(_, button)
+        if button ~= "RightButton" then clickedAt = nil return end
+        local now, x, y = GetTime(), GetCursorPosition()
+        local second = clickedAt and now - clickedAt <= DOUBLE_CLICK
+            and math.abs(x - clickX) <= SAME_SPOT and math.abs(y - clickY) <= SAME_SPOT
+        pressedAt, clickedAt = nil, nil
+        if not OnWater() then return end
+        if second then Arm() else pressedAt, clickX, clickY = now, x, y end
     end)
-end)
+    WorldFrame:HookScript("OnMouseUp", function(_, button)
+        if button ~= "RightButton" then return end
+        if pressedAt and GetTime() - pressedAt <= HOLD then clickedAt = pressedAt end
+        pressedAt = nil
+    end)
+end
+
+---------------------------------------------------------------------------
+-- One key: it casts, and while your line is out it's the game's Interact Key
+---------------------------------------------------------------------------
+-- The game only finds the bobber with these settings, so they're held while the line is out.
+-- What they were is saved first: db.interactSaved[cvar] = { was, set }.
+local CAST_KEY = "CLICK ConvrgeFishCastButton:LeftButton"
+local INTERACT = { SoftTargetInteract = 3, SoftTargetInteractRange = 30, SoftTargetInteractArc = 2 }
+local catchOwner = CreateFrame("Frame")
+local lineToken = 0
+
+local function RestoreInteract(store)
+    local saved = store.interactSaved
+    if type(saved) ~= "table" then return end
+    for cvar, s in pairs(saved) do
+        if tonumber(GetCVar(cvar)) == s.set then SetCVar(cvar, s.was) end   -- else you changed it yourself
+    end
+    store.interactSaved = nil
+end
+
+local function CatchOff()
+    lineToken = lineToken + 1
+    if InCombatLockdown() then return end       -- it was let go as the fight began
+    ClearOverrideBindings(catchOwner)
+    RestoreInteract(db)
+end
+
+local function CatchOn()
+    lineToken = lineToken + 1
+    if not db.catchKey or InCombatLockdown() then return end
+    local keys = { GetBindingKey(CAST_KEY) }
+    if #keys == 0 then return end
+    if not db.interactSaved then
+        db.interactSaved = {}
+        for cvar, v in pairs(INTERACT) do
+            local was = GetCVar(cvar)
+            if tonumber(was) and tonumber(was) < v then
+                db.interactSaved[cvar] = { was = was, set = v }
+                SetCVar(cvar, v)
+            end
+        end
+    end
+    for _, key in ipairs(keys) do SetOverrideBinding(catchOwner, true, key, "INTERACTTARGET") end
+end
+
+-- A moment's wait, so the press that catches can't cast as well.
+local function LineIn()
+    lineOut = false
+    local mine = lineToken
+    C_Timer.After(0.3, function() if mine == lineToken then CatchOff() end end)
 end
 
 ---------------------------------------------------------------------------
@@ -787,7 +902,7 @@ end
 -- Keybinding labels (Options > Keybindings > AddOns > ConvrgeForever)
 BINDING_HEADER_CONVRGEFOREVER = "ConvrgeForever"
 _G["BINDING_NAME_CLICK ConvrgeFishSwapButton:LeftButton"] = "Fishing: swap pole / weapons"
-_G["BINDING_NAME_CLICK ConvrgeFishCastButton:LeftButton"] = "Fishing: cast (applies lure if needed)"
+_G["BINDING_NAME_CLICK ConvrgeFishCastButton:LeftButton"] = "Fishing: cast and catch"
 
 ---------------------------------------------------------------------------
 -- Events
@@ -844,7 +959,8 @@ function M:OnLogin()
 
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "ZONE_CHANGED",
         "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED", "LOOT_OPENED",
-        "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED" }) do
+        "UI_ERROR_MESSAGE", "UI_INFO_MESSAGE", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
+        "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_STOP", "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT" }) do
         ev:RegisterEvent(e)
     end
 end
@@ -881,8 +997,20 @@ ev:SetScript("OnEvent", function(self, event, ...)
         if message == ERR_FISH_ESCAPED then OnFishEscaped() end
 
     elseif event == "PLAYER_REGEN_DISABLED" then
-        -- Last chance before lockdown: drop any armed double-click binding.
+        -- Last chance before lockdown: let go of the mouse button and the key.
         Disarm()
+        CatchOff()
+
+    elseif event == "UNIT_SPELLCAST_CHANNEL_START" then
+        local unit, _, spellID = ...
+        if MyLine(unit, spellID) then lineOut = true; CatchOn() end
+
+    elseif event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+        if lineOut and CF.Plain((...)) == "player" then LineIn() end
+
+    elseif event == "PLAYER_LEAVING_WORLD" or event == "PLAYER_LOGOUT" then
+        lineOut = false
+        CatchOff()
 
     elseif event == "PLAYER_REGEN_ENABLED" then
         UpdateSwapButton()
@@ -910,15 +1038,6 @@ CF:NewFeature("fishing", {
     key = "gearFirst", label = "Equip fishing gear on Cast", page = "extras",
     tip = "If your pole isn't equipped, the first press swaps to your fishing gear. Press again to cast.",
 })
-
--- Is this the player starting or ending a cast of the fishing line?
-local function MyLine(unit, spellID)
-    if CF.Plain(unit) ~= "player" then return false end
-    spellID = CF.Plain(spellID)
-    local get = C_Spell and C_Spell.GetSpellName
-    local name = spellID and get and get(spellID)
-    return name ~= nil and (name == FishingSpellName() or name == get(7620))
-end
 
 CF:NewFeature("fishing", {
     key = "gearBack", label = "Swap back when you stop fishing", page = "extras",
@@ -1024,11 +1143,11 @@ CF:NewFeature("fishing", {
     Disable = LineIn,
 })
 
--- Volumes left over from a session that ended with the line out go back at login,
+-- Settings left over from a session that ended with the line out go back at login,
 -- even when the feature or the whole module is off now.
 CF.On("PLAYER_LOGIN", function()
     local saved = ConvrgeForeverDB and ConvrgeForeverDB.fishing
-    if saved then RestoreSound(saved) end
+    if saved then RestoreSound(saved); RestoreInteract(saved) end
 end)
 
 ---------------------------------------------------------------------------
@@ -1049,4 +1168,5 @@ M.SessionNumbers  = SessionNumbers
 M.NewSession      = NewSession
 M.SwapNow         = SwapNow
 M.UpdateInfo      = UpdateInfo
+M.CastKey         = function() return (GetBindingKey(CAST_KEY)) end
 M.ResetInfoPos    = ResetInfoPos
