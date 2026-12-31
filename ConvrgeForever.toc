@@ -219,6 +219,8 @@ Modules\Journal\QuestList.lua
 Modules\Journal\QuestMarks.lua
 Modules\Journal\DungeonData.lua
 Modules\Journal\Dungeons.lua
+Modules\Journal\PvPData.lua
+Modules\Journal\PvPGear.lua
 Modules\Journal\DungeonWindow.lua
 Modules\Journal\DungeonTips.lua
 Modules\Journal\Runs.lua

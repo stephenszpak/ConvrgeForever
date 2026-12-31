@@ -1,9 +1,11 @@
 -- Journal: the window of dungeons and raids (/cf dungeons, and a key binding), and the ones of a zone beside its map.
 -- It opens on a card for every place, the ones for your level first. A card opens the place: its bosses on the left,
 -- and one table of all its loot, the best for you first, quests and the rest of what there is to know on the right.
--- A boss picked on the left leaves only its loot in the table.
+-- A boss picked on the left leaves only its loot in the table. The PvP tab is the same for what Honor, ranks and
+-- battleground reputations buy (PvPGear.lua).
 --
---   J.OpenJournal(what)     opens it on a dungeon (its key or name), a boss's name, or what drops an item (its ID);
+--   J.OpenJournal(what)     opens it on a dungeon (its key or name), a boss's name, or what drops an item (its ID),
+--                           "pvp" for the PvP gear;
 --                           nil: as it was. false, and the settings, while the window is switched off
 --   J.JournalWindow()       for tests
 --
@@ -89,7 +91,8 @@ local function Judge(id)
     if recipe then return JudgeRecipe(id, recipe) end
     local spec = X.Spec()
     local ok, why, kind = X.Usable(id, spec)
-    local g = { own = X.Have(id) }
+    local pvp = J.PvPItem(id)
+    local g = { own = X.Have(id) or pvp and pvp.twin and X.Have(pvp.twin) or false }
     if not ok then g.why, g.late = why, kind == "level" or kind == "skill" end
     if (ok or g.late) and spec then
         local c = X.Compare(id, spec)
@@ -147,7 +150,16 @@ local function ItemTip(tt, id, hint, who, rows, place)
     if g and g.unknown then tt:AddLine("Has an effect we can't score.", 0.6, 0.6, 0.6, true) end
     tt:AddLine(" ")
     local classic
-    local list = X.Sources(id)
+    local list, pvp = X.Sources(id), J.PvPItem(id)
+    if pvp then
+        local needs, cost = J.PvPNeeds(pvp), J.PvPCost(pvp, true)
+        tt:AddLine(pvp.group.name .. (needs and ", requires " .. needs or ""), 1, 0.82, 0)
+        if cost then tt:AddLine("Costs " .. cost .. ".", 0.9, 0.9, 0.9, true) end
+        tt:AddLine(pvp.group.where .. ".", 0.9, 0.9, 0.9, true)
+        local others = {}
+        for _, s in ipairs(list) do if s.kind ~= "pvp" and not s.bg then others[#others + 1] = s end end
+        list = others
+    end
     if who and #who > 1 and rows then
         tt:AddLine("Drops here from:", 1, 0.82, 0)
         local told, others = {}, {}
@@ -208,13 +220,14 @@ local function Rank(g)
     if Better(g) then return 1 end
     return (g.late or g.recipe) and 2 or 3
 end
--- Sorts { row, name, from, order (of who has it), slot } by a column: "item", "from", "slot", "drops" or "you".
+-- Sorts { row, name, from, order (of who has it), slot } by a column: "item", "from", "slot", "drops", "cost" or "you".
 local function Sort(list, by, up)
     local function Key(e)
         if by == "item" then return e.name
         elseif by == "from" then return e.order
         elseif by == "slot" then return e.slot
-        elseif by == "drops" then return -(e.row.chance or -1) end
+        elseif by == "drops" then return -(e.row.chance or -1)
+        elseif by == "cost" then return e.row.honor or math.huge end
     end
     table.sort(list, function(a, b)
         local x, y = Key(a), Key(b)
@@ -669,6 +682,107 @@ function DrawLoot()
 end
 
 ---------------------------------------------------------------------------
+-- PvP gear
+---------------------------------------------------------------------------
+local PVP = { LOOT[1], { 176, "LEFT" }, LOOT[3], { 124, "RIGHT" }, LOOT[5] }
+local PVP_BY = { "item", "from", "slot", "cost", "you" }
+local pvpRead           -- taking all of it apart for the first time is done a little at a time
+
+-- "Rank 13, level 60"
+local function PvPFrom(row)
+    local it, needs = X.Describe(row.id), J.PvPNeeds(row)
+    local level = it and (it.need or 0) > 1 and "level " .. it.need or nil
+    return needs and (level and needs .. ", " .. level or needs) or level and "Level " .. it.need or ""
+end
+local function PvPRow(row, from, slot, click)
+    local r = ItemRow(row, from, slot, click)
+    r.cols[slot and 4 or 3] = J.PvPCost(row) or W.C(SOFT, "gold")
+    return r
+end
+
+local function NewGroup(body, n)
+    local r = CreateFrame("Button", nil, body)
+    r.back = W.ShadeTexture(r, 0.12)
+    r.back:SetAllPoints()
+    r.name = W.Text(r, 13)
+    r.sub = W.Text(r, 12, unpack(W.FAINT))
+    local hl = r:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetColorTexture(1, 1, 1, 0.05)
+    r:SetScript("OnClick", function(self)
+        win.pvpGroup, win.item = win.pvpGroup ~= self.pick and self.pick or nil, nil
+        win.pvp.offset = 0
+        Draw()
+    end)
+    win.pvpRows[n] = r
+    return r
+end
+local function DrawGroups()
+    local y, n, every = 0, 0, {}
+    local function Add(pick, name, sub, high)
+        n = n + 1
+        local r = win.pvpRows[n] or NewGroup(win.pvpSide.body, n)
+        r.pick = pick
+        r:SetHeight(high)
+        r:SetPoint("TOPLEFT", 0, -y)
+        r:SetPoint("TOPRIGHT", 0, -y)
+        r.back:SetShown(win.pvpGroup == pick)
+        r.name:ClearAllPoints(); r.sub:ClearAllPoints()
+        if high == BOSS then
+            r.name:SetPoint("TOPLEFT", 12, -9); r.name:SetPoint("TOPRIGHT", -6, -9)
+            r.sub:SetPoint("TOPLEFT", 12, -27); r.sub:SetPoint("TOPRIGHT", -6, -27)
+        else
+            r.name:SetPoint("LEFT", 12, 0)
+            r.sub:SetPoint("RIGHT", -12, 0)
+        end
+        r.name:SetText(name)
+        r.sub:SetText(sub)
+        y = y + high + 2
+    end
+    local groups = J.PvPGroups()
+    for i, g in ipairs(groups) do every[i] = g.rows end
+    local all = Count(every)
+    Add(nil, "All PvP Gear", all and all > 0 and UpgradeText(all) or "", ALL)
+    for _, g in ipairs(groups) do
+        local up = Count({ g.rows })
+        Add(g.key, g.name, up and up > 0 and UpgradeText(up) or g.about, BOSS)
+    end
+    win.pvpSide:SetContentHeight(y)
+end
+
+local DrawPvP
+function DrawPvP()
+    DrawGroups()
+    local ids, found, hidden, where = {}, {}, false, "Honor and battleground reputation rewards for your faction"
+    for _, g in ipairs(J.PvPGroups()) do
+        local picked = win.pvpGroup == nil or win.pvpGroup == g.key
+        if win.pvpGroup == g.key then where = g.where end
+        for _, row in ipairs(g.rows) do
+            ids[#ids + 1] = row.id
+            if pvpRead and picked then
+                if Shown(row.id) then
+                    local _, name = ItemText(row.id)
+                    found[#found + 1] = { row = row, name = name, order = row.order, slot = SlotText(row.id) }
+                else hidden = true end
+            end
+        end
+    end
+    win.pvpWhere:SetText(where)
+    local rows = {}
+    for n, e in ipairs(Sort(found, win.sorts.pvp.by, win.sorts.pvp.up)) do rows[n] = PvPRow(e.row, PvPFrom(e.row), e.slot) end
+    win.pvp:SetData(rows, not pvpRead and "One moment..." or hidden and "No gear matches your filters." or "No PvP gear found.")
+    if win.item and win.find and pvpRead then
+        for n, r in ipairs(rows) do if r.id == win.item then win.pvp.offset = math.max(0, n - 4); win.pvp:Refresh() break end end
+        win.find = nil
+    end
+    local function Done()
+        pvpRead = true
+        if win:IsShown() and win.view == "pvp" then DrawPvP() end
+    end
+    if not J.JudgeLoot("journal.worth", ids, Done) and not pvpRead then Done() end
+end
+
+---------------------------------------------------------------------------
 -- Finding loot
 ---------------------------------------------------------------------------
 local SLOTS, STATS
@@ -698,12 +812,22 @@ local function FindRows()
             end
         end
     end
+    for _, g in ipairs(J.PvPGroups()) do
+        for _, row in ipairs(slot ~= RECIPES and g.rows or {}) do
+            local it = X.Describe(row.id)
+            if it and it.name and (slot == 0 or it.slot == slot) and (#words < 2 or it.name:lower():find(words, 1, true))
+                and (stat == "" or ((X.ItemStats(it) or {})[stat] or 0) > 0) then
+                ids[#ids + 1] = row.id
+                if Shown(row.id) then rows[#rows + 1] = { row = row, pvp = g, name = it.name, order = 1000 + row.order, slot = "" } end
+            end
+        end
+    end
     Sort(rows, win.sorts.found.by, win.sorts.found.up)
     local out = {}
     for n = 1, math.min(#rows, FIND_MOST) do
         local r = rows[n]
-        table.sort(r.all)
-        out[n] = ItemRow(r.row, (r.who ~= "" and Names(r.all) .. ", " or "") .. r.i.name, nil, function()
+        if r.all then table.sort(r.all) end
+        out[n] = r.pvp and PvPRow(r.row, PvPFrom(r.row) .. ", " .. r.pvp.name, nil, function() J.OpenJournal(r.row.id) end) or ItemRow(r.row, (r.who ~= "" and Names(r.all) .. ", " or "") .. r.i.name, nil, function()
             OpenPlace(r.i, #r.all == 1 and (r.who ~= "" and J.Boss(r.who) and r.who or OTHERS) or nil)
             if X.Recipe(r.row.id) then win.tab = "recipes" end
             win.item, win.find = r.row.id, true
@@ -716,7 +840,7 @@ end
 local function DrawFind()
     local rows, ids = FindRows()
     win.found:SetData(rows or {}, rows and (J.Loot(J.Instances()[1]) and "No results." or "One moment...")
-        or "Search by item name, slot, recipe or stat across every dungeon and raid.")
+        or "Search by item name, slot, recipe or stat across every dungeon, raid and PvP reward.")
     if not J.Loot(J.Instances()[1]) then J.WarmLoot(function() if win:IsShown() then Draw() end end) return end
     if ids then J.JudgeLoot("journal.worth", ids, function() if win:IsShown() and win.view == "find" then win.found:SetData(FindRows() or {}, "No "
         .. "results.") end end) end
@@ -836,7 +960,7 @@ end
 ---------------------------------------------------------------------------
 -- The window
 ---------------------------------------------------------------------------
-local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "find", "Find Loot" }, { "runs", "Your Runs" } }
+local VIEWS = { { "dungeons", "Dungeons" }, { "raids", "Raids" }, { "pvp", "PvP" }, { "find", "Find Loot" }, { "runs", "Your Runs" } }
 local TABS = { { "loot", "Loot" }, { "recipes", "Recipes" }, { "quests", "Quests" }, { "about", "Overview" } }
 local TOP, SIDE = 58, 236       -- under the tabs at the top, and the bosses' column
 local BANNER, LOW = 186, 158    -- how high a place's picture is, and where what's under its name starts
@@ -852,6 +976,7 @@ function Draw()
     win.browse:SetShown(view == "dungeons" or view == "raids")
     win.detail:SetShown(place)
     win.finder:SetShown(view == "find")
+    win.pvpPart:SetShown(view == "pvp")
     win.runs:SetShown(view == "runs")
     for _, w in ipairs({ win.usable, win.missing, win.note }) do w:SetShown(view ~= "runs") end
     if view == "runs" then return end
@@ -859,6 +984,10 @@ function Draw()
     if view == "find" then
         win.sortHeads.found:Sorted(win.sorts.found.at, win.sorts.found.up)
         return DrawFind()
+    end
+    if view == "pvp" then
+        win.sortHeads.pvp:Sorted(win.sorts.pvp.at, win.sorts.pvp.up)
+        return DrawPvP()
     end
     if not place then
         DrawGrid()
@@ -894,8 +1023,8 @@ local function Make()
     win = CF.Crafts.NewWindow("ConvrgeForeverDungeonWindow", "Dungeons & Raids", 1060, 690)
     win:SetFrameStrata("DIALOG")        -- it's opened from the world map too
     win.view, win.tab, win.parts, win.slot, win.stat = "dungeons", "loot", {}, 0, ""
-    win.cards, win.heads, win.bossRows = {}, {}, {}
-    win.sorts, win.sortHeads = { loot = { by = "you", at = 5 }, recipes = { by = "you", at = 5 }, found = { by = "you", at = 4 } }, {}
+    win.cards, win.heads, win.bossRows, win.pvpRows = {}, {}, {}, {}
+    win.sorts, win.sortHeads = { loot = { by = "you", at = 5 }, recipes = { by = "you", at = 5 }, found = { by = "you", at = 4 }, pvp = { by = "you", at = 5 } }, {}
     -- A place's picture, behind the whole top; dark at the top for the tabs, and running out into the window
     win.banner = CreateFrame("Frame", nil, win)
     win.banner:SetPoint("TOPLEFT", 1, -1)
@@ -1013,7 +1142,7 @@ local function Make()
     win.tabs = W.Tabs(d, TABS, function(key) win.tab = key; Draw() end)
     win.tabs:SetPoint("TOPLEFT", SIDE + 5, -low)
     win.tabs:Place(500)
-    -- sort = { "loot", "recipes" or "found", what each column sorts by }
+    -- sort = { "loot", "recipes", "found" or "pvp", what each column sorts by }
     local function List(parent, key, columns, labels, left, top, sort)
         local head = W.ListHeader(parent, columns, labels, sort and function(c) SortBy(sort[1], sort[2][c], c) end)
         head:SetPoint("TOPLEFT", left, -top)
@@ -1035,6 +1164,17 @@ local function Make()
     win.runs = CreateFrame("Frame", nil, win)
     win.runs:SetPoint("TOPLEFT", 4, -TOP - 8)
     win.runs:SetPoint("BOTTOMRIGHT")
+
+    -- PvP gear
+    win.pvpPart = Part()
+    win.pvpSide = W.Scroll(win.pvpPart)
+    win.pvpSide:SetPoint("TOPLEFT")
+    win.pvpSide:SetPoint("BOTTOMLEFT")
+    win.pvpSide:SetWidth(SIDE)
+    win.pvpWhere = W.Text(win.pvpPart, 13, unpack(W.TEXT2))
+    win.pvpWhere:SetPoint("TOPLEFT", SIDE + 22, -6)
+    win.pvpWhere:SetPoint("TOPRIGHT", -4, -6)
+    win.pvp = List(win.pvpPart, nil, PVP, { "Item", "Requires", "Slot", "Cost", "Upgrade" }, SIDE + 16, 32, { "pvp", PVP_BY })
 
     -- An item anywhere
     win.finder = Part()
@@ -1087,7 +1227,12 @@ end
 function J.OpenJournal(what)
     if not feature.active then CF.Open("journal", "dungeons") return false end
     if not win then Make() end
-    if what ~= nil then
+    local pvp = type(what) == "number" and J.PvPItem(what) or what == "pvp"
+    if pvp then
+        win.view, win.pvpGroup, win.pvp.offset = "pvp", pvp ~= true and pvp.group.key or nil, 0
+        win.item = pvp ~= true and pvp.id or nil
+        win.find = win.item ~= nil
+    elseif what ~= nil then
         local boss, i
         if type(what) == "number" then
             for _, s in ipairs(X.Sources(what)) do
@@ -1133,10 +1278,10 @@ end
 
 J.Command("dungeons", function(rest)
     rest = strtrim(rest or "")
-    if rest ~= "" then J.OpenJournal(tonumber(rest) or rest)
+    if rest ~= "" then J.OpenJournal(tonumber(rest) or rest:lower() == "pvp" and "pvp" or rest)
     elseif win and win:IsShown() then win:Hide()
     else J.OpenJournal() end
-end, "/cf dungeons [name of a dungeon, raid or boss]")
+end, "/cf dungeons [name of a dungeon, raid or boss, or pvp]")
 
 local key = CreateFrame("Button", "ConvrgeForeverDungeons", UIParent)
 key:SetSize(1, 1)
@@ -1152,7 +1297,7 @@ local function Soon() DrawSoon() end
 local function Mine() wipe(gains); DrawSoon() end
 feature = CF:NewFeature("journal", {
     key = "dungeonJournal", label = "Dungeon journal", page = "dungeons", group = "Dungeon Journal",
-    tip = "Shows levels, bosses, loot, quests, keys and lockouts for every dungeon and raid. Opens with /cf dungeons.",
+    tip = "Shows levels, bosses, loot, quests, keys and lockouts for every dungeon and raid, and PvP gear. Opens with /cf dungeons.",
     options = {
         { label = "Open", kind = "button", width = 100, click = function() J.OpenJournal() end, when = function(f) return f.active end },
         { key = "mine", label = "List dungeons for my level first", default = true },

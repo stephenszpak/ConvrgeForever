@@ -20,6 +20,7 @@
 --                            wing, entrance = { map, x, y } }, ... } in order of level
 --   J.Kills(name)            how often this character and this account have killed that boss
 --   J.OpenJournal(key or boss name or itemID)
+-- PvPGear.lua: J.PvPGroups, J.PvPItem, J.PvPNeeds, J.PvPCost: PvP gear, for the window's PvP tab
 -- Runs.lua:
 --   J.Run()                  the run you're on: { instance, started, bosses = { [name] = seconds }, deaths, ... } or nil
 -- Rares.lua:
