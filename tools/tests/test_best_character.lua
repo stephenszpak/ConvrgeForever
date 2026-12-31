@@ -36,6 +36,7 @@ X.Weights = function() return { STR = 1, AP = 2, HIT = 9, swing = 50, AGI = 0 } 
 local ranked = 0
 X.Rank = function(slot) ranked = ranked + 1; return { { item = { id = slot == 1 and 101 or 200 + slot } }, { item = { id = 300 + slot } } } end
 X.Compare = function(id) return { percent = id == 301 and 4.2 or id == 305 and 9 or -1 } end
+X.Caps = function() return { HIT = { 8, 0 } } end
 X.OpenSlot = function(slot) OPENED = slot end
 T.fire("ADDON_LOADED", "ConvrgeForever"); T.fire("PLAYER_LOGIN"); T.fire("PLAYER_ENTERING_WORLD", true, false); T.run(5)
 
@@ -52,6 +53,17 @@ OUT.tabs.list[2]:Click(); assert(Row("Agility") and Value("Defense") == "340" an
 assert(Value("Attack power") == "220" and Value("Strength") == "101" and not Row("Agility") and not Row("swing"))
 assert(Value("Hit"):find("7%", 1, true)); f:SetOpt("stats", false)
 assert(Value("Hit"):find("7% of 8%", 1, true) and Value("Expertise"):find("7% of 6.5%", 1, true) and Value("Hit"):find("ffcc33") and Value("Expertise"):find("66dd66"), Value("Hit"))
+-- What a stat is worth is said in the role's own measure, never as a bare number
+f:SetOpt("stats", true)
+local function Tip(text) local said, r, add = {}, Row(text), GameTooltip.AddLine
+    GameTooltip.AddLine = function(_, t) said[#said + 1] = t end; r:GetScript("OnEnter")(r); GameTooltip.AddLine = add; return table.concat(said, "|") end
+assert(Tip("Hit") == "Hit|1% hit is worth as much as 4.5 attack power, up to the cap.|Your 7% adds up to 31.5 attack power.", Tip("Hit"))
+assert(Tip("Strength") == "Strength|1 strength is worth as much as 0.5 attack power.|Your 101 adds up to 50.5 attack power.", Tip("Strength"))
+assert(Tip("Attack power") == "Attack power|The baseline for Alpha: your other stats are compared to it.", Tip("Attack power"))
+hit = 12; f:SetOpt("stats", true); assert(not Tip("Hit"):find("adds up"), "past the cap"); hit = 7
+local theirs = X.Weights; X.Weights = function() return { STR = 1, HIT = 9 } end; f:SetOpt("stats", true)
+assert(Tip("Strength"):find("The baseline", 1, true) and Tip("Hit"):find("9 strength", 1, true), "their own weights leave the measure out")
+X.Weights = theirs; f:SetOpt("stats", false)
 f:SetOpt("against", "level"); assert(Value("Hit"):find("7% of 5%", 1, true)); f:SetOpt("against", "boss")
 role = "tank"; f:SetOpt("caps", true); assert(Value("Defense"):find("340 of 440", 1, true), Value("Defense"))
 role = "caster"; f:SetOpt("caps", true); assert(Value("Spell hit"):find("7% of 17%", 1, true) and not Row("Expertise"))
