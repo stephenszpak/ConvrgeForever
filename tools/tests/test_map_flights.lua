@@ -74,17 +74,33 @@ Over(23); T.fire("TAXIMAP_OPENED", 1); TakeTaxiNode(3); taxi = true; T.run(5)
 local button
 for _, f in ipairs(T.frames) do if f.text and f.text._text == "Land there" and f:IsVisible() then button = f end end
 assert(button, "the button")
--- The card: where it ends, the next stop as a mark on the line, and the later ones only if asked for
+-- The card: where it ends, a dot for every stop on the way, and the later ones by name only if asked for
 local card = M.FlightCard()
-assert(card.name:GetText() == "Gadgetzan" and card.time:GetText():find("^~%d+:%d%d$") and card.next:GetText():find("^Crossroads in %d+:%d%d$"), card.next:GetText())
-assert(card.marks[1]:IsShown() and card.marks[1]._points[1][4] > card.bar._value * card.bar:GetWidth() and not card.landing:IsShown())
+assert(card.name:GetText() == "Gadgetzan" and card.time:GetText():find("^~%d+:%d%d$") and card.next:GetText():find("^Next stop: Crossroads"), card.next:GetText())
+local function Along(t) return t._points[1][4] end
+local function Edge() return card.bar._value * card.bar:GetWidth() end
+assert(card.marks[1]:IsShown() and not card.marks[1].passed and Along(card.marks[1]) > Edge() and not card.landing:IsShown())
+assert(not card.marks[2], "no dot for where it ends")
+assert(not card.left:IsShown(), "the button is there")
 local high = card:GetHeight(); timer:SetOpt("stops", true); assert(card:GetHeight() == high, "nothing between the next stop and the end")
-land:Set(false); assert(not button:IsShown() and card.next:IsShown()); land:Set(true); assert(button:IsShown())
+land:Set(false); assert(not button:IsShown() and card.next:IsShown())
+assert(card.left:IsShown() and card.left:GetText() == "1 stop left", card.left:GetText()); land:Set(true); assert(button:IsShown())
 timer:Set(false); assert(not card.bar:IsShown() and card.next:IsShown() and button:IsShown(), "in its place"); timer:Set(true)
 button:GetScript("OnClick")(button); assert(early == 1 and char.flight.asked == 2)
-assert(card.landing:IsShown() and not button:IsShown() and card.name:GetText() == "Crossroads" and card.marks[1]:IsShown())
+assert(card.landing:IsShown() and not button:IsShown() and card.name:GetText() == "Crossroads" and not card.marks[1]:IsShown())
 T.run(73); Over(25); taxi = false; T.run(1)
 assert(db.flights["23-25-40"] == nil and math.abs(db.flights["23-25"] - 78) < 2, "only as far as it went")
+
+-- A dot is filled once you're past it and stays behind you, also when the flight was faster than the guess.
+Over(23); T.fire("TAXIMAP_OPENED", 1); TakeTaxiNode(3); taxi = true; T.run(20)
+Over(25); T.run(1); at[2] = at[2] - 100; T.run(1)
+local dot = card.marks[1]
+assert(dot.passed and Along(dot) <= Edge() and Along(dot) > 0, Along(dot) .. " of " .. Edge())
+assert(not card.next:IsShown() and not card.left:IsShown(), "nothing but the end ahead")
+local before = Along(card.rider); T.run(40); assert(Along(card.rider) > before and Along(dot) < Edge())
+dot:GetScript("OnEnter")(dot); assert(dot.name == "Crossroads" and dot.says == "Passed")
+dot:GetScript("OnLeave")(dot)
+at = {}; taxi = false; char.flight.asked = 2; T.run(1); assert(not char.flight)
 
 -- In the air on something else, or with a saved flight from long ago
 taxi = true; char.flight = { ids = { 23, 25 }, names = { "a", "b" }, start = GetServerTime() - 90000 }; T.fire("PLAYER_ENTERING_WORLD"); T.run(1)
