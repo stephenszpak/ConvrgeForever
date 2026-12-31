@@ -116,7 +116,7 @@ local GROUPS = {
     ["map/zoneInfo"] = "Show In: panel map corner size combat; Info Shown: levels places fishing nodes mine travel",
     ["map/waypoint"] = "Arrow: size width back time colors color hideCombat; Arrival: near sound alert; Pins: minimap "
         .. "mapPin game adopt",
-    ["map/worldMarker"] = "Marker: size color name distance edge nearest; Fade and Hide: near mouse middle hideCombat",
+    ["map/worldMarker"] = "Marker: size color name distance edge nearest; Fade and Hide: zone near mouse middle hideCombat",
     ["journal/questPins"] = "Quests: givers enders areas hideGrey hideRepeat; Size: size mini miniSize",
     ["journal/runLog"] = "Timer: start ends away; Records: quality who say",
     ["journal/runPanel"] = "Info Shown: compact loot hour bosses left deaths quests; Hide: hideTracker hideCombat hideEnd; "

@@ -164,6 +164,23 @@ dist = SECRET; T.run(0.5); assert(m:IsShown() and m.far:GetText() == "", "how fa
 dist = 5; T.run(0.5); assert(not m:IsShown(), "you're there"); dist = 200
 T.combat = true; T.run(0.5); assert(m:IsShown()); marker:SetOpt("hideCombat", true); T.run(0.5); assert(not m:IsShown()); T.combat = false; T.run(1); assert(m:IsShown())
 m.IsMouseOver = function() return true end; T.run(1); near(m:GetAlpha(), 0.3, "under the mouse"); m.IsMouseOver = nil
+-- another zone than yours: not shown, whatever the game would lead you to on the way
+local home = { [8] = 1413 }
+GetQuestUiMapID = function(id, whole) return whole and home[id] or 1411 end
+T.run(1); assert(T.trackedQuest == 8 and not m:IsShown(), "the quest is in the Barrens")
+marker:SetOpt("zone", false); T.run(1); assert(m:IsShown()); marker:SetOpt("zone", true); T.run(1); assert(not m:IsShown())
+T.map = 1413; T.run(1); assert(m:IsShown(), "and now so are you"); T.map = nil; T.run(1); assert(not m:IsShown()); T.map = 1411
+home[8] = 0; T.run(1); assert(m:IsShown(), "no zone given, but it's on this one's map")
+T.map = 1413; T.run(1); assert(not m:IsShown()); T.map = 1411
+T.mapNames[1500] = "Cave"; local Info = C_Map.GetMapInfo
+C_Map.GetMapInfo = function(id) if id == 1500 then return { mapID = 1500, name = "Cave", mapType = 5, parentMapID = 1411 } end return Info(id) end
+home[8] = 1411; T.map = 1500; T.run(1); assert(m:IsShown(), "a cave is part of its zone"); T.map = 1411
+local function pin(map, x, y) C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, x, y)); C_SuperTrack.SetSuperTrackedUserWaypoint(true); T.run(1) end
+pin(1411, 0.3, 0.3); assert(m:IsShown()); pin(1429, 0.3, 0.3); assert(not m:IsShown(), "a pin on another continent"); pin(1413, 0.9, 0.9); assert(not m:IsShown())
+T.rects[1414] = { 1, 12000, 17000, 24000, 36000 }
+local _, n, w = M.ToWorld(1411, 0.5, 0.5); local cx, cy = M.ToMap(1414, 1, n, w)
+pin(1414, cx, cy); assert(m:IsShown(), "put on the continent's map, in this zone"); pin(1414, 0.1, 0.1); assert(not m:IsShown())
+C_Map.ClearUserWaypoint(); C_SuperTrack.SetSuperTrackedQuestID(8); T.run(1); T.rects[1414] = nil; C_Map.GetMapInfo, GetQuestUiMapID = Info, nil
 -- off: the quest we had tracked is let go of, yours isn't
 marker:Set(false); T.run(1); assert(not m:IsShown() and game() == 1 and cvars.showInGameNavigation == "0" and T.trackedQuest == 8)
 C_SuperTrack.SetSuperTrackedQuestID(0); marker:Set(true); T.run(1); assert(T.trackedQuest == 8); marker:Set(false); assert(T.trackedQuest == nil)
